@@ -10,6 +10,7 @@ use crate::commands::doctors::{
     create_doctor, deactivate_doctor, list_doctors, update_doctor,
 };
 use crate::commands::expenses::{create_expense, delete_expense, list_expenses};
+use crate::commands::shifts::{close_shift, get_active_shift, list_shifts, open_shift};
 use crate::db::AppState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -29,7 +30,11 @@ pub fn run() {
             list_doctors,
             create_doctor,
             update_doctor,
-            deactivate_doctor
+            deactivate_doctor,
+            get_active_shift,
+            open_shift,
+            close_shift,
+            list_shifts
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
