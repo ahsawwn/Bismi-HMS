@@ -26,6 +26,7 @@ pub fn database_path() -> Result<PathBuf, AppError> {
 pub fn open(path: &Path) -> Result<Connection, AppError> {
     let connection = Connection::open(path)?;
     connection.busy_timeout(std::time::Duration::from_secs(5))?;
+    connection.execute_batch("PRAGMA foreign_keys = ON;")?;
     Ok(connection)
 }
 

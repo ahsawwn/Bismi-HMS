@@ -1,0 +1,150 @@
+use std::path::Path;
+
+use chrono::NaiveDate;
+
+use crate::db::{self, repositories::shift_repo};
+use crate::errors::AppError;
+use crate::models::shift::{CloseShift, OpenShift, Shift};
+
+pub fn active(db_path: &Path) -> Result<Option<Shift>, AppError> {
+    shift_repo::active(&db::open(db_path)?)
+}
+
+pub fn list(db_path: &Path) -> Result<Vec<Shift>, AppError> {
+    shift_repo::list(&db::open(db_path)?)
+}
+
+pub fn open(db_path: &Path, input: OpenShift) -> Result<Shift, AppError> {
+    validate_shift_type(&input.shift_type)?;
+    validate_date(&input.business_date)?;
+    validate_money(input.opening_cash_paise, "opening cash")?;
+
+    let mut connection = db::open(db_path)?;
+    let transaction = connection.transaction()?;
+    if shift_repo::active(&transaction)?.is_some() {
+        return Err(AppError::Domain {
+            code: "SHIFT_ALREADY_OPEN",
+            message: "Close the current shift before opening another".into(),
+        });
+    }
+    let shift = shift_repo::open(&transaction, &input)?;
+    transaction.commit()?;
+    Ok(shift)
+}
+
+pub fn close(db_path: &Path, input: CloseShift) -> Result<Shift, AppError> {
+    if input.shift_id <= 0 {
+        return Err(AppError::Validation("shiftId must be positive".into()));
+    }
+    validate_money(input.actual_cash_paise, "actual cash")?;
+
+    let mut connection = db::open(db_path)?;
+    let transaction = connection.transaction()?;
+    let shift = shift_repo::find_by_id(&transaction, input.shift_id)?
+        .ok_or_else(|| AppError::NotFound(format!("shift {}", input.shift_id)))?;
+    if shift.closed_at.is_some() {
+        return Err(AppError::Domain {
+            code: "SHIFT_ALREADY_CLOSED",
+            message: "This shift is already closed and cannot be changed".into(),
+        });
+    }
+    let open_visits = shift_repo::open_visit_ids(&transaction, input.shift_id)?;
+    if !open_visits.is_empty() {
+        let ids = open_visits
+            .iter()
+            .map(|id| id.to_string())
+            .collect::<Vec<_>>()
+            .join(", ");
+        return Err(AppError::Domain {
+            code: "SHIFT_HAS_OPEN_VISITS",
+            message: format!("Complete or cancel these visits before closing the shift: {ids}"),
+        });
+    }
+    let shift = shift_repo::close(&transaction, &input)?;
+    transaction.commit()?;
+    Ok(shift)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    use super::*;
+
+    fn test_db_path() -> PathBuf {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        std::env::temp_dir().join(format!("bismi-shift-test-{nanos}.db"))
+    }
+
+    fn open_shift(path: &Path) -> Shift {
+        open(
+            path,
+            OpenShift {
+                shift_type: "morning".into(),
+                business_date: "2026-11-26".into(),
+                opened_by: None,
+                opening_cash_paise: 100_000,
+            },
+        )
+        .expect("open shift")
+    }
+
+    #[test]
+    fn enforces_one_open_shift() {
+        let path = test_db_path();
+        db::run_migrations(&path).expect("migrations");
+        let shift = open_shift(&path);
+        let second = open(
+            &path,
+            OpenShift {
+                shift_type: "evening".into(),
+                business_date: "2026-11-26".into(),
+                opened_by: None,
+                opening_cash_paise: 0,
+            },
+        );
+        assert!(matches!(
+            second,
+            Err(AppError::Domain { code: "SHIFT_ALREADY_OPEN", .. })
+        ));
+        close(
+            &path,
+            CloseShift {
+                shift_id: shift.id,
+                actual_cash_paise: 100_000,
+                notes: None,
+            },
+        )
+        .expect("close");
+        assert!(open_shift(&path).id > shift.id);
+        std::fs::remove_file(path).ok();
+    }
+}
+
+fn validate_shift_type(value: &str) -> Result<(), AppError> {
+    if matches!(value, "morning" | "evening" | "night") {
+        Ok(())
+    } else {
+        Err(AppError::Validation("invalid shift type".into()))
+    }
+}
+
+fn validate_date(value: &str) -> Result<(), AppError> {
+    if NaiveDate::parse_from_str(value, "%Y-%m-%d").is_ok() {
+        Ok(())
+    } else {
+        Err(AppError::Validation("businessDate must be YYYY-MM-DD".into()))
+    }
+}
+
+fn validate_money(value: i64, label: &str) -> Result<(), AppError> {
+    if value < 0 {
+        Err(AppError::Validation(format!("{label} cannot be negative")))
+    } else {
+        Ok(())
+    }
+}

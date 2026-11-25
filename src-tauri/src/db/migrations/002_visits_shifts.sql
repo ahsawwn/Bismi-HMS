@@ -57,3 +57,11 @@ CREATE INDEX idx_charges_category ON visit_charges(category);
 
 -- Link existing expenses to shifts (nullable — old rows unaffected)
 ALTER TABLE expenses ADD COLUMN shift_id INTEGER REFERENCES shifts(id);
+
+-- A closed shift is an immutable financial record.
+CREATE TRIGGER prevent_closed_shift_delete
+BEFORE DELETE ON shifts
+WHEN OLD.closed_at IS NOT NULL
+BEGIN
+  SELECT RAISE(ABORT, 'a closed shift cannot be deleted');
+END;
