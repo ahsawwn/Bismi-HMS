@@ -8,6 +8,14 @@ use crate::models::report::DateRange;
 use crate::reports::pdf::{format_pkr, PdfReport};
 
 pub fn shift_report(db_path: &Path, shift_id: i64) -> Result<PathBuf, AppError> {
+    shift_report_in(db_path, shift_id, None)
+}
+
+fn shift_report_in(
+    db_path: &Path,
+    shift_id: i64,
+    output_dir: Option<&Path>,
+) -> Result<PathBuf, AppError> {
     if shift_id <= 0 {
         return Err(AppError::Validation("shiftId must be positive".into()));
     }
@@ -88,10 +96,18 @@ pub fn shift_report(db_path: &Path, shift_id: i64) -> Result<PathBuf, AppError> 
         &expense_rows,
         &[2.0, 2.0, 5.0, 2.0],
     );
-    finish(pdf, "shift_close")
+    finish_in(pdf, "shift_close", output_dir)
 }
 
 pub fn daily_report(db_path: &Path, date: &str) -> Result<PathBuf, AppError> {
+    daily_report_in(db_path, date, None)
+}
+
+fn daily_report_in(
+    db_path: &Path,
+    date: &str,
+    output_dir: Option<&Path>,
+) -> Result<PathBuf, AppError> {
     let day = parse_date(date)?;
     let date = day.format("%Y-%m-%d").to_string();
     let connection = db::open(db_path)?;
@@ -133,10 +149,18 @@ pub fn daily_report(db_path: &Path, date: &str) -> Result<PathBuf, AppError> {
         &expense_rows,
         &[2.0, 2.0, 5.0, 2.0],
     );
-    finish(pdf, "daily")
+    finish_in(pdf, "daily", output_dir)
 }
 
 pub fn monthly_report(db_path: &Path, month: &str) -> Result<PathBuf, AppError> {
+    monthly_report_in(db_path, month, None)
+}
+
+fn monthly_report_in(
+    db_path: &Path,
+    month: &str,
+    output_dir: Option<&Path>,
+) -> Result<PathBuf, AppError> {
     let (start, end) = month_bounds(month)?;
     let connection = db::open(db_path)?;
 
@@ -191,12 +215,20 @@ pub fn monthly_report(db_path: &Path, month: &str) -> Result<PathBuf, AppError> 
         &daily_rows,
         &[2.0, 1.5, 2.5, 2.5, 2.5],
     );
-    finish(pdf, "monthly")
+    finish_in(pdf, "monthly", output_dir)
 }
 
 pub fn doctor_performance_report(
     db_path: &Path,
     range: DateRange,
+) -> Result<PathBuf, AppError> {
+    doctor_performance_report_in(db_path, range, None)
+}
+
+fn doctor_performance_report_in(
+    db_path: &Path,
+    range: DateRange,
+    output_dir: Option<&Path>,
 ) -> Result<PathBuf, AppError> {
     let (start, end) = validate_range(range)?;
     let connection = db::open(db_path)?;
@@ -219,10 +251,18 @@ pub fn doctor_performance_report(
         &rows,
         &[4.0, 2.0, 3.0, 3.0],
     );
-    finish(pdf, "doctor_performance")
+    finish_in(pdf, "doctor_performance", output_dir)
 }
 
 pub fn expense_report(db_path: &Path, range: DateRange) -> Result<PathBuf, AppError> {
+    expense_report_in(db_path, range, None)
+}
+
+fn expense_report_in(
+    db_path: &Path,
+    range: DateRange,
+    output_dir: Option<&Path>,
+) -> Result<PathBuf, AppError> {
     let (start, end) = validate_range(range)?;
     let connection = db::open(db_path)?;
     let expenses = report_repo::expenses_between(&connection, &start, &end)?;
@@ -248,7 +288,7 @@ pub fn expense_report(db_path: &Path, range: DateRange) -> Result<PathBuf, AppEr
         &rows,
         &[2.0, 2.0, 5.0, 2.0],
     );
-    finish(pdf, "expenses")
+    finish_in(pdf, "expenses", output_dir)
 }
 
 fn report_rows(visits: &[crate::models::visit::Visit]) -> Vec<Vec<String>> {
@@ -346,18 +386,29 @@ fn output_path(report_type: &str) -> Result<PathBuf, AppError> {
         .parent()
         .unwrap_or_else(|| Path::new("."))
         .join("reports");
-    std::fs::create_dir_all(&directory)?;
+    output_path_in(&directory, report_type)
+}
+
+fn output_path_in(directory: &Path, report_type: &str) -> Result<PathBuf, AppError> {
+    std::fs::create_dir_all(directory)?;
     let stamp = Local::now().format("%Y%m%d_%H%M%S_%3f");
     Ok(directory.join(format!("{report_type}_{stamp}.pdf")))
 }
 
-fn finish(mut pdf: PdfReport, report_type: &str) -> Result<PathBuf, AppError> {
+fn finish_in(
+    mut pdf: PdfReport,
+    report_type: &str,
+    output_dir: Option<&Path>,
+) -> Result<PathBuf, AppError> {
     pdf.rule();
     pdf.note(&format!(
         "Generated {}",
         Local::now().format("%Y-%m-%d %H:%M:%S")
     ));
-    let path = output_path(report_type)?;
+    let path = match output_dir {
+        Some(directory) => output_path_in(directory, report_type)?,
+        None => output_path(report_type)?,
+    };
     pdf.save(&path)?;
     Ok(path)
 }
@@ -377,5 +428,135 @@ mod tests {
             ("2024-02-01".to_string(), "2024-02-29".to_string())
         );
         assert!(month_bounds("2026-13").is_err());
+    }
+
+    #[test]
+    fn generates_all_five_reports_from_seeded_data() {
+        use std::time::{SystemTime, UNIX_EPOCH};
+
+        use crate::models::doctor::CreateDoctor;
+        use crate::models::expense::CreateExpense;
+        use crate::models::shift::{CloseShift, OpenShift};
+        use crate::models::visit::{CreateVisit, CreateVisitCharge, SetVisitStatus};
+        use crate::services::{doctor_service, expense_service, shift_service, visit_service};
+
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let base = std::env::temp_dir().join(format!("bismi-report-test-{nanos}"));
+        let db_path = base.join("test.db");
+        let output_dir = base.join("reports");
+        std::fs::create_dir_all(&base).expect("temp directory");
+        db::run_migrations(&db_path).expect("migrations");
+
+        let shift = shift_service::open(
+            &db_path,
+            OpenShift {
+                shift_type: "morning".into(),
+                business_date: "2026-11-26".into(),
+                opened_by: Some("admin".into()),
+                opening_cash_paise: 10_000,
+            },
+        )
+        .expect("open shift");
+        let doctor = doctor_service::create(
+            &db_path,
+            CreateDoctor {
+                name: "Dr. Rao".into(),
+                specialty: Some("General".into()),
+                default_fee_paise: 30_000,
+            },
+        )
+        .expect("doctor");
+        let visit = visit_service::create(
+            &db_path,
+            CreateVisit {
+                shift_id: shift.id,
+                patient_name: "Test Patient".into(),
+                patient_phone: None,
+                patient_age: Some(30),
+                patient_gender: Some("male".into()),
+                doctor_id: Some(doctor.id),
+                notes: None,
+            },
+        )
+        .expect("visit");
+        visit_service::add_charge(
+            &db_path,
+            CreateVisitCharge {
+                visit_id: visit.id,
+                category: "doctor_fee".into(),
+                description: "Consultation".into(),
+                amount_paise: 30_000,
+                paid_method: Some("cash".into()),
+            },
+        )
+        .expect("charge");
+        visit_service::set_status(
+            &db_path,
+            visit.id,
+            SetVisitStatus {
+                status: "completed".into(),
+            },
+        )
+        .expect("complete visit");
+        expense_service::create(
+            &db_path,
+            CreateExpense {
+                shift_id: Some(shift.id),
+                category: "supplies".into(),
+                description: "Dressings".into(),
+                amount_paise: 5_000,
+                spent_on: "2026-11-26".into(),
+            },
+        )
+        .expect("expense");
+        shift_service::close(
+            &db_path,
+            CloseShift {
+                shift_id: shift.id,
+                actual_cash_paise: 35_000,
+                notes: None,
+            },
+            "admin",
+        )
+        .expect("close shift");
+
+        // Derive the report date from the database so UTC/local conversion cannot
+        // make the test flaky near midnight.
+        let connection = db::open(&db_path).expect("connection");
+        let day: String = connection
+            .query_row(
+                "SELECT date(created_at, 'localtime') FROM visits LIMIT 1",
+                [],
+                |row| row.get(0),
+            )
+            .expect("visit date");
+        drop(connection);
+        let month = day[..7].to_string();
+        let range = DateRange {
+            start_date: day.clone(),
+            end_date: day.clone(),
+        };
+
+        let generated = vec![
+            shift_report_in(&db_path, shift.id, Some(&output_dir)).expect("shift report"),
+            daily_report_in(&db_path, &day, Some(&output_dir)).expect("daily report"),
+            monthly_report_in(&db_path, &month, Some(&output_dir)).expect("monthly report"),
+            doctor_performance_report_in(&db_path, range.clone(), Some(&output_dir))
+                .expect("doctor report"),
+            expense_report_in(&db_path, range, Some(&output_dir)).expect("expense report"),
+        ];
+        assert_eq!(generated.len(), 5);
+        for path in generated {
+            assert!(path.exists(), "missing {}", path.display());
+            assert!(
+                std::fs::metadata(&path).expect("metadata").len() > 1000,
+                "empty PDF {}",
+                path.display()
+            );
+        }
+        std::fs::remove_dir_all(&base).ok();
     }
 }
