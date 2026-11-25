@@ -1,0 +1,93 @@
+import type { ColumnDef } from "@tanstack/react-table";
+import { Pencil, UserX } from "lucide-react";
+import { toast } from "sonner";
+
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/shared/components/ui/alert-dialog";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
+import { DataTableColumnHeader } from "@/shared/components/data-table/DataTableColumnHeader";
+import { formatMoney } from "@/shared/lib/utils";
+import { useDeactivateDoctor } from "../hooks/useDoctors";
+import type { Doctor } from "../schemas/doctorSchema";
+
+function DoctorRowActions({ doctor, onEdit }: { doctor: Doctor; onEdit: (doctor: Doctor) => void }) {
+  const deactivate = useDeactivateDoctor();
+
+  return (
+    <div className="flex justify-end gap-1">
+      <Button variant="ghost" size="icon-sm" aria-label={`Edit ${doctor.name}`} onClick={() => onEdit(doctor)}>
+        <Pencil />
+      </Button>
+      {doctor.active && (
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button variant="ghost" size="icon-sm" aria-label={`Deactivate ${doctor.name}`}>
+              <UserX />
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Deactivate {doctor.name}?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Existing visits stay intact, but this doctor will no longer be assignable.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                disabled={deactivate.isPending}
+                onClick={() =>
+                  deactivate.mutate(doctor.id, {
+                    onSuccess: () => toast.success("Doctor deactivated"),
+                    onError: (error) => toast.error(error.message),
+                  })
+                }
+              >
+                Deactivate
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+    </div>
+  );
+}
+
+export function createDoctorColumns(onEdit: (doctor: Doctor) => void): ColumnDef<Doctor>[] {
+  return [
+    {
+      accessorKey: "name",
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Name" />,
+      cell: ({ row }) => <span className="font-medium">{row.getValue("name")}</span>,
+    },
+    {
+      accessorKey: "specialty",
+      header: "Specialty",
+      cell: ({ row }) => row.getValue<string | null>("specialty") ?? "—",
+    },
+    {
+      accessorKey: "defaultFeePaise",
+      header: "Default fee",
+      cell: ({ row }) => formatMoney(row.getValue<number>("defaultFeePaise")),
+    },
+    {
+      accessorKey: "active",
+      header: "Status",
+      filterFn: "equalsString",
+      cell: ({ row }) => (
+        <Badge variant={row.getValue<boolean>("active") ? "default" : "secondary"}>
+          {row.getValue<boolean>("active") ? "Active" : "Inactive"}
+        </Badge>
+      ),
+    },
+    {
+      id: "actions",
+      header: () => <span className="sr-only">Actions</span>,
+      cell: ({ row }) => <DoctorRowActions doctor={row.original} onEdit={onEdit} />,
+    },
+  ];
+}

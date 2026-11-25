@@ -1,0 +1,86 @@
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Plus } from "lucide-react";
+import { toast } from "sonner";
+
+import { Button } from "@/shared/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/components/ui/dialog";
+import { Input } from "@/shared/components/ui/input";
+import { Label } from "@/shared/components/ui/label";
+import { useCreateDoctor } from "../hooks/useDoctors";
+import { createDoctorSchema, type CreateDoctorInput } from "../schemas/doctorSchema";
+
+const defaults: CreateDoctorInput = { name: "", specialty: null, defaultFeePaise: 0 };
+
+function FieldError({ message }: { message?: string }) {
+  return message ? <p role="alert" className="text-xs text-destructive">{message}</p> : null;
+}
+
+export function AddDoctorDialog() {
+  const [open, setOpen] = useState(false);
+  const createDoctor = useCreateDoctor();
+  const form = useForm<CreateDoctorInput>({ resolver: zodResolver(createDoctorSchema), defaultValues: defaults });
+  const { register, formState } = form;
+
+  function handleOpenChange(next: boolean) {
+    setOpen(next);
+    if (!next) {
+      form.reset(defaults);
+      createDoctor.reset();
+    }
+  }
+
+  const onSubmit = form.handleSubmit((values) =>
+    createDoctor.mutate(values, {
+      onSuccess: () => {
+        toast.success("Doctor added");
+        handleOpenChange(false);
+      },
+      onError: (error) => toast.error(error.message),
+    })
+  );
+
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogTrigger asChild>
+        <Button size="sm"><Plus /> Add doctor</Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Add doctor</DialogTitle>
+          <DialogDescription>Set the default consultation fee in rupees.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={onSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="doctor-name">Name</Label>
+            <Input id="doctor-name" placeholder="Dr. Rao" {...register("name")} />
+            <FieldError message={formState.errors.name?.message} />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="doctor-specialty">Specialty (optional)</Label>
+            <Input id="doctor-specialty" placeholder="General physician" {...register("specialty")} />
+            <FieldError message={formState.errors.specialty?.message} />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="doctor-fee">Default fee (₹)</Label>
+            <Input
+              id="doctor-fee"
+              type="number"
+              min="0"
+              step="0.01"
+              {...register("defaultFeePaise", { setValueAs: (value) => Math.round(Number(value) * 100) })}
+            />
+            <FieldError message={formState.errors.defaultFeePaise?.message} />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
+            <Button type="submit" disabled={createDoctor.isPending}>
+              {createDoctor.isPending ? "Saving…" : "Save doctor"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

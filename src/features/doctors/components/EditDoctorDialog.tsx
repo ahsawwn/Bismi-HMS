@@ -1,0 +1,95 @@
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "sonner";
+
+import { Button } from "@/shared/components/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
+import { Input } from "@/shared/components/ui/input";
+import { Label } from "@/shared/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
+import { useUpdateDoctor } from "../hooks/useDoctors";
+import { updateDoctorSchema, type Doctor, type UpdateDoctorInput } from "../schemas/doctorSchema";
+
+function toValues(doctor: Doctor): UpdateDoctorInput {
+  return {
+    name: doctor.name,
+    specialty: doctor.specialty,
+    defaultFeePaise: doctor.defaultFeePaise,
+    active: doctor.active,
+  };
+}
+
+export function EditDoctorDialog({ doctor, onOpenChange }: { doctor: Doctor; onOpenChange: () => void }) {
+  const updateDoctor = useUpdateDoctor();
+  const form = useForm<UpdateDoctorInput>({
+    resolver: zodResolver(updateDoctorSchema),
+    defaultValues: toValues(doctor),
+  });
+  const { register } = form;
+
+  const onSubmit = form.handleSubmit((values) =>
+    updateDoctor.mutate(
+      { id: doctor.id, input: values },
+      {
+        onSuccess: () => {
+          toast.success("Doctor updated");
+          onOpenChange();
+        },
+        onError: (error) => toast.error(error.message),
+      }
+    )
+  );
+
+  return (
+    <Dialog open onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Edit doctor</DialogTitle>
+          <DialogDescription>Changes apply to future charges, not past visits.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={onSubmit} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="edit-doctor-name">Name</Label>
+            <Input id="edit-doctor-name" {...register("name")} />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="edit-doctor-specialty">Specialty</Label>
+            <Input id="edit-doctor-specialty" {...register("specialty")} />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="edit-doctor-fee">Default fee (₹)</Label>
+              <Input
+                id="edit-doctor-fee"
+                type="number"
+                min="0"
+                step="0.01"
+                {...register("defaultFeePaise", { setValueAs: (value) => Math.round(Number(value) * 100) })}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Status</Label>
+              <Controller
+                control={form.control}
+                name="active"
+                render={({ field }) => (
+                  <Select value={String(field.value)} onValueChange={(value) => field.onChange(value === "true")}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="true">Active</SelectItem>
+                      <SelectItem value="false">Inactive</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
+            <Button type="submit" disabled={updateDoctor.isPending}>Save changes</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
