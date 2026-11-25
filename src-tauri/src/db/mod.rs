@@ -1,4 +1,5 @@
 pub mod migrations;
+pub mod repositories;
 
 use std::path::{Path, PathBuf};
 
