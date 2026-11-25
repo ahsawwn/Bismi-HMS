@@ -1,4 +1,5 @@
 pub mod auth;
+pub mod dashboard;
 pub mod doctors;
 pub mod expenses;
 pub mod income;
