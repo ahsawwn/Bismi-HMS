@@ -1,6 +1,7 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { format, parseISO } from "date-fns";
 import { MoreHorizontal, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 import { DataTableColumnHeader } from "@/shared/components/data-table/DataTableColumnHeader";
 import { Button } from "@/shared/components/ui/button";
@@ -33,7 +34,12 @@ function ExpenseRowActions({ expense }: { expense: Expense }) {
         <DropdownMenuItem
           variant="destructive"
           disabled={deleteExpense.isPending}
-          onClick={() => deleteExpense.mutate(expense.id)}
+          onClick={() =>
+            deleteExpense.mutate(expense.id, {
+              onSuccess: () => toast.success("Expense deleted"),
+              onError: (error) => toast.error(error.message),
+            })
+          }
         >
           <Trash2 /> Delete
         </DropdownMenuItem>
@@ -49,6 +55,14 @@ export const expenseColumns: ColumnDef<Expense>[] = [
       <DataTableColumnHeader column={column} title="Date" />
     ),
     cell: ({ row }) => format(parseISO(row.getValue("spentOn")), "dd MMM yyyy"),
+  },
+  {
+    accessorKey: "shiftId",
+    header: "Shift",
+    cell: ({ row }) => {
+      const shiftId = row.getValue<number | null>("shiftId");
+      return shiftId === null ? "—" : `#${shiftId}`;
+    },
   },
   {
     accessorKey: "category",

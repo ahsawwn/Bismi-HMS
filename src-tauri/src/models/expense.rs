@@ -4,6 +4,7 @@ use serde::{Deserialize, Serialize};
 #[serde(rename_all = "camelCase")]
 pub struct Expense {
     pub id: i64,
+    pub shift_id: Option<i64>,
     pub category: String,
     pub description: String,
     pub amount_paise: i64,
@@ -14,6 +15,7 @@ pub struct Expense {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CreateExpense {
+    pub shift_id: Option<i64>,
     pub category: String,
     pub description: String,
     pub amount_paise: i64,

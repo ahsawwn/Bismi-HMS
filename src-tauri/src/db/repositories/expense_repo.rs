@@ -3,16 +3,18 @@ use rusqlite::{params, Connection, OptionalExtension, Row};
 use crate::errors::AppError;
 use crate::models::expense::{CreateExpense, Expense};
 
-const COLUMNS: &str = "id, category, description, amount_paise, spent_on, created_at";
+const COLUMNS: &str =
+    "id, shift_id, category, description, amount_paise, spent_on, created_at";
 
 fn map_row(row: &Row<'_>) -> rusqlite::Result<Expense> {
     Ok(Expense {
         id: row.get(0)?,
-        category: row.get(1)?,
-        description: row.get(2)?,
-        amount_paise: row.get(3)?,
-        spent_on: row.get(4)?,
-        created_at: row.get(5)?,
+        shift_id: row.get(1)?,
+        category: row.get(2)?,
+        description: row.get(3)?,
+        amount_paise: row.get(4)?,
+        spent_on: row.get(5)?,
+        created_at: row.get(6)?,
     })
 }
 
@@ -25,9 +27,10 @@ pub fn list(connection: &Connection) -> Result<Vec<Expense>, AppError> {
 
 pub fn create(connection: &Connection, input: &CreateExpense) -> Result<Expense, AppError> {
     connection.execute(
-        "INSERT INTO expenses (category, description, amount_paise, spent_on) \
-         VALUES (?1, ?2, ?3, ?4)",
+        "INSERT INTO expenses (shift_id, category, description, amount_paise, spent_on) \
+         VALUES (?1, ?2, ?3, ?4, ?5)",
         params![
+            input.shift_id,
             input.category,
             input.description,
             input.amount_paise,

@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use crate::db::{self, repositories::expense_repo};
+use crate::db::{self, repositories::{expense_repo, shift_repo}};
 use crate::errors::AppError;
 use crate::models::expense::{CreateExpense, Expense};
 
@@ -14,6 +14,17 @@ pub fn list(db_path: &Path) -> Result<Vec<Expense>, AppError> {
 pub fn create(db_path: &Path, input: CreateExpense) -> Result<Expense, AppError> {
     validate(&input)?;
     let connection = db::open(db_path)?;
+    if let Some(shift_id) = input.shift_id {
+        if shift_id <= 0 {
+            return Err(AppError::Validation("shiftId must be positive".into()));
+        }
+        if !shift_repo::is_open(&connection, shift_id)? {
+            return Err(AppError::Domain {
+                code: "SHIFT_CLOSED",
+                message: "Expenses can only be linked to an open shift".into(),
+            });
+        }
+    }
     expense_repo::create(&connection, &input)
 }
 
@@ -74,6 +85,7 @@ mod tests {
 
     fn sample_input() -> CreateExpense {
         CreateExpense {
+            shift_id: None,
             category: "utilities".into(),
             description: "Electricity bill".into(),
             amount_paise: 12_550,

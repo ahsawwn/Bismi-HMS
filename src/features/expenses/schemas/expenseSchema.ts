@@ -16,6 +16,7 @@ export const EXPENSE_CATEGORIES = [
 
 export const expenseSchema = z.object({
   id: idSchema,
+  shiftId: idSchema.nullable(),
   category: z.enum(EXPENSE_CATEGORIES),
   description: z.string().min(1).max(200),
   amountPaise: moneyPaiseSchema,

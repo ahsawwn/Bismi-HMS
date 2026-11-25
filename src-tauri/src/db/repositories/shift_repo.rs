@@ -90,6 +90,14 @@ pub fn expected_cash(connection: &Connection, shift_id: i64) -> Result<i64, AppE
     Ok(opening + cash_charges)
 }
 
+pub fn is_open(connection: &Connection, shift_id: i64) -> Result<bool, AppError> {
+    Ok(connection.query_row(
+        "SELECT closed_at IS NULL FROM shifts WHERE id = ?1",
+        params![shift_id],
+        |row| row.get(0),
+    )?)
+}
+
 pub fn open_visit_ids(connection: &Connection, shift_id: i64) -> Result<Vec<i64>, AppError> {
     let mut statement = connection.prepare(
         "SELECT id FROM visits WHERE shift_id = ?1 AND status = 'open' ORDER BY id",
