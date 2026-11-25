@@ -23,6 +23,7 @@ import {
   TableRow,
 } from "@/shared/components/ui/table";
 import { Skeleton } from "@/shared/components/ui/skeleton";
+import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { DataTablePagination } from "@/shared/components/data-table/DataTablePagination";
 import { DataTableToolbar } from "@/shared/components/data-table/DataTableToolbar";
 import type { FacetedFilterConfig } from "@/shared/components/data-table/DataTableFacetedFilter";
@@ -140,11 +141,13 @@ export function DataTable<TData, TValue>({
                   ))
                 : (
                     <TableRow>
-                      <TableCell colSpan={columns.length} className="h-32 text-center">
-                        <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                          <Search className="size-6" />
-                          <span>No results found.</span>
-                        </div>
+                      <TableCell colSpan={columns.length} className="p-0">
+                        <EmptyState
+                          icon={Search}
+                          title="No results found."
+                          description="Try a different search or reset the filters."
+                          className="min-h-32 rounded-none border-none"
+                        />
                       </TableCell>
                     </TableRow>
                   )}
