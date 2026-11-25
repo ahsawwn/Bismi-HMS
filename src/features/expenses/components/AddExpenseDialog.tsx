@@ -3,8 +3,11 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
 import { Plus } from "lucide-react";
+import { toast } from "sonner";
 
+import { useActiveShift } from "@/features/shifts/hooks/useShifts";
 import { Button } from "@/shared/components/ui/button";
+import { Checkbox } from "@/shared/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/components/ui/dialog";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
@@ -13,6 +16,7 @@ import { useCreateExpense } from "../hooks/useExpenses";
 import { createExpenseSchema, EXPENSE_CATEGORIES, type CreateExpenseInput } from "../schemas/expenseSchema";
 
 const defaultValues: CreateExpenseInput = {
+  shiftId: null,
   category: "other",
   description: "",
   amountPaise: 0,
@@ -25,6 +29,8 @@ function FieldError({ message }: { message?: string }) {
 
 export function AddExpenseDialog() {
   const [open, setOpen] = useState(false);
+  const [linkToShift, setLinkToShift] = useState(false);
+  const activeShift = useActiveShift();
   const createExpense = useCreateExpense();
   const form = useForm<CreateExpenseInput>({
     resolver: zodResolver(createExpenseSchema),
@@ -36,13 +42,25 @@ export function AddExpenseDialog() {
     if (!next) {
       form.reset(defaultValues);
       createExpense.reset();
+      setLinkToShift(false);
     }
   }
 
   const onSubmit = form.handleSubmit((values) => {
-    createExpense.mutate(values, {
-      onSuccess: () => handleOpenChange(false),
-    });
+    if (linkToShift && !activeShift.data) {
+      toast.error("There is no active shift to link this expense to");
+      return;
+    }
+    createExpense.mutate(
+      { ...values, shiftId: linkToShift ? activeShift.data?.id ?? null : null },
+      {
+        onSuccess: () => {
+          toast.success("Expense recorded");
+          handleOpenChange(false);
+        },
+        onError: (error) => toast.error(error.message),
+      }
+    );
   });
 
   return (
@@ -123,6 +141,15 @@ export function AddExpenseDialog() {
               <FieldError message={form.formState.errors.spentOn?.message} />
             </div>
           </div>
+
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox
+              checked={linkToShift}
+              disabled={!activeShift.data}
+              onCheckedChange={(checked) => setLinkToShift(checked === true)}
+            />
+            Link to active shift ({activeShift.data?.businessDate ?? "none"})
+          </label>
 
           {createExpense.isError && (
             <p role="alert" className="text-sm text-destructive">
