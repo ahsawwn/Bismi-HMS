@@ -1,0 +1,53 @@
+use tauri::State;
+
+use crate::auth;
+use crate::db::AppState;
+use crate::errors::AppError;
+use crate::models::user::{
+    AuthStatus, ChangePassword, LoginInput, SessionUser, SetupAdmin,
+};
+use crate::services::auth_service;
+
+#[tauri::command]
+pub fn get_auth_status(state: State<'_, AppState>) -> Result<AuthStatus, AppError> {
+    let current_user = auth::current_session(&state)?;
+    let must_change_password = match &current_user {
+        Some(user) => auth_service::must_change_password(&state.db_path, user.id)?,
+        None => false,
+    };
+    Ok(AuthStatus {
+        has_users: auth_service::has_users(&state.db_path)?,
+        current_user,
+        must_change_password,
+    })
+}
+
+#[tauri::command]
+pub fn setup_admin(input: SetupAdmin, state: State<'_, AppState>) -> Result<SessionUser, AppError> {
+    let user = auth_service::setup_admin(&state.db_path, input)?;
+    auth::set_session(&state, user.clone())?;
+    Ok(user)
+}
+
+#[tauri::command]
+pub fn login(input: LoginInput, state: State<'_, AppState>) -> Result<SessionUser, AppError> {
+    let user = auth_service::login(&state.db_path, input)?;
+    auth::set_session(&state, user.clone())?;
+    Ok(user)
+}
+
+#[tauri::command]
+pub fn logout(state: State<'_, AppState>) -> Result<bool, AppError> {
+    auth::clear_session(&state)?;
+    Ok(true)
+}
+
+#[tauri::command]
+pub fn change_password(
+    input: ChangePassword,
+    state: State<'_, AppState>,
+) -> Result<bool, AppError> {
+    let actor = auth::require_authenticated(&state)?;
+    auth_service::change_password(&state.db_path, actor.id, input)?;
+    Ok(true)
+}

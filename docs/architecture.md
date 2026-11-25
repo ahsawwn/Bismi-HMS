@@ -1,6 +1,18 @@
 # Architecture
 
-Bismi Complex Hospital is a single-user Tauri v2 desktop app. React 18 renders the UI, Rust owns SQLite, and nothing leaves the machine.
+Bismi Complex Hospital is a local multi-user Tauri v2 desktop app for a Pakistani hospital. React 18 renders the UI, Rust owns SQLite and authentication, and nothing leaves the machine. Money is stored as integer paisa (1/100 PKR) and displayed as `Rs 1,234.56`.
+
+On first launch the app shows an administrator setup screen. Later launches require a username and password. Sessions live in Rust memory only, so restarting the app signs everyone out. Roles are `admin`, `manager`, and `cashier`; the backend enforces them on every command, not just in the UI:
+
+| Action | Admin | Manager | Cashier |
+| --- | :---: | :---: | :---: |
+| View dashboard, visits, expenses, shifts, doctors | ✓ | ✓ | ✓ |
+| Open a shift, record visits/charges/expenses | ✓ | ✓ | ✓ |
+| Close a shift, generate reports | ✓ | ✓ | — |
+| Manage doctors | ✓ | — | — |
+| Manage users and roles | ✓ | — | — |
+
+At least one active administrator is always required. Users cannot deactivate or demote themselves.
 
 ## Non-negotiable conventions
 
@@ -37,9 +49,10 @@ Tauri command (src-tauri/src/commands/expenses.rs)
 
 ## Database and migrations
 
-- Schema is in `src-tauri/src/db/migrations/001_init.sql`.
+- Schema is split across `001_init.sql`, `002_visits_shifts.sql`, and `003_users.sql`.
 - `src-tauri/src/db/migrations.rs` runs migrations at startup using `PRAGMA user_version`.
-- To change the schema, add `002_...sql`, include it in the migration module, and bump the current version. Never edit an applied migration.
+- To change the schema, add the next numbered migration, include it in the migration module, and bump the current version. Never edit an applied migration.
+- Passwords are Argon2id PHC strings in `users.password_hash`; the hash is skipped when serializing `User` to the frontend.
 - The SQLite file is gitignored. It is created on first launch under `%APPDATA%/bismi-complex-hospital/bismi.db` on Windows (`~/.local/share/bismi-complex-hospital/bismi.db` on other platforms).
 
 ## Adding a new domain
@@ -53,6 +66,11 @@ Tauri command (src-tauri/src/commands/expenses.rs)
 7. Add the route in `src/app/router.tsx` and a sidebar entry in `src/app/layouts/Sidebar.tsx`.
 
 Until a domain is implemented, its page renders the shared `<EmptyState />` with “Coming soon”.
+
+## v1 deferrals
+
+- Editing patient information after a visit is created is intentionally out of scope. TODO: add a controlled patient-edit flow with an audit trail in a later version.
+- Income remains a placeholder page; do not wire it to hospital money until its source is agreed.
 
 ## Styling
 

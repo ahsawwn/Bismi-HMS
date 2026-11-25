@@ -32,7 +32,7 @@ pub fn open(db_path: &Path, input: OpenShift) -> Result<Shift, AppError> {
     Ok(shift)
 }
 
-pub fn close(db_path: &Path, input: CloseShift) -> Result<Shift, AppError> {
+pub fn close(db_path: &Path, input: CloseShift, closed_by: &str) -> Result<Shift, AppError> {
     if input.shift_id <= 0 {
         return Err(AppError::Validation("shiftId must be positive".into()));
     }
@@ -60,7 +60,7 @@ pub fn close(db_path: &Path, input: CloseShift) -> Result<Shift, AppError> {
             message: format!("Complete or cancel these visits before closing the shift: {ids}"),
         });
     }
-    let shift = shift_repo::close(&transaction, &input)?;
+    let shift = shift_repo::close(&transaction, &input, closed_by)?;
     transaction.commit()?;
     Ok(shift)
 }
@@ -118,6 +118,7 @@ mod tests {
                 actual_cash_paise: 100_000,
                 notes: None,
             },
+            "admin",
         )
         .expect("close");
         assert!(open_shift(&path).id > shift.id);

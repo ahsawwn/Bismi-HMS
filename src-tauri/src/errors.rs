@@ -15,6 +15,9 @@ pub enum AppError {
     #[error("record not found: {0}")]
     NotFound(String),
 
+    #[error("password hashing error: {0}")]
+    PasswordHash(#[from] argon2::password_hash::Error),
+
     #[error("{message}")]
     Domain { code: &'static str, message: String },
 }
@@ -26,6 +29,7 @@ impl AppError {
             Self::Io(_) => "FILE_SYSTEM_ERROR",
             Self::Validation(_) => "VALIDATION_ERROR",
             Self::NotFound(_) => "NOT_FOUND",
+            Self::PasswordHash(_) => "PASSWORD_ERROR",
             Self::Domain { code, .. } => code,
         }
     }

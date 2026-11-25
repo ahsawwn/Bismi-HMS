@@ -1,16 +1,23 @@
+mod auth;
 mod commands;
 mod db;
 mod errors;
 mod models;
 mod services;
 
+use std::sync::Mutex;
+
 use tauri::Manager;
 
+use crate::commands::auth::{change_password, get_auth_status, login, logout, setup_admin};
 use crate::commands::doctors::{
     create_doctor, deactivate_doctor, list_doctors, update_doctor,
 };
 use crate::commands::expenses::{create_expense, delete_expense, list_expenses};
 use crate::commands::shifts::{close_shift, get_active_shift, list_shifts, open_shift};
+use crate::commands::users::{
+    create_user, deactivate_user, list_users, reset_user_password, update_user,
+};
 use crate::db::AppState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -20,10 +27,23 @@ pub fn run() {
         .setup(|app| {
             let db_path = db::database_path()?;
             db::run_migrations(&db_path)?;
-            app.manage(AppState { db_path });
+            app.manage(AppState {
+                db_path,
+                session: Mutex::new(None),
+            });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            get_auth_status,
+            setup_admin,
+            login,
+            logout,
+            change_password,
+            list_users,
+            create_user,
+            update_user,
+            deactivate_user,
+            reset_user_password,
             list_expenses,
             create_expense,
             delete_expense,
