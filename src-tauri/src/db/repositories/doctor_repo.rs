@@ -1,0 +1,58 @@
+use rusqlite::{params, Connection, OptionalExtension, Row};
+
+use crate::errors::AppError;
+use crate::models::doctor::{CreateDoctor, Doctor, UpdateDoctor};
+
+const COLUMNS: &str = "id, name, specialty, default_fee_paise, active, created_at";
+
+fn map_row(row: &Row<'_>) -> rusqlite::Result<Doctor> {
+    Ok(Doctor {
+        id: row.get(0)?,
+        name: row.get(1)?,
+        specialty: row.get(2)?,
+        default_fee_paise: row.get(3)?,
+        active: row.get::<_, i64>(4)? != 0,
+        created_at: row.get(5)?,
+    })
+}
+
+pub fn list(connection: &Connection) -> Result<Vec<Doctor>, AppError> {
+    let sql = format!("SELECT {COLUMNS} FROM doctors ORDER BY active DESC, name ASC");
+    let mut statement = connection.prepare(&sql)?;
+    let doctors = statement.query_map([], map_row)?;
+    Ok(doctors.collect::<Result<Vec<_>, _>>()?)
+}
+
+pub fn find_by_id(connection: &Connection, id: i64) -> Result<Option<Doctor>, AppError> {
+    let sql = format!("SELECT {COLUMNS} FROM doctors WHERE id = ?1");
+    Ok(connection.query_row(&sql, params![id], map_row).optional()?)
+}
+
+pub fn create(connection: &Connection, input: &CreateDoctor) -> Result<Doctor, AppError> {
+    connection.execute(
+        "INSERT INTO doctors (name, specialty, default_fee_paise) VALUES (?1, ?2, ?3)",
+        params![input.name, input.specialty, input.default_fee_paise],
+    )?;
+    find_by_id(connection, connection.last_insert_rowid())?
+        .ok_or_else(|| AppError::NotFound("created doctor".into()))
+}
+
+pub fn update(connection: &Connection, id: i64, input: &UpdateDoctor) -> Result<Doctor, AppError> {
+    connection.execute(
+        "UPDATE doctors SET name = ?2, specialty = ?3, default_fee_paise = ?4, active = ?5 \
+         WHERE id = ?1",
+        params![
+            id,
+            input.name,
+            input.specialty,
+            input.default_fee_paise,
+            i64::from(input.active),
+        ],
+    )?;
+    find_by_id(connection, id)?.ok_or_else(|| AppError::NotFound(format!("doctor {id}")))
+}
+
+pub fn deactivate(connection: &Connection, id: i64) -> Result<Doctor, AppError> {
+    connection.execute("UPDATE doctors SET active = 0 WHERE id = ?1", params![id])?;
+    find_by_id(connection, id)?.ok_or_else(|| AppError::NotFound(format!("doctor {id}")))
+}

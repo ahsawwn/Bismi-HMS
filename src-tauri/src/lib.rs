@@ -6,6 +6,9 @@ mod services;
 
 use tauri::Manager;
 
+use crate::commands::doctors::{
+    create_doctor, deactivate_doctor, list_doctors, update_doctor,
+};
 use crate::commands::expenses::{create_expense, delete_expense, list_expenses};
 use crate::db::AppState;
 
@@ -22,7 +25,11 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             list_expenses,
             create_expense,
-            delete_expense
+            delete_expense,
+            list_doctors,
+            create_doctor,
+            update_doctor,
+            deactivate_doctor
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
