@@ -1,5 +1,6 @@
 mod db;
 mod errors;
+mod models;
 
 use tauri::Manager;
 
