@@ -1,4 +1,4 @@
-import type { ColumnDef } from "@tanstack/react-table";
+import type { CellContext, ColumnDef } from "@tanstack/react-table";
 import { Pencil, UserX } from "lucide-react";
 import { toast } from "sonner";
 
@@ -57,7 +57,10 @@ function DoctorRowActions({ doctor, onEdit }: { doctor: Doctor; onEdit: (doctor:
   );
 }
 
-export function createDoctorColumns(onEdit: (doctor: Doctor) => void): ColumnDef<Doctor>[] {
+export function createDoctorColumns(
+  canManage: boolean,
+  onEdit: (doctor: Doctor) => void,
+): ColumnDef<Doctor>[] {
   return [
     {
       accessorKey: "name",
@@ -84,10 +87,14 @@ export function createDoctorColumns(onEdit: (doctor: Doctor) => void): ColumnDef
         </Badge>
       ),
     },
-    {
-      id: "actions",
-      header: () => <span className="sr-only">Actions</span>,
-      cell: ({ row }) => <DoctorRowActions doctor={row.original} onEdit={onEdit} />,
-    },
+    ...(canManage
+      ? [{
+          id: "actions",
+          header: () => <span className="sr-only">Actions</span>,
+          cell: (props: CellContext<Doctor, unknown>) => (
+            <DoctorRowActions doctor={props.row.original} onEdit={onEdit} />
+          ),
+        }]
+      : []),
   ];
 }

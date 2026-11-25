@@ -5,6 +5,7 @@ import { format } from "date-fns";
 import { LogOut } from "lucide-react";
 import { toast } from "sonner";
 
+import { useAuthStatus } from "@/features/auth/hooks/useAuth";
 import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -19,6 +20,8 @@ import { closeShiftSchema, type CloseShiftInput, type Shift } from "../schemas/s
 
 export function ShiftBar({ shift }: { shift: Shift }) {
   const [open, setOpen] = useState(false);
+  const auth = useAuthStatus();
+  const canClose = auth.data?.currentUser?.role !== "cashier";
 
   return (
     <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border bg-card px-4 py-3 text-sm">
@@ -32,14 +35,16 @@ export function ShiftBar({ shift }: { shift: Shift }) {
       <span className="text-muted-foreground">
         Opening cash <span className="font-medium text-foreground">{formatMoney(shift.openingCashPaise)}</span>
       </span>
-      <AlertDialog open={open} onOpenChange={setOpen}>
-        <AlertDialogTrigger asChild>
-          <Button variant="outline" size="sm" className="ml-auto">
-            <LogOut /> Close shift
-          </Button>
-        </AlertDialogTrigger>
-        {open && <CloseShiftForm key={shift.id} shift={shift} onDone={() => setOpen(false)} />}
-      </AlertDialog>
+      {canClose && (
+        <AlertDialog open={open} onOpenChange={setOpen}>
+          <AlertDialogTrigger asChild>
+            <Button variant="outline" size="sm" className="ml-auto">
+              <LogOut /> Close shift
+            </Button>
+          </AlertDialogTrigger>
+          {open && <CloseShiftForm key={shift.id} shift={shift} onDone={() => setOpen(false)} />}
+        </AlertDialog>
+      )}
     </div>
   );
 }
