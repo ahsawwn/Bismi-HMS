@@ -1,0 +1,59 @@
+# Architecture
+
+Bismi Complex Hospital is a single-user Tauri v2 desktop app. React 18 renders the UI, Rust owns SQLite, and nothing leaves the machine.
+
+## Non-negotiable conventions
+
+1. **Feature-first.** Business code lives in `src/features/<domain>/` with its own `components/`, `hooks/`, `api/`, and `schemas/`. Shared code in `src/shared/` must be domain-agnostic.
+2. **One table implementation.** List pages only pass `columns`, `data`, and options to `src/shared/components/data-table/DataTable.tsx`. Never build another table.
+3. **No raw `invoke()` in components.** Components call feature hooks; hooks call `<feature>/api/*.ts`; API modules call `invokeCommand<T>()` from `src/shared/lib/tauri.ts`.
+4. **No SQL in commands or services.** The Rust flow is `command → service → repository → SQLite`. Raw SQL belongs only in `src-tauri/src/db/repositories/` (and the migration runner for schema DDL).
+5. **No `useEffect` fetching.** TanStack Query owns all server state. Mutations invalidate query keys.
+6. **Zod is the source of truth.** Validate every Tauri response in the feature `api/` layer; derive TypeScript types with `z.infer<>`.
+7. **shadcn/ui primitives are the only button/input/dialog/table layer.** Business components compose primitives from `src/shared/components/ui/`.
+8. **Strict TypeScript, no `any`, no `@ts-ignore`.**
+9. **Money is integer paise** on both sides. Use `formatMoney(paise)` at display time.
+
+## Request flow
+
+```text
+ExpensesPage
+  └─ ExpenseTable (feature component)
+      ├─ useExpenses / useCreateExpense / useDeleteExpense (TanStack Query)
+      │   └─ features/expenses/api/expenseApi.ts (Zod parses responses)
+      │       └─ shared/lib/tauri.ts :: invokeCommand<T>()
+      │           └─ Tauri IPC
+      └─ DataTable (shared, generic TanStack Table)
+```
+
+```text
+Tauri command (src-tauri/src/commands/expenses.rs)
+  └─ service (src-tauri/src/services/expense_service.rs) — validation
+      └─ repository (src-tauri/src/db/repositories/expense_repo.rs) — raw SQL
+          └─ rusqlite connection → %APPDATA%/bismi-complex-hospital/bismi.db
+```
+
+`AppState` carries the database path. Commands are thin adapters; services validate and open connections; repositories map SQLite rows into Serde models from `src-tauri/src/models/`. `AppError` serializes to `{ code, message }`, which the typed invoke wrapper normalizes before the API layer validates it.
+
+## Database and migrations
+
+- Schema is in `src-tauri/src/db/migrations/001_init.sql`.
+- `src-tauri/src/db/migrations.rs` runs migrations at startup using `PRAGMA user_version`.
+- To change the schema, add `002_...sql`, include it in the migration module, and bump the current version. Never edit an applied migration.
+- The SQLite file is gitignored. It is created on first launch under `%APPDATA%/bismi-complex-hospital/bismi.db` on Windows (`~/.local/share/bismi-complex-hospital/bismi.db` on other platforms).
+
+## Adding a new domain
+
+1. Create `src/features/<domain>/{components,hooks,api,schemas}` plus a `<Domain>Page.tsx`.
+2. Define Zod schemas first and export `z.infer<>` types.
+3. Add `<domain>Api.ts` using `invokeCommand` and Zod parsing.
+4. Add query/mutation hooks with a dedicated query-key object.
+5. Build a `columns.tsx` and a thin table wrapper around `<DataTable />`.
+6. On Rust: add a model, repository, service, command module, and register commands in `src-tauri/src/lib.rs`.
+7. Add the route in `src/app/router.tsx` and a sidebar entry in `src/app/layouts/Sidebar.tsx`.
+
+Until a domain is implemented, its page renders the shared `<EmptyState />` with “Coming soon”.
+
+## Styling
+
+Tailwind CSS v4 is CSS-first: tokens and `@theme` live in `src/styles/globals.css`; there is no `tailwind.config.js`. shadcn/ui is configured through `components.json` (new-york, neutral, CSS variables). Dark mode uses the standard `.dark` class on a root element; the app defaults to light.
