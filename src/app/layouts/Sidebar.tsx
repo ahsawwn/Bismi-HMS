@@ -54,21 +54,23 @@ export function Sidebar() {
       </div>
 
       <nav className="flex-1 space-y-1 p-3" aria-label="Main navigation">
-        {navigation.map(({ to, label, icon: Icon }) => (
-          <NavLink
-            key={to}
-            to={to}
-            className={({ isActive }) =>
-              cn(
-                "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-                isActive && "bg-sidebar-accent text-sidebar-accent-foreground",
-              )
-            }
-          >
-            <Icon className="size-4" aria-hidden="true" />
-            {label}
-          </NavLink>
-        ))}
+        {navigation
+          .filter(({ to }) => to !== "/reports" || user?.role !== "cashier")
+          .map(({ to, label, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                cn(
+                  "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+                  isActive && "bg-sidebar-accent text-sidebar-accent-foreground",
+                )
+              }
+            >
+              <Icon className="size-4" aria-hidden="true" />
+              {label}
+            </NavLink>
+          ))}
       </nav>
 
       <div className="border-t p-3">

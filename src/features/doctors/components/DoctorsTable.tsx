@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Stethoscope } from "lucide-react";
 
+import { useAuthStatus } from "@/features/auth/hooks/useAuth";
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { AddDoctorDialog } from "./AddDoctorDialog";
@@ -11,8 +12,10 @@ import type { Doctor } from "../schemas/doctorSchema";
 
 export function DoctorsTable() {
   const doctors = useDoctors();
+  const auth = useAuthStatus();
   const [editing, setEditing] = useState<Doctor | null>(null);
-  const columns = createDoctorColumns(setEditing);
+  const canManage = auth.data?.currentUser?.role === "admin";
+  const columns = createDoctorColumns(canManage, setEditing);
 
   if (doctors.isError) {
     return <EmptyState icon={Stethoscope} title="Could not load doctors" description={doctors.error.message} />;
@@ -23,15 +26,15 @@ export function DoctorsTable() {
       <EmptyState
         icon={Stethoscope}
         title="No doctors yet"
-        description="Add a doctor to assign consultations during visits."
-        action={<AddDoctorDialog />}
+        description={canManage ? "Add a doctor to assign consultations during visits." : "Ask an administrator to add doctors."}
+        action={canManage ? <AddDoctorDialog /> : undefined}
       />
     );
   }
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end"><AddDoctorDialog /></div>
+      {canManage && <div className="flex justify-end"><AddDoctorDialog /></div>}
       <DataTable
         columns={columns}
         data={doctors.data ?? []}
