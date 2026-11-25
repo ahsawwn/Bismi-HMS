@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
 
 import DashboardPage from "@/features/dashboard/DashboardPage";
+import DoctorsPage from "@/features/doctors/DoctorsPage";
 import ExpensesPage from "@/features/expenses/ExpensesPage";
 import IncomePage from "@/features/income/IncomePage";
 import RecordsPage from "@/features/records/RecordsPage";
@@ -18,6 +19,7 @@ export const router = createBrowserRouter([
       { path: "expenses", element: <ExpensesPage /> },
       { path: "records", element: <RecordsPage /> },
       { path: "reports", element: <ReportsPage /> },
+      { path: "settings/doctors", element: <DoctorsPage /> },
     ],
   },
 ]);
