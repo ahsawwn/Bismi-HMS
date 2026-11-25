@@ -10,6 +10,7 @@ import ExpensesPage from "@/features/expenses/ExpensesPage";
 import IncomePage from "@/features/income/IncomePage";
 import RecordsPage from "@/features/records/RecordsPage";
 import ReportsPage from "@/features/reports/ReportsPage";
+import UsersPage from "@/features/users/UsersPage";
 import { MainLayout } from "./layouts/MainLayout";
 
 export const router = createBrowserRouter([
@@ -30,6 +31,7 @@ export const router = createBrowserRouter([
           { path: "records", element: <RecordsPage /> },
           { path: "reports", element: <ReportsPage /> },
           { path: "settings/doctors", element: <DoctorsPage /> },
+          { path: "settings/users", element: <UsersPage /> },
         ],
       },
     ],
