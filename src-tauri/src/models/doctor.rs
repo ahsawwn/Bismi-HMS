@@ -1,0 +1,29 @@
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Doctor {
+    pub id: i64,
+    pub name: String,
+    pub specialty: Option<String>,
+    pub default_fee_paise: i64,
+    pub active: bool,
+    pub created_at: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateDoctor {
+    pub name: String,
+    pub specialty: Option<String>,
+    pub default_fee_paise: i64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateDoctor {
+    pub name: String,
+    pub specialty: Option<String>,
+    pub default_fee_paise: i64,
+    pub active: bool,
+}
