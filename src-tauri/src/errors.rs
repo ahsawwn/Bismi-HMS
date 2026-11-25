@@ -18,6 +18,9 @@ pub enum AppError {
     #[error("password hashing error: {0}")]
     PasswordHash(#[from] argon2::password_hash::Error),
 
+    #[error("pdf generation error: {0}")]
+    Pdf(#[from] printpdf::Error),
+
     #[error("{message}")]
     Domain { code: &'static str, message: String },
 }
@@ -30,6 +33,7 @@ impl AppError {
             Self::Validation(_) => "VALIDATION_ERROR",
             Self::NotFound(_) => "NOT_FOUND",
             Self::PasswordHash(_) => "PASSWORD_ERROR",
+            Self::Pdf(_) => "PDF_ERROR",
             Self::Domain { code, .. } => code,
         }
     }

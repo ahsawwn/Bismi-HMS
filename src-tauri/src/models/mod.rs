@@ -6,3 +6,4 @@ pub mod user;
 pub mod visit;
 pub mod income;
 pub mod record;
+pub mod report;

@@ -6,3 +6,4 @@ pub mod shift_repo;
 pub mod user_repo;
 pub mod visit_repo;
 pub mod record_repo;
+pub mod report_repo;
