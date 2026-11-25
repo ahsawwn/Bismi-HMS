@@ -3,6 +3,7 @@ mod commands;
 mod db;
 mod errors;
 mod models;
+mod reports;
 mod services;
 
 use std::sync::Mutex;
@@ -15,6 +16,10 @@ use crate::commands::doctors::{
     create_doctor, deactivate_doctor, list_doctors, update_doctor,
 };
 use crate::commands::expenses::{create_expense, delete_expense, list_expenses};
+use crate::commands::reports::{
+    generate_daily_report, generate_doctor_performance_report, generate_expense_report,
+    generate_monthly_report, generate_shift_report,
+};
 use crate::commands::shifts::{close_shift, get_active_shift, list_shifts, open_shift};
 use crate::commands::users::{
     create_user, deactivate_user, list_users, reset_user_password, update_user,
@@ -67,7 +72,12 @@ pub fn run() {
             set_visit_status,
             add_visit_charge,
             delete_visit_charge,
-            delete_visit
+            delete_visit,
+            generate_shift_report,
+            generate_daily_report,
+            generate_monthly_report,
+            generate_doctor_performance_report,
+            generate_expense_report
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
