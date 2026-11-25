@@ -5,30 +5,12 @@ import { format } from "date-fns";
 import { Plus } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/shared/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/components/ui/dialog";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import { useCreateExpense } from "../hooks/useExpenses";
-import {
-  createExpenseSchema,
-  EXPENSE_CATEGORIES,
-  type CreateExpenseInput,
-} from "../schemas/expenseSchema";
+import { createExpenseSchema, EXPENSE_CATEGORIES, type CreateExpenseInput } from "../schemas/expenseSchema";
 
 const defaultValues: CreateExpenseInput = {
   category: "other",
@@ -38,11 +20,7 @@ const defaultValues: CreateExpenseInput = {
 };
 
 function FieldError({ message }: { message?: string }) {
-  return message ? (
-    <p role="alert" className="text-xs text-destructive">
-      {message}
-    </p>
-  ) : null;
+  return message ? <p role="alert" className="text-xs text-destructive">{message}</p> : null;
 }
 
 export function AddExpenseDialog() {
