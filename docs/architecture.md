@@ -12,7 +12,7 @@ Bismi Complex Hospital is a single-user Tauri v2 desktop app. React 18 renders t
 6. **Zod is the source of truth.** Validate every Tauri response in the feature `api/` layer; derive TypeScript types with `z.infer<>`.
 7. **shadcn/ui primitives are the only button/input/dialog/table layer.** Business components compose primitives from `src/shared/components/ui/`.
 8. **Strict TypeScript, no `any`, no `@ts-ignore`.**
-9. **Money is integer paise** on both sides. Use `formatMoney(paise)` at display time.
+9. **Money is integer paisa (1/100 PKR)** on both sides. Use `formatMoney(paise)` at display time; it renders Pakistani rupees as `Rs 1,234.56`.
 
 ## Request flow
 

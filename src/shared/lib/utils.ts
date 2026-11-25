@@ -5,11 +5,12 @@ export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs));
 }
 
-const inrFormatter = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
+const pkrFormatter = new Intl.NumberFormat("en-PK", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
 });
 
+/** Money is stored as integer paisa (1/100 PKR) and displayed as Pakistani rupees. */
 export function formatMoney(paise: number): string {
-  return inrFormatter.format(paise / 100);
+  return `Rs ${pkrFormatter.format(paise / 100)}`;
 }

@@ -96,7 +96,7 @@ export function OpenShiftGate() {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="opening-cash">Opening cash (₹)</Label>
+            <Label htmlFor="opening-cash">Opening cash (PKR)</Label>
             <Input
               id="opening-cash"
               type="number"

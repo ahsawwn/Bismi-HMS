@@ -49,7 +49,7 @@ export function AddDoctorDialog() {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Add doctor</DialogTitle>
-          <DialogDescription>Set the default consultation fee in rupees.</DialogDescription>
+          <DialogDescription>Set the default consultation fee in Pakistani rupees.</DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4">
           <div className="space-y-2">
@@ -63,7 +63,7 @@ export function AddDoctorDialog() {
             <FieldError message={formState.errors.specialty?.message} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="doctor-fee">Default fee (₹)</Label>
+            <Label htmlFor="doctor-fee">Default fee (PKR)</Label>
             <Input
               id="doctor-fee"
               type="number"

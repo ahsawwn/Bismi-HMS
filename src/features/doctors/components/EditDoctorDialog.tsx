@@ -58,7 +58,7 @@ export function EditDoctorDialog({ doctor, onOpenChange }: { doctor: Doctor; onO
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="edit-doctor-fee">Default fee (₹)</Label>
+              <Label htmlFor="edit-doctor-fee">Default fee (PKR)</Label>
               <Input
                 id="edit-doctor-fee"
                 type="number"

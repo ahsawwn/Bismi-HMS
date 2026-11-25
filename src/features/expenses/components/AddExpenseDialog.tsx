@@ -55,7 +55,7 @@ export function AddExpenseDialog() {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Add expense</DialogTitle>
-          <DialogDescription>Record a hospital expense in rupees.</DialogDescription>
+          <DialogDescription>Record a hospital expense in Pakistani rupees.</DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4">
           <div className="space-y-2">
@@ -99,7 +99,7 @@ export function AddExpenseDialog() {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label htmlFor="expense-amount">Amount (₹)</Label>
+              <Label htmlFor="expense-amount">Amount (PKR)</Label>
               <Input
                 id="expense-amount"
                 type="number"
