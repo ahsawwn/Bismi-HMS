@@ -8,9 +8,10 @@ import DashboardPage from "@/features/dashboard/DashboardPage";
 import DoctorsPage from "@/features/doctors/DoctorsPage";
 import ExpensesPage from "@/features/expenses/ExpensesPage";
 import IncomePage from "@/features/income/IncomePage";
-import RecordsPage from "@/features/records/RecordsPage";
 import ReportsPage from "@/features/reports/ReportsPage";
 import UsersPage from "@/features/users/UsersPage";
+import VisitDetailPage from "@/features/visits/VisitDetailPage";
+import VisitsPage from "@/features/visits/VisitsPage";
 import { MainLayout } from "./layouts/MainLayout";
 
 export const router = createBrowserRouter([
@@ -24,12 +25,13 @@ export const router = createBrowserRouter([
         path: "/",
         element: <MainLayout />,
         children: [
-          { index: true, element: <Navigate to="/expenses" replace /> },
+          { index: true, element: <Navigate to="/visits" replace /> },
           { path: "dashboard", element: <DashboardPage /> },
-          { path: "income", element: <IncomePage /> },
-          { path: "expenses", element: <ExpensesPage /> },
-          { path: "records", element: <RecordsPage /> },
+          { path: "visits", element: <VisitsPage /> },
+          { path: "visits/:id", element: <VisitDetailPage /> },
           { path: "reports", element: <ReportsPage /> },
+          { path: "expenses", element: <ExpensesPage /> },
+          { path: "income", element: <IncomePage /> },
           { path: "settings/doctors", element: <DoctorsPage /> },
           { path: "settings/users", element: <UsersPage /> },
         ],
