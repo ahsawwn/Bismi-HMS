@@ -1,0 +1,202 @@
+import { useNavigate, useParams } from "react-router-dom";
+import { format } from "date-fns";
+import { ArrowLeft, Check, CircleSlash, RotateCcw, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+
+import { useShifts } from "@/features/shifts/hooks/useShifts";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/shared/components/ui/alert-dialog";
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/card";
+import { Skeleton } from "@/shared/components/ui/skeleton";
+import { formatMoney } from "@/shared/lib/utils";
+import { AddChargeDialog } from "./components/AddChargeDialog";
+import {
+  useDeleteVisit, useDeleteVisitCharge, useSetVisitStatus, useVisit,
+} from "./hooks/useVisits";
+import type { VisitStatus } from "./schemas/visitSchema";
+
+export default function VisitDetailPage() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const visitId = Number(id);
+  const visit = useVisit(visitId);
+  const shifts = useShifts();
+  const setStatus = useSetVisitStatus();
+  const deleteCharge = useDeleteVisitCharge();
+  const deleteVisit = useDeleteVisit();
+
+  if (!Number.isInteger(visitId) || visitId <= 0) {
+    return <p className="text-sm text-destructive">Invalid visit ID.</p>;
+  }
+  if (visit.isPending || shifts.isPending) {
+    return <div className="space-y-4"><Skeleton className="h-8 w-64" /><Skeleton className="h-48 w-full" /></div>;
+  }
+  if (visit.isError || !visit.data) {
+    return <p className="text-sm text-destructive">{visit.error?.message ?? "Visit not found"}</p>;
+  }
+
+  const detail = visit.data;
+  const shift = shifts.data?.find((item) => item.id === detail.shiftId);
+  const readOnly = Boolean(shift?.closedAt) || detail.status === "cancelled";
+
+  function changeStatus(status: VisitStatus) {
+    setStatus.mutate(
+      { id: visitId, input: { status } },
+      {
+        onSuccess: () => toast.success(`Visit marked ${status}`),
+        onError: (error) => toast.error(error.message),
+      }
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <Button variant="ghost" size="sm" onClick={() => navigate("/visits")}>
+        <ArrowLeft /> Back to visits
+      </Button>
+
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <CardTitle className="text-xl">{detail.patientName}</CardTitle>
+              <p className="text-sm text-muted-foreground">
+                Visit #{detail.id} · {format(new Date(detail.createdAt), "dd MMM yyyy, h:mm a")}
+              </p>
+            </div>
+            <Badge className="capitalize" variant={detail.status === "open" ? "default" : "secondary"}>
+              {detail.status}
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="grid gap-4 text-sm sm:grid-cols-2">
+          <Info label="Doctor" value={detail.doctorName ?? "Not assigned"} />
+          <Info label="Phone" value={detail.patientPhone ?? "—"} />
+          <Info label="Age" value={detail.patientAge === null ? "—" : String(detail.patientAge)} />
+          <Info label="Gender" value={detail.patientGender ?? "—"} />
+          {detail.notes && <Info label="Notes" value={detail.notes} />}
+        </CardContent>
+        <CardContent className="flex flex-wrap gap-2">
+          {!readOnly && detail.status !== "completed" && (
+            <Button size="sm" onClick={() => changeStatus("completed")} disabled={setStatus.isPending}>
+              <Check /> Mark completed
+            </Button>
+          )}
+          {!readOnly && detail.status !== "cancelled" && (
+            <Button size="sm" variant="outline" onClick={() => changeStatus("cancelled")} disabled={setStatus.isPending}>
+              <CircleSlash /> Cancel visit
+            </Button>
+          )}
+          {!readOnly && detail.status !== "open" && (
+            <Button size="sm" variant="outline" onClick={() => changeStatus("open")} disabled={setStatus.isPending}>
+              <RotateCcw /> Reopen
+            </Button>
+          )}
+          {!readOnly && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button size="sm" variant="ghost" className="ml-auto text-destructive">
+                  <Trash2 /> Delete visit
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Delete this visit?</AlertDialogTitle>
+                  <AlertDialogDescription>All charges on this visit will be removed. This cannot be undone.</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={() =>
+                      deleteVisit.mutate(visitId, {
+                        onSuccess: () => {
+                          toast.success("Visit deleted");
+                          navigate("/visits");
+                        },
+                        onError: (error) => toast.error(error.message),
+                      })
+                    }
+                  >
+                    Delete
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <CardTitle>Charges</CardTitle>
+              <p className="text-sm text-muted-foreground">Total {formatMoney(detail.totalPaise)}</p>
+            </div>
+            {!readOnly && <AddChargeDialog visitId={visitId} />}
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {readOnly && (
+            <p className="rounded-md bg-muted p-3 text-xs text-muted-foreground">
+              This visit is read-only because its shift is closed or the visit was cancelled.
+            </p>
+          )}
+          {detail.charges.length === 0 && (
+            <p className="py-6 text-center text-sm text-muted-foreground">No charges yet.</p>
+          )}
+          {detail.charges.map((charge) => (
+            <div key={charge.id} className="flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm">
+              <Badge variant="outline" className="capitalize">{charge.category.replace("_", " ")}</Badge>
+              <span className="font-medium">{charge.description}</span>
+              <span className="text-xs capitalize text-muted-foreground">{charge.paidMethod ?? "unpaid"}</span>
+              <span className="ml-auto font-medium tabular-nums">{formatMoney(charge.amountPaise)}</span>
+              {!readOnly && (
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button variant="ghost" size="icon-sm" aria-label={`Delete ${charge.description}`}>
+                      <Trash2 />
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Delete charge?</AlertDialogTitle>
+                      <AlertDialogDescription>Remove {charge.description} from this visit.</AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancel</AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={() =>
+                          deleteCharge.mutate(charge.id, {
+                            onSuccess: () => toast.success("Charge deleted"),
+                            onError: (error) => toast.error(error.message),
+                          })
+                        }
+                      >
+                        Delete
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              )}
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
+
+function Info({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="font-medium">{value}</p>
+    </div>
+  );
+}
