@@ -1,0 +1,47 @@
+use serde::Serialize;
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum AppError {
+    #[error("database error: {0}")]
+    Database(#[from] rusqlite::Error),
+
+    #[error("file system error: {0}")]
+    Io(#[from] std::io::Error),
+
+    #[error("invalid input: {0}")]
+    Validation(String),
+
+    #[error("record not found: {0}")]
+    NotFound(String),
+}
+
+impl AppError {
+    fn code(&self) -> &'static str {
+        match self {
+            Self::Database(_) => "DATABASE_ERROR",
+            Self::Io(_) => "FILE_SYSTEM_ERROR",
+            Self::Validation(_) => "VALIDATION_ERROR",
+            Self::NotFound(_) => "NOT_FOUND",
+        }
+    }
+}
+
+#[derive(Serialize)]
+struct ErrorBody<'a> {
+    code: &'static str,
+    message: &'a str,
+}
+
+impl Serialize for AppError {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        ErrorBody {
+            code: self.code(),
+            message: &self.to_string(),
+        }
+        .serialize(serializer)
+    }
+}
