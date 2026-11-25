@@ -1,15 +1,19 @@
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import {
   BarChart3,
   FolderOpen,
   LayoutDashboard,
+  LogOut,
   Receipt,
   Settings,
   Stethoscope,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
+import { toast } from "sonner";
 
+import { useAuthStatus, useLogout } from "@/features/auth/hooks/useAuth";
+import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
 
 interface NavItem {
@@ -27,6 +31,18 @@ const navigation: NavItem[] = [
 ];
 
 export function Sidebar() {
+  const auth = useAuthStatus();
+  const logout = useLogout();
+  const navigate = useNavigate();
+  const user = auth.data?.currentUser;
+
+  function handleLogout() {
+    logout.mutate(undefined, {
+      onSuccess: () => navigate("/login", { replace: true }),
+      onError: (error) => toast.error(error.message),
+    });
+  }
+
   return (
     <aside className="flex h-screen w-60 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground">
       <div className="border-b px-6 py-5">
@@ -69,9 +85,29 @@ export function Sidebar() {
           Doctors
         </NavLink>
       </div>
-      <div className="border-t px-6 py-4 text-xs text-muted-foreground">
-        <Settings className="mr-1 inline size-3" aria-hidden="true" />
-        Single-user desktop edition
+      <div className="border-t px-4 py-4 text-xs">
+        {user && (
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="truncate font-medium text-foreground">{user.fullName}</p>
+              <p className="capitalize text-muted-foreground">{user.role}</p>
+            </div>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Sign out"
+              title="Sign out"
+              disabled={logout.isPending}
+              onClick={handleLogout}
+            >
+              <LogOut />
+            </Button>
+          </div>
+        )}
+        <p className="text-muted-foreground">
+          <Settings className="mr-1 inline size-3" aria-hidden="true" />
+          Local desktop edition
+        </p>
       </div>
     </aside>
   );
