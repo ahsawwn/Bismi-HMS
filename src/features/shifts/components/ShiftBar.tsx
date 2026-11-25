@@ -77,7 +77,7 @@ function CloseShiftForm({ shift, onDone }: { shift: Shift; onDone: () => void })
         </AlertDialogHeader>
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <Label htmlFor="actual-cash">Actual cash counted (₹)</Label>
+            <Label htmlFor="actual-cash">Actual cash counted (PKR)</Label>
             <Input
               id="actual-cash"
               type="number"
@@ -95,7 +95,7 @@ function CloseShiftForm({ shift, onDone }: { shift: Shift; onDone: () => void })
           </div>
           <div className="space-y-2">
             <Label htmlFor="close-notes">Notes (optional)</Label>
-            <Input id="close-notes" placeholder="Cash short by ₹20" {...register("notes")} />
+            <Input id="close-notes" placeholder="Cash short by Rs 20" {...register("notes")} />
           </div>
         </div>
         <AlertDialogFooter>
