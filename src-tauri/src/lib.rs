@@ -18,6 +18,10 @@ use crate::commands::shifts::{close_shift, get_active_shift, list_shifts, open_s
 use crate::commands::users::{
     create_user, deactivate_user, list_users, reset_user_password, update_user,
 };
+use crate::commands::visits::{
+    add_visit_charge, create_visit, delete_visit, delete_visit_charge, get_visit,
+    list_visits, set_visit_status,
+};
 use crate::db::AppState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -54,7 +58,14 @@ pub fn run() {
             get_active_shift,
             open_shift,
             close_shift,
-            list_shifts
+            list_shifts,
+            list_visits,
+            get_visit,
+            create_visit,
+            set_visit_status,
+            add_visit_charge,
+            delete_visit_charge,
+            delete_visit
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
