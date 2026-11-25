@@ -56,3 +56,50 @@ fn is_iso_date(value: &str) -> bool {
     let day = value[8..10].parse::<u32>().unwrap_or(0);
     (1..=12).contains(&month) && (1..=31).contains(&day)
 }
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    use super::*;
+
+    fn test_db_path() -> PathBuf {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        std::env::temp_dir().join(format!("bismi-expense-test-{nanos}.db"))
+    }
+
+    fn sample_input() -> CreateExpense {
+        CreateExpense {
+            category: "utilities".into(),
+            description: "Electricity bill".into(),
+            amount_paise: 12_550,
+            spent_on: "2026-11-26".into(),
+        }
+    }
+
+    #[test]
+    fn create_list_delete_round_trip() {
+        let path = test_db_path();
+        db::run_migrations(&path).expect("migrations to run");
+
+        let created = create(&path, sample_input()).expect("expense to be created");
+        assert_eq!(created.amount_paise, 12_550);
+        assert_eq!(list(&path).expect("list").len(), 1);
+
+        assert!(delete(&path, created.id).expect("expense to be deleted"));
+        assert!(list(&path).expect("list after delete").is_empty());
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn rejects_invalid_category() {
+        let path = test_db_path();
+        let mut input = sample_input();
+        input.category = "unknown".into();
+        assert!(create(&path, input).is_err());
+    }
+}
