@@ -1,0 +1,124 @@
+import { useState } from "react";
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Plus } from "lucide-react";
+import { toast } from "sonner";
+
+import { Button } from "@/shared/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/components/ui/dialog";
+import { Input } from "@/shared/components/ui/input";
+import { Label } from "@/shared/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
+import { useAddVisitCharge } from "../hooks/useVisits";
+import { createChargeFormSchema, type CreateChargeFormValues } from "../schemas/visitSchema";
+
+const defaults: CreateChargeFormValues = {
+  visitId: 0,
+  category: "doctor_fee",
+  description: "",
+  amountRupees: 0,
+  paidMethod: "cash",
+};
+
+export function AddChargeDialog({ visitId }: { visitId: number }) {
+  const [open, setOpen] = useState(false);
+  const addCharge = useAddVisitCharge();
+  const form = useForm<CreateChargeFormValues>({
+    resolver: zodResolver(createChargeFormSchema),
+    defaultValues: { ...defaults, visitId },
+  });
+  const { register, control, formState } = form;
+
+  function handleOpenChange(next: boolean) {
+    setOpen(next);
+    if (!next) {
+      form.reset({ ...defaults, visitId });
+      addCharge.reset();
+    }
+  }
+
+  const onSubmit = form.handleSubmit((values) =>
+    addCharge.mutate(
+      {
+        visitId,
+        category: values.category,
+        description: values.description,
+        amountPaise: Math.round(values.amountRupees * 100),
+        paidMethod: values.paidMethod,
+      },
+      {
+        onSuccess: () => {
+          toast.success("Charge added");
+          handleOpenChange(false);
+        },
+        onError: (error) => toast.error(error.message),
+      }
+    )
+  );
+
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogTrigger asChild><Button size="sm"><Plus /> Add charge</Button></DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Add charge</DialogTitle>
+          <DialogDescription>Amounts are stored in whole paisa internally.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={onSubmit} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label>Category</Label>
+              <Controller
+                control={control}
+                name="category"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="doctor_fee">Doctor fee</SelectItem>
+                      <SelectItem value="lab">Lab</SelectItem>
+                      <SelectItem value="pharmacy">Pharmacy</SelectItem>
+                      <SelectItem value="other">Other</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Payment method</Label>
+              <Controller
+                control={control}
+                name="paidMethod"
+                render={({ field }) => (
+                  <Select value={field.value ?? "unpaid"} onValueChange={field.onChange}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="cash">Cash</SelectItem>
+                      <SelectItem value="card">Card</SelectItem>
+                      <SelectItem value="online">Online</SelectItem>
+                      <SelectItem value="unpaid">Unpaid</SelectItem>
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="charge-description">Description</Label>
+            <Input id="charge-description" placeholder="Consultation" {...register("description")} />
+            {formState.errors.description && <p role="alert" className="text-xs text-destructive">{formState.errors.description.message}</p>}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="charge-amount">Amount (PKR)</Label>
+            <Input id="charge-amount" type="number" min="0" step="0.01" {...register("amountRupees", { setValueAs: (value) => Number(value) })} />
+            {formState.errors.amountRupees && <p role="alert" className="text-xs text-destructive">{formState.errors.amountRupees.message}</p>}
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
+            <Button type="submit" disabled={addCharge.isPending}>{addCharge.isPending ? "Adding…" : "Add charge"}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
