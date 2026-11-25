@@ -1,9 +1,12 @@
+mod commands;
 mod db;
 mod errors;
 mod models;
+mod services;
 
 use tauri::Manager;
 
+use crate::commands::expenses::{create_expense, delete_expense, list_expenses};
 use crate::db::AppState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -15,7 +18,11 @@ pub fn run() {
             app.manage(AppState { db_path });
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![])
+        .invoke_handler(tauri::generate_handler![
+            list_expenses,
+            create_expense,
+            delete_expense
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
