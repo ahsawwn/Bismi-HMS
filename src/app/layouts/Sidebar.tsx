@@ -1,7 +1,7 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import {
   BarChart3,
-  FolderOpen,
+  ClipboardList,
   LayoutDashboard,
   LogOut,
   Receipt,
@@ -25,10 +25,10 @@ interface NavItem {
 
 const navigation: NavItem[] = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/income", label: "Income", icon: Wallet },
-  { to: "/expenses", label: "Expenses", icon: Receipt },
-  { to: "/records", label: "Records", icon: FolderOpen },
+  { to: "/visits", label: "Visits", icon: ClipboardList },
   { to: "/reports", label: "Reports", icon: BarChart3 },
+  { to: "/expenses", label: "Expenses", icon: Receipt },
+  { to: "/income", label: "Income (soon)", icon: Wallet },
 ];
 
 export function Sidebar() {
