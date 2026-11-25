@@ -4,6 +4,8 @@ import {
   FolderOpen,
   LayoutDashboard,
   Receipt,
+  Settings,
+  Stethoscope,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -52,7 +54,23 @@ export function Sidebar() {
         ))}
       </nav>
 
+      <div className="border-t p-3">
+        <p className="px-3 pb-2 text-xs font-semibold text-muted-foreground">Settings</p>
+        <NavLink
+          to="/settings/doctors"
+          className={({ isActive }) =>
+            cn(
+              "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+              isActive && "bg-sidebar-accent text-sidebar-accent-foreground",
+            )
+          }
+        >
+          <Stethoscope className="size-4" aria-hidden="true" />
+          Doctors
+        </NavLink>
+      </div>
       <div className="border-t px-6 py-4 text-xs text-muted-foreground">
+        <Settings className="mr-1 inline size-3" aria-hidden="true" />
         Single-user desktop edition
       </div>
     </aside>
