@@ -1,3 +1,4 @@
+pub mod dashboard_repo;
 pub mod doctor_repo;
 pub mod expense_repo;
 pub mod income_repo;

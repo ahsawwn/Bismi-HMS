@@ -10,6 +10,7 @@ use std::sync::Mutex;
 use tauri::Manager;
 
 use crate::commands::auth::{change_password, get_auth_status, login, logout, setup_admin};
+use crate::commands::dashboard::get_dashboard_summary;
 use crate::commands::doctors::{
     create_doctor, deactivate_doctor, list_doctors, update_doctor,
 };
@@ -39,6 +40,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             get_auth_status,
+            get_dashboard_summary,
             setup_admin,
             login,
             logout,
