@@ -54,13 +54,18 @@ pub fn open(connection: &Connection, input: &OpenShift) -> Result<Shift, AppErro
         .ok_or_else(|| AppError::NotFound("created shift".into()))
 }
 
-pub fn close(connection: &Connection, input: &CloseShift) -> Result<Shift, AppError> {
+pub fn close(
+    connection: &Connection,
+    input: &CloseShift,
+    closed_by: &str,
+) -> Result<Shift, AppError> {
     connection.execute(
-        "UPDATE shifts SET closed_at = datetime('now'), closed_by = 'local-user', \
-         closing_cash_expected_paise = ?2, closing_cash_actual_paise = ?3, notes = ?4 \
+        "UPDATE shifts SET closed_at = datetime('now'), closed_by = ?2, \
+         closing_cash_expected_paise = ?3, closing_cash_actual_paise = ?4, notes = ?5 \
          WHERE id = ?1 AND closed_at IS NULL",
         params![
             input.shift_id,
+            closed_by,
             expected_cash(connection, input.shift_id)?,
             input.actual_cash_paise,
             input.notes

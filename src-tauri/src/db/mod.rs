@@ -2,14 +2,17 @@ pub mod migrations;
 pub mod repositories;
 
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 use rusqlite::Connection;
 
 use crate::errors::AppError;
+use crate::models::user::SessionUser;
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct AppState {
     pub db_path: PathBuf,
+    pub session: Mutex<Option<SessionUser>>,
 }
 
 pub fn database_path() -> Result<PathBuf, AppError> {
