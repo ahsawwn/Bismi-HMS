@@ -1,0 +1,58 @@
+import { z } from "zod";
+
+import { idSchema } from "@/shared/schemas/primitives";
+import { roleSchema } from "@/features/auth/schemas/authSchema";
+
+export const userSchema = z.object({
+  id: idSchema,
+  username: z.string().min(1),
+  fullName: z.string().min(1),
+  role: roleSchema,
+  active: z.boolean(),
+  mustChangePassword: z.boolean(),
+  createdAt: z.string(),
+  lastLoginAt: z.string().nullable(),
+});
+
+export type User = z.infer<typeof userSchema>;
+
+export const createUserSchema = z.object({
+  username: z.string().min(3).max(30),
+  fullName: z.string().min(2).max(100),
+  password: z.string().min(8).max(128),
+  role: roleSchema,
+});
+
+export type CreateUserInput = z.infer<typeof createUserSchema>;
+
+export const createUserFormSchema = createUserSchema.extend({
+  confirmPassword: z.string().min(8),
+}).refine((values) => values.password === values.confirmPassword, {
+  message: "Passwords do not match",
+  path: ["confirmPassword"],
+});
+
+export type CreateUserFormValues = z.infer<typeof createUserFormSchema>;
+
+export const updateUserSchema = z.object({
+  fullName: z.string().min(2).max(100),
+  role: roleSchema,
+  active: z.boolean(),
+});
+
+export type UpdateUserInput = z.infer<typeof updateUserSchema>;
+
+export const resetUserPasswordSchema = z.object({
+  password: z.string().min(8).max(128),
+});
+
+export type ResetUserPasswordInput = z.infer<typeof resetUserPasswordSchema>;
+
+export const resetUserPasswordFormSchema = resetUserPasswordSchema.extend({
+  confirmPassword: z.string().min(8),
+}).refine((values) => values.password === values.confirmPassword, {
+  message: "Passwords do not match",
+  path: ["confirmPassword"],
+});
+
+export type ResetUserPasswordFormValues = z.infer<typeof resetUserPasswordFormSchema>;

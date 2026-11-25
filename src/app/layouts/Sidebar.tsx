@@ -7,6 +7,7 @@ import {
   Receipt,
   Settings,
   Stethoscope,
+  UserRound,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -84,6 +85,20 @@ export function Sidebar() {
           <Stethoscope className="size-4" aria-hidden="true" />
           Doctors
         </NavLink>
+        {user?.role === "admin" && (
+          <NavLink
+            to="/settings/users"
+            className={({ isActive }) =>
+              cn(
+                "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+                isActive && "bg-sidebar-accent text-sidebar-accent-foreground",
+              )
+            }
+          >
+            <UserRound className="size-4" aria-hidden="true" />
+            Users
+          </NavLink>
+        )}
       </div>
       <div className="border-t px-4 py-4 text-xs">
         {user && (
