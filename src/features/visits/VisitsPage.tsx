@@ -1,0 +1,47 @@
+import { useNavigate } from "react-router-dom";
+import { Stethoscope } from "lucide-react";
+
+import { PageHeader } from "@/shared/components/layout/PageHeader";
+import { DataTable } from "@/shared/components/data-table/DataTable";
+import { EmptyState } from "@/shared/components/layout/EmptyState";
+import { NewVisitDialog } from "./components/NewVisitDialog";
+import { visitColumns } from "./components/visit-columns";
+import { useVisits } from "./hooks/useVisits";
+
+export default function VisitsPage() {
+  const visits = useVisits();
+  const navigate = useNavigate();
+
+  if (visits.isError) {
+    return <EmptyState icon={Stethoscope} title="Could not load visits" description={visits.error.message} />;
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Visits"
+        description="Patients seen during the current and previous shifts."
+        action={<NewVisitDialog />}
+      />
+      <DataTable
+        columns={visitColumns}
+        data={visits.data ?? []}
+        isLoading={visits.isPending}
+        searchKey="patientName"
+        searchPlaceholder="Search patients…"
+        facetedFilters={[
+          {
+            columnId: "status",
+            title: "Status",
+            options: [
+              { label: "Open", value: "open" },
+              { label: "Completed", value: "completed" },
+              { label: "Cancelled", value: "cancelled" },
+            ],
+          },
+        ]}
+        onRowClick={(visit) => navigate(`/visits/${visit.id}`)}
+      />
+    </div>
+  );
+}
