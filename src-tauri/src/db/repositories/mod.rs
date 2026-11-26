@@ -12,6 +12,7 @@ pub mod user_repo;
 pub mod visit_repo;
 pub mod lab_repo;
 pub mod patient_repo;
+pub mod pharmacy_repo;
 pub mod prescription_repo;
 pub mod record_repo;
 pub mod report_repo;

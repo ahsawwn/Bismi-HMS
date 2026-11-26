@@ -7,6 +7,7 @@ import {
   FlaskConical,
   LayoutDashboard,
   LogOut,
+  Pill,
   Receipt,
   Settings,
   Stethoscope,
@@ -19,6 +20,8 @@ import {
 import { toast } from "sonner";
 
 import { useAuthStatus, useLogout } from "@/features/auth/hooks/useAuth";
+import { usePharmacyLowStock } from "@/features/pharmacy/hooks/usePharmacy";
+import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
 
@@ -32,6 +35,7 @@ const navigation: NavItem[] = [
   { to: "/", label: "Visits", icon: ClipboardList },
   { to: "/patients", label: "Patients", icon: Users },
   { to: "/labs", label: "Labs", icon: FlaskConical },
+  { to: "/pharmacy", label: "Pharmacy", icon: Pill },
   { to: "/daily-records", label: "Daily Records", icon: BookOpen },
   { to: "/reports", label: "Reports", icon: BarChart3 },
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -43,6 +47,7 @@ const navigation: NavItem[] = [
 export function Sidebar() {
   const auth = useAuthStatus();
   const logout = useLogout();
+  const lowStock = usePharmacyLowStock();
   const navigate = useNavigate();
   const user = auth.data?.currentUser;
 
@@ -78,6 +83,11 @@ export function Sidebar() {
             >
               <Icon className="size-4" aria-hidden="true" />
               {label}
+              {to === "/pharmacy" && Boolean(lowStock.data) && (
+                <Badge variant="destructive" className="ml-auto px-1.5 py-0">
+                  {lowStock.data}
+                </Badge>
+              )}
             </NavLink>
           ))}
       </nav>

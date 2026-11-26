@@ -3,6 +3,7 @@ pub mod dashboard;
 pub mod doctor;
 pub mod lab;
 pub mod patient;
+pub mod pharmacy;
 pub mod prescription;
 pub mod expense;
 pub mod daily_record;

@@ -29,6 +29,10 @@ use crate::commands::labs::{
 use crate::commands::patients::{
     create_patient, get_patient, list_patients, search_patients, update_patient,
 };
+use crate::commands::pharmacy::{
+    create_pharmacy_item, list_pharmacy_items, list_pharmacy_movements,
+    pharmacy_low_stock_count, record_pharmacy_movement, update_pharmacy_item,
+};
 use crate::commands::prescriptions::{
     create_prescription, delete_prescription, get_prescription, list_patient_prescriptions,
     list_prescriptions, update_prescription,
@@ -90,6 +94,12 @@ pub fn run() {
             finalize_daily_record,
             reopen_daily_record,
             update_daily_record_notes,
+            list_pharmacy_items,
+            pharmacy_low_stock_count,
+            create_pharmacy_item,
+            update_pharmacy_item,
+            record_pharmacy_movement,
+            list_pharmacy_movements,
             list_lab_tests,
             create_lab_test,
             update_lab_test,
