@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { format, parseISO } from "date-fns";
-import { FileText, FlaskConical, Users } from "lucide-react";
+import { FileText, Users } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { DataTable } from "@/shared/components/data-table/DataTable";
@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import { formatMoney } from "@/shared/lib/utils";
+import { LabsCard } from "@/features/labs/components/LabsCard";
 import { PrescriptionsCard } from "@/features/prescriptions/components/PrescriptionsList";
 import { visitColumns } from "@/features/visits/components/visit-columns";
 import { useVisits } from "@/features/visits/hooks/useVisits";
@@ -136,7 +137,11 @@ export default function PatientDetailPage() {
           </Card>
         </TabsContent>
         <TabsContent value="labs">
-          <EmptyState icon={FlaskConical} title="No lab reports yet" description="Lab orders placed during visits will appear here." />
+          <Card>
+            <CardContent className="pt-6">
+              <LabsCard patientId={patientId} readOnly />
+            </CardContent>
+          </Card>
         </TabsContent>
         <TabsContent value="invoices">
           {invoices.length === 0 ? (

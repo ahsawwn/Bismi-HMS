@@ -10,6 +10,7 @@ pub mod shift_repo;
 pub mod staff_repo;
 pub mod user_repo;
 pub mod visit_repo;
+pub mod lab_repo;
 pub mod patient_repo;
 pub mod prescription_repo;
 pub mod record_repo;

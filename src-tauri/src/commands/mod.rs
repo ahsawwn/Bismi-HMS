@@ -4,6 +4,7 @@ pub mod doctors;
 pub mod expenses;
 pub mod income;
 pub mod daily_records;
+pub mod labs;
 pub mod patients;
 pub mod prescriptions;
 pub mod payroll;

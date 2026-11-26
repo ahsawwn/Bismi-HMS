@@ -1,0 +1,128 @@
+import type { ColumnDef } from "@tanstack/react-table";
+import { format, parseISO } from "date-fns";
+import { MoreHorizontal } from "lucide-react";
+
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/shared/components/ui/dropdown-menu";
+import { DataTableColumnHeader } from "@/shared/components/data-table/DataTableColumnHeader";
+import { formatMoney } from "@/shared/lib/utils";
+import type { LabOrderSummary, LabTest } from "../schemas/labSchema";
+
+const statusVariant: Record<string, "default" | "secondary" | "outline"> = {
+  ordered: "outline",
+  in_progress: "secondary",
+  completed: "default",
+  cancelled: "outline",
+};
+
+export function labTestColumns(
+  canManage: boolean,
+  onEdit: (test: LabTest) => void
+): ColumnDef<LabTest>[] {
+  return [
+    {
+      accessorKey: "name",
+      header: ({ column }) => <DataTableColumnHeader column={column} title="Test" />,
+      cell: ({ row }) => (
+        <div>
+          <p className="font-medium">{row.getValue("name")}</p>
+          {row.original.category && (
+            <p className="text-xs text-muted-foreground">{row.original.category}</p>
+          )}
+        </div>
+      ),
+    },
+    {
+      accessorKey: "sampleType",
+      header: "Sample",
+      cell: ({ row }) => row.getValue<string | null>("sampleType") ?? "—",
+    },
+    {
+      accessorKey: "pricePaise",
+      header: "Price",
+      cell: ({ row }) => (
+        <span className="font-medium tabular-nums">{formatMoney(row.getValue<number>("pricePaise"))}</span>
+      ),
+    },
+    {
+      accessorKey: "active",
+      header: "Status",
+      cell: ({ row }) => (
+        <Badge variant={row.getValue<boolean>("active") ? "default" : "outline"}>
+          {row.getValue<boolean>("active") ? "Active" : "Inactive"}
+        </Badge>
+      ),
+    },
+    ...(canManage
+      ? [
+          {
+            id: "actions",
+            header: "",
+            cell: ({ row }: { row: { original: LabTest } }) => (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="icon-sm" variant="ghost" aria-label="Test actions">
+                    <MoreHorizontal />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => onEdit(row.original)}>Edit test</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ),
+          } as ColumnDef<LabTest>,
+        ]
+      : []),
+  ];
+}
+
+export function labOrderColumns(
+  onOpen: (id: number) => void
+): ColumnDef<LabOrderSummary>[] {
+  return [
+  {
+    accessorKey: "id",
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Order" />,
+    cell: ({ row }) => <span className="font-medium">#{row.getValue("id")}</span>,
+  },
+  {
+    accessorKey: "patientName",
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Patient" />,
+    cell: ({ row }) => (
+      <Button
+        size="sm"
+        variant="link"
+        className="h-auto p-0"
+        onClick={() => onOpen(row.original.id)}
+      >
+        {row.getValue<string | null>("patientName") ?? "Unknown patient"}
+      </Button>
+    ),
+  },
+  {
+    accessorKey: "status",
+    header: "Status",
+    cell: ({ row }) => (
+      <Badge variant={statusVariant[row.getValue<string>("status")] ?? "outline"} className="capitalize">
+        {row.getValue<string>("status").replace("_", " ")}
+      </Badge>
+    ),
+  },
+  {
+    accessorKey: "testCount",
+    header: "Tests",
+    cell: ({ row }) => row.getValue<number>("testCount"),
+  },
+  {
+    accessorKey: "orderedAt",
+    header: "Ordered",
+    cell: ({ row }) => format(parseISO(row.getValue<string>("orderedAt")), "dd MMM, h:mm a"),
+  },
+  ];
+}

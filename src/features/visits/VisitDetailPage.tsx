@@ -3,6 +3,7 @@ import { format } from "date-fns";
 import { ArrowLeft, Check, CircleSlash, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { LabsCard } from "@/features/labs/components/LabsCard";
 import { PrescriptionsCard } from "@/features/prescriptions/components/PrescriptionsList";
 import { useShifts } from "@/features/shifts/hooks/useShifts";
 import {
@@ -193,6 +194,12 @@ export default function VisitDetailPage() {
       <Card>
         <CardContent className="pt-6">
           <PrescriptionsCard visitId={visitId} readOnly={readOnly} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="pt-6">
+          <LabsCard visitId={visitId} readOnly={readOnly} />
         </CardContent>
       </Card>
     </div>
