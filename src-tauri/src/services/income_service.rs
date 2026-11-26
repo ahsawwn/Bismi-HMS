@@ -1,1 +1,104 @@
-// Placeholder: income service will be added with the income feature.
+use std::path::Path;
+
+use crate::db::{self, repositories::income_repo};
+use crate::errors::AppError;
+use crate::models::income::{CreateIncome, Income};
+
+pub fn list(db_path: &Path) -> Result<Vec<Income>, AppError> {
+    income_repo::list(&db::open(db_path)?)
+}
+
+pub fn create(db_path: &Path, input: CreateIncome) -> Result<Income, AppError> {
+    validate(&input)?;
+    income_repo::create(&db::open(db_path)?, &input)
+}
+
+pub fn delete(db_path: &Path, id: i64) -> Result<bool, AppError> {
+    if id <= 0 {
+        return Err(AppError::Validation("id must be positive".into()));
+    }
+    income_repo::delete(&db::open(db_path)?, id)
+}
+
+fn validate(input: &CreateIncome) -> Result<(), AppError> {
+    let source = input.source.trim();
+    if source.is_empty() || source.len() > 100 {
+        return Err(AppError::Validation(
+            "source must be 1-100 characters".into(),
+        ));
+    }
+    let description = input.description.trim();
+    if description.is_empty() || description.len() > 200 {
+        return Err(AppError::Validation(
+            "description must be 1-200 characters".into(),
+        ));
+    }
+    if input.amount_paise < 0 {
+        return Err(AppError::Validation("amount cannot be negative".into()));
+    }
+    if !matches!(input.payment_method.as_str(), "cash" | "bank" | "online") {
+        return Err(AppError::Validation("invalid payment method".into()));
+    }
+    if !is_iso_date(&input.received_on) {
+        return Err(AppError::Validation("receivedOn must be YYYY-MM-DD".into()));
+    }
+    Ok(())
+}
+
+fn is_iso_date(value: &str) -> bool {
+    let bytes = value.as_bytes();
+    if bytes.len() != 10 || bytes[4] != b'-' || bytes[7] != b'-' {
+        return false;
+    }
+    let Ok(date) = chrono::NaiveDate::parse_from_str(value, "%Y-%m-%d") else {
+        return false;
+    };
+    date.format("%Y-%m-%d").to_string() == value
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    use super::*;
+
+    fn test_db_path() -> PathBuf {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        std::env::temp_dir().join(format!("bismi-income-test-{nanos}.db"))
+    }
+
+    fn sample() -> CreateIncome {
+        CreateIncome {
+            source: "Donation".into(),
+            description: "Friday collection".into(),
+            amount_paise: 25_000,
+            payment_method: "cash".into(),
+            received_on: "2026-11-26".into(),
+        }
+    }
+
+    #[test]
+    fn create_list_delete_round_trip() {
+        let path = test_db_path();
+        db::run_migrations(&path).expect("migrations");
+        let created = create(&path, sample()).expect("create");
+        assert_eq!(created.amount_paise, 25_000);
+        assert_eq!(created.payment_method, "cash");
+        assert_eq!(list(&path).expect("list").len(), 1);
+        assert!(delete(&path, created.id).expect("delete"));
+        assert!(list(&path).expect("list after delete").is_empty());
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn rejects_invalid_payment_method() {
+        let path = test_db_path();
+        let mut input = sample();
+        input.payment_method = "cheque".into();
+        assert!(create(&path, input).is_err());
+    }
+}

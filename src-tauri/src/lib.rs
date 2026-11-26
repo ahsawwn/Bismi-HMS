@@ -16,6 +16,7 @@ use crate::commands::doctors::{
     create_doctor, deactivate_doctor, list_doctors, update_doctor,
 };
 use crate::commands::expenses::{create_expense, delete_expense, list_expenses};
+use crate::commands::income::{create_income, delete_income, list_incomes};
 use crate::commands::reports::{
     generate_daily_report, generate_doctor_performance_report, generate_expense_report,
     generate_monthly_report, generate_shift_report,
@@ -58,6 +59,9 @@ pub fn run() {
             list_expenses,
             create_expense,
             delete_expense,
+            list_incomes,
+            create_income,
+            delete_income,
             list_doctors,
             create_doctor,
             update_doctor,
