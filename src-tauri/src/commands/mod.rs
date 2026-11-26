@@ -4,6 +4,7 @@ pub mod doctors;
 pub mod expenses;
 pub mod income;
 pub mod shifts;
+pub mod staff;
 pub mod users;
 pub mod visits;
 pub mod records;

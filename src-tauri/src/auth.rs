@@ -5,6 +5,7 @@ use crate::models::user::{Role, SessionUser};
 /// Roles allowed to perform an action. Keep this list explicit at every command.
 pub const ALL_ROLES: [Role; 3] = [Role::Admin, Role::Manager, Role::Cashier];
 pub const MANAGEMENT_ROLES: [Role; 2] = [Role::Admin, Role::Manager];
+pub const ADMIN_ONLY: [Role; 1] = [Role::Admin];
 
 pub fn require_any(state: &AppState, allowed: &[Role]) -> Result<SessionUser, AppError> {
     let guard = state

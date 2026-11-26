@@ -22,6 +22,9 @@ use crate::commands::reports::{
     generate_monthly_report, generate_shift_report,
 };
 use crate::commands::shifts::{close_shift, get_active_shift, list_shifts, open_shift};
+use crate::commands::staff::{
+    create_staff, deactivate_staff, list_staff, reactivate_staff, update_staff,
+};
 use crate::commands::users::{
     create_user, deactivate_user, list_users, reset_user_password, update_user,
 };
@@ -70,6 +73,11 @@ pub fn run() {
             open_shift,
             close_shift,
             list_shifts,
+            list_staff,
+            create_staff,
+            update_staff,
+            deactivate_staff,
+            reactivate_staff,
             list_visits,
             get_visit,
             create_visit,
