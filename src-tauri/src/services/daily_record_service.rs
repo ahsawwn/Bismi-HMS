@@ -424,6 +424,18 @@ mod tests {
             Some("Late payroll entry")
         );
 
+        let re_finalized = finalize(
+            &path,
+            "2026-11-25",
+            FinalizeDailyRecord {
+                finalized_by: "manager".into(),
+                notes: None,
+            },
+        )
+        .expect("re-finalize");
+        assert_eq!(re_finalized.status, "finalized");
+        assert_eq!(re_finalized.total_payroll_paise, 30_000);
+
         std::fs::remove_file(path).ok();
     }
 
