@@ -1,13 +1,15 @@
 use rusqlite::{params, Connection, OptionalExtension, Row};
 
 use crate::errors::AppError;
+use crate::models::patient::Patient;
 use crate::models::visit::{
     CreateVisit, CreateVisitCharge, Visit, VisitCharge, VisitDetail,
 };
 
 const SUMMARY_SELECT: &str =
-    "SELECT v.id, v.shift_id, v.patient_name, v.patient_phone, v.patient_age, \
-     v.patient_gender, v.doctor_id, d.name, v.status, v.notes, v.created_at, \
+    "SELECT v.id, v.shift_id, v.patient_id, v.patient_name, v.patient_phone, \
+     v.patient_age, v.patient_gender, v.doctor_id, d.name, v.status, \
+     v.invoice_number, v.invoice_generated_at, v.notes, v.created_at, \
      COALESCE(SUM(c.amount_paise), 0) \
      FROM visits v \
      LEFT JOIN doctors d ON d.id = v.doctor_id \
@@ -17,16 +19,19 @@ fn map_summary(row: &Row<'_>) -> rusqlite::Result<Visit> {
     Ok(Visit {
         id: row.get(0)?,
         shift_id: row.get(1)?,
-        patient_name: row.get(2)?,
-        patient_phone: row.get(3)?,
-        patient_age: row.get(4)?,
-        patient_gender: row.get(5)?,
-        doctor_id: row.get(6)?,
-        doctor_name: row.get(7)?,
-        status: row.get(8)?,
-        notes: row.get(9)?,
-        created_at: row.get(10)?,
-        total_paise: row.get(11)?,
+        patient_id: row.get(2)?,
+        patient_name: row.get(3)?,
+        patient_phone: row.get(4)?,
+        patient_age: row.get(5)?,
+        patient_gender: row.get(6)?,
+        doctor_id: row.get(7)?,
+        doctor_name: row.get(8)?,
+        status: row.get(9)?,
+        invoice_number: row.get(10)?,
+        invoice_generated_at: row.get(11)?,
+        notes: row.get(12)?,
+        created_at: row.get(13)?,
+        total_paise: row.get(14)?,
     })
 }
 
@@ -75,16 +80,21 @@ pub fn find_detail(connection: &Connection, id: i64) -> Result<Option<VisitDetai
     Ok(Some(VisitDetail { visit, charges }))
 }
 
-pub fn create(connection: &Connection, input: &CreateVisit) -> Result<Visit, AppError> {
+pub fn create(
+    connection: &Connection,
+    input: &CreateVisit,
+    patient: &Patient,
+) -> Result<Visit, AppError> {
     connection.execute(
-        "INSERT INTO visits (shift_id, patient_name, patient_phone, patient_age, \
-         patient_gender, doctor_id, notes) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        "INSERT INTO visits (shift_id, patient_id, patient_name, patient_phone, patient_age, \
+         patient_gender, doctor_id, notes) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
         params![
             input.shift_id,
-            input.patient_name.trim(),
-            input.patient_phone,
-            input.patient_age,
-            input.patient_gender,
+            patient.id,
+            patient.name.trim(),
+            patient.phone,
+            patient.age_years,
+            patient.gender,
             input.doctor_id,
             input.notes
         ],
@@ -170,4 +180,39 @@ pub fn doctor_active(connection: &Connection, doctor_id: i64) -> Result<bool, Ap
         params![doctor_id],
         |row| row.get(0),
     )?)
+}
+
+pub fn business_date(connection: &Connection, visit_id: i64) -> Result<Option<String>, AppError> {
+    Ok(connection
+        .query_row(
+            "SELECT s.business_date FROM visits v \
+             JOIN shifts s ON s.id = v.shift_id WHERE v.id = ?1",
+            params![visit_id],
+            |row| row.get(0),
+        )
+        .optional()?)
+}
+
+pub fn invoice_count_for_day(connection: &Connection, day: &str) -> Result<i64, AppError> {
+    Ok(connection.query_row(
+        "SELECT COUNT(*) FROM visits v \
+         JOIN shifts s ON s.id = v.shift_id \
+         WHERE s.business_date = ?1 AND v.invoice_number IS NOT NULL",
+        params![day],
+        |row| row.get(0),
+    )?)
+}
+
+pub fn set_completed_with_invoice(
+    connection: &Connection,
+    id: i64,
+    invoice_number: &str,
+    generated_at: &str,
+) -> Result<Visit, AppError> {
+    connection.execute(
+        "UPDATE visits SET status = 'completed', invoice_number = ?2, \
+         invoice_generated_at = ?3 WHERE id = ?1",
+        params![id, invoice_number, generated_at],
+    )?;
+    find_summary(connection, id)?.ok_or_else(|| AppError::NotFound(format!("visit {id}")))
 }

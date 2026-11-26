@@ -25,11 +25,6 @@ function ProfileRow({ label, value }: { label: string; value: string | null }) {
   );
 }
 
-function invoiceNumberFor(visit: { id: number }): string | null {
-  const withInvoice = visit as { id: number; invoiceNumber?: string | null };
-  return withInvoice.invoiceNumber ?? null;
-}
-
 export default function PatientDetailPage() {
   const { id } = useParams();
   const patientId = Number(id);
@@ -38,10 +33,10 @@ export default function PatientDetailPage() {
   const visits = useVisits();
   const allVisits = visits.data ?? [];
   const patientVisits = useMemo(
-    () => allVisits.filter((visit) => visit.patientName === patient.data?.name),
-    [allVisits, patient.data?.name]
+    () => allVisits.filter((visit) => visit.patientId === patientId),
+    [allVisits, patientId]
   );
-  const invoices = patientVisits.filter((visit) => invoiceNumberFor(visit));
+  const invoices = patientVisits.filter((visit) => visit.invoiceNumber);
 
   if (patient.isPending) {
     return (
@@ -151,7 +146,7 @@ export default function PatientDetailPage() {
                       className="font-medium hover:underline"
                       onClick={() => navigate(`/visits/${visit.id}`)}
                     >
-                      {invoiceNumberFor(visit)}
+                      {visit.invoiceNumber}
                     </button>
                     <div className="flex items-center gap-3">
                       <span className="tabular-nums">{formatMoney(visit.totalPaise)}</span>

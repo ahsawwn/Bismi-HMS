@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 pub struct Visit {
     pub id: i64,
     pub shift_id: i64,
+    pub patient_id: Option<i64>,
     pub patient_name: String,
     pub patient_phone: Option<String>,
     pub patient_age: Option<i64>,
@@ -12,6 +13,8 @@ pub struct Visit {
     pub doctor_id: Option<i64>,
     pub doctor_name: Option<String>,
     pub status: String,
+    pub invoice_number: Option<String>,
+    pub invoice_generated_at: Option<String>,
     pub notes: Option<String>,
     pub created_at: String,
     pub total_paise: i64,
@@ -41,10 +44,7 @@ pub struct VisitDetail {
 #[serde(rename_all = "camelCase")]
 pub struct CreateVisit {
     pub shift_id: i64,
-    pub patient_name: String,
-    pub patient_phone: Option<String>,
-    pub patient_age: Option<i64>,
-    pub patient_gender: Option<String>,
+    pub patient_id: i64,
     pub doctor_id: Option<i64>,
     pub notes: Option<String>,
 }

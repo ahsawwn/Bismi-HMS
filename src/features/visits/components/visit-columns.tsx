@@ -33,11 +33,15 @@ export const visitColumns: ColumnDef<Visit>[] = [
   {
     accessorKey: "status",
     header: "Status",
-    filterFn: "equalsString",
     cell: ({ row }) => {
       const status = row.getValue<VisitStatus>("status");
       return <Badge variant={statusVariant[status]} className="capitalize">{status}</Badge>;
     },
+  },
+  {
+    accessorKey: "invoiceNumber",
+    header: "Invoice",
+    cell: ({ row }) => row.getValue<string | null>("invoiceNumber") ?? "—",
   },
   {
     accessorKey: "totalPaise",

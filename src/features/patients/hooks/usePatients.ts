@@ -36,20 +36,19 @@ export function usePatient(id: number) {
   });
 }
 
-function usePatientMutation<TArgs>(mutationFn: (args: TArgs) => Promise<unknown>) {
+export function useCreatePatient() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn,
+    mutationFn: createPatient,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: patientKeys.all }),
   });
 }
 
-export function useCreatePatient() {
-  return usePatientMutation(createPatient);
-}
-
 export function useUpdatePatient() {
-  return usePatientMutation((args: { id: number; input: UpdatePatientInput }) =>
-    updatePatient(args.id, args.input)
-  );
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (args: { id: number; input: UpdatePatientInput }) =>
+      updatePatient(args.id, args.input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: patientKeys.all }),
+  });
 }

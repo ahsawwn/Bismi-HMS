@@ -1,10 +1,16 @@
 use std::path::Path;
 
-use crate::db::{self, repositories::visit_repo};
+use chrono::Local;
+
+use crate::db::{
+    self,
+    repositories::{patient_repo, visit_repo},
+};
 use crate::errors::AppError;
 use crate::models::visit::{
     CreateVisit, CreateVisitCharge, SetVisitStatus, Visit, VisitCharge, VisitDetail,
 };
+use crate::services::{audit_service, settings_service};
 
 pub fn list(db_path: &Path, shift_id: Option<i64>) -> Result<Vec<Visit>, AppError> {
     let connection = db::open(db_path)?;
@@ -22,21 +28,12 @@ pub fn get(db_path: &Path, id: i64) -> Result<VisitDetail, AppError> {
 
 pub fn create(db_path: &Path, input: CreateVisit) -> Result<Visit, AppError> {
     require_id(input.shift_id)?;
-    validate_patient_name(&input.patient_name)?;
-    validate_optional(&input.patient_phone, 20, "phone")?;
+    require_id(input.patient_id)?;
     validate_optional(&input.notes, 500, "notes")?;
-    if let Some(age) = input.patient_age {
-        if !(0..=120).contains(&age) {
-            return Err(AppError::Validation("age must be between 0 and 120".into()));
-        }
-    }
-    if let Some(gender) = input.patient_gender.as_deref() {
-        if !matches!(gender, "male" | "female" | "other") {
-            return Err(AppError::Validation("invalid gender".into()));
-        }
-    }
 
     let connection = db::open(db_path)?;
+    let patient = patient_repo::find_by_id(&connection, input.patient_id)?
+        .ok_or_else(|| AppError::NotFound(format!("patient {} does not exist", input.patient_id)))?;
     if !visit_repo::shift_is_open(&connection, input.shift_id)? {
         return Err(AppError::Domain {
             code: "SHIFT_CLOSED",
@@ -49,17 +46,58 @@ pub fn create(db_path: &Path, input: CreateVisit) -> Result<Visit, AppError> {
             return Err(AppError::Validation("doctor is not active".into()));
         }
     }
-    visit_repo::create(&connection, &input)
+    visit_repo::create(&connection, &input, &patient)
 }
 
-pub fn set_status(db_path: &Path, id: i64, input: SetVisitStatus) -> Result<Visit, AppError> {
+pub fn set_status(
+    db_path: &Path,
+    id: i64,
+    input: SetVisitStatus,
+    actor: Option<&str>,
+) -> Result<Visit, AppError> {
     require_id(id)?;
     if !matches!(input.status.as_str(), "open" | "completed" | "cancelled") {
         return Err(AppError::Validation("invalid visit status".into()));
     }
-    let connection = db::open(db_path)?;
+    let mut connection = db::open(db_path)?;
     require_mutable(&connection, id)?;
-    visit_repo::set_status(&connection, id, &input.status)
+    if input.status != "completed" {
+        return visit_repo::set_status(&connection, id, &input.status);
+    }
+
+    let existing = visit_repo::find_summary(&connection, id)?
+        .ok_or_else(|| AppError::NotFound(format!("visit {id}")))?;
+    if existing.invoice_number.is_some() {
+        return Err(AppError::Domain {
+            code: "INVOICE_ALREADY_ISSUED",
+            message: "This visit already has an invoice and cannot be re-issued".into(),
+        });
+    }
+
+    let transaction = connection.transaction()?;
+    let day = visit_repo::business_date(&transaction, id)?
+        .ok_or_else(|| AppError::InvariantViolated("visit has no business date".into()))?;
+    let prefix = settings_service::prefix_from(&transaction)?;
+    let compact_day = day.replace('-', "");
+    let sequence = visit_repo::invoice_count_for_day(&transaction, &day)? + 1;
+    let invoice_number = format!("{prefix}-{compact_day}-{sequence:04}");
+    let generated_at = Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
+    let visit = visit_repo::set_completed_with_invoice(
+        &transaction,
+        id,
+        &invoice_number,
+        &generated_at,
+    )?;
+    audit_service::record_in(
+        &transaction,
+        "invoice.issue",
+        "visit",
+        Some(&id.to_string()),
+        &invoice_number,
+        actor,
+    )?;
+    transaction.commit()?;
+    Ok(visit)
 }
 
 pub fn add_charge(db_path: &Path, input: CreateVisitCharge) -> Result<VisitCharge, AppError> {
@@ -129,17 +167,6 @@ fn require_id(id: i64) -> Result<(), AppError> {
     }
 }
 
-fn validate_patient_name(value: &str) -> Result<(), AppError> {
-    let trimmed = value.trim();
-    if trimmed.is_empty() || trimmed.len() > 100 {
-        Err(AppError::Validation(
-            "patient name must be 1-100 characters".into(),
-        ))
-    } else {
-        Ok(())
-    }
-}
-
 fn validate_optional(value: &Option<String>, max: usize, label: &str) -> Result<(), AppError> {
     match value {
         Some(text) if text.len() > max => Err(AppError::Validation(format!(
@@ -158,6 +185,8 @@ mod tests {
     use crate::db::repositories::doctor_repo;
     use crate::db;
     use crate::models::doctor::CreateDoctor;
+    use crate::models::patient::CreatePatient;
+    use crate::services::patient_service;
 
     fn test_db_path() -> PathBuf {
         let nanos = SystemTime::now()
@@ -165,6 +194,27 @@ mod tests {
             .unwrap_or_default()
             .as_nanos();
         std::env::temp_dir().join(format!("bismi-visit-test-{nanos}.db"))
+    }
+
+    fn new_patient(path: &std::path::Path, name: &str) -> i64 {
+        patient_service::create_or_find(
+            path,
+            CreatePatient {
+                name: name.into(),
+                phone: None,
+                alt_phone: None,
+                gender: None,
+                date_of_birth: None,
+                age_years: None,
+                address: None,
+                blood_group: None,
+                allergies: None,
+                chronic_conditions: None,
+                notes: None,
+            },
+        )
+        .expect("patient")
+        .id
     }
 
     #[test]
@@ -191,14 +241,28 @@ mod tests {
             },
         )
         .expect("shift");
+        let patient = patient_service::create_or_find(
+            &path,
+            CreatePatient {
+                name: "Patient".into(),
+                phone: None,
+                alt_phone: None,
+                gender: None,
+                date_of_birth: None,
+                age_years: None,
+                address: None,
+                blood_group: None,
+                allergies: None,
+                chronic_conditions: None,
+                notes: None,
+            },
+        )
+        .expect("patient");
         let visit = create(
             &path,
             CreateVisit {
                 shift_id: shift.id,
-                patient_name: "Patient".into(),
-                patient_phone: None,
-                patient_age: None,
-                patient_gender: None,
+                patient_id: patient.id,
                 doctor_id: Some(doctor.id),
                 notes: None,
             },
@@ -220,6 +284,87 @@ mod tests {
             .query_row("SELECT COUNT(*) FROM visit_charges", [], |row| row.get(0))
             .expect("count");
         assert_eq!(remaining, 0);
+        drop(connection);
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn completing_visits_assigns_sequential_invoices_only_once() {
+        let path = test_db_path();
+        db::run_migrations(&path).expect("migrations");
+        let shift = crate::services::shift_service::open(
+            &path,
+            crate::models::shift::OpenShift {
+                shift_type: "morning".into(),
+                business_date: "2026-11-26".into(),
+                opened_by: None,
+                opening_cash_paise: 0,
+            },
+        )
+        .expect("shift");
+
+        let mut visits = Vec::new();
+        for name in ["First patient", "Second patient"] {
+            visits.push(
+                create(
+                    &path,
+                    CreateVisit {
+                        shift_id: shift.id,
+                        patient_id: new_patient(&path, name),
+                        doctor_id: None,
+                        notes: None,
+                    },
+                )
+                .expect("visit"),
+            );
+        }
+
+        let first = set_status(
+            &path,
+            visits[0].id,
+            SetVisitStatus {
+                status: "completed".into(),
+            },
+            Some("cashier"),
+        )
+        .expect("complete first");
+        assert_eq!(first.invoice_number.as_deref(), Some("BCH-20261126-0001"));
+        assert!(first.invoice_generated_at.is_some());
+
+        let second = set_status(
+            &path,
+            visits[1].id,
+            SetVisitStatus {
+                status: "completed".into(),
+            },
+            Some("cashier"),
+        )
+        .expect("complete second");
+        assert_eq!(second.invoice_number.as_deref(), Some("BCH-20261126-0002"));
+
+        let error = set_status(
+            &path,
+            visits[0].id,
+            SetVisitStatus {
+                status: "completed".into(),
+            },
+            Some("cashier"),
+        )
+        .expect_err("invoice cannot be re-issued");
+        match error {
+            AppError::Domain { code, .. } => assert_eq!(code, "INVOICE_ALREADY_ISSUED"),
+            other => panic!("unexpected error: {other:?}"),
+        }
+
+        let connection = db::open(&path).expect("open");
+        let audit_count: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM audit_log WHERE event_type = 'invoice.issue'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("audit count");
+        assert_eq!(audit_count, 2);
         drop(connection);
         std::fs::remove_file(path).ok();
     }
