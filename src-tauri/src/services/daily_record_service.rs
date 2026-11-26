@@ -255,6 +255,29 @@ mod tests {
     use crate::models::visit::{CreateVisit, CreateVisitCharge};
     use crate::services::visit_service;
     use crate::models::salary_payment::CreateSalaryPayment;
+    use crate::models::patient::CreatePatient;
+    use crate::services::patient_service;
+
+    fn new_patient(path: &std::path::Path, name: &str) -> i64 {
+        patient_service::create_or_find(
+            path,
+            CreatePatient {
+                name: name.into(),
+                phone: None,
+                alt_phone: None,
+                gender: None,
+                date_of_birth: None,
+                age_years: None,
+                address: None,
+                blood_group: None,
+                allergies: None,
+                chronic_conditions: None,
+                notes: None,
+            },
+        )
+        .expect("patient")
+        .id
+    }
 
     fn test_db_path() -> PathBuf {
         let nanos = SystemTime::now()
@@ -492,10 +515,7 @@ mod tests {
             &path,
             CreateVisit {
                 shift_id: shift.id,
-                patient_name: "Cash patient".into(),
-                patient_phone: None,
-                patient_age: None,
-                patient_gender: None,
+                patient_id: new_patient(&path, "Cash patient"),
                 doctor_id: None,
                 notes: None,
             },
@@ -516,10 +536,7 @@ mod tests {
             &path,
             CreateVisit {
                 shift_id: shift.id,
-                patient_name: "Card patient".into(),
-                patient_phone: None,
-                patient_age: None,
-                patient_gender: None,
+                patient_id: new_patient(&path, "Card patient"),
                 doctor_id: None,
                 notes: None,
             },
@@ -540,10 +557,7 @@ mod tests {
             &path,
             CreateVisit {
                 shift_id: shift.id,
-                patient_name: "Unpaid patient".into(),
-                patient_phone: None,
-                patient_age: None,
-                patient_gender: None,
+                patient_id: new_patient(&path, "Unpaid patient"),
                 doctor_id: None,
                 notes: None,
             },
@@ -585,10 +599,7 @@ mod tests {
             &path,
             CreateVisit {
                 shift_id: other_shift.id,
-                patient_name: "Other date".into(),
-                patient_phone: None,
-                patient_age: None,
-                patient_gender: None,
+                patient_id: new_patient(&path, "Other date"),
                 doctor_id: None,
                 notes: None,
             },

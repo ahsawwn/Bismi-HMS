@@ -46,8 +46,8 @@ pub fn create_or_find(db_path: &Path, input: CreatePatient) -> Result<Patient, A
     validate_optional(&input.notes, 1000, "notes")?;
 
     let connection = db::open(db_path)?;
-    if let Some(phone) = normalized(input.phone.as_deref()) {
-        if let Some(existing) = patient_repo::find_by_phone(&connection, &phone)? {
+    if let Some(key) = phone_key(input.phone.as_deref()) {
+        if let Some(existing) = patient_repo::find_by_phone(&connection, &key)? {
             return Ok(existing);
         }
     }
@@ -71,7 +71,19 @@ pub fn update(db_path: &Path, id: i64, input: UpdatePatient) -> Result<Patient, 
     validate_optional(&input.allergies, 500, "allergies")?;
     validate_optional(&input.chronic_conditions, 500, "chronicConditions")?;
     validate_optional(&input.notes, 1000, "notes")?;
-    patient_repo::update(&db::open(db_path)?, id, &input)
+
+    let connection = db::open(db_path)?;
+    if let Some(key) = phone_key(input.phone.as_deref()) {
+        if let Some(existing) = patient_repo::find_by_phone(&connection, &key)? {
+            if existing.id != id {
+                return Err(AppError::Domain {
+                    code: "PHONE_IN_USE",
+                    message: "Another patient already uses this phone number".into(),
+                });
+            }
+        }
+    }
+    patient_repo::update(&connection, id, &input)
 }
 
 fn normalized(value: Option<&str>) -> Option<String> {
@@ -79,6 +91,14 @@ fn normalized(value: Option<&str>) -> Option<String> {
         .map(str::trim)
         .filter(|value| !value.is_empty())
         .map(str::to_owned)
+}
+
+fn phone_key(value: Option<&str>) -> Option<String> {
+    let key: String = normalized(value)?
+        .chars()
+        .filter(|character| character.is_ascii_digit())
+        .collect();
+    (!key.is_empty()).then_some(key)
 }
 
 fn validate_name(name: &str) -> Result<(), AppError> {
@@ -184,7 +204,7 @@ mod tests {
         let path = test_db_path();
         db::run_migrations(&path).expect("migrations");
         let first = create_or_find(&path, sample("Ayesha", Some("0300-1234567"))).expect("first");
-        let second = create_or_find(&path, sample("Ayesha Khan", Some("0300-1234567")))
+        let second = create_or_find(&path, sample("Ayesha Khan", Some("03001234567")))
             .expect("second");
         assert_eq!(first.id, second.id);
 

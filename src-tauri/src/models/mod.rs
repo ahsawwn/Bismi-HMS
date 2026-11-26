@@ -1,3 +1,4 @@
+pub mod audit_log;
 pub mod dashboard;
 pub mod doctor;
 pub mod patient;

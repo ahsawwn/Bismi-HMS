@@ -32,8 +32,13 @@ pub fn set_visit_status(
     input: SetVisitStatus,
     state: State<'_, AppState>,
 ) -> Result<Visit, AppError> {
-    auth::require_any(&state, &auth::ALL_ROLES)?;
-    visit_service::set_status(&state.db_path, id, input)
+    let actor = auth::require_any(&state, &auth::ALL_ROLES)?;
+    visit_service::set_status(
+        &state.db_path,
+        id,
+        input,
+        Some(&actor.username),
+    )
 }
 
 #[tauri::command]

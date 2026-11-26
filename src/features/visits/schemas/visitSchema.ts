@@ -26,6 +26,7 @@ export type VisitCharge = z.infer<typeof visitChargeSchema>;
 export const visitSchema = z.object({
   id: idSchema,
   shiftId: idSchema,
+  patientId: idSchema.nullable(),
   patientName: z.string(),
   patientPhone: z.string().nullable(),
   patientAge: z.number().int().nullable(),
@@ -33,6 +34,8 @@ export const visitSchema = z.object({
   doctorId: idSchema.nullable(),
   doctorName: z.string().nullable(),
   status: visitStatusSchema,
+  invoiceNumber: z.string().nullable(),
+  invoiceGeneratedAt: z.string().nullable(),
   notes: z.string().nullable(),
   createdAt: z.string(),
   totalPaise: moneyPaiseSchema,
@@ -48,10 +51,7 @@ export type VisitDetail = z.infer<typeof visitDetailSchema>;
 
 export const createVisitSchema = z.object({
   shiftId: idSchema,
-  patientName: z.string().min(1).max(100),
-  patientPhone: z.string().max(20).nullable(),
-  patientAge: z.number().int().min(0).max(120).nullable(),
-  patientGender: genderSchema.nullable(),
+  patientId: idSchema,
   doctorId: idSchema.nullable(),
   notes: z.string().max(500).nullable(),
 });

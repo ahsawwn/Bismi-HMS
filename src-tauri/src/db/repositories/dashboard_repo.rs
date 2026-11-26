@@ -89,22 +89,26 @@ fn map_visit(row: &Row<'_>) -> rusqlite::Result<Visit> {
     Ok(Visit {
         id: row.get(0)?,
         shift_id: row.get(1)?,
-        patient_name: row.get(2)?,
-        patient_phone: row.get(3)?,
-        patient_age: row.get(4)?,
-        patient_gender: row.get(5)?,
-        doctor_id: row.get(6)?,
-        doctor_name: row.get(7)?,
-        status: row.get(8)?,
-        notes: row.get(9)?,
-        created_at: row.get(10)?,
-        total_paise: row.get(11)?,
+        patient_id: row.get(2)?,
+        patient_name: row.get(3)?,
+        patient_phone: row.get(4)?,
+        patient_age: row.get(5)?,
+        patient_gender: row.get(6)?,
+        doctor_id: row.get(7)?,
+        doctor_name: row.get(8)?,
+        status: row.get(9)?,
+        invoice_number: row.get(10)?,
+        invoice_generated_at: row.get(11)?,
+        notes: row.get(12)?,
+        created_at: row.get(13)?,
+        total_paise: row.get(14)?,
     })
 }
 
 pub fn recent_visits(connection: &Connection, limit: i64) -> Result<Vec<Visit>, AppError> {
-    let sql = "SELECT v.id, v.shift_id, v.patient_name, v.patient_phone, v.patient_age, \
-               v.patient_gender, v.doctor_id, d.name, v.status, v.notes, v.created_at, \
+    let sql = "SELECT v.id, v.shift_id, v.patient_id, v.patient_name, v.patient_phone, \
+               v.patient_age, v.patient_gender, v.doctor_id, d.name, v.status, \
+               v.invoice_number, v.invoice_generated_at, v.notes, v.created_at, \
                COALESCE(SUM(c.amount_paise), 0) \
                FROM visits v \
                LEFT JOIN doctors d ON d.id = v.doctor_id \

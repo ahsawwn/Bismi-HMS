@@ -643,13 +643,14 @@ mod tests {
 
         use crate::models::doctor::CreateDoctor;
         use crate::models::expense::CreateExpense;
+        use crate::models::patient::CreatePatient;
         use crate::models::salary_payment::CreateSalaryPayment;
         use crate::models::shift::{CloseShift, OpenShift};
         use crate::models::staff::CreateStaff;
         use crate::models::visit::{CreateVisit, CreateVisitCharge, SetVisitStatus};
         use crate::services::{
-            doctor_service, expense_service, salary_service, shift_service, staff_service,
-            visit_service,
+            doctor_service, expense_service, patient_service, salary_service, shift_service,
+            staff_service, visit_service,
         };
 
         let nanos = SystemTime::now()
@@ -681,14 +682,28 @@ mod tests {
             },
         )
         .expect("doctor");
+        let patient = patient_service::create_or_find(
+            &db_path,
+            CreatePatient {
+                name: "Test Patient".into(),
+                phone: None,
+                alt_phone: None,
+                gender: Some("male".into()),
+                date_of_birth: None,
+                age_years: Some(30),
+                address: None,
+                blood_group: None,
+                allergies: None,
+                chronic_conditions: None,
+                notes: None,
+            },
+        )
+        .expect("patient");
         let visit = visit_service::create(
             &db_path,
             CreateVisit {
                 shift_id: shift.id,
-                patient_name: "Test Patient".into(),
-                patient_phone: None,
-                patient_age: Some(30),
-                patient_gender: Some("male".into()),
+                patient_id: patient.id,
                 doctor_id: Some(doctor.id),
                 notes: None,
             },
@@ -725,6 +740,7 @@ mod tests {
             SetVisitStatus {
                 status: "completed".into(),
             },
+            Some("admin"),
         )
         .expect("complete visit");
         expense_service::create(

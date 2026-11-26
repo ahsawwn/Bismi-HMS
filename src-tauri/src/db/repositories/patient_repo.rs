@@ -73,14 +73,31 @@ pub fn list(connection: &Connection) -> Result<Vec<PatientSummary>, AppError> {
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 
+const PHONE_KEY: &str =
+    "REPLACE(REPLACE(REPLACE(COALESCE(phone, ''), '-', ''), ' ', ''), '+', '')";
+
 pub fn search(connection: &Connection, query: &str, limit: i64) -> Result<Vec<Patient>, AppError> {
     let pattern = format!("%{query}%");
-    let sql = format!(
-        "SELECT {COLUMNS} FROM patients WHERE name LIKE ?1 COLLATE NOCASE \
-         OR phone LIKE ?2 ORDER BY name COLLATE NOCASE LIMIT ?3"
-    );
-    let mut statement = connection.prepare(&sql)?;
-    let rows = statement.query_map(params![pattern, pattern, limit], map_row)?;
+    let digits: String = query
+        .chars()
+        .filter(|character| character.is_ascii_digit())
+        .collect();
+    let mut statement = if digits.is_empty() {
+        connection.prepare(&format!(
+            "SELECT {COLUMNS} FROM patients WHERE name LIKE ?1 COLLATE NOCASE \
+             ORDER BY name COLLATE NOCASE LIMIT ?2"
+        ))?
+    } else {
+        connection.prepare(&format!(
+            "SELECT {COLUMNS} FROM patients WHERE name LIKE ?1 COLLATE NOCASE \
+             OR {PHONE_KEY} LIKE ?2 ORDER BY name COLLATE NOCASE LIMIT ?3"
+        ))?
+    };
+    let rows = if digits.is_empty() {
+        statement.query_map(params![pattern, limit], map_row)?
+    } else {
+        statement.query_map(params![pattern, format!("%{digits}%"), limit], map_row)?
+    };
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 
@@ -89,9 +106,11 @@ pub fn find_by_id(connection: &Connection, id: i64) -> Result<Option<Patient>, A
     Ok(connection.query_row(&sql, params![id], map_row).optional()?)
 }
 
-pub fn find_by_phone(connection: &Connection, phone: &str) -> Result<Option<Patient>, AppError> {
-    let sql = format!("SELECT {COLUMNS} FROM patients WHERE phone = ?1 ORDER BY id LIMIT 1");
-    Ok(connection.query_row(&sql, params![phone], map_row).optional()?)
+pub fn find_by_phone(connection: &Connection, phone_key: &str) -> Result<Option<Patient>, AppError> {
+    let sql = format!(
+        "SELECT {COLUMNS} FROM patients WHERE {PHONE_KEY} = ?1 ORDER BY id LIMIT 1"
+    );
+    Ok(connection.query_row(&sql, params![phone_key], map_row).optional()?)
 }
 
 pub fn create(connection: &Connection, input: &CreatePatient) -> Result<Patient, AppError> {
