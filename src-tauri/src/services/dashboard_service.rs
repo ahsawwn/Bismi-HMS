@@ -2,10 +2,13 @@ use std::path::Path;
 
 use chrono::{Duration, NaiveDate};
 
-use crate::db::{self, repositories::{dashboard_repo, shift_repo}};
+use crate::db::{
+    self,
+    repositories::{daily_record_repo, dashboard_repo, shift_repo},
+};
 use crate::errors::AppError;
 use crate::models::dashboard::{
-    CategoryPoint, DashboardSummary, DayPoint, DoctorPoint, TodaySummary,
+    CategoryPoint, DashboardSummary, DayBookCard, DayPoint, DoctorPoint, TodaySummary,
 };
 
 pub fn summary(db_path: &Path) -> Result<DashboardSummary, AppError> {
@@ -16,6 +19,18 @@ pub fn summary(db_path: &Path) -> Result<DashboardSummary, AppError> {
     let (visits, completed_visits, revenue_paise, cash_paise) =
         dashboard_repo::visit_totals(&transaction, &today)?;
     let expenses_paise = dashboard_repo::expenses_on(&transaction, &today)?;
+    let misc_income_paise = daily_record_repo::misc_income_total(&transaction, &today)?;
+    let payroll_paise = daily_record_repo::payroll_total(&transaction, &today)?;
+    let day_record = daily_record_repo::find_by_date(&transaction, &today)?;
+    let day_book = DayBookCard {
+        business_date: today.clone(),
+        status: day_record
+            .as_ref()
+            .map(|record| record.status.clone())
+            .unwrap_or_else(|| "none".into()),
+        closing_balance_paise: day_record.as_ref().map(|record| record.closing_balance_paise),
+        open_shift_ids: daily_record_repo::open_shift_ids(&transaction, &today)?,
+    };
 
     let start = NaiveDate::parse_from_str(&today, "%Y-%m-%d")
         .map_err(|_| AppError::Validation("invalid local date".into()))?
@@ -63,8 +78,8 @@ pub fn summary(db_path: &Path) -> Result<DashboardSummary, AppError> {
             "{open_visits} visit(s) are still open and must be completed or cancelled before the shift can close."
         ));
     }
-    if expenses_paise > revenue_paise {
-        alerts.push("Today's expenses are higher than today's revenue.".to_string());
+    if expenses_paise + payroll_paise > revenue_paise + misc_income_paise {
+        alerts.push("Today's outflows are higher than today's inflows.".to_string());
     }
 
     transaction.commit()?;
@@ -76,9 +91,12 @@ pub fn summary(db_path: &Path) -> Result<DashboardSummary, AppError> {
             completed_visits,
             revenue_paise,
             cash_paise,
+            misc_income_paise,
             expenses_paise,
-            net_paise: revenue_paise - expenses_paise,
+            payroll_paise,
+            net_paise: revenue_paise + misc_income_paise - expenses_paise - payroll_paise,
         },
+        day_book,
         last_7_days,
         category_split_today,
         top_doctors_this_week,
