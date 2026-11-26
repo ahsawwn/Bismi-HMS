@@ -2,10 +2,16 @@ use std::path::{Path, PathBuf};
 
 use chrono::{Local, NaiveDate};
 
-use crate::db::{self, repositories::{dashboard_repo, report_repo, shift_repo, visit_repo}};
+use crate::db::{
+    self,
+    repositories::{
+        dashboard_repo, report_repo, salary_payment_repo, shift_repo, staff_repo, visit_repo,
+    },
+};
 use crate::errors::AppError;
-use crate::models::report::DateRange;
+use crate::models::report::{DateRange, PayslipInput};
 use crate::reports::pdf::{format_pkr, PdfReport};
+use crate::services::{daily_record_service, salary_service};
 
 pub fn shift_report(db_path: &Path, shift_id: i64) -> Result<PathBuf, AppError> {
     shift_report_in(db_path, shift_id, None)
@@ -291,6 +297,207 @@ fn expense_report_in(
     finish_in(pdf, "expenses", output_dir)
 }
 
+pub fn day_book_report(db_path: &Path, date: &str) -> Result<PathBuf, AppError> {
+    day_book_report_in(db_path, date, None)
+}
+
+fn day_book_report_in(
+    db_path: &Path,
+    date: &str,
+    output_dir: Option<&Path>,
+) -> Result<PathBuf, AppError> {
+    let date = parse_date(date)?.format("%Y-%m-%d").to_string();
+    let day = daily_record_service::detail(db_path, &date)?;
+    let record = &day.record;
+
+    let mut pdf = PdfReport::new("Bismi Complex - Day Book")?;
+    pdf.title("Day Book");
+    pdf.key_value("Business date", &date);
+    pdf.key_value("Status", &record.status);
+    if let Some(name) = record.finalized_by.as_deref() {
+        pdf.key_value("Finalized by", name);
+    }
+    if let Some(at) = record.finalized_at.as_deref() {
+        pdf.key_value("Finalized at", at);
+    }
+    if let Some(reason) = record.reopened_reason.as_deref() {
+        pdf.key_value("Reopened reason", reason);
+    }
+
+    pdf.section("Cash summary");
+    pdf.money_row("Opening balance", record.opening_balance_paise);
+    pdf.money_row("Patient charges", day.charge_income_paise);
+    pdf.money_row("Other income", day.misc_income_paise);
+    pdf.money_row("Total income", record.total_income_paise);
+    pdf.money_row("Expenses", record.total_expense_paise);
+    pdf.money_row("Payroll", record.total_payroll_paise);
+    pdf.money_row("Closing balance", record.closing_balance_paise);
+    pdf.note("Opening + income - expenses - payroll = closing. Totals freeze when finalized.");
+
+    pdf.section("Shifts");
+    pdf.table(
+        &["ID", "Shift", "Opened by", "Opening cash", "Status"],
+        &day.shifts
+            .iter()
+            .map(|shift| {
+                vec![
+                    shift.id.to_string(),
+                    shift.shift_type.clone(),
+                    shift.opened_by.clone().unwrap_or_else(|| "—".into()),
+                    format_pkr(shift.opening_cash_paise),
+                    if shift.closed { "Closed" } else { "Open" }.into(),
+                ]
+            })
+            .collect::<Vec<_>>(),
+        &[1.0, 2.0, 3.0, 2.5, 2.0],
+    );
+
+    pdf.section("Other income");
+    pdf.table(
+        &["Source", "Description", "Method", "Amount"],
+        &day.misc_income
+            .iter()
+            .map(|income| {
+                vec![
+                    income.source.clone(),
+                    income.description.clone(),
+                    income.payment_method.clone(),
+                    format_pkr(income.amount_paise),
+                ]
+            })
+            .collect::<Vec<_>>(),
+        &[2.0, 4.0, 2.0, 2.0],
+    );
+
+    pdf.section("Expenses");
+    pdf.table(
+        &["Date", "Category", "Description", "Amount"],
+        &day.expenses
+            .iter()
+            .map(|expense| {
+                vec![
+                    expense.spent_on.clone(),
+                    expense.category.clone(),
+                    expense.description.clone(),
+                    format_pkr(expense.amount_paise),
+                ]
+            })
+            .collect::<Vec<_>>(),
+        &[2.0, 2.0, 5.0, 2.0],
+    );
+
+    pdf.section("Payroll");
+    pdf.table(
+        &["Staff", "Month", "Method", "Amount"],
+        &day.payroll
+            .iter()
+            .map(|payment| {
+                vec![
+                    payment.staff_name.clone(),
+                    payment.month.clone(),
+                    payment.payment_method.clone(),
+                    format_pkr(payment.amount_paise),
+                ]
+            })
+            .collect::<Vec<_>>(),
+        &[4.0, 2.0, 2.0, 2.0],
+    );
+
+    if let Some(notes) = record.notes.as_deref() {
+        pdf.section("Day notes");
+        pdf.paragraph(notes);
+    }
+    pdf.section("Signatures");
+    pdf.signature_lines();
+    finish_in(pdf, "day_book", output_dir)
+}
+
+pub fn payslip_report(db_path: &Path, input: PayslipInput) -> Result<PathBuf, AppError> {
+    payslip_report_in(db_path, input, None)
+}
+
+fn payslip_report_in(
+    db_path: &Path,
+    input: PayslipInput,
+    output_dir: Option<&Path>,
+) -> Result<PathBuf, AppError> {
+    salary_service::validate_month(&input.month)?;
+    if input.staff_id <= 0 {
+        return Err(AppError::Validation("staffId must be positive".into()));
+    }
+    let connection = db::open(db_path)?;
+    let staff = staff_repo::find_by_id(&connection, input.staff_id)?
+        .ok_or_else(|| AppError::NotFound(format!("staff {}", input.staff_id)))?;
+    let payment = salary_payment_repo::by_staff_and_month(&connection, input.staff_id, &input.month)?
+        .ok_or_else(|| {
+            AppError::NotFound(format!("{} payment for {}", input.month, staff.name))
+        })?;
+
+    let mut pdf = PdfReport::new("Bismi Complex - Payslip")?;
+    pdf.title("Payslip");
+    pdf.key_value("Staff", &staff.name);
+    pdf.key_value("Role", &staff.role);
+    pdf.key_value("Month", &payment.month);
+    pdf.key_value("Paid on", &payment.paid_on);
+    pdf.key_value("Method", &payment.payment_method);
+    pdf.section("Salary");
+    pdf.money_row("Monthly salary", staff.monthly_salary_paise);
+    pdf.money_row("Amount paid", payment.amount_paise);
+    if let Some(notes) = payment.notes.as_deref() {
+        pdf.section("Notes");
+        pdf.paragraph(notes);
+    }
+    pdf.note("No attendance, leave or advance deductions are tracked in this version.");
+    pdf.section("Acknowledgement");
+    pdf.signature_lines();
+    finish_in(pdf, "payslip", output_dir)
+}
+
+pub fn payroll_summary_report(db_path: &Path, month: &str) -> Result<PathBuf, AppError> {
+    payroll_summary_report_in(db_path, month, None)
+}
+
+fn payroll_summary_report_in(
+    db_path: &Path,
+    month: &str,
+    output_dir: Option<&Path>,
+) -> Result<PathBuf, AppError> {
+    let (start, end) = month_bounds(month)?;
+    let connection = db::open(db_path)?;
+    let payments = salary_payment_repo::by_month(&connection, month)?;
+    let total = payments.iter().try_fold(0_i64, |sum, payment| {
+        sum.checked_add(payment.amount_paise)
+            .ok_or_else(|| AppError::InvariantViolated("payroll total overflow".into()))
+    })?;
+
+    let mut pdf = PdfReport::new("Bismi Complex - Payroll Summary")?;
+    pdf.title("Payroll summary");
+    pdf.key_value("Month", month);
+    pdf.key_value("Period", &format!("{start} to {end}"));
+    pdf.key_value("Payments", &payments.len().to_string());
+    pdf.money_row("Total paid", total);
+    pdf.note("One salary payment per staff member per month.");
+    pdf.section("Payments");
+    pdf.table(
+        &["Staff", "Paid on", "Method", "Amount"],
+        &payments
+            .iter()
+            .map(|payment| {
+                vec![
+                    payment.staff_name.clone(),
+                    payment.paid_on.clone(),
+                    payment.payment_method.clone(),
+                    format_pkr(payment.amount_paise),
+                ]
+            })
+            .collect::<Vec<_>>(),
+        &[4.0, 2.0, 2.0, 2.0],
+    );
+    pdf.section("Signatures");
+    pdf.signature_lines();
+    finish_in(pdf, "payroll_summary", output_dir)
+}
+
 fn report_rows(visits: &[crate::models::visit::Visit]) -> Vec<Vec<String>> {
     visits
         .iter()
@@ -431,14 +638,19 @@ mod tests {
     }
 
     #[test]
-    fn generates_all_five_reports_from_seeded_data() {
+    fn generates_all_eight_reports_from_seeded_data() {
         use std::time::{SystemTime, UNIX_EPOCH};
 
         use crate::models::doctor::CreateDoctor;
         use crate::models::expense::CreateExpense;
+        use crate::models::salary_payment::CreateSalaryPayment;
         use crate::models::shift::{CloseShift, OpenShift};
+        use crate::models::staff::CreateStaff;
         use crate::models::visit::{CreateVisit, CreateVisitCharge, SetVisitStatus};
-        use crate::services::{doctor_service, expense_service, shift_service, visit_service};
+        use crate::services::{
+            doctor_service, expense_service, salary_service, shift_service, staff_service,
+            visit_service,
+        };
 
         let nanos = SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -482,6 +694,20 @@ mod tests {
             },
         )
         .expect("visit");
+
+        // Derive the report date from the database so UTC/local conversion cannot
+        // make the test flaky near midnight.
+        let connection = db::open(&db_path).expect("connection");
+        let day: String = connection
+            .query_row(
+                "SELECT date(created_at, 'localtime') FROM visits LIMIT 1",
+                [],
+                |row| row.get(0),
+            )
+            .expect("visit date");
+        drop(connection);
+        let month = day[..7].to_string();
+
         visit_service::add_charge(
             &db_path,
             CreateVisitCharge {
@@ -512,6 +738,30 @@ mod tests {
             },
         )
         .expect("expense");
+        let staff = staff_service::create(
+            &db_path,
+            CreateStaff {
+                name: "Sana".into(),
+                role: "receptionist".into(),
+                phone: None,
+                monthly_salary_paise: 30_000,
+                joined_on: None,
+                notes: None,
+            },
+        )
+        .expect("staff");
+        salary_service::create(
+            &db_path,
+            CreateSalaryPayment {
+                staff_id: staff.id,
+                month: month.clone(),
+                amount_paise: 30_000,
+                paid_on: day.clone(),
+                payment_method: "cash".into(),
+                notes: None,
+            },
+        )
+        .expect("salary payment");
         shift_service::close(
             &db_path,
             CloseShift {
@@ -523,18 +773,6 @@ mod tests {
         )
         .expect("close shift");
 
-        // Derive the report date from the database so UTC/local conversion cannot
-        // make the test flaky near midnight.
-        let connection = db::open(&db_path).expect("connection");
-        let day: String = connection
-            .query_row(
-                "SELECT date(created_at, 'localtime') FROM visits LIMIT 1",
-                [],
-                |row| row.get(0),
-            )
-            .expect("visit date");
-        drop(connection);
-        let month = day[..7].to_string();
         let range = DateRange {
             start_date: day.clone(),
             end_date: day.clone(),
@@ -543,12 +781,24 @@ mod tests {
         let generated = vec![
             shift_report_in(&db_path, shift.id, Some(&output_dir)).expect("shift report"),
             daily_report_in(&db_path, &day, Some(&output_dir)).expect("daily report"),
+            day_book_report_in(&db_path, &day, Some(&output_dir)).expect("day book report"),
             monthly_report_in(&db_path, &month, Some(&output_dir)).expect("monthly report"),
+            payslip_report_in(
+                &db_path,
+                PayslipInput {
+                    staff_id: staff.id,
+                    month: month.clone(),
+                },
+                Some(&output_dir),
+            )
+            .expect("payslip"),
+            payroll_summary_report_in(&db_path, &month, Some(&output_dir))
+                .expect("payroll summary"),
             doctor_performance_report_in(&db_path, range.clone(), Some(&output_dir))
                 .expect("doctor report"),
             expense_report_in(&db_path, range, Some(&output_dir)).expect("expense report"),
         ];
-        assert_eq!(generated.len(), 5);
+        assert_eq!(generated.len(), 8);
         for path in generated {
             assert!(path.exists(), "missing {}", path.display());
             assert!(

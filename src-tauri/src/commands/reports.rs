@@ -5,7 +5,7 @@ use tauri::State;
 use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
-use crate::models::report::DateRange;
+use crate::models::report::{DateRange, PayslipInput};
 use crate::services::report_service;
 
 fn path_string(path: PathBuf) -> String {
@@ -52,4 +52,28 @@ pub fn generate_expense_report(
 ) -> Result<String, AppError> {
     auth::require_any(&state, &auth::MANAGEMENT_ROLES)?;
     report_service::expense_report(&state.db_path, input).map(path_string)
+}
+
+#[tauri::command]
+pub fn generate_day_book_report(date: String, state: State<'_, AppState>) -> Result<String, AppError> {
+    auth::require_any(&state, &auth::MANAGEMENT_ROLES)?;
+    report_service::day_book_report(&state.db_path, &date).map(path_string)
+}
+
+#[tauri::command]
+pub fn generate_payslip_report(
+    input: PayslipInput,
+    state: State<'_, AppState>,
+) -> Result<String, AppError> {
+    auth::require_any(&state, &auth::MANAGEMENT_ROLES)?;
+    report_service::payslip_report(&state.db_path, input).map(path_string)
+}
+
+#[tauri::command]
+pub fn generate_payroll_summary_report(
+    month: String,
+    state: State<'_, AppState>,
+) -> Result<String, AppError> {
+    auth::require_any(&state, &auth::MANAGEMENT_ROLES)?;
+    report_service::payroll_summary_report(&state.db_path, &month).map(path_string)
 }

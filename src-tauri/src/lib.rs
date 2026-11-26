@@ -25,8 +25,9 @@ use crate::commands::payroll::{
     create_salary_payment, delete_salary_payment, list_payroll,
 };
 use crate::commands::reports::{
-    generate_daily_report, generate_doctor_performance_report, generate_expense_report,
-    generate_monthly_report, generate_shift_report,
+    generate_daily_report, generate_day_book_report, generate_doctor_performance_report,
+    generate_expense_report, generate_monthly_report, generate_payslip_report,
+    generate_payroll_summary_report, generate_shift_report,
 };
 use crate::commands::shifts::{close_shift, get_active_shift, list_shifts, open_shift};
 use crate::commands::staff::{
@@ -104,7 +105,10 @@ pub fn run() {
             generate_daily_report,
             generate_monthly_report,
             generate_doctor_performance_report,
-            generate_expense_report
+            generate_expense_report,
+            generate_day_book_report,
+            generate_payslip_report,
+            generate_payroll_summary_report
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
