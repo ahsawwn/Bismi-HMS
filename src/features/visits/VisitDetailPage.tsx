@@ -4,6 +4,7 @@ import { ArrowLeft, Check, CircleSlash, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { LabsCard } from "@/features/labs/components/LabsCard";
+import { StockMovementDialog } from "@/features/pharmacy/components/StockMovementDialog";
 import { PrescriptionsCard } from "@/features/prescriptions/components/PrescriptionsList";
 import { useShifts } from "@/features/shifts/hooks/useShifts";
 import {
@@ -200,6 +201,20 @@ export default function VisitDetailPage() {
       <Card>
         <CardContent className="pt-6">
           <LabsCard visitId={visitId} readOnly={readOnly} />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-6">
+          <div>
+            <h3 className="text-sm font-medium">Pharmacy</h3>
+            <p className="text-xs text-muted-foreground">
+              Dispensing posts a cash income to the open shift.
+            </p>
+          </div>
+          {!readOnly && (
+            <StockMovementDialog visitId={visitId} label="Dispense medicine" />
+          )}
         </CardContent>
       </Card>
     </div>

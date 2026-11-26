@@ -90,6 +90,18 @@ pub fn expected_cash(connection: &Connection, shift_id: i64) -> Result<i64, AppE
     Ok(opening + cash_charges)
 }
 
+/// Business date of the open shift, used by clinical side effects that post to
+/// the daily books. Returns `None` when no shift is open.
+pub fn open_business_date(connection: &Connection) -> Result<Option<String>, AppError> {
+    Ok(connection
+        .query_row(
+            "SELECT business_date FROM shifts WHERE closed_at IS NULL ORDER BY id DESC LIMIT 1",
+            [],
+            |row| row.get(0),
+        )
+        .optional()?)
+}
+
 pub fn is_open(connection: &Connection, shift_id: i64) -> Result<bool, AppError> {
     Ok(connection.query_row(
         "SELECT closed_at IS NULL FROM shifts WHERE id = ?1",

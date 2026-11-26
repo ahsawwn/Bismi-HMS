@@ -6,6 +6,7 @@ pub mod income;
 pub mod daily_records;
 pub mod labs;
 pub mod patients;
+pub mod pharmacy;
 pub mod prescriptions;
 pub mod payroll;
 pub mod shifts;
