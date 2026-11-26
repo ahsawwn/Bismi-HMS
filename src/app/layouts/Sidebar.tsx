@@ -1,5 +1,6 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import {
+  Banknote,
   BarChart3,
   ClipboardList,
   LayoutDashboard,
@@ -30,6 +31,7 @@ const navigation: NavItem[] = [
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/income", label: "Income", icon: Wallet },
   { to: "/expenses", label: "Expenses", icon: Receipt },
+  { to: "/payroll", label: "Payroll", icon: Banknote },
 ];
 
 export function Sidebar() {
