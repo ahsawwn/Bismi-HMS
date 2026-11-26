@@ -47,6 +47,19 @@ pub fn find_by_id(connection: &Connection, id: i64) -> Result<Option<DailyRecord
     Ok(connection.query_row(&sql, params![id], map_row).optional()?)
 }
 
+/// Finalized day totals are frozen until the record is reopened.
+pub fn assert_not_finalized(connection: &Connection, date: &str) -> Result<(), AppError> {
+    if let Some(record) = find_by_date(connection, date)? {
+        if record.status == "finalized" {
+            return Err(AppError::Domain {
+                code: "DAY_FINALIZED".into(),
+                message: format!("{date} is finalized. Reopen the daily record first."),
+            });
+        }
+    }
+    Ok(())
+}
+
 pub fn create(
     connection: &Connection,
     date: &str,
@@ -151,7 +164,8 @@ pub fn charge_income_total(connection: &Connection, date: &str) -> Result<i64, A
         "SELECT COALESCE(SUM(c.amount_paise), 0) FROM visit_charges c \
          JOIN visits v ON v.id = c.visit_id \
          JOIN shifts s ON s.id = v.shift_id \
-         WHERE s.business_date = ?1 AND c.paid_method IN ('cash', 'card', 'online')",
+         WHERE s.business_date = ?1 AND v.status != 'cancelled' \
+           AND c.paid_method IN ('cash', 'card', 'online')",
         params![date],
         |row| row.get(0),
     )?)

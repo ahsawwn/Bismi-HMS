@@ -5,6 +5,7 @@ import {
   deleteSalaryPayment,
   listPayroll,
 } from "../api/payrollApi";
+import { dailyRecordKeys } from "@/features/daily-records/hooks/useDailyRecords";
 
 export const payrollKeys = {
   all: ["payroll"] as const,
@@ -18,18 +19,22 @@ export function usePayroll(month: string) {
   });
 }
 
-export function useCreateSalaryPayment() {
+function useInvalidatePayroll() {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: createSalaryPayment,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: payrollKeys.all }),
-  });
+  return () => {
+    void Promise.all([
+      queryClient.invalidateQueries({ queryKey: payrollKeys.all }),
+      queryClient.invalidateQueries({ queryKey: dailyRecordKeys.all }),
+    ]);
+  };
+}
+
+export function useCreateSalaryPayment() {
+  const invalidate = useInvalidatePayroll();
+  return useMutation({ mutationFn: createSalaryPayment, onSuccess: invalidate });
 }
 
 export function useDeleteSalaryPayment() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: deleteSalaryPayment,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: payrollKeys.all }),
-  });
+  const invalidate = useInvalidatePayroll();
+  return useMutation({ mutationFn: deleteSalaryPayment, onSuccess: invalidate });
 }

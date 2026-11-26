@@ -1,6 +1,9 @@
 use std::path::Path;
 
-use crate::db::{self, repositories::income_repo};
+use crate::db::{
+    self,
+    repositories::{daily_record_repo, income_repo},
+};
 use crate::errors::AppError;
 use crate::models::income::{CreateIncome, Income};
 
@@ -10,14 +13,20 @@ pub fn list(db_path: &Path) -> Result<Vec<Income>, AppError> {
 
 pub fn create(db_path: &Path, input: CreateIncome) -> Result<Income, AppError> {
     validate(&input)?;
-    income_repo::create(&db::open(db_path)?, &input)
+    let connection = db::open(db_path)?;
+    daily_record_repo::assert_not_finalized(&connection, &input.received_on)?;
+    income_repo::create(&connection, &input)
 }
 
 pub fn delete(db_path: &Path, id: i64) -> Result<bool, AppError> {
     if id <= 0 {
         return Err(AppError::Validation("id must be positive".into()));
     }
-    income_repo::delete(&db::open(db_path)?, id)
+    let connection = db::open(db_path)?;
+    if let Some(income) = income_repo::find_by_id(&connection, id)? {
+        daily_record_repo::assert_not_finalized(&connection, &income.received_on)?;
+    }
+    income_repo::delete(&connection, id)
 }
 
 fn validate(input: &CreateIncome) -> Result<(), AppError> {
@@ -100,5 +109,23 @@ mod tests {
         let mut input = sample();
         input.payment_method = "cheque".into();
         assert!(create(&path, input).is_err());
+    }
+
+    #[test]
+    fn finalized_day_rejects_late_income() {
+        let path = test_db_path();
+        db::run_migrations(&path).expect("migrations");
+        let connection = db::open(&path).expect("connection");
+        let record = daily_record_repo::create(&connection, "2026-11-26", 0).expect("day record");
+        daily_record_repo::finalize(&connection, record.id, "admin", None, 0, 0, 0, 0, 0)
+            .expect("finalize");
+        drop(connection);
+
+        let error = create(&path, sample()).expect_err("finalized day must reject income");
+        assert!(matches!(
+            error,
+            AppError::Domain { ref code, .. } if *code == "DAY_FINALIZED"
+        ));
+        std::fs::remove_file(path).ok();
     }
 }

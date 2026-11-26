@@ -53,6 +53,7 @@ pub fn by_date(connection: &Connection, date: &str) -> Result<Vec<Income>, AppEr
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 
+#[allow(dead_code)] // Reserved for future income-by-source reporting.
 pub fn by_source(
     connection: &Connection,
     start: &str,
@@ -66,7 +67,7 @@ pub fn by_source(
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 
-fn find_by_id(connection: &Connection, id: i64) -> Result<Option<Income>, AppError> {
+pub fn find_by_id(connection: &Connection, id: i64) -> Result<Option<Income>, AppError> {
     let sql = format!("SELECT {COLUMNS} FROM incomes WHERE id = ?1");
     Ok(connection.query_row(&sql, params![id], map_row).optional()?)
 }
