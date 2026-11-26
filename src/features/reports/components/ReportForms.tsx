@@ -5,6 +5,7 @@ import { FileDown } from "lucide-react";
 import { z } from "zod";
 import type { UseMutationResult } from "@tanstack/react-query";
 
+import { useInvoices } from "@/features/invoices/hooks/useInvoices";
 import { useShifts } from "@/features/shifts/hooks/useShifts";
 import { useStaff } from "@/features/staff/hooks/useStaff";
 import { Button } from "@/shared/components/ui/button";
@@ -12,7 +13,8 @@ import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import { Skeleton } from "@/shared/components/ui/skeleton";
-import { isoDateSchema } from "@/shared/schemas/primitives";
+import { formatMoney } from "@/shared/lib/utils";
+import { idSchema, isoDateSchema } from "@/shared/schemas/primitives";
 import {
   dateRangeSchema,
   monthSchema,
@@ -27,6 +29,7 @@ const currentMonth = today.slice(0, 7);
 
 const dateFormSchema = z.object({ date: isoDateSchema });
 const monthFormSchema = z.object({ month: monthSchema });
+const selectionSchema = z.object({ id: idSchema });
 
 function SubmitButton({ mutation, label }: { mutation: { isPending: boolean }; label: string }) {
   return (
@@ -47,8 +50,9 @@ export function ShiftReportForm({
   mutation: UseMutationResult<string, Error, number, unknown>;
 }) {
   const shifts = useShifts();
-  const form = useForm<{ shiftId: number }>({
-    defaultValues: { shiftId: 0 },
+  const form = useForm<z.infer<typeof selectionSchema>>({
+    resolver: zodResolver(selectionSchema),
+    defaultValues: { id: 0 },
   });
 
   if (shifts.isPending) return <Skeleton className="h-24 w-full" />;
@@ -56,13 +60,7 @@ export function ShiftReportForm({
     return <p className="text-sm text-destructive">{shifts.error.message}</p>;
   }
 
-  const onSubmit = form.handleSubmit((values) => {
-    if (values.shiftId <= 0) {
-      form.setError("shiftId", { message: "Choose a shift" });
-      return;
-    }
-    mutation.mutate(values.shiftId);
-  });
+  const onSubmit = form.handleSubmit((values) => mutation.mutate(values.id));
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
@@ -70,7 +68,7 @@ export function ShiftReportForm({
         <Label htmlFor="report-shift">Shift</Label>
         <Controller
           control={form.control}
-          name="shiftId"
+          name="id"
           render={({ field }) => (
             <Select
               value={field.value === 0 ? "" : String(field.value)}
@@ -89,9 +87,63 @@ export function ShiftReportForm({
             </Select>
           )}
         />
-        <FieldError message={form.formState.errors.shiftId?.message} />
+        <FieldError message={form.formState.errors.id?.message} />
       </div>
       <SubmitButton mutation={mutation} label="Generate shift report" />
+    </form>
+  );
+}
+
+export function InvoiceReportForm({
+  mutation,
+}: {
+  mutation: UseMutationResult<string, Error, number, unknown>;
+}) {
+  const invoices = useInvoices();
+  const form = useForm<z.infer<typeof selectionSchema>>({
+    resolver: zodResolver(selectionSchema),
+    defaultValues: { id: 0 },
+  });
+
+  if (invoices.isPending) return <Skeleton className="h-24 w-full" />;
+  if (invoices.isError) {
+    return <p className="text-sm text-destructive">{invoices.error.message}</p>;
+  }
+  if (invoices.data.length === 0) {
+    return <p className="text-sm text-muted-foreground">No completed invoices yet.</p>;
+  }
+
+  return (
+    <form
+      onSubmit={form.handleSubmit((values) => mutation.mutate(values.id))}
+      className="space-y-4"
+    >
+      <div className="space-y-2">
+        <Label htmlFor="report-invoice">Invoice</Label>
+        <Controller
+          control={form.control}
+          name="id"
+          render={({ field }) => (
+            <Select
+              value={field.value === 0 ? "" : String(field.value)}
+              onValueChange={(value) => field.onChange(Number(value))}
+            >
+              <SelectTrigger id="report-invoice">
+                <SelectValue placeholder="Select an invoice" />
+              </SelectTrigger>
+              <SelectContent>
+                {invoices.data.map((invoice) => (
+                  <SelectItem key={invoice.id} value={String(invoice.id)}>
+                    {invoice.invoiceNumber} · {invoice.patientName} · {formatMoney(invoice.totalPaise)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        />
+        <FieldError message={form.formState.errors.id?.message} />
+      </div>
+      <SubmitButton mutation={mutation} label="Generate invoice" />
     </form>
   );
 }

@@ -57,6 +57,19 @@ pub fn detail(db_path: &Path, date: &str) -> Result<DailyRecordDetail, AppError>
     Ok(detail)
 }
 
+/// Read-only view for reports: never creates or recalculates a draft record.
+pub fn snapshot(db_path: &Path, date: &str) -> Result<DailyRecordDetail, AppError> {
+    validate_date(date)?;
+    let connection = db::open(db_path)?;
+    let record = daily_record_repo::find_by_date(&connection, date)?.ok_or_else(|| {
+        AppError::Domain {
+            code: "DAY_RECORD_NOT_FOUND".into(),
+            message: format!("No daily record for {date}. Open Daily Records first."),
+        }
+    })?;
+    assemble(&connection, record, date)
+}
+
 pub fn finalize(
     db_path: &Path,
     date: &str,

@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui
 import {
   DailyReportForm,
   DayBookReportForm,
+  InvoiceReportForm,
   MonthlyReportForm,
   PayslipReportForm,
   PayrollSummaryReportForm,
@@ -18,6 +19,7 @@ import {
   useGenerateDayBookReport,
   useGenerateDoctorReport,
   useGenerateExpenseReport,
+  useGenerateInvoiceReport,
   useGenerateMonthlyReport,
   useGeneratePayslipReport,
   useGeneratePayrollSummaryReport,
@@ -33,6 +35,7 @@ const tabs = [
   { value: "payslip", title: "Payslip", description: "One staff member's salary payment record for a month." },
   { value: "doctors", title: "Doctor performance", description: "Visits and revenue grouped by doctor over a date range." },
   { value: "expenses", title: "Expenses", description: "Every expense in a date range, grouped by category." },
+  { value: "invoice", title: "Invoice", description: "Reprint a completed patient invoice with hospital letterhead." },
 ];
 
 export default function ReportsPage() {
@@ -44,6 +47,7 @@ export default function ReportsPage() {
   const payslip = useGeneratePayslipReport();
   const doctors = useGenerateDoctorReport();
   const expenses = useGenerateExpenseReport();
+  const invoice = useGenerateInvoiceReport();
 
   return (
     <div className="space-y-6">
@@ -96,6 +100,11 @@ export default function ReportsPage() {
         <TabsContent value="expenses">
           <ReportCard tab={tabs[7]}>
             <RangeReportForm mutation={expenses} label="Generate expense report" />
+          </ReportCard>
+        </TabsContent>
+        <TabsContent value="invoice">
+          <ReportCard tab={tabs[8]}>
+            <InvoiceReportForm mutation={invoice} />
           </ReportCard>
         </TabsContent>
       </Tabs>
