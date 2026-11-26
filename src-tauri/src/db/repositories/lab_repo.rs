@@ -1,0 +1,289 @@
+use rusqlite::{params, Connection, OptionalExtension, Row};
+
+use crate::errors::AppError;
+use crate::models::lab::{
+    CreateLabOrder, CreateLabTest, LabOrder, LabOrderItem, LabOrderSummary, LabTest,
+    RecordLabResult, UpdateLabTest,
+};
+
+const TEST_COLUMNS: &str =
+    "id, name, category, sample_type, price_paise, reference_range, unit, active, created_at";
+
+fn map_test(row: &Row<'_>) -> rusqlite::Result<LabTest> {
+    Ok(LabTest {
+        id: row.get(0)?,
+        name: row.get(1)?,
+        category: row.get(2)?,
+        sample_type: row.get(3)?,
+        price_paise: row.get(4)?,
+        reference_range: row.get(5)?,
+        unit: row.get(6)?,
+        active: row.get::<_, i64>(7)? != 0,
+        created_at: row.get(8)?,
+    })
+}
+
+pub fn list_tests(connection: &Connection, active_only: bool) -> Result<Vec<LabTest>, AppError> {
+    let sql = format!(
+        "SELECT {TEST_COLUMNS} FROM lab_tests {WHERE} ORDER BY name COLLATE NOCASE",
+        WHERE = if active_only { "WHERE active = 1" } else { "" }
+    );
+    let mut statement = connection.prepare(&sql)?;
+    let rows = statement.query_map([], map_test)?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+
+pub fn find_test(connection: &Connection, id: i64) -> Result<Option<LabTest>, AppError> {
+    let sql = format!("SELECT {TEST_COLUMNS} FROM lab_tests WHERE id = ?1");
+    Ok(connection.query_row(&sql, params![id], map_test).optional()?)
+}
+
+pub fn create_test(connection: &Connection, input: &CreateLabTest) -> Result<LabTest, AppError> {
+    connection.execute(
+        "INSERT INTO lab_tests (name, category, sample_type, price_paise, reference_range, unit) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        params![
+            input.name.trim(),
+            normalized(input.category.as_deref()),
+            normalized(input.sample_type.as_deref()),
+            input.price_paise,
+            normalized(input.reference_range.as_deref()),
+            normalized(input.unit.as_deref()),
+        ],
+    )?;
+    find_test(connection, connection.last_insert_rowid())?
+        .ok_or_else(|| AppError::NotFound("created lab test".into()))
+}
+
+pub fn update_test(
+    connection: &Connection,
+    id: i64,
+    input: &UpdateLabTest,
+) -> Result<LabTest, AppError> {
+    connection.execute(
+        "UPDATE lab_tests SET name = ?2, category = ?3, sample_type = ?4, price_paise = ?5, \
+         reference_range = ?6, unit = ?7, active = ?8 WHERE id = ?1",
+        params![
+            id,
+            input.name.trim(),
+            normalized(input.category.as_deref()),
+            normalized(input.sample_type.as_deref()),
+            input.price_paise,
+            normalized(input.reference_range.as_deref()),
+            normalized(input.unit.as_deref()),
+            i64::from(input.active),
+        ],
+    )?;
+    find_test(connection, id)?.ok_or_else(|| AppError::NotFound(format!("lab test {id}")))
+}
+
+const ORDER_SELECT: &str =
+    "SELECT o.id, o.visit_id, v.patient_id, p.name, o.status, o.ordered_at, \
+     o.completed_at, o.notes FROM lab_orders o \
+     JOIN visits v ON v.id = o.visit_id \
+     LEFT JOIN patients p ON p.id = v.patient_id";
+
+fn map_order_summary(row: &Row<'_>) -> rusqlite::Result<LabOrderSummary> {
+    Ok(LabOrderSummary {
+        id: row.get(0)?,
+        visit_id: row.get(1)?,
+        patient_id: row.get(2)?,
+        patient_name: row.get(3)?,
+        status: row.get(4)?,
+        ordered_at: row.get(5)?,
+        completed_at: row.get(6)?,
+        test_count: 0,
+    })
+}
+
+fn order_items(connection: &Connection, order_id: i64) -> Result<Vec<LabOrderItem>, AppError> {
+    let mut statement = connection.prepare(
+        "SELECT i.id, i.lab_order_id, i.lab_test_id, t.name, t.price_paise, \
+         i.result_value, i.result_notes, i.completed_at \
+         FROM lab_order_items i JOIN lab_tests t ON t.id = i.lab_test_id \
+         WHERE i.lab_order_id = ?1 ORDER BY i.id",
+    )?;
+    let rows = statement.query_map(params![order_id], |row| {
+        Ok(LabOrderItem {
+            id: row.get(0)?,
+            lab_order_id: row.get(1)?,
+            lab_test_id: row.get(2)?,
+            test_name: row.get(3)?,
+            price_paise: row.get(4)?,
+            result_value: row.get(5)?,
+            result_notes: row.get(6)?,
+            completed_at: row.get(7)?,
+        })
+    })?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+
+fn order_detail(connection: &Connection, id: i64) -> Result<Option<LabOrder>, AppError> {
+    let sql = format!("{ORDER_SELECT} WHERE o.id = ?1");
+    let Some(mut summary) = connection
+        .query_row(&sql, params![id], map_order_summary)
+        .optional()?
+    else {
+        return Ok(None);
+    };
+    let items = order_items(connection, id)?;
+    summary.test_count = items.len() as i64;
+    let notes: Option<String> = connection.query_row(
+        "SELECT notes FROM lab_orders WHERE id = ?1",
+        params![id],
+        |row| row.get(0),
+    )?;
+    Ok(Some(LabOrder {
+        id: summary.id,
+        visit_id: summary.visit_id,
+        patient_id: summary.patient_id,
+        patient_name: summary.patient_name,
+        status: summary.status,
+        ordered_at: summary.ordered_at,
+        completed_at: summary.completed_at,
+        notes,
+        items,
+    }))
+}
+
+pub fn list_orders(connection: &Connection, limit: i64) -> Result<Vec<LabOrderSummary>, AppError> {
+    let sql = format!("{ORDER_SELECT} ORDER BY o.id DESC LIMIT ?1");
+    let mut statement = connection.prepare(&sql)?;
+    let rows = statement.query_map(params![limit], |row| {
+        let mut summary = map_order_summary(row)?;
+        let count: i64 = connection.query_row(
+            "SELECT COUNT(*) FROM lab_order_items WHERE lab_order_id = ?1",
+            params![summary.id],
+            |row| row.get(0),
+        )?;
+        summary.test_count = count;
+        Ok(summary)
+    })?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+
+pub fn list_visit_orders(
+    connection: &Connection,
+    visit_id: i64,
+) -> Result<Vec<LabOrder>, AppError> {
+    let sql = format!("{ORDER_SELECT} WHERE o.visit_id = ?1 ORDER BY o.id DESC");
+    let mut statement = connection.prepare(&sql)?;
+    let ids: Vec<i64> = statement
+        .query_map(params![visit_id], |row| row.get::<_, i64>(0))?
+        .collect::<Result<Vec<_>, _>>()?;
+    ids.into_iter()
+        .filter_map(|id| order_detail(connection, id).transpose())
+        .collect()
+}
+
+pub fn list_patient_orders(
+    connection: &Connection,
+    patient_id: i64,
+) -> Result<Vec<LabOrder>, AppError> {
+    let sql = format!("{ORDER_SELECT} WHERE v.patient_id = ?1 ORDER BY o.id DESC");
+    let mut statement = connection.prepare(&sql)?;
+    let ids: Vec<i64> = statement
+        .query_map(params![patient_id], |row| row.get::<_, i64>(0))?
+        .collect::<Result<Vec<_>, _>>()?;
+    ids.into_iter()
+        .filter_map(|id| order_detail(connection, id).transpose())
+        .collect()
+}
+
+pub fn find_order(connection: &Connection, id: i64) -> Result<Option<LabOrder>, AppError> {
+    order_detail(connection, id)
+}
+
+pub fn visit_id_for(connection: &Connection, id: i64) -> Result<Option<i64>, AppError> {
+    Ok(connection
+        .query_row(
+            "SELECT visit_id FROM lab_orders WHERE id = ?1",
+            params![id],
+            |row| row.get(0),
+        )
+        .optional()?)
+}
+
+pub fn create_order(connection: &Connection, input: &CreateLabOrder) -> Result<LabOrder, AppError> {
+    connection.execute(
+        "INSERT INTO lab_orders (visit_id, notes) VALUES (?1, ?2)",
+        params![input.visit_id, normalized(input.notes.as_deref())],
+    )?;
+    let id = connection.last_insert_rowid();
+    for test_id in &input.test_ids {
+        connection.execute(
+            "INSERT INTO lab_order_items (lab_order_id, lab_test_id) VALUES (?1, ?2)",
+            params![id, test_id],
+        )?;
+    }
+    order_detail(connection, id)?.ok_or_else(|| AppError::NotFound("created lab order".into()))
+}
+
+pub fn set_status(connection: &Connection, id: i64, status: &str) -> Result<LabOrder, AppError> {
+    let completed_at = if status == "completed" {
+        Some(chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string())
+    } else {
+        None
+    };
+    connection.execute(
+        "UPDATE lab_orders SET status = ?2, completed_at = ?3 WHERE id = ?1",
+        params![id, status, completed_at],
+    )?;
+    order_detail(connection, id)?.ok_or_else(|| AppError::NotFound(format!("lab order {id}")))
+}
+
+pub fn record_result(
+    connection: &Connection,
+    item_id: i64,
+    input: &RecordLabResult,
+) -> Result<LabOrderItem, AppError> {
+    let completed_at = chrono::Local::now()
+        .format("%Y-%m-%d %H:%M:%S")
+        .to_string();
+    connection.execute(
+        "UPDATE lab_order_items SET result_value = ?2, result_notes = ?3, completed_at = ?4 \
+         WHERE id = ?1",
+        params![
+            item_id,
+            normalized(input.result_value.as_deref()),
+            normalized(input.result_notes.as_deref()),
+            completed_at
+        ],
+    )?;
+    connection.query_row(
+        "SELECT i.id, i.lab_order_id, i.lab_test_id, t.name, t.price_paise, \
+         i.result_value, i.result_notes, i.completed_at \
+         FROM lab_order_items i JOIN lab_tests t ON t.id = i.lab_test_id WHERE i.id = ?1",
+        params![item_id],
+        |row| {
+            Ok(LabOrderItem {
+                id: row.get(0)?,
+                lab_order_id: row.get(1)?,
+                lab_test_id: row.get(2)?,
+                test_name: row.get(3)?,
+                price_paise: row.get(4)?,
+                result_value: row.get(5)?,
+                result_notes: row.get(6)?,
+                completed_at: row.get(7)?,
+            })
+        },
+    )
+    .map_err(AppError::from)
+}
+
+pub fn order_id_for_item(connection: &Connection, item_id: i64) -> Result<Option<i64>, AppError> {
+    Ok(connection
+        .query_row(
+            "SELECT lab_order_id FROM lab_order_items WHERE id = ?1",
+            params![item_id],
+            |row| row.get(0),
+        )
+        .optional()?)
+}
+
+fn normalized(value: Option<&str>) -> Option<String> {
+    value
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned)
+}

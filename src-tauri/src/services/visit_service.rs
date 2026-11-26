@@ -152,6 +152,21 @@ pub fn assert_mutable_on(
     require_mutable(connection, visit_id)
 }
 
+/// Results and follow-up work can arrive after a shift closes, but never on a cancelled visit.
+pub fn assert_not_cancelled_on(
+    connection: &rusqlite::Connection,
+    visit_id: i64,
+) -> Result<(), AppError> {
+    require_id(visit_id)?;
+    if visit_repo::status(connection, visit_id)?.as_deref() == Some("cancelled") {
+        return Err(AppError::Domain {
+            code: "VISIT_CANCELLED",
+            message: "Clinical work on a cancelled visit is not allowed".into(),
+        });
+    }
+    Ok(())
+}
+
 fn require_mutable(connection: &rusqlite::Connection, visit_id: i64) -> Result<(), AppError> {
     if visit_repo::shift_closed(connection, visit_id)?.unwrap_or(false) {
         return Err(AppError::Domain {

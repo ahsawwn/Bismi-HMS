@@ -1,6 +1,7 @@
 pub mod audit_log;
 pub mod dashboard;
 pub mod doctor;
+pub mod lab;
 pub mod patient;
 pub mod prescription;
 pub mod expense;
