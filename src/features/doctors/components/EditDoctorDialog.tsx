@@ -6,7 +6,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
-import { MoneyInput, moneyInputOptions } from "@/shared/components/ui/money-input";
+import { ControlledMoneyInput } from "@/shared/components/ui/money-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import { useUpdateDoctor } from "../hooks/useDoctors";
 import { updateDoctorSchema, type Doctor, type UpdateDoctorInput } from "../schemas/doctorSchema";
@@ -60,9 +60,16 @@ export function EditDoctorDialog({ doctor, onOpenChange }: { doctor: Doctor; onO
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="edit-doctor-fee">Default fee (PKR)</Label>
-              <MoneyInput
-                id="edit-doctor-fee"
-                {...register("defaultFeePaise", moneyInputOptions())}
+              <Controller
+                control={form.control}
+                name="defaultFeePaise"
+                render={({ field }) => (
+                  <ControlledMoneyInput
+                    id="edit-doctor-fee"
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
+                )}
               />
             </div>
             <div className="space-y-2">
