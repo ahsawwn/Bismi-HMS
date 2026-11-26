@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { format, parseISO } from "date-fns";
 import { FileText, Users } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -11,10 +11,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import { formatMoney } from "@/shared/lib/utils";
+import { InvoiceDialog } from "@/features/invoices/components/InvoiceDialog";
 import { LabsCard } from "@/features/labs/components/LabsCard";
 import { PrescriptionsCard } from "@/features/prescriptions/components/PrescriptionsList";
 import { visitColumns } from "@/features/visits/components/visit-columns";
 import { useVisits } from "@/features/visits/hooks/useVisits";
+import type { Invoice } from "@/features/invoices/schemas/invoiceSchema";
 import { usePatient } from "./hooks/usePatients";
 import { EditPatientButton } from "./components/EditPatientButton";
 
@@ -39,6 +41,7 @@ export default function PatientDetailPage() {
     [allVisits, patientId]
   );
   const invoices = patientVisits.filter((visit) => visit.invoiceNumber);
+  const [selectedInvoice, setSelectedInvoice] = useState<Invoice | null>(null);
 
   if (patient.isPending) {
     return (
@@ -154,7 +157,14 @@ export default function PatientDetailPage() {
                     <button
                       type="button"
                       className="font-medium hover:underline"
-                      onClick={() => navigate(`/visits/${visit.id}`)}
+                      onClick={() => {
+                        if (!visit.invoiceNumber || !visit.invoiceGeneratedAt) return;
+                        setSelectedInvoice({
+                          ...visit,
+                          invoiceNumber: visit.invoiceNumber,
+                          invoiceGeneratedAt: visit.invoiceGeneratedAt,
+                        });
+                      }}
                     >
                       {visit.invoiceNumber}
                     </button>
@@ -169,6 +179,13 @@ export default function PatientDetailPage() {
           )}
         </TabsContent>
       </Tabs>
+      <InvoiceDialog
+        invoice={selectedInvoice}
+        open={Boolean(selectedInvoice)}
+        onOpenChange={(next) => {
+          if (!next) setSelectedInvoice(null);
+        }}
+      />
     </div>
   );
 }

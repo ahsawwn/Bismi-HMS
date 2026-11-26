@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use chrono::{Local, NaiveDate};
@@ -11,7 +12,7 @@ use crate::db::{
 use crate::errors::AppError;
 use crate::models::report::{DateRange, PayslipInput};
 use crate::reports::pdf::{format_pkr, PdfReport};
-use crate::services::{daily_record_service, salary_service};
+use crate::services::{daily_record_service, salary_service, settings_service};
 
 pub fn shift_report(db_path: &Path, shift_id: i64) -> Result<PathBuf, AppError> {
     shift_report_in(db_path, shift_id, None)
@@ -103,6 +104,72 @@ fn shift_report_in(
         &[2.0, 2.0, 5.0, 2.0],
     );
     finish_in(pdf, "shift_close", output_dir)
+}
+
+/// Generates the printed invoice for a completed visit. Invoice numbers are
+/// assigned once at completion, so this never regenerates a number.
+pub fn invoice_pdf(db_path: &Path, visit_id: i64) -> Result<PathBuf, AppError> {
+    if visit_id <= 0 {
+        return Err(AppError::Validation("visitId must be positive".into()));
+    }
+    let connection = db::open(db_path)?;
+    let detail = visit_repo::find_detail(&connection, visit_id)?
+        .ok_or_else(|| AppError::NotFound(format!("visit {visit_id}")))?;
+    let invoice_number = detail.visit.invoice_number.as_deref().ok_or_else(|| {
+        AppError::Domain {
+            code: "INVOICE_NOT_ISSUED".into(),
+            message: "Invoice is assigned when the visit is completed".into(),
+        }
+    })?;
+
+    let settings: HashMap<String, String> = settings_service::all(db_path)?.into_iter().collect();
+    let hospital = settings
+        .get("hospital.name")
+        .filter(|value| !value.trim().is_empty())
+        .map(String::as_str)
+        .unwrap_or("Bismi Complex Hospital");
+    let address = settings.get("hospital.address").map(String::as_str).unwrap_or("");
+    let phone = settings.get("hospital.phone").map(String::as_str).unwrap_or("");
+
+    let mut pdf = PdfReport::new(&format!("Invoice {invoice_number}"))?;
+    pdf.title(hospital);
+    if !address.is_empty() {
+        pdf.paragraph(address);
+    }
+    if !phone.is_empty() {
+        pdf.key_value("Phone", phone);
+    }
+    if let Some(reg) = settings.get("hospital.reg_no").filter(|value| !value.is_empty()) {
+        pdf.key_value("Reg No", reg);
+    }
+    pdf.rule();
+    pdf.key_value("Invoice No", invoice_number);
+    pdf.key_value("Issued", detail.visit.invoice_generated_at.as_deref().unwrap_or("—"));
+    pdf.key_value("Patient", &detail.visit.patient_name);
+    pdf.key_value("Doctor", detail.visit.doctor_name.as_deref().unwrap_or("—"));
+    pdf.key_value("Visit", &format!("#{} · {}", detail.visit.id, detail.visit.created_at));
+
+    pdf.section("Charges");
+    let rows: Vec<Vec<String>> = detail
+        .charges
+        .iter()
+        .map(|charge| {
+            vec![
+                charge.category.clone(),
+                charge.description.clone(),
+                charge.paid_method.clone().unwrap_or_else(|| "—".into()),
+                format_pkr(charge.amount_paise),
+            ]
+        })
+        .collect();
+    pdf.table(
+        &["Category", "Description", "Payment", "Amount"],
+        &rows,
+        &[2.0, 5.0, 2.0, 2.0],
+    );
+    pdf.money_row("Total", detail.visit.total_paise);
+    pdf.signature_lines();
+    finish_in(pdf, "invoice", None)
 }
 
 pub fn daily_report(db_path: &Path, date: &str) -> Result<PathBuf, AppError> {

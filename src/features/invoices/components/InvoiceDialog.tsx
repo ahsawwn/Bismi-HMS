@@ -1,0 +1,125 @@
+import { useState } from "react";
+import { format, parseISO } from "date-fns";
+import { Printer } from "lucide-react";
+import { toast } from "sonner";
+
+import { openReport } from "@/features/reports/api/reportApi";
+import { Button } from "@/shared/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/components/ui/dialog";
+import { Skeleton } from "@/shared/components/ui/skeleton";
+import { formatMoney } from "@/shared/lib/utils";
+import { generateInvoicePdf } from "../api/invoiceApi";
+import { useInvoice } from "../hooks/useInvoices";
+import type { Invoice } from "../schemas/invoiceSchema";
+
+export function InvoiceDialog({
+  invoice,
+  open,
+  onOpenChange,
+}: {
+  invoice: Invoice | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const [printing, setPrinting] = useState(false);
+  const detail = useInvoice(invoice?.id ?? 0);
+
+  if (!invoice) return null;
+
+  async function print() {
+    if (!invoice) return;
+    setPrinting(true);
+    try {
+      const path = await generateInvoicePdf(invoice.id);
+      await openReport(path);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not open invoice");
+    } finally {
+      setPrinting(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{invoice.invoiceNumber}</DialogTitle>
+          <DialogDescription>
+            Issued {format(parseISO(invoice.invoiceGeneratedAt), "dd MMM yyyy, h:mm a")}
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-4">
+          <div className="grid gap-3 text-sm sm:grid-cols-2">
+            <Info label="Patient" value={invoice.patientName} />
+            <Info label="Doctor" value={invoice.doctorName ?? "—"} />
+            <Info label="Visit" value={`#${invoice.id}`} />
+            <Info label="Status" value={invoice.status} />
+          </div>
+
+          {detail.isPending ? (
+            <Skeleton className="h-32 w-full" />
+          ) : detail.isError ? (
+            <p className="text-sm text-destructive">{detail.error.message}</p>
+          ) : (
+            <div className="overflow-hidden rounded-md border">
+              <table className="w-full text-sm">
+                <thead className="bg-muted/50 text-xs text-muted-foreground">
+                  <tr>
+                    <th className="px-3 py-2 text-left">Category</th>
+                    <th className="px-3 py-2 text-left">Description</th>
+                    <th className="px-3 py-2 text-left">Payment</th>
+                    <th className="px-3 py-2 text-right">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {detail.data.charges.map((charge) => (
+                    <tr key={charge.id} className="border-t">
+                      <td className="px-3 py-2">{charge.category}</td>
+                      <td className="px-3 py-2">{charge.description}</td>
+                      <td className="px-3 py-2">{charge.paidMethod ?? "—"}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {formatMoney(charge.amountPaise)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot className="border-t bg-muted/30">
+                  <tr>
+                    <td className="px-3 py-2 font-medium" colSpan={3}>
+                      Total
+                    </td>
+                    <td className="px-3 py-2 text-right font-semibold tabular-nums">
+                      {formatMoney(detail.data.totalPaise)}
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          )}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
+          <Button onClick={() => void print()} disabled={printing}>
+            <Printer /> {printing ? "Opening…" : "Print / PDF"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function Info({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-xs text-muted-foreground">{label}</p>
+      <p className="font-medium capitalize">{value}</p>
+    </div>
+  );
+}
