@@ -1,6 +1,7 @@
 pub mod dashboard;
 pub mod doctor;
 pub mod expense;
+pub mod salary_payment;
 pub mod shift;
 pub mod staff;
 pub mod user;

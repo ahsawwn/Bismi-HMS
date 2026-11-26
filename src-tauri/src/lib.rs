@@ -17,6 +17,9 @@ use crate::commands::doctors::{
 };
 use crate::commands::expenses::{create_expense, delete_expense, list_expenses};
 use crate::commands::income::{create_income, delete_income, list_incomes};
+use crate::commands::payroll::{
+    create_salary_payment, delete_salary_payment, list_payroll,
+};
 use crate::commands::reports::{
     generate_daily_report, generate_doctor_performance_report, generate_expense_report,
     generate_monthly_report, generate_shift_report,
@@ -78,6 +81,9 @@ pub fn run() {
             update_staff,
             deactivate_staff,
             reactivate_staff,
+            list_payroll,
+            create_salary_payment,
+            delete_salary_payment,
             list_visits,
             get_visit,
             create_visit,
