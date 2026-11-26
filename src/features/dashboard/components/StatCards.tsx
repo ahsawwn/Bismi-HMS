@@ -1,4 +1,4 @@
-import { Activity, Banknote, CircleDollarSign, Receipt, Stethoscope } from "lucide-react";
+import { Activity, Banknote, CircleDollarSign, Receipt, Stethoscope, UsersRound, Wallet } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/card";
 import { formatMoney } from "@/shared/lib/utils";
@@ -13,15 +13,27 @@ export function StatCards({ summary }: { summary: DashboardSummary }) {
       icon: CircleDollarSign,
     },
     {
+      label: "Other income",
+      value: formatMoney(summary.today.miscIncomePaise),
+      hint: "Donations, canteen and similar receipts",
+      icon: Wallet,
+    },
+    {
       label: "Today's expenses",
       value: formatMoney(summary.today.expensesPaise),
       hint: "Recorded against today",
       icon: Receipt,
     },
     {
+      label: "Payroll today",
+      value: formatMoney(summary.today.payrollPaise),
+      hint: "Salary payments made today",
+      icon: UsersRound,
+    },
+    {
       label: "Net today",
       value: formatMoney(summary.today.netPaise),
-      hint: "Revenue minus expenses",
+      hint: "Income minus expenses and payroll",
       icon: Banknote,
     },
     {
@@ -33,7 +45,7 @@ export function StatCards({ summary }: { summary: DashboardSummary }) {
   ];
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {cards.map(({ label, value, hint, icon: Icon }) => (
         <Card key={label}>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -46,7 +58,7 @@ export function StatCards({ summary }: { summary: DashboardSummary }) {
           </CardContent>
         </Card>
       ))}
-      <Card className="sm:col-span-2 xl:col-span-4">
+      <Card className="sm:col-span-2 xl:col-span-3">
         <CardContent className="flex items-center gap-2 py-4 text-sm">
           <Activity className="size-4 text-muted-foreground" aria-hidden="true" />
           <span className="text-muted-foreground">Current shift</span>

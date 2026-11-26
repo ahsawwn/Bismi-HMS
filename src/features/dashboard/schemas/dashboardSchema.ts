@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { isoDateSchema, moneyPaiseSchema } from "@/shared/schemas/primitives";
+import { idSchema, isoDateSchema, moneyPaiseSchema, signedMoneyPaiseSchema } from "@/shared/schemas/primitives";
 import { shiftSchema } from "@/features/shifts/schemas/shiftSchema";
 import { visitSchema } from "@/features/visits/schemas/visitSchema";
 
@@ -9,8 +9,17 @@ export const todaySummarySchema = z.object({
   completedVisits: z.number().int().nonnegative(),
   revenuePaise: moneyPaiseSchema,
   cashPaise: moneyPaiseSchema,
+  miscIncomePaise: moneyPaiseSchema,
   expensesPaise: moneyPaiseSchema,
+  payrollPaise: moneyPaiseSchema,
   netPaise: z.number().int(),
+});
+
+export const dayBookCardSchema = z.object({
+  businessDate: isoDateSchema,
+  status: z.enum(["none", "draft", "finalized"]),
+  closingBalancePaise: signedMoneyPaiseSchema.nullable(),
+  openShiftIds: z.array(idSchema),
 });
 
 export const dayPointSchema = z.object({
@@ -33,6 +42,7 @@ export const doctorPointSchema = z.object({
 export const dashboardSummarySchema = z.object({
   activeShift: shiftSchema.nullable(),
   today: todaySummarySchema,
+  dayBook: dayBookCardSchema,
   last7Days: z.array(dayPointSchema),
   categorySplitToday: z.array(categoryPointSchema),
   topDoctorsThisWeek: z.array(doctorPointSchema),
@@ -41,6 +51,7 @@ export const dashboardSummarySchema = z.object({
 });
 
 export type TodaySummary = z.infer<typeof todaySummarySchema>;
+export type DayBookCard = z.infer<typeof dayBookCardSchema>;
 export type DayPoint = z.infer<typeof dayPointSchema>;
 export type CategoryPoint = z.infer<typeof categoryPointSchema>;
 export type DoctorPoint = z.infer<typeof doctorPointSchema>;

@@ -5,6 +5,7 @@ import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { Button } from "@/shared/components/ui/button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { DashboardAlerts } from "./components/DashboardAlerts";
+import { DayBookBanner } from "./components/DayBookBanner";
 import { CategoryDonut } from "./components/CategoryDonut";
 import { DoctorLeaderboard, RecentVisits } from "./components/RecentLists";
 import { RevenueChart } from "./components/RevenueChart";
@@ -58,6 +59,7 @@ export default function DashboardPage() {
         }
       />
       <DashboardAlerts alerts={summary.alerts} />
+      <DayBookBanner dayBook={summary.dayBook} />
       <StatCards summary={summary} />
       <div className="grid gap-4 lg:grid-cols-2">
         <RevenueChart data={summary.last7Days} />
