@@ -1,0 +1,142 @@
+use rusqlite::{params, Connection, OptionalExtension, Row};
+
+use crate::errors::AppError;
+use crate::models::patient::{
+    CreatePatient, Patient, PatientSummary, UpdatePatient,
+};
+
+const COLUMNS: &str = "id, name, phone, alt_phone, gender, date_of_birth, age_years, \
+                      address, blood_group, allergies, chronic_conditions, notes, \
+                      created_at, updated_at";
+
+fn normalize(value: Option<String>) -> Option<String> {
+    value.map(|value| value.trim().to_owned()).filter(|value| !value.is_empty())
+}
+
+fn map_row(row: &Row<'_>) -> rusqlite::Result<Patient> {
+    Ok(Patient {
+        id: row.get(0)?,
+        name: row.get(1)?,
+        phone: row.get(2)?,
+        alt_phone: row.get(3)?,
+        gender: row.get(4)?,
+        date_of_birth: row.get(5)?,
+        age_years: row.get(6)?,
+        address: row.get(7)?,
+        blood_group: row.get(8)?,
+        allergies: row.get(9)?,
+        chronic_conditions: row.get(10)?,
+        notes: row.get(11)?,
+        created_at: row.get(12)?,
+        updated_at: row.get(13)?,
+    })
+}
+
+fn map_summary_row(row: &Row<'_>) -> rusqlite::Result<PatientSummary> {
+    Ok(PatientSummary {
+        patient: Patient {
+            id: row.get(0)?,
+            name: row.get(1)?,
+            phone: row.get(2)?,
+            alt_phone: row.get(3)?,
+            gender: row.get(4)?,
+            date_of_birth: row.get(5)?,
+            age_years: row.get(6)?,
+            address: row.get(7)?,
+            blood_group: row.get(8)?,
+            allergies: row.get(9)?,
+            chronic_conditions: row.get(10)?,
+            notes: row.get(11)?,
+            created_at: row.get(12)?,
+            updated_at: row.get(13)?,
+        },
+        last_visit_at: row.get(14)?,
+        visit_count: row.get(15)?,
+        total_billed_paise: row.get(16)?,
+    })
+}
+
+const SUMMARY_COLUMNS: &str = "p.id, p.name, p.phone, p.alt_phone, p.gender, p.date_of_birth, \
+    p.age_years, p.address, p.blood_group, p.allergies, p.chronic_conditions, p.notes, \
+    p.created_at, p.updated_at, \
+    (SELECT MAX(v.created_at) FROM visits v WHERE v.patient_id = p.id) AS last_visit_at, \
+    (SELECT COUNT(*) FROM visits v WHERE v.patient_id = p.id) AS visit_count, \
+    (SELECT COALESCE(SUM(c.amount_paise), 0) FROM visits v \
+     JOIN visit_charges c ON c.visit_id = v.id WHERE v.patient_id = p.id) AS total_billed_paise";
+
+pub fn list(connection: &Connection) -> Result<Vec<PatientSummary>, AppError> {
+    let sql = format!(
+        "SELECT {SUMMARY_COLUMNS} FROM patients p ORDER BY p.name COLLATE NOCASE"
+    );
+    let mut statement = connection.prepare(&sql)?;
+    let rows = statement.query_map([], map_summary_row)?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+
+pub fn search(connection: &Connection, query: &str, limit: i64) -> Result<Vec<Patient>, AppError> {
+    let pattern = format!("%{query}%");
+    let sql = format!(
+        "SELECT {COLUMNS} FROM patients WHERE name LIKE ?1 COLLATE NOCASE \
+         OR phone LIKE ?2 ORDER BY name COLLATE NOCASE LIMIT ?3"
+    );
+    let mut statement = connection.prepare(&sql)?;
+    let rows = statement.query_map(params![pattern, pattern, limit], map_row)?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+
+pub fn find_by_id(connection: &Connection, id: i64) -> Result<Option<Patient>, AppError> {
+    let sql = format!("SELECT {COLUMNS} FROM patients WHERE id = ?1");
+    Ok(connection.query_row(&sql, params![id], map_row).optional()?)
+}
+
+pub fn find_by_phone(connection: &Connection, phone: &str) -> Result<Option<Patient>, AppError> {
+    let sql = format!("SELECT {COLUMNS} FROM patients WHERE phone = ?1 ORDER BY id LIMIT 1");
+    Ok(connection.query_row(&sql, params![phone], map_row).optional()?)
+}
+
+pub fn create(connection: &Connection, input: &CreatePatient) -> Result<Patient, AppError> {
+    connection.execute(
+        "INSERT INTO patients (name, phone, alt_phone, gender, date_of_birth, age_years, \
+         address, blood_group, allergies, chronic_conditions, notes) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+        params![
+            input.name.trim(),
+            normalize(input.phone.clone()),
+            normalize(input.alt_phone.clone()),
+            normalize(input.gender.clone()),
+            normalize(input.date_of_birth.clone()),
+            input.age_years,
+            normalize(input.address.clone()),
+            normalize(input.blood_group.clone()),
+            normalize(input.allergies.clone()),
+            normalize(input.chronic_conditions.clone()),
+            normalize(input.notes.clone()),
+        ],
+    )?;
+    find_by_id(connection, connection.last_insert_rowid())?
+        .ok_or_else(|| AppError::NotFound("created patient".into()))
+}
+
+pub fn update(connection: &Connection, id: i64, input: &UpdatePatient) -> Result<Patient, AppError> {
+    connection.execute(
+        "UPDATE patients SET name = ?2, phone = ?3, alt_phone = ?4, gender = ?5, \
+         date_of_birth = ?6, age_years = ?7, address = ?8, blood_group = ?9, \
+         allergies = ?10, chronic_conditions = ?11, notes = ?12, \
+         updated_at = datetime('now') WHERE id = ?1",
+        params![
+            id,
+            input.name.trim(),
+            normalize(input.phone.clone()),
+            normalize(input.alt_phone.clone()),
+            normalize(input.gender.clone()),
+            normalize(input.date_of_birth.clone()),
+            input.age_years,
+            normalize(input.address.clone()),
+            normalize(input.blood_group.clone()),
+            normalize(input.allergies.clone()),
+            normalize(input.chronic_conditions.clone()),
+            normalize(input.notes.clone()),
+        ],
+    )?;
+    find_by_id(connection, id)?.ok_or_else(|| AppError::NotFound(format!("patient {id}")))
+}
