@@ -2,10 +2,14 @@ use rusqlite::Connection;
 
 use crate::errors::AppError;
 
-const MIGRATIONS: [&str; 3] = [
+// Migration order is authoritative; filenames are labels. The staff/payroll
+// script is named 003_staff_payroll_daily.sql as requested but runs as version 4
+// because 003_users.sql was already applied in earlier builds.
+const MIGRATIONS: [&str; 4] = [
     include_str!("migrations/001_init.sql"),
     include_str!("migrations/002_visits_shifts.sql"),
     include_str!("migrations/003_users.sql"),
+    include_str!("migrations/003_staff_payroll_daily.sql"),
 ];
 const CURRENT_VERSION: u32 = MIGRATIONS.len() as u32;
 
@@ -52,12 +56,14 @@ mod tests {
         let tables: i64 = connection
             .query_row(
                 "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' \
-                 AND name IN ('expenses', 'doctors', 'shifts', 'visits', 'visit_charges')",
+                 AND name IN ('expenses', 'incomes', 'doctors', 'shifts', 'visits', \
+                              'visit_charges', 'users', 'staff', 'salary_payments', \
+                              'daily_records')",
                 [],
                 |row| row.get(0),
             )
             .expect("tables");
-        assert_eq!(tables, 5);
+        assert_eq!(tables, 10);
         drop(connection);
         std::fs::remove_file(path).ok();
     }
