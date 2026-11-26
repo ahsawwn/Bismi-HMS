@@ -6,6 +6,7 @@ pub mod expense_service;
 pub mod income_service;
 pub mod daily_record_service;
 pub mod salary_service;
+pub mod search_service;
 pub mod settings_service;
 pub mod shift_service;
 pub mod staff_service;
