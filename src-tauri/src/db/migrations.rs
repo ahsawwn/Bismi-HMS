@@ -5,11 +5,12 @@ use crate::errors::AppError;
 // Migration order is authoritative; filenames are labels. The staff/payroll
 // script is named 003_staff_payroll_daily.sql as requested but runs as version 4
 // because 003_users.sql was already applied in earlier builds.
-const MIGRATIONS: [&str; 4] = [
+const MIGRATIONS: [&str; 5] = [
     include_str!("migrations/001_init.sql"),
     include_str!("migrations/002_visits_shifts.sql"),
     include_str!("migrations/003_users.sql"),
     include_str!("migrations/003_staff_payroll_daily.sql"),
+    include_str!("migrations/004_clinical_layer.sql"),
 ];
 const CURRENT_VERSION: u32 = MIGRATIONS.len() as u32;
 
@@ -58,12 +59,15 @@ mod tests {
                 "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' \
                  AND name IN ('expenses', 'incomes', 'doctors', 'shifts', 'visits', \
                               'visit_charges', 'users', 'staff', 'salary_payments', \
-                              'daily_records')",
+                              'daily_records', 'patients', 'prescriptions', \
+                               'prescription_items', 'lab_tests', 'lab_orders', \
+                               'lab_order_items', 'pharmacy_items', 'pharmacy_movements', \
+                               'settings', 'audit_log')",
                 [],
                 |row| row.get(0),
             )
             .expect("tables");
-        assert_eq!(tables, 10);
+        assert_eq!(tables, 20);
         drop(connection);
         std::fs::remove_file(path).ok();
     }
@@ -88,6 +92,55 @@ mod tests {
             )
             .expect("shift_id column");
         assert_eq!(shift_id_column, 1);
+        drop(connection);
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn backfills_patients_from_existing_visits() {
+        let path = test_db_path();
+        {
+            let connection = Connection::open(&path).expect("open");
+            connection.execute_batch(MIGRATIONS[0]).expect("init");
+            connection.execute_batch(MIGRATIONS[1]).expect("visits");
+            connection.execute_batch(MIGRATIONS[2]).expect("users");
+            connection.execute_batch(MIGRATIONS[3]).expect("staff");
+            connection
+                .execute(
+                    "INSERT INTO shifts (shift_type, business_date, opened_at) \
+                     VALUES ('morning', '2026-11-20', '2026-11-20 08:00:00')",
+                    [],
+                )
+                .expect("shift");
+            connection
+                .execute(
+                    "INSERT INTO visits (shift_id, patient_name, patient_phone, patient_age, \
+                     patient_gender, created_at) VALUES \
+                     (1, 'Backfill One', '03001234567', 30, 'female', '2026-11-20 09:00:00'), \
+                     (1, 'Backfill One', '03001234567', 30, 'female', '2026-11-21 09:00:00'), \
+                     (1, 'Backfill Two', NULL, 40, 'male', '2026-11-21 10:00:00')",
+                    [],
+                )
+                .expect("visits");
+            connection
+                .pragma_update(None, "user_version", 4_u32)
+                .expect("version");
+        }
+
+        db::run_migrations(&path).expect("migrate");
+        let connection = Connection::open(&path).expect("open");
+        let patient_count: i64 = connection
+            .query_row("SELECT COUNT(*) FROM patients", [], |row| row.get(0))
+            .expect("patient count");
+        assert_eq!(patient_count, 2);
+        let linked_count: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM visits WHERE patient_id IS NOT NULL",
+                [],
+                |row| row.get(0),
+            )
+            .expect("linked count");
+        assert_eq!(linked_count, 3);
         drop(connection);
         std::fs::remove_file(path).ok();
     }
