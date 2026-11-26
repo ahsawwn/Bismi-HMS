@@ -10,6 +10,7 @@ import {
   Settings,
   Stethoscope,
   UserRound,
+  Users,
   UsersRound,
   Wallet,
   type LucideIcon,
@@ -28,6 +29,7 @@ interface NavItem {
 
 const navigation: NavItem[] = [
   { to: "/", label: "Visits", icon: ClipboardList },
+  { to: "/patients", label: "Patients", icon: Users },
   { to: "/daily-records", label: "Daily Records", icon: BookOpen },
   { to: "/reports", label: "Reports", icon: BarChart3 },
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
