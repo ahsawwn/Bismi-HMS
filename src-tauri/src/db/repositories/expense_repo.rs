@@ -54,7 +54,7 @@ pub fn delete(connection: &Connection, id: i64) -> Result<bool, AppError> {
     Ok(deleted > 0)
 }
 
-fn find_by_id(connection: &Connection, id: i64) -> Result<Option<Expense>, AppError> {
+pub fn find_by_id(connection: &Connection, id: i64) -> Result<Option<Expense>, AppError> {
     let sql = format!("SELECT {COLUMNS} FROM expenses WHERE id = ?1");
     let expense = connection
         .query_row(&sql, params![id], map_row)

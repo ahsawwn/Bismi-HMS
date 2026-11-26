@@ -19,8 +19,9 @@ pub fn visit_totals(
            SELECT v.id, v.status, \
              COALESCE(SUM(c.amount_paise), 0) AS total, \
              COALESCE(SUM(CASE WHEN c.paid_method = 'cash' THEN c.amount_paise ELSE 0 END), 0) AS cash \
-           FROM visits v LEFT JOIN visit_charges c ON c.visit_id = v.id \
-           WHERE date(v.created_at, 'localtime') = ?1 \
+           FROM visits v JOIN shifts s ON s.id = v.shift_id \
+           LEFT JOIN visit_charges c ON c.visit_id = v.id \
+           WHERE s.business_date = ?1 \
            GROUP BY v.id \
          ) WHERE status != 'cancelled'",
         params![date],
@@ -31,8 +32,9 @@ pub fn visit_totals(
 pub fn day_totals(connection: &Connection, date: &str) -> Result<(i64, i64), AppError> {
     Ok(connection.query_row(
         "SELECT COALESCE(SUM(c.amount_paise), 0), COUNT(DISTINCT v.id) \
-         FROM visits v LEFT JOIN visit_charges c ON c.visit_id = v.id \
-         WHERE date(v.created_at, 'localtime') = ?1 AND v.status != 'cancelled'",
+         FROM visits v JOIN shifts s ON s.id = v.shift_id \
+         LEFT JOIN visit_charges c ON c.visit_id = v.id \
+         WHERE s.business_date = ?1 AND v.status != 'cancelled'",
         params![date],
         |row| Ok((row.get(0)?, row.get(1)?)),
     )?)
@@ -53,7 +55,8 @@ pub fn category_split(
     let mut statement = connection.prepare(
         "SELECT c.category, COALESCE(SUM(c.amount_paise), 0) \
          FROM visit_charges c JOIN visits v ON v.id = c.visit_id \
-         WHERE date(v.created_at, 'localtime') = ?1 AND v.status != 'cancelled' \
+         JOIN shifts s ON s.id = v.shift_id \
+         WHERE s.business_date = ?1 AND v.status != 'cancelled' \
          GROUP BY c.category ORDER BY SUM(c.amount_paise) DESC",
     )?;
     let rows = statement.query_map(params![date], |row| Ok((row.get(0)?, row.get(1)?)))?;
@@ -66,9 +69,10 @@ pub fn top_doctors(
 ) -> Result<Vec<(String, i64, i64)>, AppError> {
     let mut statement = connection.prepare(
         "SELECT d.name, COUNT(DISTINCT v.id), COALESCE(SUM(c.amount_paise), 0) \
-         FROM visits v JOIN doctors d ON d.id = v.doctor_id \
+         FROM visits v JOIN shifts s ON s.id = v.shift_id \
+         JOIN doctors d ON d.id = v.doctor_id \
          LEFT JOIN visit_charges c ON c.visit_id = v.id \
-         WHERE date(v.created_at, 'localtime') >= ?1 AND v.status != 'cancelled' \
+         WHERE s.business_date >= ?1 AND v.status != 'cancelled' \
          GROUP BY d.id ORDER BY SUM(c.amount_paise) DESC LIMIT 5",
     )?;
     let rows = statement.query_map(params![start_date], |row| {

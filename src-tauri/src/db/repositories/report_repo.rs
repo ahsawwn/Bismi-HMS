@@ -10,6 +10,7 @@ const VISIT_SELECT: &str =
      v.invoice_number, v.invoice_generated_at, v.notes, v.created_at, \
      COALESCE(SUM(c.amount_paise), 0) \
      FROM visits v \
+     JOIN shifts s ON s.id = v.shift_id \
      LEFT JOIN doctors d ON d.id = v.doctor_id \
      LEFT JOIN visit_charges c ON c.visit_id = v.id";
 
@@ -54,8 +55,8 @@ pub fn visits_between(
     end: &str,
 ) -> Result<Vec<Visit>, AppError> {
     let sql = format!(
-        "{VISIT_SELECT} WHERE date(v.created_at, 'localtime') BETWEEN ?1 AND ?2 \
-         GROUP BY v.id ORDER BY v.id"
+        "{VISIT_SELECT} WHERE s.business_date BETWEEN ?1 AND ?2 \
+         AND v.status != 'cancelled' GROUP BY v.id ORDER BY v.id"
     );
     let mut statement = connection.prepare(&sql)?;
     let rows = statement.query_map(params![start, end], map_visit)?;
@@ -73,8 +74,9 @@ pub fn totals_between(
          FROM ( \
            SELECT v.id, v.status, COALESCE(SUM(c.amount_paise), 0) AS total, \
              COALESCE(SUM(CASE WHEN c.paid_method = 'cash' THEN c.amount_paise ELSE 0 END), 0) AS cash \
-           FROM visits v LEFT JOIN visit_charges c ON c.visit_id = v.id \
-           WHERE date(v.created_at, 'localtime') BETWEEN ?1 AND ?2 \
+           FROM visits v JOIN shifts s ON s.id = v.shift_id \
+           LEFT JOIN visit_charges c ON c.visit_id = v.id \
+           WHERE s.business_date BETWEEN ?1 AND ?2 \
            GROUP BY v.id \
          ) WHERE status != 'cancelled'",
         params![start, end],
@@ -144,7 +146,8 @@ pub fn category_split_between(
     let mut statement = connection.prepare(
         "SELECT c.category, COALESCE(SUM(c.amount_paise), 0) \
          FROM visit_charges c JOIN visits v ON v.id = c.visit_id \
-         WHERE date(v.created_at, 'localtime') BETWEEN ?1 AND ?2 AND v.status != 'cancelled' \
+         JOIN shifts s ON s.id = v.shift_id \
+         WHERE s.business_date BETWEEN ?1 AND ?2 AND v.status != 'cancelled' \
          GROUP BY c.category ORDER BY SUM(c.amount_paise) DESC",
     )?;
     let rows = statement.query_map(params![start, end], |row| Ok((row.get(0)?, row.get(1)?)))?;
@@ -159,9 +162,10 @@ pub fn doctor_rows_between(
     let mut statement = connection.prepare(
         "SELECT d.name, COUNT(DISTINCT v.id), COALESCE(SUM(c.amount_paise), 0), \
          COALESCE(SUM(CASE WHEN c.paid_method = 'cash' THEN c.amount_paise ELSE 0 END), 0) \
-         FROM visits v JOIN doctors d ON d.id = v.doctor_id \
+         FROM visits v JOIN shifts s ON s.id = v.shift_id \
+         JOIN doctors d ON d.id = v.doctor_id \
          LEFT JOIN visit_charges c ON c.visit_id = v.id \
-         WHERE date(v.created_at, 'localtime') BETWEEN ?1 AND ?2 AND v.status != 'cancelled' \
+         WHERE s.business_date BETWEEN ?1 AND ?2 AND v.status != 'cancelled' \
          GROUP BY d.id ORDER BY SUM(c.amount_paise) DESC",
     )?;
     let rows = statement.query_map(params![start, end], |row| {
@@ -181,11 +185,12 @@ pub fn daily_between(
          ) \
          SELECT days.day, \
            COALESCE((SELECT SUM(c.amount_paise) FROM visits v \
+             JOIN shifts s ON s.id = v.shift_id \
              LEFT JOIN visit_charges c ON c.visit_id = v.id \
-             WHERE date(v.created_at, 'localtime') = days.day AND v.status != 'cancelled'), 0), \
+             WHERE s.business_date = days.day AND v.status != 'cancelled'), 0), \
            COALESCE((SELECT SUM(amount_paise) FROM expenses WHERE spent_on = days.day), 0), \
-           (SELECT COUNT(*) FROM visits v \
-             WHERE date(v.created_at, 'localtime') = days.day AND v.status != 'cancelled') \
+           (SELECT COUNT(*) FROM visits v JOIN shifts s ON s.id = v.shift_id \
+             WHERE s.business_date = days.day AND v.status != 'cancelled') \
          FROM days ORDER BY days.day",
     )?;
     let rows = statement.query_map(params![start, end], |row| {

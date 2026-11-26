@@ -16,6 +16,11 @@ import type {
   SetLabOrderStatusInput,
   UpdateLabTestInput,
 } from "../schemas/labSchema";
+import { dailyRecordKeys } from "@/features/daily-records/hooks/useDailyRecords";
+import { dashboardKeys } from "@/features/dashboard/hooks/useDashboard";
+import { searchKeys } from "@/features/search/hooks/useGlobalSearch";
+import { shiftKeys } from "@/features/shifts/hooks/useShifts";
+import { visitKeys } from "@/features/visits/hooks/useVisits";
 
 export const labKeys = {
   all: ["labs"] as const,
@@ -53,7 +58,12 @@ export function useCreateLabTest() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: createLabTest,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: labKeys.tests() }),
+    onSuccess: () => {
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: labKeys.tests() }),
+        queryClient.invalidateQueries({ queryKey: searchKeys.all }),
+      ]);
+    },
   });
 }
 
@@ -62,7 +72,12 @@ export function useUpdateLabTest() {
   return useMutation({
     mutationFn: (args: { id: number; input: UpdateLabTestInput }) =>
       updateLabTest(args.id, args.input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: labKeys.tests() }),
+    onSuccess: () => {
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: labKeys.tests() }),
+        queryClient.invalidateQueries({ queryKey: searchKeys.all }),
+      ]);
+    },
   });
 }
 
@@ -71,12 +86,14 @@ export function useCreateLabOrder() {
   return useMutation({
     mutationFn: createLabOrder,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: labKeys.all });
-      // Ordering a test adds an unpaid charge, so billing views must refresh too.
-      queryClient.invalidateQueries({ queryKey: ["visits"] });
-      queryClient.invalidateQueries({ queryKey: ["daily-records"] });
-      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
-      queryClient.invalidateQueries({ queryKey: ["shifts"] });
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: labKeys.all }),
+        // Ordering a test adds an unpaid charge, so billing views must refresh too.
+        queryClient.invalidateQueries({ queryKey: visitKeys.all }),
+        queryClient.invalidateQueries({ queryKey: dailyRecordKeys.all }),
+        queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),
+        queryClient.invalidateQueries({ queryKey: shiftKeys.all }),
+      ]);
     },
   });
 }

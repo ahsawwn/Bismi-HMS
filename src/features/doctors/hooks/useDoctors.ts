@@ -6,6 +6,7 @@ import {
   listDoctors,
   updateDoctor,
 } from "../api/doctorApi";
+import { searchKeys } from "@/features/search/hooks/useGlobalSearch";
 
 export const doctorKeys = {
   all: ["doctors"] as const,
@@ -18,7 +19,12 @@ export function useDoctors() {
 
 function useInvalidateDoctors() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: doctorKeys.all });
+  return () => {
+    void Promise.all([
+      queryClient.invalidateQueries({ queryKey: doctorKeys.all }),
+      queryClient.invalidateQueries({ queryKey: searchKeys.all }),
+    ]);
+  };
 }
 
 export function useCreateDoctor() {

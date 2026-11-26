@@ -5,6 +5,8 @@ import {
   deleteExpense,
   listExpenses,
 } from "../api/expenseApi";
+import { dailyRecordKeys } from "@/features/daily-records/hooks/useDailyRecords";
+import { dashboardKeys } from "@/features/dashboard/hooks/useDashboard";
 
 export const expenseKeys = {
   all: ["expenses"] as const,
@@ -18,20 +20,23 @@ export function useExpenses() {
   });
 }
 
-export function useCreateExpense() {
+function useInvalidateExpenses() {
   const queryClient = useQueryClient();
+  return () => {
+    void Promise.all([
+      queryClient.invalidateQueries({ queryKey: expenseKeys.all }),
+      queryClient.invalidateQueries({ queryKey: dailyRecordKeys.all }),
+      queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),
+    ]);
+  };
+}
 
-  return useMutation({
-    mutationFn: createExpense,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: expenseKeys.all }),
-  });
+export function useCreateExpense() {
+  const invalidate = useInvalidateExpenses();
+  return useMutation({ mutationFn: createExpense, onSuccess: invalidate });
 }
 
 export function useDeleteExpense() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: deleteExpense,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: expenseKeys.all }),
-  });
+  const invalidate = useInvalidateExpenses();
+  return useMutation({ mutationFn: deleteExpense, onSuccess: invalidate });
 }

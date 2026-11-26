@@ -87,7 +87,12 @@ pub fn expected_cash(connection: &Connection, shift_id: i64) -> Result<i64, AppE
         params![shift_id],
         |row| row.get(0),
     )?;
-    Ok(opening + cash_charges)
+    let shift_expenses: i64 = connection.query_row(
+        "SELECT COALESCE(SUM(amount_paise), 0) FROM expenses WHERE shift_id = ?1",
+        params![shift_id],
+        |row| row.get(0),
+    )?;
+    Ok(opening + cash_charges - shift_expenses)
 }
 
 /// Business date of the open shift, used by clinical side effects that post to

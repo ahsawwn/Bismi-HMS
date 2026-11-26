@@ -27,6 +27,7 @@ pub fn list(connection: &Connection) -> Result<Vec<Staff>, AppError> {
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 
+#[allow(dead_code)] // Used by service tests and kept for active-staff filters.
 pub fn active(connection: &Connection) -> Result<Vec<Staff>, AppError> {
     let sql = format!("SELECT {COLUMNS} FROM staff WHERE active = 1 ORDER BY name COLLATE NOCASE");
     let mut statement = connection.prepare(&sql)?;

@@ -4,7 +4,7 @@ use chrono::NaiveDate;
 
 use crate::db::{
     self,
-    repositories::{salary_payment_repo, staff_repo},
+    repositories::{daily_record_repo, salary_payment_repo, staff_repo},
 };
 use crate::errors::AppError;
 use crate::models::salary_payment::{CreateSalaryPayment, SalaryPayment};
@@ -38,6 +38,7 @@ pub fn create(db_path: &Path, input: CreateSalaryPayment) -> Result<SalaryPaymen
         });
     }
 
+    daily_record_repo::assert_not_finalized(&connection, &input.paid_on)?;
     salary_payment_repo::create(&connection, &input)
 }
 
@@ -45,7 +46,11 @@ pub fn delete(db_path: &Path, id: i64) -> Result<bool, AppError> {
     if id <= 0 {
         return Err(AppError::Validation("id must be positive".into()));
     }
-    salary_payment_repo::delete(&db::open(db_path)?, id)
+    let connection = db::open(db_path)?;
+    if let Some(payment) = salary_payment_repo::find_by_id(&connection, id)? {
+        daily_record_repo::assert_not_finalized(&connection, &payment.paid_on)?;
+    }
+    salary_payment_repo::delete(&connection, id)
 }
 
 fn validate(input: &CreateSalaryPayment) -> Result<(), AppError> {

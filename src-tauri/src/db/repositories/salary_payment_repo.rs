@@ -85,6 +85,11 @@ pub fn create(
         .ok_or_else(|| AppError::NotFound("created salary payment".into()))
 }
 
+pub fn find_by_id(connection: &Connection, id: i64) -> Result<Option<SalaryPayment>, AppError> {
+    let sql = format!("SELECT {COLUMNS} FROM salary_payments p WHERE p.id = ?1");
+    Ok(connection.query_row(&sql, params![id], map_row).optional()?)
+}
+
 pub fn delete(connection: &Connection, id: i64) -> Result<bool, AppError> {
     let deleted = connection.execute("DELETE FROM salary_payments WHERE id = ?1", params![id])?;
     Ok(deleted > 0)

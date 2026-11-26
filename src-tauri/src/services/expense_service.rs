@@ -1,6 +1,9 @@
 use std::path::Path;
 
-use crate::db::{self, repositories::{expense_repo, shift_repo}};
+use crate::db::{
+    self,
+    repositories::{daily_record_repo, expense_repo, shift_repo},
+};
 use crate::errors::AppError;
 use crate::models::expense::{CreateExpense, Expense};
 
@@ -25,6 +28,7 @@ pub fn create(db_path: &Path, input: CreateExpense) -> Result<Expense, AppError>
             });
         }
     }
+    daily_record_repo::assert_not_finalized(&connection, &input.spent_on)?;
     expense_repo::create(&connection, &input)
 }
 
@@ -33,6 +37,9 @@ pub fn delete(db_path: &Path, id: i64) -> Result<bool, AppError> {
         return Err(AppError::Validation("id must be positive".into()));
     }
     let connection = db::open(db_path)?;
+    if let Some(expense) = expense_repo::find_by_id(&connection, id)? {
+        daily_record_repo::assert_not_finalized(&connection, &expense.spent_on)?;
+    }
     expense_repo::delete(&connection, id)
 }
 

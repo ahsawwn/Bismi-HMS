@@ -52,7 +52,8 @@ export function useRestoreDatabase() {
   return useMutation({
     mutationFn: restoreDatabase,
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: settingsKeys.all });
+      // A restored database replaces every table, so every cached view is stale.
+      void queryClient.invalidateQueries();
     },
   });
 }

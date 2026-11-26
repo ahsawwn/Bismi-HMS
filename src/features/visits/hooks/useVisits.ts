@@ -9,6 +9,10 @@ import {
   listVisits,
   setVisitStatus,
 } from "../api/visitApi";
+import { dailyRecordKeys } from "@/features/daily-records/hooks/useDailyRecords";
+import { dashboardKeys } from "@/features/dashboard/hooks/useDashboard";
+import { invoiceKeys } from "@/features/invoices/hooks/useInvoices";
+import { searchKeys } from "@/features/search/hooks/useGlobalSearch";
 
 export const visitKeys = {
   all: ["visits"] as const,
@@ -26,7 +30,15 @@ export function useVisit(id: number) {
 
 function useInvalidateVisits() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: visitKeys.all });
+  return () => {
+    void Promise.all([
+      queryClient.invalidateQueries({ queryKey: visitKeys.all }),
+      queryClient.invalidateQueries({ queryKey: invoiceKeys.all }),
+      queryClient.invalidateQueries({ queryKey: dailyRecordKeys.all }),
+      queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),
+      queryClient.invalidateQueries({ queryKey: searchKeys.all }),
+    ]);
+  };
 }
 
 export function useCreateVisit() {

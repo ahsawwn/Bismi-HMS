@@ -8,6 +8,7 @@ import {
   updatePatient,
 } from "../api/patientApi";
 import type { UpdatePatientInput } from "../schemas/patientSchema";
+import { searchKeys } from "@/features/search/hooks/useGlobalSearch";
 
 export const patientKeys = {
   all: ["patients"] as const,
@@ -36,19 +37,26 @@ export function usePatient(id: number) {
   });
 }
 
-export function useCreatePatient() {
+function useInvalidatePatients() {
   const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: createPatient,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: patientKeys.all }),
-  });
+  return () => {
+    void Promise.all([
+      queryClient.invalidateQueries({ queryKey: patientKeys.all }),
+      queryClient.invalidateQueries({ queryKey: searchKeys.all }),
+    ]);
+  };
+}
+
+export function useCreatePatient() {
+  const invalidate = useInvalidatePatients();
+  return useMutation({ mutationFn: createPatient, onSuccess: invalidate });
 }
 
 export function useUpdatePatient() {
-  const queryClient = useQueryClient();
+  const invalidate = useInvalidatePatients();
   return useMutation({
     mutationFn: (args: { id: number; input: UpdatePatientInput }) =>
       updatePatient(args.id, args.input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: patientKeys.all }),
+    onSuccess: invalidate,
   });
 }
