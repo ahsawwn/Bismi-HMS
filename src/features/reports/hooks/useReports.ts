@@ -3,9 +3,12 @@ import { toast } from "sonner";
 
 import {
   generateDailyReport,
+  generateDayBookReport,
   generateDoctorPerformanceReport,
   generateExpenseReport,
   generateMonthlyReport,
+  generatePayslipReport,
+  generatePayrollSummaryReport,
   generateShiftReport,
   openReport,
 } from "../api/reportApi";
@@ -31,8 +34,20 @@ export function useGenerateDailyReport() {
   return useReportMutation("Daily report", generateDailyReport);
 }
 
+export function useGenerateDayBookReport() {
+  return useReportMutation("Day Book", generateDayBookReport);
+}
+
 export function useGenerateMonthlyReport() {
   return useReportMutation("Monthly report", generateMonthlyReport);
+}
+
+export function useGeneratePayslipReport() {
+  return useReportMutation("Payslip", generatePayslipReport);
+}
+
+export function useGeneratePayrollSummaryReport() {
+  return useReportMutation("Payroll summary", generatePayrollSummaryReport);
 }
 
 export function useGenerateDoctorReport() {

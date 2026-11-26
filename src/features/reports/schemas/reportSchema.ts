@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { isoDateSchema } from "@/shared/schemas/primitives";
+import { idSchema, isoDateSchema } from "@/shared/schemas/primitives";
 
 export const reportPathSchema = z.string().min(1);
 
@@ -22,5 +22,11 @@ export const dateRangeSchema = z
     path: ["endDate"],
   });
 
+export const payslipSchema = z.object({
+  staffId: idSchema,
+  month: monthSchema,
+});
+
 export type DateRangeInput = z.infer<typeof dateRangeSchema>;
+export type PayslipInput = z.infer<typeof payslipSchema>;
 export type ReportPath = z.infer<typeof reportPathSchema>;

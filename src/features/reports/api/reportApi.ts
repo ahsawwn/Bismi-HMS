@@ -4,8 +4,10 @@ import { invokeCommand } from "@/shared/lib/tauri";
 import {
   dateRangeSchema,
   monthSchema,
+  payslipSchema,
   reportPathSchema,
   type DateRangeInput,
+  type PayslipInput,
 } from "../schemas/reportSchema";
 
 async function generate(command: string, args?: Record<string, unknown>): Promise<string> {
@@ -22,8 +24,20 @@ export function generateDailyReport(date: string) {
   return generate("generate_daily_report", { date });
 }
 
+export function generateDayBookReport(date: string) {
+  return generate("generate_day_book_report", { date });
+}
+
 export function generateMonthlyReport(month: string) {
   return generate("generate_monthly_report", { month: monthSchema.parse(month) });
+}
+
+export function generatePayslipReport(input: PayslipInput) {
+  return generate("generate_payslip_report", { input: payslipSchema.parse(input) });
+}
+
+export function generatePayrollSummaryReport(month: string) {
+  return generate("generate_payroll_summary_report", { month: monthSchema.parse(month) });
 }
 
 export function generateDoctorPerformanceReport(range: DateRangeInput) {

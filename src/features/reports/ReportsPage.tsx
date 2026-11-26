@@ -6,22 +6,31 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/sha
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import {
   DailyReportForm,
+  DayBookReportForm,
   MonthlyReportForm,
+  PayslipReportForm,
+  PayrollSummaryReportForm,
   RangeReportForm,
   ShiftReportForm,
 } from "./components/ReportForms";
 import {
   useGenerateDailyReport,
+  useGenerateDayBookReport,
   useGenerateDoctorReport,
   useGenerateExpenseReport,
   useGenerateMonthlyReport,
+  useGeneratePayslipReport,
+  useGeneratePayrollSummaryReport,
   useGenerateShiftReport,
 } from "./hooks/useReports";
 
 const tabs = [
   { value: "shift", title: "Shift close", description: "Cash reconciliation, visits and shift expenses for one shift." },
   { value: "daily", title: "Daily", description: "A complete snapshot of one business day." },
+  { value: "day-book", title: "Day Book", description: "Daily cash summary with totals and signature lines." },
   { value: "monthly", title: "Monthly", description: "Daily breakdown, categories and doctor rankings for a month." },
+  { value: "payroll-summary", title: "Payroll summary", description: "All salary payments made in one month." },
+  { value: "payslip", title: "Payslip", description: "One staff member's salary payment record for a month." },
   { value: "doctors", title: "Doctor performance", description: "Visits and revenue grouped by doctor over a date range." },
   { value: "expenses", title: "Expenses", description: "Every expense in a date range, grouped by category." },
 ];
@@ -29,7 +38,10 @@ const tabs = [
 export default function ReportsPage() {
   const shift = useGenerateShiftReport();
   const daily = useGenerateDailyReport();
+  const dayBook = useGenerateDayBookReport();
   const monthly = useGenerateMonthlyReport();
+  const payrollSummary = useGeneratePayrollSummaryReport();
+  const payslip = useGeneratePayslipReport();
   const doctors = useGenerateDoctorReport();
   const expenses = useGenerateExpenseReport();
 
@@ -56,18 +68,33 @@ export default function ReportsPage() {
             <DailyReportForm mutation={daily} />
           </ReportCard>
         </TabsContent>
-        <TabsContent value="monthly">
+        <TabsContent value="day-book">
           <ReportCard tab={tabs[2]}>
+            <DayBookReportForm mutation={dayBook} />
+          </ReportCard>
+        </TabsContent>
+        <TabsContent value="monthly">
+          <ReportCard tab={tabs[3]}>
             <MonthlyReportForm mutation={monthly} />
           </ReportCard>
         </TabsContent>
+        <TabsContent value="payroll-summary">
+          <ReportCard tab={tabs[4]}>
+            <PayrollSummaryReportForm mutation={payrollSummary} />
+          </ReportCard>
+        </TabsContent>
+        <TabsContent value="payslip">
+          <ReportCard tab={tabs[5]}>
+            <PayslipReportForm mutation={payslip} />
+          </ReportCard>
+        </TabsContent>
         <TabsContent value="doctors">
-          <ReportCard tab={tabs[3]}>
+          <ReportCard tab={tabs[6]}>
             <RangeReportForm mutation={doctors} label="Generate doctor report" />
           </ReportCard>
         </TabsContent>
         <TabsContent value="expenses">
-          <ReportCard tab={tabs[4]}>
+          <ReportCard tab={tabs[7]}>
             <RangeReportForm mutation={expenses} label="Generate expense report" />
           </ReportCard>
         </TabsContent>

@@ -6,6 +6,7 @@ import { z } from "zod";
 import type { UseMutationResult } from "@tanstack/react-query";
 
 import { useShifts } from "@/features/shifts/hooks/useShifts";
+import { useStaff } from "@/features/staff/hooks/useStaff";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
@@ -15,7 +16,9 @@ import { isoDateSchema } from "@/shared/schemas/primitives";
 import {
   dateRangeSchema,
   monthSchema,
+  payslipSchema,
   type DateRangeInput,
+  type PayslipInput,
 } from "../schemas/reportSchema";
 
 const today = format(new Date(), "yyyy-MM-dd");
@@ -115,6 +118,28 @@ export function DailyReportForm({
   );
 }
 
+export function DayBookReportForm({
+  mutation,
+}: {
+  mutation: UseMutationResult<string, Error, string, unknown>;
+}) {
+  const form = useForm<z.infer<typeof dateFormSchema>>({
+    resolver: zodResolver(dateFormSchema),
+    defaultValues: { date: today },
+  });
+
+  return (
+    <form onSubmit={form.handleSubmit((values) => mutation.mutate(values.date))} className="space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor="day-book-report-date">Business date</Label>
+        <Input id="day-book-report-date" type="date" {...form.register("date")} />
+        <FieldError message={form.formState.errors.date?.message} />
+      </div>
+      <SubmitButton mutation={mutation} label="Generate Day Book" />
+    </form>
+  );
+}
+
 export function MonthlyReportForm({
   mutation,
 }: {
@@ -133,6 +158,83 @@ export function MonthlyReportForm({
         <FieldError message={form.formState.errors.month?.message} />
       </div>
       <SubmitButton mutation={mutation} label="Generate monthly report" />
+    </form>
+  );
+}
+
+export function PayrollSummaryReportForm({
+  mutation,
+}: {
+  mutation: UseMutationResult<string, Error, string, unknown>;
+}) {
+  const form = useForm<z.infer<typeof monthFormSchema>>({
+    resolver: zodResolver(monthFormSchema),
+    defaultValues: { month: currentMonth },
+  });
+
+  return (
+    <form onSubmit={form.handleSubmit((values) => mutation.mutate(values.month))} className="space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor="payroll-summary-month">Month</Label>
+        <Input id="payroll-summary-month" type="month" {...form.register("month")} />
+        <FieldError message={form.formState.errors.month?.message} />
+      </div>
+      <SubmitButton mutation={mutation} label="Generate payroll summary" />
+    </form>
+  );
+}
+
+export function PayslipReportForm({
+  mutation,
+}: {
+  mutation: UseMutationResult<string, Error, PayslipInput, unknown>;
+}) {
+  const staff = useStaff();
+  const form = useForm<PayslipInput>({
+    resolver: zodResolver(payslipSchema),
+    defaultValues: { staffId: 0, month: currentMonth },
+  });
+
+  if (staff.isPending) return <Skeleton className="h-24 w-full" />;
+  if (staff.isError) return <p className="text-sm text-destructive">{staff.error.message}</p>;
+  if (staff.data.length === 0) {
+    return <p className="text-sm text-muted-foreground">Add staff before generating payslips.</p>;
+  }
+
+  return (
+    <form onSubmit={form.handleSubmit((values) => mutation.mutate(values))} className="space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor="payslip-report-staff">Staff member</Label>
+        <Controller
+          control={form.control}
+          name="staffId"
+          render={({ field }) => (
+            <Select
+              value={field.value === 0 ? "" : String(field.value)}
+              onValueChange={(value) => field.onChange(Number(value))}
+            >
+              <SelectTrigger id="payslip-report-staff">
+                <SelectValue placeholder="Select staff" />
+              </SelectTrigger>
+              <SelectContent>
+                {staff.data.map((member) => (
+                  <SelectItem key={member.id} value={String(member.id)}>
+                    {member.name}
+                    {member.active ? "" : " (inactive)"}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        />
+        <FieldError message={form.formState.errors.staffId?.message} />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="payslip-report-month">Month</Label>
+        <Input id="payslip-report-month" type="month" {...form.register("month")} />
+        <FieldError message={form.formState.errors.month?.message} />
+      </div>
+      <SubmitButton mutation={mutation} label="Generate payslip" />
     </form>
   );
 }
