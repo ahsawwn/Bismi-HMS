@@ -67,6 +67,15 @@ impl PdfReport {
         self.write(text, 7.5);
     }
 
+    /// Short rows keep every signature line inside the printable width.
+    pub fn signature_lines(&mut self) {
+        self.ensure_space(28.0);
+        self.paragraph("Prepared by: ______________________");
+        self.paragraph("Checked by: ______________________");
+        self.paragraph("Approved by: ______________________");
+        self.paragraph("Date: ______________________");
+    }
+
     pub fn rule(&mut self) {
         self.ensure_space(4.0);
         let layer = self.layer();
