@@ -1,4 +1,5 @@
 pub mod audit_repo;
+pub mod backup_repo;
 pub mod dashboard_repo;
 pub mod doctor_repo;
 pub mod expense_repo;

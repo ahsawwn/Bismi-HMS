@@ -10,7 +10,9 @@ use std::sync::Mutex;
 
 use tauri::Manager;
 
+use crate::commands::audit::list_audit_log;
 use crate::commands::auth::{change_password, get_auth_status, login, logout, setup_admin};
+use crate::commands::backup::{backup_database, restore_database};
 use crate::commands::dashboard::get_dashboard_summary;
 use crate::commands::daily_records::{
     finalize_daily_record, get_daily_record, list_daily_records, reopen_daily_record,
@@ -46,6 +48,7 @@ use crate::commands::reports::{
     generate_expense_report, generate_monthly_report, generate_payslip_report,
     generate_payroll_summary_report, generate_shift_report,
 };
+use crate::commands::settings::{list_settings, set_setting};
 use crate::commands::shifts::{close_shift, get_active_shift, list_shifts, open_shift};
 use crate::commands::staff::{
     create_staff, deactivate_staff, list_staff, reactivate_staff, update_staff,
@@ -63,6 +66,7 @@ use crate::db::AppState;
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let db_path = db::database_path()?;
             db::run_migrations(&db_path)?;
@@ -74,6 +78,11 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             get_auth_status,
+            list_settings,
+            set_setting,
+            list_audit_log,
+            backup_database,
+            restore_database,
             get_dashboard_summary,
             setup_admin,
             login,

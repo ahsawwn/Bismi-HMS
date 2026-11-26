@@ -1,0 +1,233 @@
+use std::path::{Path, PathBuf};
+
+use chrono::Local;
+
+use crate::db::{
+    self,
+    repositories::{backup_repo, settings_repo},
+};
+use crate::errors::AppError;
+use crate::models::backup::RestoreResult;
+use crate::services::audit_service;
+
+fn stamp() -> String {
+    Local::now().format("%Y%m%d_%H%M%S_%3f").to_string()
+}
+
+fn same_path(left: &Path, right: &Path) -> bool {
+    left.canonicalize().ok() == right.canonicalize().ok()
+}
+
+/// Copies the live database using SQLite's VACUUM INTO so the backup is
+/// consistent even while the app is running. Filenames contain only a
+/// timestamp — never patient data or user-supplied text.
+pub fn backup(db_path: &Path, destination: &Path, actor: Option<&str>) -> Result<PathBuf, AppError> {
+    let target = if destination.is_dir() {
+        destination.join(format!("bismi_backup_{}.db", stamp()))
+    } else {
+        destination.to_path_buf()
+    };
+    if same_path(&target, db_path) {
+        return Err(AppError::Validation(
+            "backup destination must differ from the live database".into(),
+        ));
+    }
+    if let Some(parent) = target.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+
+    let connection = db::open(db_path)?;
+    backup_repo::vacuum_into(&connection, &target)?;
+    drop(connection);
+
+    audit_service::record(
+        db_path,
+        "backup.created",
+        "database",
+        None,
+        &format!("Backup created: {}", target.file_name().unwrap_or_default().to_string_lossy()),
+        actor,
+    )?;
+    Ok(target)
+}
+
+/// Restores from a chosen backup. A timestamped safety backup of the current
+/// database is always taken first, and the candidate is quick-checked before
+/// it replaces the live file.
+pub fn restore(
+    db_path: &Path,
+    source: &Path,
+    actor: Option<&str>,
+) -> Result<RestoreResult, AppError> {
+    if !source.is_file() {
+        return Err(AppError::Validation("backup file does not exist".into()));
+    }
+    if same_path(source, db_path) {
+        return Err(AppError::Validation(
+            "backup source must differ from the live database".into(),
+        ));
+    }
+
+    let parent = db_path
+        .parent()
+        .ok_or_else(|| AppError::Validation("database path has no parent directory".into()))?;
+    let safety = parent.join(format!("bismi_pre_restore_{}.db", stamp()));
+    {
+        let connection = db::open(db_path)?;
+        backup_repo::vacuum_into(&connection, &safety)?;
+    }
+
+    let temporary = parent.join(format!("bismi_restore_tmp_{}.db", stamp()));
+    std::fs::copy(source, &temporary)?;
+    {
+        let candidate = db::open(&temporary)?;
+        backup_repo::quick_check(&candidate)?;
+    }
+
+    std::fs::remove_file(db_path)?;
+    if let Err(error) = std::fs::rename(&temporary, db_path) {
+        // Best-effort rollback: put the original back from the safety backup.
+        std::fs::copy(&safety, db_path).ok();
+        std::fs::remove_file(&temporary).ok();
+        return Err(error.into());
+    }
+    db::run_migrations(db_path)?;
+
+    audit_service::record(
+        db_path,
+        "restore.completed",
+        "database",
+        None,
+        &format!(
+            "Database restored from {}; safety backup: {}",
+            source.file_name().unwrap_or_default().to_string_lossy(),
+            safety.file_name().unwrap_or_default().to_string_lossy()
+        ),
+        actor,
+    )?;
+    Ok(RestoreResult {
+        safety_backup: safety.to_string_lossy().to_string(),
+    })
+}
+
+/// Validate the small, well-known settings keys exposed in the UI.
+pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
+    let trimmed = value.trim();
+    match key {
+        "hospital.name" => {
+            if trimmed.is_empty() || trimmed.len() > 100 {
+                return Err(AppError::Validation(
+                    "hospital.name must be 1-100 characters".into(),
+                ));
+            }
+        }
+        "hospital.address" | "hospital.phone" | "hospital.reg_no" | "hospital.gst_no" => {
+            if trimmed.len() > 200 {
+                return Err(AppError::Validation(format!("{key} must be at most 200 characters")));
+            }
+        }
+        "hospital.logo_path" => {
+            if trimmed.len() > 500 {
+                return Err(AppError::Validation(
+                    "hospital.logo_path must be at most 500 characters".into(),
+                ));
+            }
+        }
+        "invoice.prefix" => {
+            let prefix = trimmed.to_uppercase();
+            if prefix.is_empty()
+                || prefix.len() > 10
+                || !prefix
+                    .chars()
+                    .all(|character| character.is_ascii_uppercase() || character.is_ascii_digit())
+            {
+                return Err(AppError::Validation(
+                    "invoice.prefix must be 1-10 uppercase letters or digits".into(),
+                ));
+            }
+        }
+        "currency" => {
+            if trimmed != "PKR" {
+                return Err(AppError::Validation(
+                    "currency must be PKR (all amounts are stored in paisa)".into(),
+                ));
+            }
+        }
+        _ => return Err(AppError::Validation(format!("unknown setting key: {key}"))),
+    }
+    Ok(())
+}
+
+pub fn set_setting(
+    db_path: &Path,
+    key: &str,
+    value: &str,
+    actor: Option<&str>,
+) -> Result<(), AppError> {
+    validate_setting(key, value)?;
+    let normalized = match key {
+        "invoice.prefix" | "currency" => value.trim().to_uppercase(),
+        _ => value.trim().to_owned(),
+    };
+    let mut connection = db::open(db_path)?;
+    let transaction = connection.transaction()?;
+    settings_repo::set(&transaction, key, &normalized)?;
+    audit_service::record_in(
+        &transaction,
+        "settings.updated",
+        "settings",
+        Some(key),
+        &format!("{key} updated"),
+        actor,
+    )?;
+    transaction.commit()?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    use super::*;
+    use crate::db::repositories::settings_repo;
+
+    fn test_db_path() -> PathBuf {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        std::env::temp_dir().join(format!("bismi-backup-test-{nanos}.db"))
+    }
+
+    #[test]
+    fn backup_and_restore_preserve_settings_with_safety_copy() {
+        let path = test_db_path();
+        db::run_migrations(&path).expect("migrations");
+        set_setting(&path, "hospital.name", "Test Hospital", None).expect("setting");
+        let backup_path = backup(&path, &path.with_extension("backup.db"), None).expect("backup");
+        set_setting(&path, "hospital.name", "Changed Hospital", None).expect("second setting");
+
+        let result = restore(&path, &backup_path, None).expect("restore");
+        assert!(Path::new(&result.safety_backup).is_file());
+        let connection = db::open(&path).expect("restored connection");
+        assert_eq!(
+            settings_repo::get(&connection, "hospital.name")
+                .expect("get")
+                .as_deref(),
+            Some("Test Hospital")
+        );
+        drop(connection);
+        std::fs::remove_file(path).ok();
+        std::fs::remove_file(backup_path).ok();
+        std::fs::remove_file(result.safety_backup).ok();
+    }
+
+    #[test]
+    fn rejects_unknown_and_wrong_currency_settings() {
+        assert!(validate_setting("unknown.key", "x").is_err());
+        assert!(validate_setting("currency", "INR").is_err());
+        assert!(validate_setting("invoice.prefix", "bad prefix").is_err());
+        assert!(validate_setting("hospital.name", "Good Hospital").is_ok());
+    }
+}

@@ -23,6 +23,10 @@ pub fn record(
     )
 }
 
+pub fn list(db_path: &Path) -> Result<Vec<crate::models::audit_log::AuditLog>, AppError> {
+    audit_repo::list(&db::open(db_path)?)
+}
+
 pub fn record_in(
     connection: &Connection,
     event_type: &str,

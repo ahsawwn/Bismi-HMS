@@ -9,10 +9,6 @@ pub fn all(db_path: &Path) -> Result<Vec<(String, String)>, AppError> {
     settings_repo::all(&db::open(db_path)?)
 }
 
-pub fn get_invoice_prefix(db_path: &Path) -> Result<String, AppError> {
-    prefix_from(&db::open(db_path)?)
-}
-
 pub fn prefix_from(connection: &Connection) -> Result<String, AppError> {
     let value = settings_repo::get(connection, "invoice.prefix")?
         .unwrap_or_else(|| "BCH".into())

@@ -1,0 +1,52 @@
+import { Settings } from "lucide-react";
+
+import { useAuthStatus } from "@/features/auth/hooks/useAuth";
+import { EmptyState } from "@/shared/components/layout/EmptyState";
+import { PageHeader } from "@/shared/components/layout/PageHeader";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/shared/components/ui/tabs";
+import { AuditLogTable } from "./components/AuditLogTable";
+import { BackupPanel } from "./components/BackupPanel";
+import { GeneralSettings } from "./components/GeneralSettings";
+
+export default function SettingsPage() {
+  const auth = useAuthStatus();
+  const isAdmin = auth.data?.currentUser?.role === "admin";
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title="Settings"
+        description="Hospital details, invoice numbering, backups and the audit log."
+      />
+      {!isAdmin ? (
+        <EmptyState
+          icon={Settings}
+          title="Admin access required"
+          description="Ask an administrator to open hospital settings or manage backups."
+        />
+      ) : (
+        <Tabs defaultValue="general">
+          <TabsList>
+            <TabsTrigger value="general">General</TabsTrigger>
+            <TabsTrigger value="backup">Backup &amp; Restore</TabsTrigger>
+            <TabsTrigger value="audit">Audit Log</TabsTrigger>
+          </TabsList>
+          <TabsContent value="general">
+            <GeneralSettings />
+          </TabsContent>
+          <TabsContent value="backup">
+            <BackupPanel />
+          </TabsContent>
+          <TabsContent value="audit">
+            <AuditLogTable />
+          </TabsContent>
+        </Tabs>
+      )}
+    </div>
+  );
+}

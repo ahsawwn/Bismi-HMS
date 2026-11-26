@@ -1,4 +1,6 @@
+pub mod audit;
 pub mod auth;
+pub mod backup;
 pub mod dashboard;
 pub mod doctors;
 pub mod expenses;
@@ -10,6 +12,7 @@ pub mod patients;
 pub mod pharmacy;
 pub mod prescriptions;
 pub mod payroll;
+pub mod settings;
 pub mod shifts;
 pub mod staff;
 pub mod users;

@@ -1,4 +1,5 @@
 pub mod audit_service;
+pub mod backup_service;
 pub mod dashboard_service;
 pub mod doctor_service;
 pub mod expense_service;
