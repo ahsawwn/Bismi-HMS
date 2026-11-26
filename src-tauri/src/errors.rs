@@ -21,6 +21,9 @@ pub enum AppError {
     #[error("pdf generation error: {0}")]
     Pdf(#[from] printpdf::Error),
 
+    #[error("invariant violated: {0}")]
+    InvariantViolated(String),
+
     #[error("{message}")]
     Domain { code: &'static str, message: String },
 }
@@ -34,6 +37,7 @@ impl AppError {
             Self::NotFound(_) => "NOT_FOUND",
             Self::PasswordHash(_) => "PASSWORD_ERROR",
             Self::Pdf(_) => "PDF_ERROR",
+            Self::InvariantViolated(_) => "INVARIANT_VIOLATED",
             Self::Domain { code, .. } => code,
         }
     }

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+import { MoneyInput, moneyInputOptions } from "@/shared/components/ui/money-input";
 import { RadioGroup, RadioGroupItem } from "@/shared/components/ui/radio-group";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { useOpenShift } from "../hooks/useShifts";
@@ -97,14 +98,9 @@ export function OpenShiftGate() {
 
           <div className="space-y-2">
             <Label htmlFor="opening-cash">Opening cash (PKR)</Label>
-            <Input
+            <MoneyInput
               id="opening-cash"
-              type="number"
-              min="0"
-              step="0.01"
-              {...register("openingCashPaise", {
-                setValueAs: (value) => Math.round(Number(value) * 100),
-              })}
+              {...register("openingCashPaise", moneyInputOptions())}
             />
             {formState.errors.openingCashPaise && (
               <p role="alert" className="text-xs text-destructive">

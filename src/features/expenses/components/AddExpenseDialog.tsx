@@ -11,6 +11,7 @@ import { Checkbox } from "@/shared/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/components/ui/dialog";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+import { MoneyInput, moneyInputOptions } from "@/shared/components/ui/money-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import { useCreateExpense } from "../hooks/useExpenses";
 import { createExpenseSchema, EXPENSE_CATEGORIES, type CreateExpenseInput } from "../schemas/expenseSchema";
@@ -118,15 +119,10 @@ export function AddExpenseDialog() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="expense-amount">Amount (PKR)</Label>
-              <Input
+              <MoneyInput
                 id="expense-amount"
-                type="number"
-                min="0"
-                step="0.01"
                 aria-invalid={Boolean(form.formState.errors.amountPaise)}
-                {...form.register("amountPaise", {
-                  setValueAs: (value) => Math.round(Number(value) * 100),
-                })}
+                {...form.register("amountPaise", moneyInputOptions())}
               />
               <FieldError message={form.formState.errors.amountPaise?.message} />
             </div>
