@@ -5,12 +5,13 @@ use crate::errors::AppError;
 // Migration order is authoritative; filenames are labels. The staff/payroll
 // script is named 003_staff_payroll_daily.sql as requested but runs as version 4
 // because 003_users.sql was already applied in earlier builds.
-const MIGRATIONS: [&str; 5] = [
+const MIGRATIONS: [&str; 6] = [
     include_str!("migrations/001_init.sql"),
     include_str!("migrations/002_visits_shifts.sql"),
     include_str!("migrations/003_users.sql"),
     include_str!("migrations/003_staff_payroll_daily.sql"),
     include_str!("migrations/004_clinical_layer.sql"),
+    include_str!("migrations/005_currency_pkr.sql"),
 ];
 const CURRENT_VERSION: u32 = MIGRATIONS.len() as u32;
 
@@ -92,6 +93,34 @@ mod tests {
             )
             .expect("shift_id column");
         assert_eq!(shift_id_column, 1);
+        drop(connection);
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn normalizes_currency_to_pkr() {
+        let path = test_db_path();
+        {
+            let connection = Connection::open(&path).expect("open");
+            connection.execute_batch(MIGRATIONS[0]).expect("init");
+            connection.execute_batch(MIGRATIONS[1]).expect("visits");
+            connection.execute_batch(MIGRATIONS[2]).expect("users");
+            connection.execute_batch(MIGRATIONS[3]).expect("staff");
+            connection.execute_batch(MIGRATIONS[4]).expect("clinical");
+            connection
+                .pragma_update(None, "user_version", 5_u32)
+                .expect("version");
+        }
+        db::run_migrations(&path).expect("migrate");
+        let connection = Connection::open(&path).expect("open");
+        let currency: String = connection
+            .query_row(
+                "SELECT value FROM settings WHERE key = 'currency'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("currency");
+        assert_eq!(currency, "PKR");
         drop(connection);
         std::fs::remove_file(path).ok();
     }
