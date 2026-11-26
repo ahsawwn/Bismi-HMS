@@ -252,6 +252,8 @@ mod tests {
     use crate::models::income::CreateIncome;
     use crate::models::shift::{CloseShift, OpenShift};
     use crate::models::staff::CreateStaff;
+    use crate::models::visit::{CreateVisit, CreateVisitCharge};
+    use crate::services::visit_service;
     use crate::models::salary_payment::CreateSalaryPayment;
 
     fn test_db_path() -> PathBuf {
@@ -454,6 +456,150 @@ mod tests {
         .expect("finalize prior day");
         let next = detail(&path, "2026-11-25").expect("next day detail");
         assert_eq!(next.record.opening_balance_paise, 12_000);
+
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn only_paid_charges_on_the_shift_date_count_as_income() {
+        let path = test_db_path();
+        db::run_migrations(&path).expect("migrations");
+        let connection = db::open(&path).expect("connection");
+
+        let shift = shift_repo::open(
+            &connection,
+            &OpenShift {
+                shift_type: "morning".into(),
+                business_date: "2026-11-26".into(),
+                opened_by: Some("cashier".into()),
+                opening_cash_paise: 10_000,
+            },
+        )
+        .expect("shift");
+        let paid_cash = visit_service::create(
+            &path,
+            CreateVisit {
+                shift_id: shift.id,
+                patient_name: "Cash patient".into(),
+                patient_phone: None,
+                patient_age: None,
+                patient_gender: None,
+                doctor_id: None,
+                notes: None,
+            },
+        )
+        .expect("cash visit");
+        visit_service::add_charge(
+            &path,
+            CreateVisitCharge {
+                visit_id: paid_cash.id,
+                category: "doctor_fee".into(),
+                description: "Paid cash".into(),
+                amount_paise: 10_000,
+                paid_method: Some("cash".into()),
+            },
+        )
+        .expect("cash charge");
+        let paid_card = visit_service::create(
+            &path,
+            CreateVisit {
+                shift_id: shift.id,
+                patient_name: "Card patient".into(),
+                patient_phone: None,
+                patient_age: None,
+                patient_gender: None,
+                doctor_id: None,
+                notes: None,
+            },
+        )
+        .expect("card visit");
+        visit_service::add_charge(
+            &path,
+            CreateVisitCharge {
+                visit_id: paid_card.id,
+                category: "doctor_fee".into(),
+                description: "Paid card".into(),
+                amount_paise: 5_000,
+                paid_method: Some("card".into()),
+            },
+        )
+        .expect("card charge");
+        let unpaid = visit_service::create(
+            &path,
+            CreateVisit {
+                shift_id: shift.id,
+                patient_name: "Unpaid patient".into(),
+                patient_phone: None,
+                patient_age: None,
+                patient_gender: None,
+                doctor_id: None,
+                notes: None,
+            },
+        )
+        .expect("unpaid visit");
+        visit_service::add_charge(
+            &path,
+            CreateVisitCharge {
+                visit_id: unpaid.id,
+                category: "doctor_fee".into(),
+                description: "Not paid".into(),
+                amount_paise: 7_000,
+                paid_method: Some("unpaid".into()),
+            },
+        )
+        .expect("unpaid charge");
+        shift_repo::close(
+            &connection,
+            &CloseShift {
+                shift_id: shift.id,
+                actual_cash_paise: 10_000,
+                notes: None,
+            },
+            "manager",
+        )
+        .expect("close first shift");
+
+        let other_shift = shift_repo::open(
+            &connection,
+            &OpenShift {
+                shift_type: "morning".into(),
+                business_date: "2026-11-27".into(),
+                opened_by: None,
+                opening_cash_paise: 0,
+            },
+        )
+        .expect("other date shift");
+        let other_visit = visit_service::create(
+            &path,
+            CreateVisit {
+                shift_id: other_shift.id,
+                patient_name: "Other date".into(),
+                patient_phone: None,
+                patient_age: None,
+                patient_gender: None,
+                doctor_id: None,
+                notes: None,
+            },
+        )
+        .expect("other date visit");
+        visit_service::add_charge(
+            &path,
+            CreateVisitCharge {
+                visit_id: other_visit.id,
+                category: "doctor_fee".into(),
+                description: "Other date".into(),
+                amount_paise: 9_000,
+                paid_method: Some("cash".into()),
+            },
+        )
+        .expect("other date charge");
+        drop(connection);
+
+        let day = detail(&path, "2026-11-26").expect("detail");
+        assert_eq!(day.charge_income_paise, 15_000);
+        assert_eq!(day.misc_income_paise, 0);
+        assert_eq!(day.record.total_income_paise, 15_000);
+        assert_eq!(day.record.closing_balance_paise, 25_000);
 
         std::fs::remove_file(path).ok();
     }
