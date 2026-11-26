@@ -2,6 +2,7 @@ pub mod dashboard_repo;
 pub mod doctor_repo;
 pub mod expense_repo;
 pub mod income_repo;
+pub mod salary_payment_repo;
 pub mod shift_repo;
 pub mod staff_repo;
 pub mod user_repo;
