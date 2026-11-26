@@ -1,6 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { generateInvoicePdf } from "@/features/invoices/api/invoiceApi";
 import {
   generateDailyReport,
   generateDayBookReport,
@@ -28,6 +29,10 @@ function useReportMutation<TArgs>(label: string, generate: (args: TArgs) => Prom
 
 export function useGenerateShiftReport() {
   return useReportMutation("Shift report", generateShiftReport);
+}
+
+export function useGenerateInvoiceReport() {
+  return useReportMutation("Invoice", generateInvoicePdf);
 }
 
 export function useGenerateDailyReport() {

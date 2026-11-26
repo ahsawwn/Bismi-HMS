@@ -14,6 +14,24 @@ use crate::models::report::{DateRange, PayslipInput};
 use crate::reports::pdf::{format_pkr, PdfReport};
 use crate::services::{daily_record_service, salary_service, settings_service};
 
+/// Builds a PDF with the configured hospital letterhead and report title.
+fn branded(db_path: &Path, document_title: &str, report_title: &str) -> Result<PdfReport, AppError> {
+    let settings: HashMap<String, String> = settings_service::all(db_path)?.into_iter().collect();
+    let value = |key: &str| settings.get(key).map(String::as_str);
+    let mut pdf = PdfReport::new(document_title)?;
+    pdf.brand(
+        value("hospital.name")
+            .filter(|name| !name.trim().is_empty())
+            .unwrap_or("Bismi Complex Hospital"),
+        value("hospital.address").unwrap_or(""),
+        value("hospital.phone").unwrap_or(""),
+        value("hospital.reg_no").unwrap_or(""),
+        value("hospital.gst_no").unwrap_or(""),
+    );
+    pdf.title(report_title);
+    Ok(pdf)
+}
+
 pub fn shift_report(db_path: &Path, shift_id: i64) -> Result<PathBuf, AppError> {
     shift_report_in(db_path, shift_id, None)
 }
@@ -57,8 +75,7 @@ fn shift_report_in(
         })
         .collect();
 
-    let mut pdf = PdfReport::new("Bismi Complex - Shift Report")?;
-    pdf.title("Shift close report");
+    let mut pdf = branded(db_path, "Bismi Complex - Shift Report", "Shift close report")?;
     pdf.key_value(
         "Shift",
         &format!("#{} · {} · {}", shift.id, shift.shift_type, shift.business_date),
@@ -122,27 +139,8 @@ pub fn invoice_pdf(db_path: &Path, visit_id: i64) -> Result<PathBuf, AppError> {
         }
     })?;
 
-    let settings: HashMap<String, String> = settings_service::all(db_path)?.into_iter().collect();
-    let hospital = settings
-        .get("hospital.name")
-        .filter(|value| !value.trim().is_empty())
-        .map(String::as_str)
-        .unwrap_or("Bismi Complex Hospital");
-    let address = settings.get("hospital.address").map(String::as_str).unwrap_or("");
-    let phone = settings.get("hospital.phone").map(String::as_str).unwrap_or("");
-
-    let mut pdf = PdfReport::new(&format!("Invoice {invoice_number}"))?;
-    pdf.title(hospital);
-    if !address.is_empty() {
-        pdf.paragraph(address);
-    }
-    if !phone.is_empty() {
-        pdf.key_value("Phone", phone);
-    }
-    if let Some(reg) = settings.get("hospital.reg_no").filter(|value| !value.is_empty()) {
-        pdf.key_value("Reg No", reg);
-    }
-    pdf.rule();
+    let title = format!("Invoice {invoice_number}");
+    let mut pdf = branded(db_path, &title, &title)?;
     pdf.key_value("Invoice No", invoice_number);
     pdf.key_value("Issued", detail.visit.invoice_generated_at.as_deref().unwrap_or("—"));
     pdf.key_value("Patient", &detail.visit.patient_name);
@@ -191,8 +189,7 @@ fn daily_report_in(
     let visit_rows = report_rows(&report_repo::visits_between(&connection, &date, &date)?);
     let expense_rows = expense_rows(&report_repo::expenses_between(&connection, &date, &date)?);
 
-    let mut pdf = PdfReport::new("Bismi Complex - Daily Report")?;
-    pdf.title("Daily report");
+    let mut pdf = branded(db_path, "Bismi Complex - Daily Report", "Daily report")?;
     pdf.key_value("Date", &date);
     pdf.section("Summary");
     pdf.key_value("Visits", &visits.to_string());
@@ -257,8 +254,7 @@ fn monthly_report_in(
         .collect();
     let doctor_rows = doctor_table(&report_repo::doctor_rows_between(&connection, &start, &end)?);
 
-    let mut pdf = PdfReport::new("Bismi Complex - Monthly Report")?;
-    pdf.title("Monthly report");
+    let mut pdf = branded(db_path, "Bismi Complex - Monthly Report", "Monthly report")?;
     pdf.key_value("Period", &format!("{start} to {end}"));
     pdf.section("Summary");
     pdf.key_value("Visits", &visits.to_string());
@@ -311,8 +307,7 @@ fn doctor_performance_report_in(
         (visits + row.1, revenue + row.2, cash + row.3)
     });
 
-    let mut pdf = PdfReport::new("Bismi Complex - Doctor Performance")?;
-    pdf.title("Doctor performance");
+    let mut pdf = branded(db_path, "Bismi Complex - Doctor Performance", "Doctor performance")?;
     pdf.key_value("Period", &format!("{start} to {end}"));
     pdf.section("Totals");
     pdf.key_value("Doctor visits", &totals.0.to_string());
@@ -348,8 +343,7 @@ fn expense_report_in(
     .map(|(category, amount)| vec![category.clone(), format_pkr(*amount)])
     .collect();
 
-    let mut pdf = PdfReport::new("Bismi Complex - Expense Report")?;
-    pdf.title("Expense report");
+    let mut pdf = branded(db_path, "Bismi Complex - Expense Report", "Expense report")?;
     pdf.key_value("Period", &format!("{start} to {end}"));
     pdf.key_value("Entries", &expenses.len().to_string());
     pdf.money_row("Total", total);
@@ -374,11 +368,10 @@ fn day_book_report_in(
     output_dir: Option<&Path>,
 ) -> Result<PathBuf, AppError> {
     let date = parse_date(date)?.format("%Y-%m-%d").to_string();
-    let day = daily_record_service::detail(db_path, &date)?;
+    let day = daily_record_service::snapshot(db_path, &date)?;
     let record = &day.record;
 
-    let mut pdf = PdfReport::new("Bismi Complex - Day Book")?;
-    pdf.title("Day Book");
+    let mut pdf = branded(db_path, "Bismi Complex - Day Book", "Day Book")?;
     pdf.key_value("Business date", &date);
     pdf.key_value("Status", &record.status);
     if let Some(name) = record.finalized_by.as_deref() {
@@ -500,8 +493,7 @@ fn payslip_report_in(
             AppError::NotFound(format!("{} payment for {}", input.month, staff.name))
         })?;
 
-    let mut pdf = PdfReport::new("Bismi Complex - Payslip")?;
-    pdf.title("Payslip");
+    let mut pdf = branded(db_path, "Bismi Complex - Payslip", "Payslip")?;
     pdf.key_value("Staff", &staff.name);
     pdf.key_value("Role", &staff.role);
     pdf.key_value("Month", &payment.month);
@@ -537,8 +529,7 @@ fn payroll_summary_report_in(
             .ok_or_else(|| AppError::InvariantViolated("payroll total overflow".into()))
     })?;
 
-    let mut pdf = PdfReport::new("Bismi Complex - Payroll Summary")?;
-    pdf.title("Payroll summary");
+    let mut pdf = branded(db_path, "Bismi Complex - Payroll Summary", "Payroll summary")?;
     pdf.key_value("Month", month);
     pdf.key_value("Period", &format!("{start} to {end}"));
     pdf.key_value("Payments", &payments.len().to_string());
@@ -777,17 +768,8 @@ mod tests {
         )
         .expect("visit");
 
-        // Derive the report date from the database so UTC/local conversion cannot
-        // make the test flaky near midnight.
-        let connection = db::open(&db_path).expect("connection");
-        let day: String = connection
-            .query_row(
-                "SELECT date(created_at, 'localtime') FROM visits LIMIT 1",
-                [],
-                |row| row.get(0),
-            )
-            .expect("visit date");
-        drop(connection);
+        // Reports use the shift's business date, not the creation timestamp.
+        let day = shift.business_date.clone();
         let month = day[..7].to_string();
 
         visit_service::add_charge(
@@ -860,6 +842,8 @@ mod tests {
             start_date: day.clone(),
             end_date: day.clone(),
         };
+        // Day Book is read-only, so the daily record must already exist.
+        daily_record_service::detail(&db_path, &day).expect("daily record");
 
         let generated = vec![
             shift_report_in(&db_path, shift.id, Some(&output_dir)).expect("shift report"),

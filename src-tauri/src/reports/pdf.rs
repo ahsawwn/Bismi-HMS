@@ -40,6 +40,35 @@ impl PdfReport {
         })
     }
 
+    /// Hospital letterhead used at the top of every printed report.
+    pub fn brand(
+        &mut self,
+        hospital: &str,
+        address: &str,
+        phone: &str,
+        reg_no: &str,
+        gst_no: &str,
+    ) {
+        self.write(hospital, 16.0);
+        if !address.trim().is_empty() {
+            self.write(address, 8.0);
+        }
+        let mut contact = Vec::new();
+        if !phone.trim().is_empty() {
+            contact.push(format!("Phone: {phone}"));
+        }
+        if !reg_no.trim().is_empty() {
+            contact.push(format!("Reg No: {reg_no}"));
+        }
+        if !gst_no.trim().is_empty() {
+            contact.push(format!("GST: {gst_no}"));
+        }
+        if !contact.is_empty() {
+            self.write(&contact.join("  ·  "), 8.0);
+        }
+        self.rule();
+    }
+
     pub fn title(&mut self, text: &str) {
         self.write(text, 17.0);
         self.rule();
