@@ -2,6 +2,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import {
   Banknote,
   BarChart3,
+  BookOpen,
   ClipboardList,
   LayoutDashboard,
   LogOut,
@@ -27,6 +28,7 @@ interface NavItem {
 
 const navigation: NavItem[] = [
   { to: "/", label: "Visits", icon: ClipboardList },
+  { to: "/daily-records", label: "Daily Records", icon: BookOpen },
   { to: "/reports", label: "Reports", icon: BarChart3 },
   { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { to: "/income", label: "Income", icon: Wallet },

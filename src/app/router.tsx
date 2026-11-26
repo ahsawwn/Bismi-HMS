@@ -4,6 +4,8 @@ import ChangePasswordPage from "@/features/auth/ChangePasswordPage";
 import LoginPage from "@/features/auth/LoginPage";
 import { RequireAuth } from "@/features/auth/components/RequireAuth";
 import SetupPage from "@/features/auth/SetupPage";
+import DailyRecordDetailPage from "@/features/daily-records/DailyRecordDetailPage";
+import DailyRecordsPage from "@/features/daily-records/DailyRecordsPage";
 import DashboardPage from "@/features/dashboard/DashboardPage";
 import DoctorsPage from "@/features/doctors/DoctorsPage";
 import ExpensesPage from "@/features/expenses/ExpensesPage";
@@ -31,6 +33,8 @@ export const router = createBrowserRouter([
           { path: "dashboard", element: <DashboardPage /> },
           { path: "visits", element: <VisitsPage /> },
           { path: "visits/:id", element: <VisitDetailPage /> },
+          { path: "daily-records", element: <DailyRecordsPage /> },
+          { path: "daily-records/:date", element: <DailyRecordDetailPage /> },
           { path: "reports", element: <ReportsPage /> },
           { path: "expenses", element: <ExpensesPage /> },
           { path: "income", element: <IncomePage /> },
