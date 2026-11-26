@@ -28,7 +28,7 @@ const navigation: NavItem[] = [
   { to: "/visits", label: "Visits", icon: ClipboardList },
   { to: "/reports", label: "Reports", icon: BarChart3 },
   { to: "/expenses", label: "Expenses", icon: Receipt },
-  { to: "/income", label: "Income (soon)", icon: Wallet },
+  { to: "/income", label: "Income", icon: Wallet },
 ];
 
 export function Sidebar() {
