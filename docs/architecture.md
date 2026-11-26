@@ -26,6 +26,19 @@ At least one active administrator is always required. Users cannot deactivate or
 8. **Strict TypeScript, no `any`, no `@ts-ignore`.**
 9. **Money is integer paisa (1/100 PKR)** on both sides. Use `formatMoney(paise)` at display time; it renders Pakistani rupees as `Rs 1,234.56`.
 
+### Additional absolute rules (19-28)
+
+19. One `daily_record` per `business_date`, enforced by a UNIQUE constraint. It is auto-created in `draft` status the first time it is opened for a date. `finalized` days are locked.
+20. All money math uses integer paisa. `opening_balance_paise + total_income_paise - total_expense_paise - total_payroll_paise = closing_balance_paise` must always hold; the service asserts it (panic in debug, `AppError::InvariantViolated` in release).
+21. `opening_balance_paise` comes from the previous day's `closing_balance_paise` when a record exists, otherwise from the sum of `opening_cash_paise` across that date's shifts, otherwise 0.
+22. `total_income_paise` counts only paid visit charges (`paid_method IN ('cash','card','online')`) for shifts on that business date, plus every `incomes` row received on that date. Unpaid charges are receivables and are never income.
+23. `total_expense_paise` is the sum of `expenses.amount_paise` where `spent_on = business_date`.
+24. `total_payroll_paise` is the sum of `salary_payments.amount_paise` where `paid_on = business_date`.
+25. Finalizing a day requires all shifts for that date to be closed; otherwise return `OPEN_SHIFTS_EXIST` with the offending IDs. Reopening is allowed but records `reopened_at` and `reopened_reason`.
+26. Payroll is one payment per staff member per `YYYY-MM`; duplicates are rejected in the service with `PAYMENT_ALREADY_EXISTS` so the error message is useful.
+27. Staff are deactivated, never hard-deleted, exactly like doctors.
+28. Daily-record totals are frozen at finalization. Late entries require an explicit reopen, edit, and re-finalize; finalized rows are never silently recomputed.
+
 ## Request flow
 
 ```text
@@ -70,7 +83,8 @@ Until a domain is implemented, its page renders the shared `<EmptyState />` with
 ## v1 deferrals
 
 - Editing patient information after a visit is created is intentionally out of scope. TODO: add a controlled patient-edit flow with an audit trail in a later version.
-- Income remains a placeholder page; do not wire it to hospital money until its source is agreed.
+- Income is tracked as misc receipts (donations, grants, canteen, gift shop, interest) with no shift linkage. No recurring income or invoices in v1.
+- TODO: payroll is one payment per staff per month. If instalments are ever allowed, the payslip builder and `(staff_id, month)` uniqueness rule must be revisited.
 
 ## Styling
 

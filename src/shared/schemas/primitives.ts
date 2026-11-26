@@ -12,3 +12,14 @@ export const isoDateSchema = z
     const day = Number(value.slice(8, 10));
     return month >= 1 && month <= 12 && day >= 1 && day <= 31;
   }, "Invalid calendar date");
+
+/** Alias used by day-book records to make their intent explicit. */
+export const businessDateSchema = isoDateSchema;
+
+export const monthSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}$/, "Expected month in YYYY-MM format")
+  .refine((value) => {
+    const month = Number(value.slice(5));
+    return month >= 1 && month <= 12;
+  }, "Invalid month");

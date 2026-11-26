@@ -8,6 +8,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/components/ui/dialog";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+import { MoneyInput, moneyInputOptions } from "@/shared/components/ui/money-input";
 import { useCreateDoctor } from "../hooks/useDoctors";
 import { createDoctorSchema, type CreateDoctorInput } from "../schemas/doctorSchema";
 
@@ -64,12 +65,9 @@ export function AddDoctorDialog() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="doctor-fee">Default fee (PKR)</Label>
-            <Input
+            <MoneyInput
               id="doctor-fee"
-              type="number"
-              min="0"
-              step="0.01"
-              {...register("defaultFeePaise", { setValueAs: (value) => Math.round(Number(value) * 100) })}
+              {...register("defaultFeePaise", moneyInputOptions())}
             />
             <FieldError message={formState.errors.defaultFeePaise?.message} />
           </div>

@@ -14,3 +14,13 @@ const pkrFormatter = new Intl.NumberFormat("en-PK", {
 export function formatMoney(paise: number): string {
   return `Rs ${pkrFormatter.format(paise / 100)}`;
 }
+
+/** `"2026-11"` -> `"November 2026"`. */
+export function formatMonth(month: string): string {
+  const [year, monthNumber] = month.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-PK", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, monthNumber - 1, 1)));
+}

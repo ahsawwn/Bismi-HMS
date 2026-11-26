@@ -13,6 +13,7 @@ import {
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+import { MoneyInput, moneyInputOptions } from "@/shared/components/ui/money-input";
 import { Badge } from "@/shared/components/ui/badge";
 import { formatMoney } from "@/shared/lib/utils";
 import { useCloseShift } from "../hooks/useShifts";
@@ -83,14 +84,9 @@ function CloseShiftForm({ shift, onDone }: { shift: Shift; onDone: () => void })
         <div className="space-y-4 py-4">
           <div className="space-y-2">
             <Label htmlFor="actual-cash">Actual cash counted (PKR)</Label>
-            <Input
+            <MoneyInput
               id="actual-cash"
-              type="number"
-              min="0"
-              step="0.01"
-              {...register("actualCashPaise", {
-                setValueAs: (value) => Math.round(Number(value) * 100),
-              })}
+              {...register("actualCashPaise", moneyInputOptions())}
             />
             {formState.errors.actualCashPaise && (
               <p role="alert" className="text-xs text-destructive">
