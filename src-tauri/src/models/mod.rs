@@ -16,3 +16,4 @@ pub mod visit;
 pub mod income;
 pub mod record;
 pub mod report;
+pub mod search;

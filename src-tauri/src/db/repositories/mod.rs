@@ -6,6 +6,7 @@ pub mod expense_repo;
 pub mod income_repo;
 pub mod daily_record_repo;
 pub mod salary_payment_repo;
+pub mod search_repo;
 pub mod settings_repo;
 pub mod shift_repo;
 pub mod staff_repo;

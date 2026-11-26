@@ -23,6 +23,7 @@ import { toast } from "sonner";
 
 import { useAuthStatus, useLogout } from "@/features/auth/hooks/useAuth";
 import { usePharmacyLowStock } from "@/features/pharmacy/hooks/usePharmacy";
+import { CommandPalette } from "@/features/search/components/CommandPalette";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
@@ -68,6 +69,10 @@ export function Sidebar() {
           Bismi Complex Hospital
         </p>
         <p className="mt-1 text-xs text-muted-foreground">Daily operations</p>
+      </div>
+
+      <div className="border-b p-3">
+        <CommandPalette />
       </div>
 
       <nav className="flex-1 space-y-1 p-3" aria-label="Main navigation">

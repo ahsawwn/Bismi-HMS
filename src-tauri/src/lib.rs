@@ -48,6 +48,7 @@ use crate::commands::reports::{
     generate_expense_report, generate_monthly_report, generate_payslip_report,
     generate_payroll_summary_report, generate_shift_report,
 };
+use crate::commands::search::global_search;
 use crate::commands::settings::{list_settings, set_setting};
 use crate::commands::shifts::{close_shift, get_active_shift, list_shifts, open_shift};
 use crate::commands::staff::{
@@ -83,6 +84,7 @@ pub fn run() {
             list_audit_log,
             backup_database,
             restore_database,
+            global_search,
             get_dashboard_summary,
             setup_admin,
             login,
