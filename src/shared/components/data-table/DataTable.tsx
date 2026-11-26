@@ -18,7 +18,7 @@ interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
   isLoading?: boolean;
-  searchKey?: keyof TData & string;
+  searchKey?: string;
   searchPlaceholder?: string;
   facetedFilters?: FacetedFilterConfig[];
   onRowClick?: (row: TData) => void;

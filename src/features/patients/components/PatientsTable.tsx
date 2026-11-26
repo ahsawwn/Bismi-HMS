@@ -1,0 +1,55 @@
+import { useState } from "react";
+import { Users } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+
+import { DataTable } from "@/shared/components/data-table/DataTable";
+import { EmptyState } from "@/shared/components/layout/EmptyState";
+import { AddPatientDialog } from "./AddPatientDialog";
+import { createPatientColumns } from "./patients-columns";
+import { EditPatientDialog } from "./EditPatientDialog";
+import { usePatients } from "../hooks/usePatients";
+import type { Patient } from "../schemas/patientSchema";
+
+export function PatientsTable() {
+  const patients = usePatients();
+  const navigate = useNavigate();
+  const [editing, setEditing] = useState<Patient | null>(null);
+
+  if (patients.isError) {
+    return (
+      <EmptyState
+        icon={Users}
+        title="Could not load patients"
+        description={patients.error.message}
+      />
+    );
+  }
+
+  if (!patients.isPending && patients.data.length === 0) {
+    return (
+      <EmptyState
+        icon={Users}
+        title="No patients yet"
+        description="Register a patient to link visits, prescriptions and invoices."
+        action={<AddPatientDialog />}
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-end"><AddPatientDialog /></div>
+      <DataTable
+        columns={createPatientColumns(setEditing)}
+        data={patients.data ?? []}
+        isLoading={patients.isPending}
+        searchKey="patient.name"
+        searchPlaceholder="Search patients…"
+        onRowClick={(row) => navigate(`/patients/${row.patient.id}`)}
+      />
+      {editing && (
+        <EditPatientDialog patient={editing} onOpenChange={() => setEditing(null)} />
+      )}
+    </div>
+  );
+}
