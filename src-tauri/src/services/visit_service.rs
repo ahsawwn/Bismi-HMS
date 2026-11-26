@@ -143,6 +143,15 @@ pub fn delete_visit(db_path: &Path, id: i64) -> Result<bool, AppError> {
     visit_repo::delete_visit(&connection, id)
 }
 
+/// Shared guard for clinical records tied to a visit.
+pub fn assert_mutable_on(
+    connection: &rusqlite::Connection,
+    visit_id: i64,
+) -> Result<(), AppError> {
+    require_id(visit_id)?;
+    require_mutable(connection, visit_id)
+}
+
 fn require_mutable(connection: &rusqlite::Connection, visit_id: i64) -> Result<(), AppError> {
     if visit_repo::shift_closed(connection, visit_id)?.unwrap_or(false) {
         return Err(AppError::Domain {

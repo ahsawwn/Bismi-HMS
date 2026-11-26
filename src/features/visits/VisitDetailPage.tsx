@@ -3,6 +3,7 @@ import { format } from "date-fns";
 import { ArrowLeft, Check, CircleSlash, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { PrescriptionsCard } from "@/features/prescriptions/components/PrescriptionsList";
 import { useShifts } from "@/features/shifts/hooks/useShifts";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -186,6 +187,12 @@ export default function VisitDetailPage() {
               )}
             </div>
           ))}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="pt-6">
+          <PrescriptionsCard visitId={visitId} readOnly={readOnly} />
         </CardContent>
       </Card>
     </div>

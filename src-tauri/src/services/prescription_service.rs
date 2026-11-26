@@ -1,0 +1,316 @@
+use std::path::Path;
+
+use chrono::NaiveDate;
+
+use crate::db::{
+    self,
+    repositories::{prescription_repo, visit_repo},
+};
+use crate::errors::AppError;
+use crate::models::prescription::{
+    CreatePrescription, PrescriptionDetail, PrescriptionItemInput, UpdatePrescription,
+};
+use crate::services::visit_service;
+
+pub fn list_for_visit(db_path: &Path, visit_id: i64) -> Result<Vec<PrescriptionDetail>, AppError> {
+    if visit_id <= 0 {
+        return Err(AppError::Validation("visitId must be positive".into()));
+    }
+    prescription_repo::list_for_visit(&db::open(db_path)?, visit_id)
+}
+
+pub fn list_for_patient(
+    db_path: &Path,
+    patient_id: i64,
+) -> Result<Vec<PrescriptionDetail>, AppError> {
+    if patient_id <= 0 {
+        return Err(AppError::Validation("patientId must be positive".into()));
+    }
+    prescription_repo::list_for_patient(&db::open(db_path)?, patient_id)
+}
+
+pub fn get(db_path: &Path, id: i64) -> Result<PrescriptionDetail, AppError> {
+    if id <= 0 {
+        return Err(AppError::Validation("id must be positive".into()));
+    }
+    prescription_repo::find_by_id(&db::open(db_path)?, id)?
+        .ok_or_else(|| AppError::NotFound(format!("prescription {id}")))
+}
+
+pub fn create(db_path: &Path, input: CreatePrescription) -> Result<PrescriptionDetail, AppError> {
+    validate(&input.doctor_id, &input.complaints, &input.diagnosis, &input.advice, input.follow_up_on.as_deref(), &input.items)?;
+
+    let mut connection = db::open(db_path)?;
+    visit_service::assert_mutable_on(&connection, input.visit_id)?;
+    if let Some(doctor_id) = input.doctor_id {
+        if !visit_repo::doctor_active(&connection, doctor_id)? {
+            return Err(AppError::Validation("doctor is not active".into()));
+        }
+    }
+    let transaction = connection.transaction()?;
+    let detail = prescription_repo::create(&transaction, &input)?;
+    transaction.commit()?;
+    Ok(detail)
+}
+
+pub fn update(
+    db_path: &Path,
+    id: i64,
+    input: UpdatePrescription,
+) -> Result<PrescriptionDetail, AppError> {
+    if id <= 0 {
+        return Err(AppError::Validation("id must be positive".into()));
+    }
+    validate(&input.doctor_id, &input.complaints, &input.diagnosis, &input.advice, input.follow_up_on.as_deref(), &input.items)?;
+
+    let mut connection = db::open(db_path)?;
+    let visit_id = prescription_repo::visit_id_for(&connection, id)?
+        .ok_or_else(|| AppError::NotFound(format!("prescription {id}")))?;
+    visit_service::assert_mutable_on(&connection, visit_id)?;
+    if let Some(doctor_id) = input.doctor_id {
+        if !visit_repo::doctor_active(&connection, doctor_id)? {
+            return Err(AppError::Validation("doctor is not active".into()));
+        }
+    }
+    let transaction = connection.transaction()?;
+    let detail = prescription_repo::update(&transaction, id, &input)?;
+    transaction.commit()?;
+    Ok(detail)
+}
+
+pub fn delete(db_path: &Path, id: i64) -> Result<bool, AppError> {
+    if id <= 0 {
+        return Err(AppError::Validation("id must be positive".into()));
+    }
+    let mut connection = db::open(db_path)?;
+    let visit_id = prescription_repo::visit_id_for(&connection, id)?
+        .ok_or_else(|| AppError::NotFound(format!("prescription {id}")))?;
+    visit_service::assert_mutable_on(&connection, visit_id)?;
+    let transaction = connection.transaction()?;
+    let deleted = prescription_repo::delete(&transaction, id)?;
+    transaction.commit()?;
+    Ok(deleted)
+}
+
+fn validate(
+    doctor_id: &Option<i64>,
+    complaints: &Option<String>,
+    diagnosis: &Option<String>,
+    advice: &Option<String>,
+    follow_up_on: Option<&str>,
+    items: &[PrescriptionItemInput],
+) -> Result<(), AppError> {
+    if let Some(id) = doctor_id {
+        if *id <= 0 {
+            return Err(AppError::Validation("doctorId must be positive".into()));
+        }
+    }
+    validate_optional(complaints, 1000, "complaints")?;
+    validate_optional(diagnosis, 1000, "diagnosis")?;
+    validate_optional(advice, 1000, "advice")?;
+    if follow_up_on.is_some_and(|value| NaiveDate::parse_from_str(value, "%Y-%m-%d").is_err()) {
+        return Err(AppError::Validation(
+            "followUpOn must be YYYY-MM-DD".into(),
+        ));
+    }
+    if items.len() > 100 {
+        return Err(AppError::Validation(
+            "a prescription may contain at most 100 medicines".into(),
+        ));
+    }
+    for item in items {
+        let name = item.medicine_name.trim();
+        if name.is_empty() || name.len() > 200 {
+            return Err(AppError::Validation(
+                "medicine name must be 1-200 characters".into(),
+            ));
+        }
+        validate_optional(&item.dosage, 100, "dosage")?;
+        validate_optional(&item.frequency, 100, "frequency")?;
+        validate_optional(&item.instructions, 300, "instructions")?;
+        if item.duration_days.is_some_and(|days| !(0..=3650).contains(&days)) {
+            return Err(AppError::Validation(
+                "durationDays must be 0-3650".into(),
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn validate_optional(value: &Option<String>, max: usize, label: &str) -> Result<(), AppError> {
+    if value.as_deref().is_some_and(|value| value.trim().len() > max) {
+        Err(AppError::Validation(format!(
+            "{label} must be at most {max} characters"
+        )))
+    } else {
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::PathBuf;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    use super::*;
+    use crate::db::repositories::patient_repo;
+    use crate::models::patient::CreatePatient;
+    use crate::models::shift::OpenShift;
+    use crate::models::visit::CreateVisit;
+    use crate::services::{shift_service, visit_service};
+
+    fn test_db_path() -> PathBuf {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        std::env::temp_dir().join(format!("bismi-presc-test-{nanos}.db"))
+    }
+
+    fn seed_visit(path: &Path) -> i64 {
+        db::run_migrations(path).expect("migrations");
+        let patient = patient_repo::create(
+            &db::open(path).expect("connection"),
+            &CreatePatient {
+                name: "Patient".into(),
+                phone: None,
+                alt_phone: None,
+                gender: None,
+                date_of_birth: None,
+                age_years: None,
+                address: None,
+                blood_group: None,
+                allergies: None,
+                chronic_conditions: None,
+                notes: None,
+            },
+        )
+        .expect("patient");
+        let shift = shift_service::open(
+            path,
+            OpenShift {
+                shift_type: "morning".into(),
+                business_date: "2026-11-26".into(),
+                opened_by: None,
+                opening_cash_paise: 0,
+            },
+        )
+        .expect("shift");
+        visit_service::create(
+            path,
+            CreateVisit {
+                shift_id: shift.id,
+                patient_id: patient.id,
+                doctor_id: None,
+                notes: None,
+            },
+        )
+        .expect("visit")
+        .id
+    }
+
+    fn item(name: &str) -> PrescriptionItemInput {
+        PrescriptionItemInput {
+            medicine_name: name.into(),
+            dosage: Some("1-0-1".into()),
+            frequency: Some("after meals".into()),
+            duration_days: Some(5),
+            instructions: None,
+        }
+    }
+
+    #[test]
+    fn creates_updates_and_deletes_prescription_with_items() {
+        let path = test_db_path();
+        let visit_id = seed_visit(&path);
+        let created = create(
+            &path,
+            CreatePrescription {
+                visit_id,
+                doctor_id: None,
+                complaints: Some("Fever".into()),
+                diagnosis: Some("Viral fever".into()),
+                advice: Some("Rest".into()),
+                follow_up_on: Some("2026-12-01".into()),
+                items: vec![item("Paracetamol")],
+            },
+        )
+        .expect("create");
+        assert_eq!(created.items.len(), 1);
+        assert_eq!(created.items[0].medicine_name, "Paracetamol");
+
+        let updated = update(
+            &path,
+            created.prescription.id,
+            UpdatePrescription {
+                doctor_id: None,
+                complaints: None,
+                diagnosis: Some("Typhoid".into()),
+                advice: None,
+                follow_up_on: None,
+                items: vec![item("Azithromycin"), item("ORS")],
+            },
+        )
+        .expect("update");
+        assert_eq!(updated.items.len(), 2);
+        assert_eq!(updated.prescription.diagnosis.as_deref(), Some("Typhoid"));
+        assert_eq!(list_for_visit(&path, visit_id).expect("list").len(), 1);
+        assert!(delete(&path, created.prescription.id).expect("delete"));
+        assert!(list_for_visit(&path, visit_id).expect("list").is_empty());
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn rejects_empty_medicine_name() {
+        let path = test_db_path();
+        let visit_id = seed_visit(&path);
+        let error = create(
+            &path,
+            CreatePrescription {
+                visit_id,
+                doctor_id: None,
+                complaints: None,
+                diagnosis: None,
+                advice: None,
+                follow_up_on: None,
+                items: vec![item("   ")],
+            },
+        )
+        .expect_err("invalid item");
+        assert!(matches!(error, AppError::Validation(_)));
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn blocks_prescription_on_cancelled_visit() {
+        let path = test_db_path();
+        let visit_id = seed_visit(&path);
+        visit_service::set_status(
+            &path,
+            visit_id,
+            crate::models::visit::SetVisitStatus {
+                status: "cancelled".into(),
+            },
+            None,
+        )
+        .expect("cancel");
+        let error = create(
+            &path,
+            CreatePrescription {
+                visit_id,
+                doctor_id: None,
+                complaints: None,
+                diagnosis: None,
+                advice: None,
+                follow_up_on: None,
+                items: vec![item("Paracetamol")],
+            },
+        )
+        .expect_err("cancelled visit is immutable");
+        match error {
+            AppError::Domain { code, .. } => assert_eq!(code, "VISIT_CANCELLED"),
+            other => panic!("unexpected error: {other:?}"),
+        }
+        std::fs::remove_file(path).ok();
+    }
+}
