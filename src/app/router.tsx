@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate } from "react-router-dom";
+import { createBrowserRouter } from "react-router-dom";
 
 import ChangePasswordPage from "@/features/auth/ChangePasswordPage";
 import LoginPage from "@/features/auth/LoginPage";
@@ -9,6 +9,7 @@ import DoctorsPage from "@/features/doctors/DoctorsPage";
 import ExpensesPage from "@/features/expenses/ExpensesPage";
 import IncomePage from "@/features/income/IncomePage";
 import ReportsPage from "@/features/reports/ReportsPage";
+import StaffPage from "@/features/staff/StaffPage";
 import UsersPage from "@/features/users/UsersPage";
 import VisitDetailPage from "@/features/visits/VisitDetailPage";
 import VisitsPage from "@/features/visits/VisitsPage";
@@ -25,7 +26,7 @@ export const router = createBrowserRouter([
         path: "/",
         element: <MainLayout />,
         children: [
-          { index: true, element: <Navigate to="/visits" replace /> },
+          { index: true, element: <VisitsPage /> },
           { path: "dashboard", element: <DashboardPage /> },
           { path: "visits", element: <VisitsPage /> },
           { path: "visits/:id", element: <VisitDetailPage /> },
@@ -33,6 +34,7 @@ export const router = createBrowserRouter([
           { path: "expenses", element: <ExpensesPage /> },
           { path: "income", element: <IncomePage /> },
           { path: "settings/doctors", element: <DoctorsPage /> },
+          { path: "settings/staff", element: <StaffPage /> },
           { path: "settings/users", element: <UsersPage /> },
         ],
       },
