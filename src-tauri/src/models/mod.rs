@@ -1,5 +1,6 @@
 pub mod dashboard;
 pub mod doctor;
+pub mod patient;
 pub mod expense;
 pub mod daily_record;
 pub mod salary_payment;
