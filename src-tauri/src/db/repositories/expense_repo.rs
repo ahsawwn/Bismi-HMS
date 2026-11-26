@@ -25,6 +25,13 @@ pub fn list(connection: &Connection) -> Result<Vec<Expense>, AppError> {
     Ok(expenses.collect::<Result<Vec<_>, _>>()?)
 }
 
+pub fn by_date(connection: &Connection, date: &str) -> Result<Vec<Expense>, AppError> {
+    let sql = format!("SELECT {COLUMNS} FROM expenses WHERE spent_on = ?1 ORDER BY id");
+    let mut statement = connection.prepare(&sql)?;
+    let expenses = statement.query_map(params![date], map_row)?;
+    Ok(expenses.collect::<Result<Vec<_>, _>>()?)
+}
+
 pub fn create(connection: &Connection, input: &CreateExpense) -> Result<Expense, AppError> {
     connection.execute(
         "INSERT INTO expenses (shift_id, category, description, amount_paise, spent_on) \
