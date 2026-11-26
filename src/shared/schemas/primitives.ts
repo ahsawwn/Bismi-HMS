@@ -4,6 +4,9 @@ export const idSchema = z.number().int().positive();
 
 export const moneyPaiseSchema = z.number().int().nonnegative();
 
+/** Balances may go negative when expenses outpace cash on hand. */
+export const signedMoneyPaiseSchema = z.number().int();
+
 export const isoDateSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, "Expected date in YYYY-MM-DD format")

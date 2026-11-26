@@ -46,6 +46,17 @@ pub fn by_staff_and_month(
         .optional()?)
 }
 
+pub fn by_paid_on(connection: &Connection, date: &str) -> Result<Vec<SalaryPayment>, AppError> {
+    let sql = format!(
+        "SELECT {COLUMNS} FROM salary_payments p \
+         JOIN staff s ON s.id = p.staff_id \
+         WHERE p.paid_on = ?1 ORDER BY s.name COLLATE NOCASE"
+    );
+    let mut statement = connection.prepare(&sql)?;
+    let rows = statement.query_map(params![date], map_row)?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+
 pub fn exists(connection: &Connection, staff_id: i64, month: &str) -> Result<bool, AppError> {
     Ok(connection.query_row(
         "SELECT EXISTS(SELECT 1 FROM salary_payments WHERE staff_id = ?1 AND month = ?2)",

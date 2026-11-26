@@ -12,6 +12,10 @@ use tauri::Manager;
 
 use crate::commands::auth::{change_password, get_auth_status, login, logout, setup_admin};
 use crate::commands::dashboard::get_dashboard_summary;
+use crate::commands::daily_records::{
+    finalize_daily_record, get_daily_record, list_daily_records, reopen_daily_record,
+    update_daily_record_notes,
+};
 use crate::commands::doctors::{
     create_doctor, deactivate_doctor, list_doctors, update_doctor,
 };
@@ -68,6 +72,11 @@ pub fn run() {
             list_incomes,
             create_income,
             delete_income,
+            list_daily_records,
+            get_daily_record,
+            finalize_daily_record,
+            reopen_daily_record,
+            update_daily_record_notes,
             list_doctors,
             create_doctor,
             update_doctor,
