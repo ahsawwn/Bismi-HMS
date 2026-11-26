@@ -54,6 +54,16 @@ pub fn list(connection: &Connection) -> Result<Vec<Visit>, AppError> {
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 
+pub fn list_invoices(connection: &Connection) -> Result<Vec<Visit>, AppError> {
+    let sql = format!(
+        "{SUMMARY_SELECT} WHERE v.invoice_number IS NOT NULL \
+         GROUP BY v.id ORDER BY v.invoice_generated_at DESC, v.id DESC LIMIT 500"
+    );
+    let mut statement = connection.prepare(&sql)?;
+    let rows = statement.query_map([], map_summary)?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+
 pub fn list_for_shift(connection: &Connection, shift_id: i64) -> Result<Vec<Visit>, AppError> {
     let sql = format!("{SUMMARY_SELECT} WHERE v.shift_id = ?1 GROUP BY v.id ORDER BY v.id DESC");
     let mut statement = connection.prepare(&sql)?;

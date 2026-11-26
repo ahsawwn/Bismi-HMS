@@ -21,6 +21,7 @@ use crate::commands::doctors::{
 };
 use crate::commands::expenses::{create_expense, delete_expense, list_expenses};
 use crate::commands::income::{create_income, delete_income, list_incomes};
+use crate::commands::invoices::{generate_invoice_pdf, get_invoice, list_invoices};
 use crate::commands::labs::{
     create_lab_order, create_lab_test, get_lab_order, list_lab_orders, list_lab_tests,
     list_patient_lab_orders, list_visit_lab_orders, record_lab_result, set_lab_order_status,
@@ -94,6 +95,9 @@ pub fn run() {
             finalize_daily_record,
             reopen_daily_record,
             update_daily_record_notes,
+            list_invoices,
+            get_invoice,
+            generate_invoice_pdf,
             list_pharmacy_items,
             pharmacy_low_stock_count,
             create_pharmacy_item,

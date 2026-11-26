@@ -1,0 +1,30 @@
+use std::path::PathBuf;
+
+use tauri::State;
+
+use crate::auth;
+use crate::db::AppState;
+use crate::errors::AppError;
+use crate::models::visit::{Visit, VisitDetail};
+use crate::services::invoice_service;
+
+#[tauri::command]
+pub fn list_invoices(state: State<'_, AppState>) -> Result<Vec<Visit>, AppError> {
+    auth::require_authenticated(&state)?;
+    invoice_service::list(&state.db_path)
+}
+
+#[tauri::command]
+pub fn get_invoice(id: i64, state: State<'_, AppState>) -> Result<VisitDetail, AppError> {
+    auth::require_authenticated(&state)?;
+    invoice_service::get(&state.db_path, id)
+}
+
+#[tauri::command]
+pub fn generate_invoice_pdf(
+    visit_id: i64,
+    state: State<'_, AppState>,
+) -> Result<PathBuf, AppError> {
+    auth::require_authenticated(&state)?;
+    invoice_service::pdf(&state.db_path, visit_id)
+}
