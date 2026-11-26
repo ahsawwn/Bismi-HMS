@@ -39,6 +39,18 @@ At least one active administrator is always required. Users cannot deactivate or
 27. Staff are deactivated, never hard-deleted, exactly like doctors.
 28. Daily-record totals are frozen at finalization. Late entries require an explicit reopen, edit, and re-finalize; finalized rows are never silently recomputed.
 
+### Additional absolute rules (29-37)
+
+29. Patients are de-duplicated by phone when a phone is present. A new name with an existing phone reuses that patient; the same name without a phone creates a new patient. Visits must use the patient picker — no free-text patient names on new visits.
+30. `visits.patient_id` is nullable only for legacy backfill. Backfill matches by phone when present, otherwise by `(name, gender, age)`. Legacy `patient_name`, `patient_phone`, `patient_age` and `patient_gender` columns stay for compatibility; new code reads the patient record.
+31. Prescriptions, lab orders and pharmacy sales to a visit are tied to that visit. Walk-in pharmacy sales are allowed without a visit but create an `incomes` row, never a `visit_charge`.
+32. Creating a lab order creates one unpaid `visit_charge` per test, using the catalog price and category `lab`. Clinical records and billing are decoupled: editing or deleting the charge never edits or deletes the lab order, and cancelling an order leaves its charges for manual cleanup.
+33. A pharmacy sale to a visit creates one consolidated `pharmacy` charge; a walk-in sale creates one `pharmacy-walk-in` income row. A pharmacy purchase creates one `[Pharmacy]` `supplies` expense row. Stock is checked and decremented inside one transaction with a conditional `UPDATE`, so concurrent last-unit sales cannot both succeed.
+34. Invoice numbers are assigned exactly once when a visit becomes `completed`, in the same transaction as the status change. Format is `{prefix}-{YYYYMMDD}-{seq:04}`; prefix comes from settings (default `BCH`), the sequence resets daily, and existing numbers are never reissued.
+35. Backup is mandatory. `VACUUM INTO` produces a consistent snapshot named `bismi-backup-{YYYYMMDD-HHmmss}.db` in a user-chosen folder. Restore validates the source SQLite schema, writes a `pre-restore-{YYYYMMDD-HHmmss}.db` safety backup first, then atomically replaces the live DB and reports the safety backup path.
+36. Only high-stakes events are written to `audit_log`: shift open/close, day finalize/reopen, invoice issue, staff/doctor deactivate, settings change, and backup/restore. Routine CRUD is not audited.
+37. All earlier invariants survive unchanged, including integer paisa, one open shift, daily-record math, finalized-day freeze, PDF generation in Rust, feature-first folders, Zod at the API layer, and no SQL outside repositories/migrations.
+
 ## Request flow
 
 ```text
@@ -62,7 +74,7 @@ Tauri command (src-tauri/src/commands/expenses.rs)
 
 ## Database and migrations
 
-- Schema is split across `001_init.sql`, `002_visits_shifts.sql`, and `003_users.sql`.
+- Schema is split across `001_init.sql`, `002_visits_shifts.sql`, `003_users.sql`, `003_staff_payroll_daily.sql` (runs as version 4) and `004_clinical_layer.sql` (runs as version 5).
 - `src-tauri/src/db/migrations.rs` runs migrations at startup using `PRAGMA user_version`.
 - To change the schema, add the next numbered migration, include it in the migration module, and bump the current version. Never edit an applied migration.
 - Passwords are Argon2id PHC strings in `users.password_hash`; the hash is skipped when serializing `User` to the frontend.
@@ -82,8 +94,11 @@ Until a domain is implemented, its page renders the shared `<EmptyState />` with
 
 ## v1 deferrals
 
-- Editing patient information after a visit is created is intentionally out of scope. TODO: add a controlled patient-edit flow with an audit trail in a later version.
-- Income is tracked as misc receipts (donations, grants, canteen, gift shop, interest) with no shift linkage. No recurring income or invoices in v1.
+- Inpatient admission, beds and wards: deferred. Bismi is OPD-centric.
+- Appointments and scheduling: deferred. Visits remain walk-in based.
+- Recurring income: deferred. Misc income and pharmacy walk-in sales are one-off receipts.
+- Insurance claims and external messaging (SMS, WhatsApp, email): deferred.
+- Inventory outside pharmacy: deferred. Labs are order-only and do not track consumables.
 - TODO: payroll is one payment per staff per month. If instalments are ever allowed, the payslip builder and `(staff_id, month)` uniqueness rule must be revisited.
 
 ## Styling
