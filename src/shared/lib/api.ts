@@ -1,6 +1,6 @@
 import type { ZodType } from "zod";
 
-import { httpCall } from "./http";
+import { httpCall, httpDownload } from "./http";
 import { writeToken } from "./session";
 import { invokeCommand, isTauri } from "./tauri";
 
@@ -73,4 +73,23 @@ export async function apiCall<T>(
     throw new ApiError(result.error.code, result.error.message, result.error.patientIds);
   }
   return schema ? schema.parse(result.data) : (result.data as T);
+}
+
+/**
+ * Binary companion to `apiCall`: named web routes that return PDF bytes share
+ * the same bearer token and expired-session handling.
+ */
+export async function apiDownload(path: string): Promise<Blob> {
+  const normalized = `/${path.replace(/^\/+/, "")}`;
+  const result = await httpDownload(normalized);
+  if (!result.ok) {
+    if (result.error.code === "SESSION_EXPIRED" || result.error.code === "UNAUTHORIZED") {
+      await writeToken(null);
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT));
+      }
+    }
+    throw new ApiError(result.error.code, result.error.message, result.error.patientIds);
+  }
+  return result.data;
 }

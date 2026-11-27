@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
+import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { AddPatientDialog } from "./AddPatientDialog";
@@ -13,6 +14,7 @@ import type { Patient } from "../schemas/patientSchema";
 export function PatientsTable() {
   const patients = usePatients();
   const navigate = useNavigate();
+  const { canViewBilling } = usePermissions();
   const [editing, setEditing] = useState<Patient | null>(null);
 
   if (patients.isError) {
@@ -40,7 +42,7 @@ export function PatientsTable() {
     <div className="space-y-4">
       <div className="flex justify-end"><AddPatientDialog /></div>
       <DataTable
-        columns={createPatientColumns(setEditing)}
+        columns={createPatientColumns(setEditing, canViewBilling)}
         data={patients.data ?? []}
         isLoading={patients.isPending}
         searchKey="patient.name"

@@ -8,8 +8,12 @@ use crate::services::patient_service;
 
 #[tauri::command]
 pub fn list_patients(state: State<'_, AppState>) -> Result<Vec<PatientSummary>, AppError> {
-    auth::require_any(&state, &auth::CLINICAL_READ_ROLES)?;
-    patient_service::list(&state.db_path)
+    let actor = auth::require_any(&state, &auth::CLINICAL_READ_ROLES)?;
+    if matches!(actor.role, crate::models::user::Role::Doctor | crate::models::user::Role::Lab) {
+        patient_service::list_clinical(&state.db_path)
+    } else {
+        patient_service::list(&state.db_path)
+    }
 }
 
 #[tauri::command]

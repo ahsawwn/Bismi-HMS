@@ -11,6 +11,7 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/shared/components/ui/command";
+import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { cn } from "@/shared/lib/utils";
 import { useGlobalSearch } from "../hooks/useGlobalSearch";
 import type { SearchKind, SearchResult } from "../schemas/searchSchema";
@@ -27,6 +28,7 @@ export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
+  const { canViewBilling } = usePermissions();
   const term = query.trim();
   const results = useGlobalSearch(open ? term : "");
 
@@ -44,12 +46,16 @@ export function CommandPalette() {
   const grouped = useMemo(() => {
     const byKind = new Map<SearchKind, SearchResult[]>();
     for (const result of results.data ?? []) {
-      const bucket = byKind.get(result.kind) ?? [];
-      bucket.push(result);
-      byKind.set(result.kind, bucket);
+      // Visit subtitles can contain invoice numbers, which clinical roles must not see.
+      const visible = !canViewBilling && result.kind === "visit"
+        ? { ...result, subtitle: `#${result.id}` }
+        : result;
+      const bucket = byKind.get(visible.kind) ?? [];
+      bucket.push(visible);
+      byKind.set(visible.kind, bucket);
     }
     return byKind;
-  }, [results.data]);
+  }, [results.data, canViewBilling]);
 
   function handleOpenChange(next: boolean) {
     setOpen(next);
@@ -80,7 +86,7 @@ export function CommandPalette() {
           autoFocus
           value={query}
           onValueChange={setQuery}
-          placeholder="Search patients, visits, invoices…"
+          placeholder={canViewBilling ? "Search patients, visits, invoices…" : "Search patients, visits…"}
         />
         <CommandList>
           {term.length < 2 ? (
@@ -99,7 +105,9 @@ export function CommandPalette() {
                 return (
                   <Fragment key={kind}>
                     {index > 0 && <CommandSeparator />}
-                    <CommandGroup heading={heading}>
+                    <CommandGroup
+                      heading={kind === "visit" && !canViewBilling ? "Visits" : heading}
+                    >
                       {items.map((result) => (
                         <CommandItem
                           key={`${result.kind}-${result.id}`}

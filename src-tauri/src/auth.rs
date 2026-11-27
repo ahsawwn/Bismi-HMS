@@ -51,15 +51,14 @@ pub fn roles_for(command: &str) -> Option<&'static [Role]> {
         | "generate_payroll_summary_report" | "global_search" | "get_active_shift"
         | "list_shifts" => &FINANCE_ROLES,
 
-        "list_patients" | "search_patients" | "get_patient" | "list_visits" | "get_visit" => {
-            &CLINICAL_READ_ROLES
-        }
+        "list_patients" | "search_patients" | "get_patient" | "list_visits" | "get_visit"
+        | "get_consultation" | "get_print_readiness" => &CLINICAL_READ_ROLES,
 
         "create_lab_order" | "list_prescriptions" | "list_patient_prescriptions"
         | "get_prescription" | "create_prescription" | "update_prescription"
         | "delete_prescription" => &PRESCRIBER_ROLES,
 
-        "set_lab_order_status" | "record_lab_result" => &LAB_ROLES,
+        "set_lab_order_status" | "record_lab_result" | "refuse_lab_item" => &LAB_ROLES,
 
         "list_lab_tests" | "list_lab_orders" | "list_visit_lab_orders"
         | "list_patient_lab_orders" | "get_lab_order" => &LAB_READ_ROLES,
@@ -69,6 +68,8 @@ pub fn roles_for(command: &str) -> Option<&'static [Role]> {
             &PHARMACY_ROLES
         }
 
+        "save_consultation" => &CONSULT_ROLES,
+        "print_packet" => &DESK_ROLES,
         "issue_token" => &DESK_ROLES,
         "list_queue" | "set_token_status" => &QUEUE_ROLES,
         "call_next_token" => &CONSULT_ROLES,

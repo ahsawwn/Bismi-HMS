@@ -1,9 +1,10 @@
 use std::collections::HashMap;
 
-use axum::body::Bytes;
+use axum::body::{Body, Bytes};
 use axum::extract::{Path, Query, State};
-use axum::http::HeaderMap;
+use axum::http::{header, HeaderMap, StatusCode};
 use axum::middleware::from_fn_with_state;
+use axum::response::Response;
 use axum::routing::{get, post};
 use axum::{Extension, Json, Router};
 use serde::Deserialize;
@@ -14,7 +15,7 @@ use crate::db::AppState;
 use crate::models::queue::{QueueDisplay, QueueQuery};
 use crate::models::session::LoginResponse;
 use crate::models::user::{AuthStatus, ChangePassword, LoginInput, SessionUser, SetupAdmin};
-use crate::services::{auth_service, queue_service, session_service};
+use crate::services::{auth_service, queue_service, report_service, session_service};
 
 use super::auth::{bearer, require_auth, AuthUser};
 use super::dispatch;
@@ -49,6 +50,7 @@ pub fn router(state: AppState) -> Router<AppState> {
         // Public waiting-room feed: named separately so it never passes through
         // bearer auth or the generic command dispatcher.
         .route("/queue/display", get(queue_display))
+        .route("/print-packet/{visit_id}", get(print_packet_download))
         .merge(commands)
         .fallback(api_not_found)
 }
@@ -126,6 +128,29 @@ async fn queue_display(
             doctor_id: query.doctor_id,
         },
     )?))
+}
+
+/// The web front door needs bytes (the browser cannot open a server-local
+/// path), so this named route shares the reception-only readiness gate.
+async fn print_packet_download(
+    State(state): State<AppState>,
+    Path(visit_id): Path<i64>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    let token = bearer(&headers)?.to_owned();
+    session_service::authorize(&state.db_path, &token, &auth::DESK_ROLES)?;
+    let bytes = report_service::print_packet_bytes(&state.db_path, visit_id)?;
+    Ok(Response::builder()
+        .status(StatusCode::OK)
+        .header(header::CONTENT_TYPE, "application/pdf")
+        .header(
+            header::CONTENT_DISPOSITION,
+            format!("inline; filename=\"packet-{visit_id}.pdf\""),
+        )
+        .body(Body::from(bytes))
+        .map_err(|_| {
+            ApiError::bad_request("PDF_RESPONSE_FAILED", "Could not build the PDF response")
+        })?)
 }
 
 async fn dispatch_handler(

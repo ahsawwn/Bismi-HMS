@@ -5,7 +5,7 @@ use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::lab::{
     CreateLabOrder, CreateLabTest, LabOrder, LabOrderItem, LabOrderSummary, LabTest,
-    RecordLabResult, SetLabOrderStatus, UpdateLabTest,
+    RecordLabResult, RefuseLabItem, SetLabOrderStatus, UpdateLabTest,
 };
 use crate::services::lab_service;
 
@@ -91,4 +91,14 @@ pub fn record_lab_result(
 ) -> Result<LabOrderItem, AppError> {
     auth::require_any(&state, &auth::LAB_ROLES)?;
     lab_service::record_result(&state.db_path, id, input)
+}
+
+#[tauri::command]
+pub fn refuse_lab_item(
+    id: i64,
+    input: RefuseLabItem,
+    state: State<'_, AppState>,
+) -> Result<LabOrderItem, AppError> {
+    let actor = auth::require_any(&state, &auth::LAB_ROLES)?;
+    lab_service::refuse_item(&state.db_path, id, input, &actor.username)
 }

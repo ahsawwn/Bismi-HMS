@@ -3,9 +3,11 @@ import { format } from "date-fns";
 import { ArrowLeft, Check, CircleSlash, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { LabsCard } from "@/features/labs/components/LabsCard";
 import { StockMovementDialog } from "@/features/pharmacy/components/StockMovementDialog";
 import { PrescriptionsCard } from "@/features/prescriptions/components/PrescriptionsList";
+import { PrintPacketButton } from "@/features/reports/components/PrintPacketButton";
 import { useShifts } from "@/features/shifts/hooks/useShifts";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -27,6 +29,7 @@ export default function VisitDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const visitId = Number(id);
+  const { canViewBilling, canPrintPackets } = usePermissions();
   const visit = useVisit(visitId);
   const shifts = useShifts();
   const setStatus = useSetVisitStatus();
@@ -72,9 +75,12 @@ export default function VisitDetailPage() {
                 Visit #{detail.id} · {format(new Date(detail.createdAt), "dd MMM yyyy, h:mm a")}
               </p>
             </div>
-            <Badge className="capitalize" variant={detail.status === "open" ? "default" : "secondary"}>
-              {detail.status}
-            </Badge>
+            <div className="flex flex-wrap items-center justify-end gap-3">
+              <Badge className="capitalize" variant={detail.status === "open" ? "default" : "secondary"}>
+                {detail.status}
+              </Badge>
+              {canPrintPackets && <PrintPacketButton visitId={visitId} />}
+            </div>
           </div>
         </CardHeader>
         <CardContent className="grid gap-4 text-sm sm:grid-cols-2">
@@ -110,7 +116,11 @@ export default function VisitDetailPage() {
               <AlertDialogContent>
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete this visit?</AlertDialogTitle>
-                  <AlertDialogDescription>All charges on this visit will be removed. This cannot be undone.</AlertDialogDescription>
+                  <AlertDialogDescription>
+                    {canViewBilling
+                      ? "All charges on this visit will be removed. This cannot be undone."
+                      : "This visit will be permanently removed. This cannot be undone."}
+                  </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
@@ -134,63 +144,65 @@ export default function VisitDetailPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <CardTitle>Charges</CardTitle>
-              <p className="text-sm text-muted-foreground">Total {formatMoney(detail.totalPaise)}</p>
+      {canViewBilling && (
+        <Card>
+          <CardHeader>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <CardTitle>Charges</CardTitle>
+                <p className="text-sm text-muted-foreground">Total {formatMoney(detail.totalPaise)}</p>
+              </div>
+              {!readOnly && <AddChargeDialog visitId={visitId} />}
             </div>
-            {!readOnly && <AddChargeDialog visitId={visitId} />}
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-2">
-          {readOnly && (
-            <p className="rounded-md bg-muted p-3 text-xs text-muted-foreground">
-              This visit is read-only because its shift is closed or the visit was cancelled.
-            </p>
-          )}
-          {detail.charges.length === 0 && (
-            <p className="py-6 text-center text-sm text-muted-foreground">No charges yet.</p>
-          )}
-          {detail.charges.map((charge) => (
-            <div key={charge.id} className="flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm">
-              <Badge variant="outline" className="capitalize">{charge.category.replace("_", " ")}</Badge>
-              <span className="font-medium">{charge.description}</span>
-              <span className="text-xs capitalize text-muted-foreground">{charge.paidMethod ?? "unpaid"}</span>
-              <span className="ml-auto font-medium tabular-nums">{formatMoney(charge.amountPaise)}</span>
-              {!readOnly && (
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button variant="ghost" size="icon-sm" aria-label={`Delete ${charge.description}`}>
-                      <Trash2 />
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Delete charge?</AlertDialogTitle>
-                      <AlertDialogDescription>Remove {charge.description} from this visit.</AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                      <AlertDialogAction
-                        onClick={() =>
-                          deleteCharge.mutate(charge.id, {
-                            onSuccess: () => toast.success("Charge deleted"),
-                            onError: (error) => toast.error(error.message),
-                          })
-                        }
-                      >
-                        Delete
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              )}
-            </div>
-          ))}
-        </CardContent>
-      </Card>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {readOnly && (
+              <p className="rounded-md bg-muted p-3 text-xs text-muted-foreground">
+                This visit is read-only because its shift is closed or the visit was cancelled.
+              </p>
+            )}
+            {detail.charges.length === 0 && (
+              <p className="py-6 text-center text-sm text-muted-foreground">No charges yet.</p>
+            )}
+            {detail.charges.map((charge) => (
+              <div key={charge.id} className="flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm">
+                <Badge variant="outline" className="capitalize">{charge.category.replace("_", " ")}</Badge>
+                <span className="font-medium">{charge.description}</span>
+                <span className="text-xs capitalize text-muted-foreground">{charge.paidMethod ?? "unpaid"}</span>
+                <span className="ml-auto font-medium tabular-nums">{formatMoney(charge.amountPaise)}</span>
+                {!readOnly && (
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="ghost" size="icon-sm" aria-label={`Delete ${charge.description}`}>
+                        <Trash2 />
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Delete charge?</AlertDialogTitle>
+                        <AlertDialogDescription>Remove {charge.description} from this visit.</AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                          onClick={() =>
+                            deleteCharge.mutate(charge.id, {
+                              onSuccess: () => toast.success("Charge deleted"),
+                              onError: (error) => toast.error(error.message),
+                            })
+                          }
+                        >
+                          Delete
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                )}
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       <Card>
         <CardContent className="pt-6">
@@ -204,19 +216,21 @@ export default function VisitDetailPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-6">
-          <div>
-            <h3 className="text-sm font-medium">Pharmacy</h3>
-            <p className="text-xs text-muted-foreground">
-              Dispensing posts a cash income to the open shift.
-            </p>
-          </div>
-          {!readOnly && (
-            <StockMovementDialog visitId={visitId} label="Dispense medicine" />
-          )}
-        </CardContent>
-      </Card>
+      {canViewBilling && (
+        <Card>
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-6">
+            <div>
+              <h3 className="text-sm font-medium">Pharmacy</h3>
+              <p className="text-xs text-muted-foreground">
+                Dispensing posts a cash income to the open shift.
+              </p>
+            </div>
+            {!readOnly && (
+              <StockMovementDialog visitId={visitId} label="Dispense medicine" />
+            )}
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

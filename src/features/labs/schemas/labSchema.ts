@@ -45,6 +45,8 @@ export const labOrderItemSchema = z.object({
   resultValue: z.string().max(1000).nullable(),
   resultNotes: z.string().max(1000).nullable(),
   completedAt: z.string().nullable(),
+  refusedAt: z.string().nullable(),
+  refusedReason: z.string().max(500).nullable(),
 });
 
 export const labOrderSchema = z.object({
@@ -82,6 +84,11 @@ export const recordLabResultSchema = z.object({
   resultNotes: z.string().max(1000).nullable(),
 });
 
+export const refuseLabItemSchema = z.object({
+  reason: z.string().trim().min(1).max(500),
+});
+
 export type CreateLabOrderInput = z.infer<typeof createLabOrderSchema>;
 export type SetLabOrderStatusInput = z.infer<typeof setLabOrderStatusSchema>;
 export type RecordLabResultInput = z.infer<typeof recordLabResultSchema>;
+export type RefuseLabItemInput = z.infer<typeof refuseLabItemSchema>;

@@ -5,6 +5,7 @@ import { format } from "date-fns";
 import { Clock4 } from "lucide-react";
 import { toast } from "sonner";
 
+import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
@@ -29,6 +30,7 @@ const shiftOptions = [
 
 export function OpenShiftGate() {
   const openShift = useOpenShift();
+  const { canViewBilling } = usePermissions();
   const [submitted, setSubmitted] = useState(false);
   const form = useForm<OpenShiftInput>({ resolver: zodResolver(openShiftSchema), defaultValues: defaults });
   const { control, register, formState } = form;
@@ -96,18 +98,22 @@ export function OpenShiftGate() {
             )}
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="opening-cash">Opening cash (PKR)</Label>
-            <MoneyInput
-              id="opening-cash"
-              {...register("openingCashPaise", moneyInputOptions())}
-            />
-            {formState.errors.openingCashPaise && (
-              <p role="alert" className="text-xs text-destructive">
-                {formState.errors.openingCashPaise.message}
-              </p>
-            )}
-          </div>
+          {canViewBilling ? (
+            <div className="space-y-2">
+              <Label htmlFor="opening-cash">Opening cash (PKR)</Label>
+              <MoneyInput
+                id="opening-cash"
+                {...register("openingCashPaise", moneyInputOptions())}
+              />
+              {formState.errors.openingCashPaise && (
+                <p role="alert" className="text-xs text-destructive">
+                  {formState.errors.openingCashPaise.message}
+                </p>
+              )}
+            </div>
+          ) : (
+            <input type="hidden" {...register("openingCashPaise")} />
+          )}
 
           <Button type="submit" className="w-full" disabled={submitted || openShift.isPending}>
             {submitted || openShift.isPending ? "Opening…" : "Open shift"}

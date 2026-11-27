@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
+import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import {
@@ -48,6 +49,7 @@ export function LabTestDialog({
 }) {
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlledOpen ?? internalOpen;
+  const { canViewBilling } = usePermissions();
   const create = useCreateLabTest();
   const update = useUpdateLabTest();
   const form = useForm<UpdateLabTestInput>({
@@ -125,7 +127,9 @@ export function LabTestDialog({
         <DialogHeader>
           <DialogTitle>{test ? "Edit lab test" : "Add lab test"}</DialogTitle>
           <DialogDescription>
-            Prices are charged as unpaid lab charges when an order is placed.
+            {canViewBilling
+              ? "Prices are charged as unpaid lab charges when an order is placed."
+              : "Test details used when an order is placed."}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4">
@@ -149,16 +153,18 @@ export function LabTestDialog({
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label>Price</Label>
-              <Controller
-                control={form.control}
-                name="pricePaise"
-                render={({ field }) => (
-                  <ControlledMoneyInput value={field.value} onChange={field.onChange} />
-                )}
-              />
-            </div>
+            {canViewBilling && (
+              <div className="space-y-2">
+                <Label>Price</Label>
+                <Controller
+                  control={form.control}
+                  name="pricePaise"
+                  render={({ field }) => (
+                    <ControlledMoneyInput value={field.value} onChange={field.onChange} />
+                  )}
+                />
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="lab-unit">Unit</Label>
               <Input id="lab-unit" placeholder="g/dL" {...form.register("unit", { setValueAs: emptyToNull })} />

@@ -5,11 +5,14 @@ import { useForm } from "react-hook-form";
 import { CheckCircle2, CircleDot } from "lucide-react";
 import { toast } from "sonner";
 
+import { canAccess, LAB_ROLES } from "@/features/auth/lib/roles";
+import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Textarea } from "@/shared/components/ui/textarea";
+import { isLabItemRefused, RefuseLabItemControl } from "./RefuseLabItemControl";
 import { useRecordLabResult, useSetLabOrderStatus } from "../hooks/useLabs";
 import {
   recordLabResultSchema,
@@ -21,6 +24,8 @@ export function LabOrderCard({ order }: { order: LabOrder }) {
   const [expanded, setExpanded] = useState(false);
   const setStatus = useSetLabOrderStatus();
   const record = useRecordLabResult();
+  const { user } = useAuth();
+  const canRefuse = canAccess(user?.role, LAB_ROLES);
 
   function changeStatus(status: "in_progress" | "completed" | "cancelled") {
     setStatus.mutate(
@@ -80,8 +85,10 @@ export function LabOrderCard({ order }: { order: LabOrder }) {
             <ResultRow
               key={item.id}
               item={item}
+              visitId={order.visitId}
               record={record}
               locked={order.status === "cancelled"}
+              canRefuse={canRefuse}
             />
           ))}
         </div>
@@ -92,14 +99,20 @@ export function LabOrderCard({ order }: { order: LabOrder }) {
 
 function ResultRow({
   item,
+  visitId,
   record,
   locked,
+  canRefuse,
 }: {
   item: LabOrder["items"][number];
+  visitId: number;
   record: ReturnType<typeof useRecordLabResult>;
   locked: boolean;
+  canRefuse: boolean;
 }) {
   const [editing, setEditing] = useState(false);
+  const refused = isLabItemRefused(item);
+  const readOnly = locked || refused;
   const form = useForm<RecordLabResultInput>({
     resolver: zodResolver(recordLabResultSchema),
     defaultValues: {
@@ -131,10 +144,25 @@ function ResultRow({
     <div className="rounded-md border bg-muted/20 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm font-medium">{item.testName}</span>
-        {item.completedAt ? (
-          <Badge variant="outline">Result entered</Badge>
+        {refused ? (
+          <RefuseLabItemControl
+            item={item}
+            visitId={visitId}
+            locked={locked}
+            canRefuse={canRefuse}
+          />
         ) : (
-          <Badge variant="secondary">Pending</Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant={item.completedAt ? "outline" : "secondary"}>
+              {item.completedAt ? "Result entered" : "Pending"}
+            </Badge>
+            <RefuseLabItemControl
+              item={item}
+              visitId={visitId}
+              locked={locked}
+              canRefuse={canRefuse}
+            />
+          </div>
         )}
       </div>
       {item.resultValue && (
@@ -157,7 +185,7 @@ function ResultRow({
             <Textarea id={`result-notes-${item.id}`} rows={2} {...form.register("resultNotes")} />
           </div>
           <div className="flex gap-2">
-            <Button type="submit" size="sm" disabled={record.isPending}>
+            <Button type="submit" size="sm" disabled={record.isPending || readOnly}>
               Save result
             </Button>
             <Button type="button" size="sm" variant="outline" onClick={() => setEditing(false)}>
@@ -166,7 +194,7 @@ function ResultRow({
           </div>
         </form>
       ) : (
-        !locked && (
+        !readOnly && (
           <Button size="sm" variant="ghost" className="mt-2" onClick={() => setEditing(true)}>
             {item.resultValue ? "Edit result" : "Enter result"}
           </Button>

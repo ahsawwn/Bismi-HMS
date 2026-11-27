@@ -3,6 +3,7 @@ import { format, parseISO } from "date-fns";
 import { FileText, Users } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 
+import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
@@ -14,7 +15,7 @@ import { formatMoney } from "@/shared/lib/utils";
 import { InvoiceDialog } from "@/features/invoices/components/InvoiceDialog";
 import { LabsCard } from "@/features/labs/components/LabsCard";
 import { PrescriptionsCard } from "@/features/prescriptions/components/PrescriptionsList";
-import { visitColumns } from "@/features/visits/components/visit-columns";
+import { createVisitColumns } from "@/features/visits/components/visit-columns";
 import { useVisits } from "@/features/visits/hooks/useVisits";
 import type { Invoice } from "@/features/invoices/schemas/invoiceSchema";
 import { usePatient } from "./hooks/usePatients";
@@ -33,6 +34,7 @@ export default function PatientDetailPage() {
   const { id } = useParams();
   const patientId = Number(id);
   const navigate = useNavigate();
+  const { canViewBilling } = usePermissions();
   const patient = usePatient(patientId);
   const visits = useVisits();
   const allVisits = visits.data ?? [];
@@ -63,7 +65,6 @@ export default function PatientDetailPage() {
   }
 
   const current = patient.data;
-  const totalBilled = patientVisits.reduce((sum, visit) => sum + visit.totalPaise, 0);
   const lastVisit = patientVisits[0]?.createdAt ?? null;
 
   return (
@@ -102,12 +103,6 @@ export default function PatientDetailPage() {
             <CardContent className="text-2xl font-semibold">{patientVisits.length}</CardContent>
           </Card>
           <Card>
-            <CardHeader><CardTitle>Total billed</CardTitle></CardHeader>
-            <CardContent className="text-2xl font-semibold tabular-nums">
-              {formatMoney(totalBilled)}
-            </CardContent>
-          </Card>
-          <Card>
             <CardHeader><CardTitle>Last visit</CardTitle></CardHeader>
             <CardContent className="text-lg">
               {lastVisit ? format(parseISO(lastVisit), "dd MMM yyyy") : "—"}
@@ -120,14 +115,14 @@ export default function PatientDetailPage() {
           <TabsTrigger value="visits">Visits</TabsTrigger>
           <TabsTrigger value="prescriptions">Prescriptions</TabsTrigger>
           <TabsTrigger value="labs">Labs</TabsTrigger>
-          <TabsTrigger value="invoices">Invoices</TabsTrigger>
+          {canViewBilling && <TabsTrigger value="invoices">Invoices</TabsTrigger>}
         </TabsList>
         <TabsContent value="visits">
           {patientVisits.length === 0 ? (
             <EmptyState icon={Users} title="No visits yet" description="Visits linked to this patient will appear here." />
           ) : (
             <DataTable
-              columns={visitColumns}
+              columns={createVisitColumns(canViewBilling)}
               data={patientVisits}
               onRowClick={(visit) => navigate(`/visits/${visit.id}`)}
               searchPlaceholder="Search visits…"
@@ -148,46 +143,50 @@ export default function PatientDetailPage() {
             </CardContent>
           </Card>
         </TabsContent>
-        <TabsContent value="invoices">
-          {invoices.length === 0 ? (
-            <EmptyState icon={FileText} title="No invoices yet" description="Invoices are issued automatically when a visit is completed." />
-          ) : (
-            <Card>
-              <CardContent className="space-y-2 pt-4">
-                {invoices.map((visit) => (
-                  <div key={visit.id} className="flex items-center justify-between border-b py-2 last:border-0">
-                    <button
-                      type="button"
-                      className="font-medium hover:underline"
-                      onClick={() => {
-                        if (!visit.invoiceNumber || !visit.invoiceGeneratedAt) return;
-                        setSelectedInvoice({
-                          ...visit,
-                          invoiceNumber: visit.invoiceNumber,
-                          invoiceGeneratedAt: visit.invoiceGeneratedAt,
-                        });
-                      }}
-                    >
-                      {visit.invoiceNumber}
-                    </button>
-                    <div className="flex items-center gap-3">
-                      <span className="tabular-nums">{formatMoney(visit.totalPaise)}</span>
-                      <Badge variant="outline">{format(parseISO(visit.createdAt), "dd MMM yyyy")}</Badge>
+        {canViewBilling && (
+          <TabsContent value="invoices">
+            {invoices.length === 0 ? (
+              <EmptyState icon={FileText} title="No invoices yet" description="Invoices are issued automatically when a visit is completed." />
+            ) : (
+              <Card>
+                <CardContent className="space-y-2 pt-4">
+                  {invoices.map((visit) => (
+                    <div key={visit.id} className="flex items-center justify-between border-b py-2 last:border-0">
+                      <button
+                        type="button"
+                        className="font-medium hover:underline"
+                        onClick={() => {
+                          if (!visit.invoiceNumber || !visit.invoiceGeneratedAt) return;
+                          setSelectedInvoice({
+                            ...visit,
+                            invoiceNumber: visit.invoiceNumber,
+                            invoiceGeneratedAt: visit.invoiceGeneratedAt,
+                          });
+                        }}
+                      >
+                        {visit.invoiceNumber}
+                      </button>
+                      <div className="flex items-center gap-3">
+                        <span className="tabular-nums">{formatMoney(visit.totalPaise)}</span>
+                        <Badge variant="outline">{format(parseISO(visit.createdAt), "dd MMM yyyy")}</Badge>
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-          )}
-        </TabsContent>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
+          </TabsContent>
+        )}
       </Tabs>
-      <InvoiceDialog
-        invoice={selectedInvoice}
-        open={Boolean(selectedInvoice)}
-        onOpenChange={(next) => {
-          if (!next) setSelectedInvoice(null);
-        }}
-      />
+      {canViewBilling && (
+        <InvoiceDialog
+          invoice={selectedInvoice}
+          open={Boolean(selectedInvoice)}
+          onOpenChange={(next) => {
+            if (!next) setSelectedInvoice(null);
+          }}
+        />
+      )}
     </div>
   );
 }

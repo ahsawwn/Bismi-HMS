@@ -3,7 +3,7 @@ use rusqlite::{params, Connection, OptionalExtension, Row};
 use crate::errors::AppError;
 use crate::models::lab::{
     CreateLabOrder, CreateLabTest, LabOrder, LabOrderItem, LabOrderSummary, LabTest,
-    RecordLabResult, UpdateLabTest,
+    RecordLabResult, RefuseLabItem, UpdateLabTest,
 };
 
 const TEST_COLUMNS: &str =
@@ -96,25 +96,30 @@ fn map_order_summary(row: &Row<'_>) -> rusqlite::Result<LabOrderSummary> {
     })
 }
 
+const ITEM_SELECT: &str =
+    "SELECT i.id, i.lab_order_id, i.lab_test_id, t.name, t.price_paise, \
+     i.result_value, i.result_notes, i.completed_at, i.refused_at, i.refused_reason \
+     FROM lab_order_items i JOIN lab_tests t ON t.id = i.lab_test_id";
+
+fn map_item(row: &Row<'_>) -> rusqlite::Result<LabOrderItem> {
+    Ok(LabOrderItem {
+        id: row.get(0)?,
+        lab_order_id: row.get(1)?,
+        lab_test_id: row.get(2)?,
+        test_name: row.get(3)?,
+        price_paise: row.get(4)?,
+        result_value: row.get(5)?,
+        result_notes: row.get(6)?,
+        completed_at: row.get(7)?,
+        refused_at: row.get(8)?,
+        refused_reason: row.get(9)?,
+    })
+}
+
 fn order_items(connection: &Connection, order_id: i64) -> Result<Vec<LabOrderItem>, AppError> {
-    let mut statement = connection.prepare(
-        "SELECT i.id, i.lab_order_id, i.lab_test_id, t.name, t.price_paise, \
-         i.result_value, i.result_notes, i.completed_at \
-         FROM lab_order_items i JOIN lab_tests t ON t.id = i.lab_test_id \
-         WHERE i.lab_order_id = ?1 ORDER BY i.id",
-    )?;
-    let rows = statement.query_map(params![order_id], |row| {
-        Ok(LabOrderItem {
-            id: row.get(0)?,
-            lab_order_id: row.get(1)?,
-            lab_test_id: row.get(2)?,
-            test_name: row.get(3)?,
-            price_paise: row.get(4)?,
-            result_value: row.get(5)?,
-            result_notes: row.get(6)?,
-            completed_at: row.get(7)?,
-        })
-    })?;
+    let sql = format!("{ITEM_SELECT} WHERE i.lab_order_id = ?1 ORDER BY i.id");
+    let mut statement = connection.prepare(&sql)?;
+    let rows = statement.query_map(params![order_id], map_item)?;
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 
@@ -204,16 +209,24 @@ pub fn visit_id_for(connection: &Connection, id: i64) -> Result<Option<i64>, App
         .optional()?)
 }
 
-pub fn create_order(connection: &Connection, input: &CreateLabOrder) -> Result<LabOrder, AppError> {
+/// `charge_ids` is positionally aligned with `input.test_ids`: each item keeps
+/// the id of the unpaid charge it created so a refusal can void exactly that
+/// charge without guessing by description or amount.
+pub fn create_order(
+    connection: &Connection,
+    input: &CreateLabOrder,
+    charge_ids: &[i64],
+) -> Result<LabOrder, AppError> {
     connection.execute(
         "INSERT INTO lab_orders (visit_id, notes) VALUES (?1, ?2)",
         params![input.visit_id, normalized(input.notes.as_deref())],
     )?;
     let id = connection.last_insert_rowid();
-    for test_id in &input.test_ids {
+    for (index, test_id) in input.test_ids.iter().enumerate() {
         connection.execute(
-            "INSERT INTO lab_order_items (lab_order_id, lab_test_id) VALUES (?1, ?2)",
-            params![id, test_id],
+            "INSERT INTO lab_order_items (lab_order_id, lab_test_id, charge_id) \
+             VALUES (?1, ?2, ?3)",
+            params![id, test_id, charge_ids.get(index).copied()],
         )?;
     }
     order_detail(connection, id)?.ok_or_else(|| AppError::NotFound("created lab order".into()))
@@ -232,6 +245,13 @@ pub fn set_status(connection: &Connection, id: i64, status: &str) -> Result<LabO
     order_detail(connection, id)?.ok_or_else(|| AppError::NotFound(format!("lab order {id}")))
 }
 
+pub fn find_item(connection: &Connection, item_id: i64) -> Result<Option<LabOrderItem>, AppError> {
+    let sql = format!("{ITEM_SELECT} WHERE i.id = ?1");
+    Ok(connection
+        .query_row(&sql, params![item_id], map_item)
+        .optional()?)
+}
+
 pub fn record_result(
     connection: &Connection,
     item_id: i64,
@@ -242,7 +262,7 @@ pub fn record_result(
         .to_string();
     connection.execute(
         "UPDATE lab_order_items SET result_value = ?2, result_notes = ?3, completed_at = ?4 \
-         WHERE id = ?1",
+         WHERE id = ?1 AND refused_at IS NULL",
         params![
             item_id,
             normalized(input.result_value.as_deref()),
@@ -250,25 +270,41 @@ pub fn record_result(
             completed_at
         ],
     )?;
-    connection.query_row(
-        "SELECT i.id, i.lab_order_id, i.lab_test_id, t.name, t.price_paise, \
-         i.result_value, i.result_notes, i.completed_at \
-         FROM lab_order_items i JOIN lab_tests t ON t.id = i.lab_test_id WHERE i.id = ?1",
-        params![item_id],
-        |row| {
-            Ok(LabOrderItem {
-                id: row.get(0)?,
-                lab_order_id: row.get(1)?,
-                lab_test_id: row.get(2)?,
-                test_name: row.get(3)?,
-                price_paise: row.get(4)?,
-                result_value: row.get(5)?,
-                result_notes: row.get(6)?,
-                completed_at: row.get(7)?,
-            })
-        },
-    )
-    .map_err(AppError::from)
+    let sql = format!("{ITEM_SELECT} WHERE i.id = ?1");
+    connection
+        .query_row(&sql, params![item_id], map_item)
+        .map_err(AppError::from)
+}
+
+/// Marks one test as refused. The compare-and-set makes a double refusal a
+/// domain conflict instead of overwriting the original reason.
+pub fn refuse_item(
+    connection: &Connection,
+    item_id: i64,
+    input: &RefuseLabItem,
+) -> Result<bool, AppError> {
+    let reason = normalized(Some(input.reason.as_str())).ok_or_else(|| {
+        AppError::Validation("refusal reason must not be empty".into())
+    })?;
+    let refused_at = chrono::Local::now()
+        .format("%Y-%m-%d %H:%M:%S")
+        .to_string();
+    Ok(connection.execute(
+        "UPDATE lab_order_items SET refused_at = ?2, refused_reason = ?3, \
+         result_value = NULL, result_notes = NULL, completed_at = NULL \
+         WHERE id = ?1 AND refused_at IS NULL",
+        params![item_id, refused_at, reason],
+    )? == 1)
+}
+
+pub fn charge_id_for_item(connection: &Connection, item_id: i64) -> Result<Option<i64>, AppError> {
+    Ok(connection
+        .query_row(
+            "SELECT charge_id FROM lab_order_items WHERE id = ?1",
+            params![item_id],
+            |row| row.get(0),
+        )
+        .optional()?)
 }
 
 pub fn order_id_for_item(connection: &Connection, item_id: i64) -> Result<Option<i64>, AppError> {

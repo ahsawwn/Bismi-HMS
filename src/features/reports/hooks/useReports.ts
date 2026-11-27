@@ -12,6 +12,7 @@ import {
   generatePayrollSummaryReport,
   generateShiftReport,
   openReport,
+  printVisitPacket,
 } from "../api/reportApi";
 import type { DateRangeInput } from "../schemas/reportSchema";
 
@@ -61,6 +62,14 @@ export function useGenerateDoctorReport() {
 
 export function useGenerateExpenseReport() {
   return useReportMutation("Expense report", generateExpenseReport);
+}
+
+export function usePrintVisitPacket() {
+  return useMutation({
+    mutationFn: printVisitPacket,
+    onSuccess: () => toast.success("Print packet opened"),
+    onError: (error) => toast.error(error.message),
+  });
 }
 
 export type { DateRangeInput };

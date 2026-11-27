@@ -7,10 +7,10 @@ use crate::db::{
 use crate::errors::AppError;
 use crate::models::lab::{
     CreateLabOrder, CreateLabTest, LabOrder, LabOrderItem, LabOrderSummary, LabTest,
-    RecordLabResult, SetLabOrderStatus, UpdateLabTest,
+    RecordLabResult, RefuseLabItem, SetLabOrderStatus, UpdateLabTest,
 };
 use crate::models::visit::CreateVisitCharge;
-use crate::services::visit_service;
+use crate::services::{audit_service, visit_service};
 
 const STATUSES: [&str; 4] = ["ordered", "in_progress", "completed", "cancelled"];
 
@@ -65,8 +65,9 @@ pub fn get_order(db_path: &Path, id: i64) -> Result<LabOrder, AppError> {
         .ok_or_else(|| AppError::NotFound(format!("lab order {id}")))
 }
 
-/// Creates an order and one unpaid `lab` charge per selected test.
-/// The order remains decoupled from charges: cancelling it never removes charges.
+/// Creates an order and one unpaid `lab` charge per selected test. Each item
+/// keeps its charge id so a later refusal can void that exact unpaid charge.
+/// Cancelling an order still never removes charges.
 pub fn create_order(db_path: &Path, input: CreateLabOrder) -> Result<LabOrder, AppError> {
     if input.visit_id <= 0 {
         return Err(AppError::Validation("visitId must be positive".into()));
@@ -95,9 +96,9 @@ pub fn create_order(db_path: &Path, input: CreateLabOrder) -> Result<LabOrder, A
         }
         tests.push(test);
     }
-    let order = lab_repo::create_order(&transaction, &input)?;
+    let mut charge_ids = Vec::with_capacity(tests.len());
     for test in tests {
-        visit_repo::add_charge(
+        let charge = visit_repo::add_charge(
             &transaction,
             &CreateVisitCharge {
                 visit_id: input.visit_id,
@@ -107,7 +108,9 @@ pub fn create_order(db_path: &Path, input: CreateLabOrder) -> Result<LabOrder, A
                 paid_method: Some("unpaid".into()),
             },
         )?;
+        charge_ids.push(charge.id);
     }
+    let order = lab_repo::create_order(&transaction, &input, &charge_ids)?;
     transaction.commit()?;
     Ok(order)
 }
@@ -149,10 +152,100 @@ pub fn record_result(
     let visit_id = lab_repo::visit_id_for(&connection, order_id)?
         .ok_or_else(|| AppError::NotFound(format!("lab order {order_id}")))?;
     visit_service::assert_not_cancelled_on(&connection, visit_id)?;
+    let existing = lab_repo::find_item(&connection, item_id)?
+        .ok_or_else(|| AppError::NotFound(format!("lab order item {item_id}")))?;
+    if existing.refused_at.is_some() {
+        return Err(AppError::Domain {
+            code: "LAB_ITEM_REFUSED",
+            message: format!(
+                "Test {} was refused: {}",
+                existing.test_name,
+                existing.refused_reason.as_deref().unwrap_or("no reason recorded")
+            ),
+        });
+    }
     let transaction = connection.transaction()?;
     let item = lab_repo::record_result(&transaction, item_id, &input)?;
     transaction.commit()?;
     Ok(item)
+}
+
+/// Refusing one test never deletes it: the item is marked refused and its
+/// linked charge is voided in the same transaction only when still unpaid.
+/// Paid charges remain on the invoice and the whole action is audited.
+pub fn refuse_item(
+    db_path: &Path,
+    item_id: i64,
+    input: RefuseLabItem,
+    actor: &str,
+) -> Result<LabOrderItem, AppError> {
+    if item_id <= 0 {
+        return Err(AppError::Validation("id must be positive".into()));
+    }
+    if input.reason.trim().is_empty() || input.reason.len() > 500 {
+        return Err(AppError::Validation(
+            "reason must be 1-500 characters".into(),
+        ));
+    }
+    let mut connection = db::open(db_path)?;
+    let order_id = lab_repo::order_id_for_item(&connection, item_id)?
+        .ok_or_else(|| AppError::NotFound(format!("lab order item {item_id}")))?;
+    let visit_id = lab_repo::visit_id_for(&connection, order_id)?
+        .ok_or_else(|| AppError::NotFound(format!("lab order {order_id}")))?;
+    visit_service::assert_not_cancelled_on(&connection, visit_id)?;
+    let item = lab_repo::find_item(&connection, item_id)?
+        .ok_or_else(|| AppError::NotFound(format!("lab order item {item_id}")))?;
+    if item.refused_at.is_some() {
+        return Err(AppError::Domain {
+            code: "LAB_ALREADY_REFUSED",
+            message: format!("Test {} was already refused", item.test_name),
+        });
+    }
+
+    let transaction = connection.transaction()?;
+    if !lab_repo::refuse_item(&transaction, item_id, &input)? {
+        return Err(AppError::Domain {
+            code: "LAB_ALREADY_REFUSED",
+            message: format!("Test {} was already refused", item.test_name),
+        });
+    }
+    let mut paid_charge_retained = false;
+    if let Some(charge_id) = lab_repo::charge_id_for_item(&transaction, item_id)? {
+        match visit_repo::find_charge(&transaction, charge_id)? {
+            Some(charge) if charge.paid_method.as_deref() != Some("unpaid") => {
+                paid_charge_retained = true;
+            }
+            Some(_) => {
+                if !visit_repo::void_unpaid_charge(&transaction, charge_id, &input.reason)? {
+                    return Err(AppError::Domain {
+                        code: "CHARGE_ALREADY_CHANGED",
+                        message: "The linked charge was changed by someone else".into(),
+                    });
+                }
+            }
+            None => {}
+        }
+    }
+    audit_service::record_in(
+        &transaction,
+        "LAB_RESULT_REFUSED",
+        "lab_order_item",
+        Some(&item_id.to_string()),
+        &format!(
+            "Refused {} for visit {}{}",
+            item.test_name,
+            visit_id,
+            if paid_charge_retained {
+                "; paid charge retained"
+            } else {
+                "; unpaid charge voided"
+            }
+        ),
+        Some(actor),
+    )?;
+    transaction.commit()?;
+    lab_repo::find_item(&connection, item_id)?
+        .ok_or_else(|| AppError::NotFound(format!("lab order item {item_id}")))
 }
 
 fn validate_test(name: &str, price_paise: i64, category: Option<&str>) -> Result<(), AppError> {
@@ -350,6 +443,137 @@ mod tests {
         .expect("complete");
         assert_eq!(completed.status, "completed");
         assert!(completed.completed_at.is_some());
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn refusal_voids_only_unpaid_linked_charge_and_audits_the_change() {
+        let path = test_db_path();
+        let visit_id = seed_visit(&path);
+        let glucose = create_test(
+            &path,
+            CreateLabTest {
+                name: "Glucose".into(),
+                category: None,
+                sample_type: None,
+                price_paise: 15_000,
+                reference_range: None,
+                unit: None,
+            },
+        )
+        .expect("glucose test");
+        let lipid = create_test(
+            &path,
+            CreateLabTest {
+                name: "Lipid profile".into(),
+                category: None,
+                sample_type: None,
+                price_paise: 40_000,
+                reference_range: None,
+                unit: None,
+            },
+        )
+        .expect("lipid test");
+        let order = create_order(
+            &path,
+            CreateLabOrder {
+                visit_id,
+                test_ids: vec![glucose.id, lipid.id],
+                notes: None,
+            },
+        )
+        .expect("order");
+
+        let connection = db::open(&path).expect("connection");
+        let glucose_charge = lab_repo::charge_id_for_item(&connection, order.items[0].id)
+            .expect("charge id")
+            .expect("linked charge");
+        let lipid_charge = lab_repo::charge_id_for_item(&connection, order.items[1].id)
+            .expect("charge id")
+            .expect("linked charge");
+        // A settled charge must never be voided by a later refusal.
+        connection
+            .execute(
+                "UPDATE visit_charges SET paid_method = 'cash' WHERE id = ?1",
+                params![glucose_charge],
+            )
+            .expect("mark paid");
+        drop(connection);
+
+        let refused = refuse_item(
+            &path,
+            order.items[0].id,
+            RefuseLabItem {
+                reason: "Patient declined the test".into(),
+            },
+            "lab-tech",
+        )
+        .expect("refuse paid item");
+        assert!(refused.refused_at.is_some());
+        assert_eq!(refused.refused_reason.as_deref(), Some("Patient declined the test"));
+
+        let connection = db::open(&path).expect("connection");
+        let paid: (Option<String>, Option<String>) = connection
+            .query_row(
+                "SELECT paid_method, voided_at FROM visit_charges WHERE id = ?1",
+                params![glucose_charge],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .expect("paid charge");
+        assert_eq!(paid.0.as_deref(), Some("cash"));
+        assert_eq!(paid.1, None);
+        drop(connection);
+
+        let refused_unpaid = refuse_item(
+            &path,
+            order.items[1].id,
+            RefuseLabItem {
+                reason: "Sample not collected".into(),
+            },
+            "lab-tech",
+        )
+        .expect("refuse unpaid item");
+        assert!(refused_unpaid.refused_at.is_some());
+        let connection = db::open(&path).expect("connection");
+        let voided: Option<String> = connection
+            .query_row(
+                "SELECT voided_at FROM visit_charges WHERE id = ?1",
+                params![lipid_charge],
+                |row| row.get(0),
+            )
+            .expect("unpaid charge");
+        assert!(voided.is_some());
+        let charge_count: i64 = connection
+            .query_row("SELECT COUNT(*) FROM visit_charges", [], |row| row.get(0))
+            .expect("count");
+        assert_eq!(charge_count, 2);
+        let audit_count: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM audit_log WHERE event_type = 'LAB_RESULT_REFUSED'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("audit count");
+        assert_eq!(audit_count, 2);
+        drop(connection);
+
+        let detail = visit_service::get(&path, visit_id).expect("detail");
+        assert_eq!(detail.charges.len(), 1);
+        assert_eq!(detail.charges[0].id, glucose_charge);
+        assert_eq!(detail.visit.total_paise, 15_000);
+        assert_eq!(
+            record_result(
+                &path,
+                order.items[0].id,
+                RecordLabResult {
+                    result_value: Some("99".into()),
+                    result_notes: None,
+                },
+            )
+            .err()
+            .map(|error| error.code()),
+            Some("LAB_ITEM_REFUSED")
+        );
         std::fs::remove_file(path).ok();
     }
 }

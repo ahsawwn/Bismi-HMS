@@ -6,6 +6,7 @@ import { LogOut } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuthStatus } from "@/features/auth/hooks/useAuth";
+import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -22,6 +23,7 @@ import { closeShiftSchema, type CloseShiftInput, type Shift } from "../schemas/s
 export function ShiftBar({ shift }: { shift: Shift }) {
   const [open, setOpen] = useState(false);
   const auth = useAuthStatus();
+  const { canViewBilling } = usePermissions();
   const canClose =
     auth.data?.currentUser?.role === "admin" ||
     auth.data?.currentUser?.role === "reception";
@@ -35,9 +37,11 @@ export function ShiftBar({ shift }: { shift: Shift }) {
       <span className="text-muted-foreground">
         Opened {format(new Date(shift.openedAt), "h:mm a")}
       </span>
-      <span className="text-muted-foreground">
-        Opening cash <span className="font-medium text-foreground">{formatMoney(shift.openingCashPaise)}</span>
-      </span>
+      {canViewBilling && (
+        <span className="text-muted-foreground">
+          Opening cash <span className="font-medium text-foreground">{formatMoney(shift.openingCashPaise)}</span>
+        </span>
+      )}
       {canClose && (
         <AlertDialog open={open} onOpenChange={setOpen}>
           <AlertDialogTrigger asChild>

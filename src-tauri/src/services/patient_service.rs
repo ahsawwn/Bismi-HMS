@@ -16,6 +16,17 @@ pub fn list(db_path: &Path) -> Result<Vec<PatientSummary>, AppError> {
     patient_repo::list(&db::open(db_path)?)
 }
 
+/// Clinical roles can browse patients but never see billed totals.
+pub fn list_clinical(db_path: &Path) -> Result<Vec<PatientSummary>, AppError> {
+    Ok(list(db_path)?
+        .into_iter()
+        .map(|mut summary| {
+            summary.total_billed_paise = 0;
+            summary
+        })
+        .collect())
+}
+
 pub fn search(db_path: &Path, query: &str) -> Result<Vec<Patient>, AppError> {
     let query = query.trim();
     if query.is_empty() {

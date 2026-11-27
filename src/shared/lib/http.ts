@@ -33,6 +33,26 @@ function withQuery(path: string, body: unknown): string {
 }
 
 /** Web transport: fetch with the persisted bearer token. */
+async function requestError(response: Response): Promise<CommandError> {
+  const text = await response.text();
+  let payload: unknown = null;
+  if (text) {
+    try {
+      payload = JSON.parse(text) as unknown;
+    } catch {
+      // Non-JSON error bodies still produce a useful HTTP error.
+    }
+  }
+  return errorFrom(payload, response.status);
+}
+
+function networkError(error: unknown): CommandError {
+  return {
+    code: "NETWORK_ERROR",
+    message: error instanceof Error ? error.message : "Network request failed",
+  };
+}
+
 export async function httpCall(
   method: string,
   path: string,
@@ -62,12 +82,20 @@ export async function httpCall(
     if (!response.ok) return { ok: false, error: errorFrom(payload, response.status) };
     return { ok: true, data: payload };
   } catch (error) {
-    return {
-      ok: false,
-      error: {
-        code: "NETWORK_ERROR",
-        message: error instanceof Error ? error.message : "Network request failed",
-      },
-    };
+    return { ok: false, error: networkError(error) };
+  }
+}
+
+/** Web front door for generated PDFs, which cannot be opened from a server path. */
+export async function httpDownload(path: string): Promise<CommandResult<Blob>> {
+  const token = await readToken();
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  try {
+    const response = await fetch(`/api${path}`, { headers });
+    if (!response.ok) return { ok: false, error: await requestError(response) };
+    return { ok: true, data: await response.blob() };
+  } catch (error) {
+    return { ok: false, error: networkError(error) };
   }
 }

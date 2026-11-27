@@ -10,7 +10,7 @@ const SUMMARY_SELECT: &str =
     "SELECT v.id, v.shift_id, v.patient_id, v.patient_name, v.patient_phone, \
      v.patient_age, v.patient_gender, v.doctor_id, d.name, v.status, \
      v.invoice_number, v.invoice_generated_at, v.notes, v.created_at, \
-     COALESCE(SUM(c.amount_paise), 0) \
+     COALESCE(SUM(CASE WHEN c.voided_at IS NULL THEN c.amount_paise ELSE 0 END), 0) \
      FROM visits v \
      LEFT JOIN doctors d ON d.id = v.doctor_id \
      LEFT JOIN visit_charges c ON c.visit_id = v.id";
@@ -35,6 +35,10 @@ fn map_summary(row: &Row<'_>) -> rusqlite::Result<Visit> {
     })
 }
 
+const CHARGE_COLUMNS: &str =
+    "id, visit_id, category, description, amount_paise, paid_method, created_at, \
+     voided_at, voided_reason";
+
 fn map_charge(row: &Row<'_>) -> rusqlite::Result<VisitCharge> {
     Ok(VisitCharge {
         id: row.get(0)?,
@@ -44,6 +48,8 @@ fn map_charge(row: &Row<'_>) -> rusqlite::Result<VisitCharge> {
         amount_paise: row.get(4)?,
         paid_method: row.get(5)?,
         created_at: row.get(6)?,
+        voided_at: row.get(7)?,
+        voided_reason: row.get(8)?,
     })
 }
 
@@ -80,10 +86,11 @@ pub fn find_detail(connection: &Connection, id: i64) -> Result<Option<VisitDetai
     let Some(visit) = find_summary(connection, id)? else {
         return Ok(None);
     };
-    let mut statement = connection.prepare(
-        "SELECT id, visit_id, category, description, amount_paise, paid_method, created_at \
-         FROM visit_charges WHERE visit_id = ?1 ORDER BY id",
-    )?;
+    let sql = format!(
+        "SELECT {CHARGE_COLUMNS} FROM visit_charges \
+         WHERE visit_id = ?1 AND voided_at IS NULL ORDER BY id"
+    );
+    let mut statement = connection.prepare(&sql)?;
     let charges = statement
         .query_map(params![id], map_charge)?
         .collect::<Result<Vec<_>, _>>()?;
@@ -140,11 +147,27 @@ pub fn add_charge(
         .ok_or_else(|| AppError::NotFound("created charge".into()))
 }
 
+/// Soft-voids a charge only while it is unpaid. Paid rows are never altered.
+pub fn void_unpaid_charge(
+    connection: &Connection,
+    id: i64,
+    reason: &str,
+) -> Result<bool, AppError> {
+    let voided_at = chrono::Local::now()
+        .format("%Y-%m-%d %H:%M:%S")
+        .to_string();
+    Ok(connection.execute(
+        "UPDATE visit_charges SET voided_at = ?2, voided_reason = ?3 \
+         WHERE id = ?1 AND paid_method = 'unpaid' AND voided_at IS NULL",
+        params![id, voided_at, reason],
+    )? == 1)
+}
+
 pub fn find_charge(connection: &Connection, id: i64) -> Result<Option<VisitCharge>, AppError> {
     Ok(connection
         .query_row(
-            "SELECT id, visit_id, category, description, amount_paise, paid_method, created_at \
-             FROM visit_charges WHERE id = ?1",
+            "SELECT id, visit_id, category, description, amount_paise, paid_method, created_at, \
+             voided_at, voided_reason FROM visit_charges WHERE id = ?1",
             params![id],
             map_charge,
         )
