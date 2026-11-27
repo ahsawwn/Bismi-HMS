@@ -5,6 +5,7 @@ import { OpenShiftGate, OpenShiftGateSkeleton } from "@/features/shifts/componen
 import { ShiftBar } from "@/features/shifts/components/ShiftBar";
 import { useActiveShift } from "@/features/shifts/hooks/useShifts";
 import { Button } from "@/shared/components/ui/button";
+import { BottomNav } from "./BottomNav";
 import { Sidebar } from "./Sidebar";
 
 export function MainLayout() {
@@ -26,14 +27,17 @@ export function MainLayout() {
   if (!activeShift.data) return <OpenShiftGate />;
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background text-foreground">
-      <Sidebar />
-      <main className="flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-6xl p-8">
+    <div className="flex h-dvh overflow-hidden bg-background text-foreground">
+      <div className="hidden md:flex">
+        <Sidebar />
+      </div>
+      <main className="flex-1 overflow-y-auto pb-16 md:pb-0">
+        <div className="mx-auto max-w-6xl p-4 md:p-6 lg:p-8">
           <ShiftBar shift={activeShift.data} />
           <Outlet />
         </div>
       </main>
+      <BottomNav />
     </div>
   );
 }
