@@ -106,12 +106,21 @@ pub fn update_item(
 }
 
 pub fn adjust_stock(connection: &Connection, id: i64, change: i64) -> Result<(), AppError> {
+    // The stock guard is part of the UPDATE so concurrent last-unit sales cannot
+    // both succeed between a read and this write.
     let updated = connection.execute(
-        "UPDATE pharmacy_items SET stock_qty = stock_qty + ?2 WHERE id = ?1",
+        "UPDATE pharmacy_items SET stock_qty = stock_qty + ?2 \
+         WHERE id = ?1 AND stock_qty + ?2 >= 0",
         params![id, change],
     )?;
     if updated == 0 {
-        return Err(AppError::NotFound(format!("pharmacy item {id}")));
+        if find_item(connection, id)?.is_none() {
+            return Err(AppError::NotFound(format!("pharmacy item {id}")));
+        }
+        return Err(AppError::Domain {
+            code: "INSUFFICIENT_STOCK".into(),
+            message: "Not enough stock for this movement".into(),
+        });
     }
     Ok(())
 }

@@ -4,7 +4,7 @@ use chrono::{Local, NaiveDate};
 
 use crate::db::{
     self,
-    repositories::{expense_repo, income_repo, pharmacy_repo, shift_repo},
+    repositories::{daily_record_repo, expense_repo, income_repo, pharmacy_repo, shift_repo},
 };
 use crate::errors::AppError;
 use crate::models::expense::CreateExpense;
@@ -112,15 +112,10 @@ pub fn record_movement(
     if !item.active {
         return Err(AppError::Validation(format!("{} is inactive", item.name)));
     }
-    if input.qty_change < 0 && item.stock_qty < -input.qty_change {
-        return Err(AppError::Domain {
-            code: "INSUFFICIENT_STOCK".into(),
-            message: format!("Not enough stock for {}", item.name),
-        });
-    }
-
     let business_date = shift_repo::open_business_date(&connection)?
         .unwrap_or_else(|| Local::now().format("%Y-%m-%d").to_string());
+    daily_record_repo::assert_not_finalized(&connection, &business_date)?;
+    let active_shift_id = shift_repo::active(&connection)?.map(|shift| shift.id);
     let total_paise = input.qty_change.unsigned_abs() as i64 * input.unit_price_paise;
 
     let transaction = connection.transaction()?;
@@ -136,7 +131,7 @@ pub fn record_movement(
             expense_repo::create(
                 &transaction,
                 &CreateExpense {
-                    shift_id: None,
+                    shift_id: active_shift_id,
                     category: "supplies".into(),
                     description: format!("Pharmacy purchase: {}", item.name),
                     amount_paise: total_paise,

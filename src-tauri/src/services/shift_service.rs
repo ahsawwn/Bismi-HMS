@@ -2,7 +2,10 @@ use std::path::Path;
 
 use chrono::NaiveDate;
 
-use crate::db::{self, repositories::shift_repo};
+use crate::db::{
+    self,
+    repositories::{daily_record_repo, shift_repo},
+};
 use crate::errors::AppError;
 use crate::models::shift::{CloseShift, OpenShift, Shift};
 
@@ -27,6 +30,7 @@ pub fn open(db_path: &Path, input: OpenShift) -> Result<Shift, AppError> {
             message: "Close the current shift before opening another".into(),
         });
     }
+    daily_record_repo::assert_not_finalized(&transaction, &input.business_date)?;
     let shift = shift_repo::open(&transaction, &input)?;
     transaction.commit()?;
     Ok(shift)

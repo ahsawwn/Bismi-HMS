@@ -174,11 +174,20 @@ fn require_mutable(connection: &rusqlite::Connection, visit_id: i64) -> Result<(
             message: "This visit belongs to a closed shift and is read-only".into(),
         });
     }
-    if visit_repo::status(connection, visit_id)?.as_deref() == Some("cancelled") {
-        return Err(AppError::Domain {
-            code: "VISIT_CANCELLED",
-            message: "Charges on a cancelled visit cannot be changed".into(),
-        });
+    match visit_repo::status(connection, visit_id)?.as_deref() {
+        Some("cancelled") => {
+            return Err(AppError::Domain {
+                code: "VISIT_CANCELLED",
+                message: "Charges on a cancelled visit cannot be changed".into(),
+            });
+        }
+        Some("completed") => {
+            return Err(AppError::Domain {
+                code: "INVOICE_ALREADY_ISSUED",
+                message: "An invoiced visit is read-only; reopening is not supported".into(),
+            });
+        }
+        _ => {}
     }
     Ok(())
 }
