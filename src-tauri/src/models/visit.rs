@@ -42,6 +42,66 @@ pub struct VisitDetail {
     pub charges: Vec<VisitCharge>,
 }
 
+/// Doctor-facing view: no invoice identifiers, totals, or charge rows ever
+/// leave the service for clinical roles. The frontend schema treats those
+/// billing fields as optional because they are absent from this payload.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClinicalVisit {
+    pub id: i64,
+    pub shift_id: i64,
+    pub patient_id: Option<i64>,
+    pub patient_name: String,
+    pub patient_phone: Option<String>,
+    pub patient_age: Option<i64>,
+    pub patient_gender: Option<String>,
+    pub doctor_id: Option<i64>,
+    pub doctor_name: Option<String>,
+    pub status: String,
+    pub notes: Option<String>,
+    pub created_at: String,
+}
+
+impl From<Visit> for ClinicalVisit {
+    fn from(visit: Visit) -> Self {
+        Self {
+            id: visit.id,
+            shift_id: visit.shift_id,
+            patient_id: visit.patient_id,
+            patient_name: visit.patient_name,
+            patient_phone: visit.patient_phone,
+            patient_age: visit.patient_age,
+            patient_gender: visit.patient_gender,
+            doctor_id: visit.doctor_id,
+            doctor_name: visit.doctor_name,
+            status: visit.status,
+            notes: visit.notes,
+            created_at: visit.created_at,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClinicalVisitDetail {
+    #[serde(flatten)]
+    pub visit: ClinicalVisit,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(untagged)]
+pub enum VisitListResponse {
+    Full(Vec<Visit>),
+    Clinical(Vec<ClinicalVisit>),
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(untagged)]
+pub enum VisitDetailResponse {
+    Full(VisitDetail),
+    Clinical(ClinicalVisitDetail),
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CreateVisit {

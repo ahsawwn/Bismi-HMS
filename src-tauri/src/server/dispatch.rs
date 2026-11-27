@@ -290,8 +290,12 @@ pub fn call(
         }
 
         // Visits and charges.
-        "list_visits" => ok(visit_service::list(db, arg_optional_i64(&args, "shiftId")?)),
-        "get_visit" => ok(visit_service::get(db, arg_i64(&args, "id")?)),
+        "list_visits" => ok(visit_service::list_for(
+            db,
+            arg_optional_i64(&args, "shiftId")?,
+            user,
+        )),
+        "get_visit" => ok(visit_service::get_for(db, arg_i64(&args, "id")?, user)),
         "create_visit" => ok(visit_service::create(db, parse(&args)?)),
         "set_visit_status" => ok(visit_service::set_status(
             db,

@@ -47,6 +47,7 @@ export default function VisitDetailPage() {
   }
 
   const detail = visit.data;
+  const charges = detail.charges ?? [];
   const shift = shifts.data?.find((item) => item.id === detail.shiftId);
   const readOnly = Boolean(shift?.closedAt) || detail.status === "cancelled";
 
@@ -150,7 +151,7 @@ export default function VisitDetailPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <CardTitle>Charges</CardTitle>
-                <p className="text-sm text-muted-foreground">Total {formatMoney(detail.totalPaise)}</p>
+                <p className="text-sm text-muted-foreground">Total {formatMoney(detail.totalPaise ?? 0)}</p>
               </div>
               {!readOnly && <AddChargeDialog visitId={visitId} />}
             </div>
@@ -161,10 +162,10 @@ export default function VisitDetailPage() {
                 This visit is read-only because its shift is closed or the visit was cancelled.
               </p>
             )}
-            {detail.charges.length === 0 && (
+            {charges.length === 0 && (
               <p className="py-6 text-center text-sm text-muted-foreground">No charges yet.</p>
             )}
-            {detail.charges.map((charge) => (
+            {charges.map((charge) => (
               <div key={charge.id} className="flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm">
                 <Badge variant="outline" className="capitalize">{charge.category.replace("_", " ")}</Badge>
                 <span className="font-medium">{charge.description}</span>

@@ -201,6 +201,15 @@ pub fn refuse_item(
             message: format!("Test {} was already refused", item.test_name),
         });
     }
+    if item.completed_at.is_some() {
+        return Err(AppError::Domain {
+            code: "LAB_RESULT_RECORDED",
+            message: format!(
+                "Test {} already has a recorded result and cannot be refused",
+                item.test_name
+            ),
+        });
+    }
 
     let transaction = connection.transaction()?;
     if !lab_repo::refuse_item(&transaction, item_id, &input)? {
@@ -277,7 +286,7 @@ mod tests {
     use super::*;
     use rusqlite::params;
 
-    use crate::db::repositories::patient_repo;
+    use crate::db::repositories::{daily_record_repo, dashboard_repo, patient_repo};
     use crate::models::patient::CreatePatient;
     use crate::models::shift::OpenShift;
     use crate::models::visit::CreateVisit;
@@ -555,6 +564,19 @@ mod tests {
             )
             .expect("audit count");
         assert_eq!(audit_count, 2);
+
+        // The voided unpaid charge disappears from every financial total.
+        let (_, _, visit_total, cash_total) =
+            dashboard_repo::visit_totals(&connection, "2026-11-26").expect("dashboard totals");
+        assert_eq!(visit_total, 15_000);
+        assert_eq!(cash_total, 15_000);
+        assert_eq!(
+            daily_record_repo::charge_income_total(&connection, "2026-11-26")
+                .expect("day income"),
+            15_000
+        );
+        let patients = patient_repo::list(&connection).expect("patients");
+        assert_eq!(patients[0].total_billed_paise, 15_000);
         drop(connection);
 
         let detail = visit_service::get(&path, visit_id).expect("detail");
@@ -574,6 +596,63 @@ mod tests {
             .map(|error| error.code()),
             Some("LAB_ITEM_REFUSED")
         );
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn refusing_a_recorded_result_is_rejected_without_erasing_it() {
+        let path = test_db_path();
+        let visit_id = seed_visit(&path);
+        let test = create_test(
+            &path,
+            CreateLabTest {
+                name: "Hb".into(),
+                category: None,
+                sample_type: None,
+                price_paise: 5_000,
+                reference_range: None,
+                unit: None,
+            },
+        )
+        .expect("test");
+        let order = create_order(
+            &path,
+            CreateLabOrder {
+                visit_id,
+                test_ids: vec![test.id],
+                notes: None,
+            },
+        )
+        .expect("order");
+        let item_id = order.items[0].id;
+        record_result(
+            &path,
+            item_id,
+            RecordLabResult {
+                result_value: Some("13.2".into()),
+                result_notes: None,
+            },
+        )
+        .expect("result");
+
+        assert_eq!(
+            refuse_item(
+                &path,
+                item_id,
+                RefuseLabItem {
+                    reason: "Changed my mind".into(),
+                },
+                "lab-tech",
+            )
+            .err()
+            .map(|error| error.code()),
+            Some("LAB_RESULT_RECORDED")
+        );
+        let item = lab_repo::find_item(&db::open(&path).expect("connection"), item_id)
+            .expect("item")
+            .expect("item exists");
+        assert_eq!(item.result_value.as_deref(), Some("13.2"));
+        assert!(item.refused_at.is_none());
         std::fs::remove_file(path).ok();
     }
 }

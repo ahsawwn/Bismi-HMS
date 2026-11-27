@@ -7,8 +7,10 @@ use crate::db::{
     repositories::{patient_repo, visit_repo},
 };
 use crate::errors::AppError;
+use crate::models::user::{Role, SessionUser};
 use crate::models::visit::{
-    CreateVisit, CreateVisitCharge, SetVisitStatus, Visit, VisitCharge, VisitDetail,
+    ClinicalVisit, ClinicalVisitDetail, CreateVisit, CreateVisitCharge, SetVisitStatus, Visit,
+    VisitCharge, VisitDetail, VisitDetailResponse, VisitListResponse,
 };
 use crate::services::{audit_service, settings_service};
 
@@ -20,10 +22,46 @@ pub fn list(db_path: &Path, shift_id: Option<i64>) -> Result<Vec<Visit>, AppErro
     }
 }
 
+/// Clinical roles receive a DTO with no invoice numbers, totals, or charges;
+/// redaction happens here, not in the UI or the transport adapters.
+pub fn list_for(
+    db_path: &Path,
+    shift_id: Option<i64>,
+    actor: &SessionUser,
+) -> Result<VisitListResponse, AppError> {
+    let visits = list(db_path, shift_id)?;
+    if is_clinical(actor.role) {
+        Ok(VisitListResponse::Clinical(
+            visits.into_iter().map(ClinicalVisit::from).collect(),
+        ))
+    } else {
+        Ok(VisitListResponse::Full(visits))
+    }
+}
+
 pub fn get(db_path: &Path, id: i64) -> Result<VisitDetail, AppError> {
     require_id(id)?;
     visit_repo::find_detail(&db::open(db_path)?, id)?
         .ok_or_else(|| AppError::NotFound(format!("visit {id}")))
+}
+
+pub fn get_for(
+    db_path: &Path,
+    id: i64,
+    actor: &SessionUser,
+) -> Result<VisitDetailResponse, AppError> {
+    let detail = get(db_path, id)?;
+    if is_clinical(actor.role) {
+        Ok(VisitDetailResponse::Clinical(ClinicalVisitDetail {
+            visit: ClinicalVisit::from(detail.visit),
+        }))
+    } else {
+        Ok(VisitDetailResponse::Full(detail))
+    }
+}
+
+fn is_clinical(role: Role) -> bool {
+    matches!(role, Role::Doctor | Role::Lab)
 }
 
 pub fn create(db_path: &Path, input: CreateVisit) -> Result<Visit, AppError> {
@@ -219,6 +257,7 @@ mod tests {
     use crate::db;
     use crate::models::doctor::CreateDoctor;
     use crate::models::patient::CreatePatient;
+    use crate::models::user::{Role, SessionUser};
     use crate::services::patient_service;
 
     fn test_db_path() -> PathBuf {
@@ -403,6 +442,87 @@ mod tests {
             .expect("audit count");
         assert_eq!(audit_count, 2);
         drop(connection);
+        std::fs::remove_file(path).ok();
+    }
+
+    fn actor(role: Role) -> SessionUser {
+        SessionUser {
+            id: 1,
+            username: "tester".into(),
+            full_name: "Tester".into(),
+            role,
+            staff_id: None,
+            doctor_id: None,
+        }
+    }
+
+    #[test]
+    fn clinical_visit_payload_contains_no_billing_fields() {
+        let path = test_db_path();
+        db::run_migrations(&path).expect("migrations");
+        let shift = crate::services::shift_service::open(
+            &path,
+            crate::models::shift::OpenShift {
+                shift_type: "morning".into(),
+                business_date: "2026-11-26".into(),
+                opened_by: None,
+                opening_cash_paise: 0,
+            },
+        )
+        .expect("shift");
+        let visit = create(
+            &path,
+            CreateVisit {
+                shift_id: shift.id,
+                patient_id: new_patient(&path, "Billing patient"),
+                doctor_id: None,
+                notes: None,
+            },
+        )
+        .expect("visit");
+        add_charge(
+            &path,
+            CreateVisitCharge {
+                visit_id: visit.id,
+                category: "doctor_fee".into(),
+                description: "Consultation".into(),
+                amount_paise: 30_000,
+                paid_method: Some("cash".into()),
+            },
+        )
+        .expect("charge");
+        set_status(
+            &path,
+            visit.id,
+            SetVisitStatus {
+                status: "completed".into(),
+            },
+            Some("cashier"),
+        )
+        .expect("completed");
+
+        let doctor = actor(Role::Doctor);
+        let list = serde_json::to_value(list_for(&path, None, &doctor).expect("clinical list"))
+            .expect("list json");
+        for field in ["invoiceNumber", "invoiceGeneratedAt", "totalPaise"] {
+            assert!(list[0].get(field).is_none(), "doctor saw {field}");
+        }
+        let detail =
+            serde_json::to_value(get_for(&path, visit.id, &doctor).expect("clinical detail"))
+                .expect("detail json");
+        for field in ["invoiceNumber", "invoiceGeneratedAt", "totalPaise", "charges"] {
+            assert!(detail.get(field).is_none(), "doctor saw {field}");
+        }
+
+        let reception = actor(Role::Reception);
+        let full_list =
+            serde_json::to_value(list_for(&path, None, &reception).expect("full list"))
+                .expect("full list json");
+        assert!(full_list[0]["totalPaise"].as_i64().unwrap_or(0) > 0);
+        let full_detail =
+            serde_json::to_value(get_for(&path, visit.id, &reception).expect("full detail"))
+                .expect("full detail json");
+        assert_eq!(full_detail["charges"].as_array().map(Vec::len), Some(1));
         std::fs::remove_file(path).ok();
     }
 }

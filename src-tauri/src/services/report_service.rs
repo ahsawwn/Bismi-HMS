@@ -187,15 +187,9 @@ fn print_packet_in(
     finish_in(pdf, "print_packet", output_dir)
 }
 
-/// Web front door: the same packet as bytes, without writing a server-side file.
+/// Web front door: byte-identical to the desktop packet, no server-side file.
 pub fn print_packet_bytes(db_path: &Path, visit_id: i64) -> Result<Vec<u8>, AppError> {
-    let mut pdf = build_print_packet(db_path, visit_id)?;
-    pdf.rule();
-    pdf.note(&format!(
-        "Generated {}",
-        Local::now().format("%Y-%m-%d %H:%M:%S")
-    ));
-    pdf.into_bytes()
+    build_print_packet(db_path, visit_id)?.into_bytes()
 }
 
 fn build_print_packet(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppError> {
@@ -269,9 +263,13 @@ fn build_print_packet(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
     }
 
     pdf.section("Laboratory report");
-    let orders = lab_repo::list_visit_orders(&connection, visit_id)?;
+    // Cancelled orders are excluded from readiness, so exclude them here too.
+    let orders: Vec<_> = lab_repo::list_visit_orders(&connection, visit_id)?
+        .into_iter()
+        .filter(|order| order.status != "cancelled")
+        .collect();
     if orders.is_empty() {
-        pdf.paragraph("No laboratory tests ordered.");
+        pdf.paragraph("No active laboratory tests ordered.");
     }
     for order in orders {
         pdf.key_value("Order", &format!("#{} · {}", order.id, order.ordered_at));

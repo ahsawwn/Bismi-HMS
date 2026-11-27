@@ -12,7 +12,7 @@ const VISIT_SELECT: &str =
      FROM visits v \
      JOIN shifts s ON s.id = v.shift_id \
      LEFT JOIN doctors d ON d.id = v.doctor_id \
-     LEFT JOIN visit_charges c ON c.visit_id = v.id";
+     LEFT JOIN visit_charges c ON c.visit_id = v.id AND c.voided_at IS NULL";
 
 const EXPENSE_COLUMNS: &str =
     "id, shift_id, category, description, amount_paise, spent_on, created_at";
@@ -75,7 +75,7 @@ pub fn totals_between(
            SELECT v.id, v.status, COALESCE(SUM(c.amount_paise), 0) AS total, \
              COALESCE(SUM(CASE WHEN c.paid_method = 'cash' THEN c.amount_paise ELSE 0 END), 0) AS cash \
            FROM visits v JOIN shifts s ON s.id = v.shift_id \
-           LEFT JOIN visit_charges c ON c.visit_id = v.id \
+           LEFT JOIN visit_charges c ON c.visit_id = v.id AND c.voided_at IS NULL \
            WHERE s.business_date BETWEEN ?1 AND ?2 \
            GROUP BY v.id \
          ) WHERE status != 'cancelled'",
@@ -91,7 +91,7 @@ pub fn shift_totals(connection: &Connection, shift_id: i64) -> Result<(i64, i64,
          FROM ( \
            SELECT v.id, v.status, COALESCE(SUM(c.amount_paise), 0) AS total, \
              COALESCE(SUM(CASE WHEN c.paid_method = 'cash' THEN c.amount_paise ELSE 0 END), 0) AS cash \
-           FROM visits v LEFT JOIN visit_charges c ON c.visit_id = v.id \
+           FROM visits v LEFT JOIN visit_charges c ON c.visit_id = v.id AND c.voided_at IS NULL \
            WHERE v.shift_id = ?1 GROUP BY v.id \
          ) WHERE status != 'cancelled'",
         params![shift_id],
@@ -148,6 +148,7 @@ pub fn category_split_between(
          FROM visit_charges c JOIN visits v ON v.id = c.visit_id \
          JOIN shifts s ON s.id = v.shift_id \
          WHERE s.business_date BETWEEN ?1 AND ?2 AND v.status != 'cancelled' \
+           AND c.voided_at IS NULL \
          GROUP BY c.category ORDER BY SUM(c.amount_paise) DESC",
     )?;
     let rows = statement.query_map(params![start, end], |row| Ok((row.get(0)?, row.get(1)?)))?;
@@ -164,7 +165,7 @@ pub fn doctor_rows_between(
          COALESCE(SUM(CASE WHEN c.paid_method = 'cash' THEN c.amount_paise ELSE 0 END), 0) \
          FROM visits v JOIN shifts s ON s.id = v.shift_id \
          JOIN doctors d ON d.id = v.doctor_id \
-         LEFT JOIN visit_charges c ON c.visit_id = v.id \
+         LEFT JOIN visit_charges c ON c.visit_id = v.id AND c.voided_at IS NULL \
          WHERE s.business_date BETWEEN ?1 AND ?2 AND v.status != 'cancelled' \
          GROUP BY d.id ORDER BY SUM(c.amount_paise) DESC",
     )?;
@@ -186,7 +187,7 @@ pub fn daily_between(
          SELECT days.day, \
            COALESCE((SELECT SUM(c.amount_paise) FROM visits v \
              JOIN shifts s ON s.id = v.shift_id \
-             LEFT JOIN visit_charges c ON c.visit_id = v.id \
+             LEFT JOIN visit_charges c ON c.visit_id = v.id AND c.voided_at IS NULL \
              WHERE s.business_date = days.day AND v.status != 'cancelled'), 0), \
            COALESCE((SELECT SUM(amount_paise) FROM expenses WHERE spent_on = days.day), 0), \
            (SELECT COUNT(*) FROM visits v JOIN shifts s ON s.id = v.shift_id \

@@ -60,20 +60,15 @@ pub fn save(
     if !doctor.active {
         return Err(AppError::Validation("doctor is inactive".into()));
     }
-    if let Some(existing) = consultation_repo::find_by_visit(&connection, input.visit_id)? {
-        if existing.completed_at.is_some() {
-            return Err(AppError::Domain {
-                code: "CONSULTATION_COMPLETED",
-                message: "A completed consultation cannot be changed".into(),
-            });
-        }
-    }
-
     let completed_at = input
         .complete
         .then(|| Local::now().format("%Y-%m-%d %H:%M:%S").to_string());
     let transaction = connection.transaction()?;
-    let consultation = consultation_repo::save(&transaction, &input, completed_at.as_deref())?;
+    let consultation = consultation_repo::save(&transaction, &input, completed_at.as_deref())?
+        .ok_or_else(|| AppError::Domain {
+            code: "CONSULTATION_COMPLETED",
+            message: "A completed consultation cannot be changed".into(),
+        })?;
     if input.complete {
         if let Some(token) = token_repo::find_by_visit(&transaction, input.visit_id)? {
             if token.status == TokenStatus::InConsult

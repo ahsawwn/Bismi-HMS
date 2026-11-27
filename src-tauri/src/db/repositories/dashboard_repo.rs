@@ -20,7 +20,7 @@ pub fn visit_totals(
              COALESCE(SUM(c.amount_paise), 0) AS total, \
              COALESCE(SUM(CASE WHEN c.paid_method = 'cash' THEN c.amount_paise ELSE 0 END), 0) AS cash \
            FROM visits v JOIN shifts s ON s.id = v.shift_id \
-           LEFT JOIN visit_charges c ON c.visit_id = v.id \
+           LEFT JOIN visit_charges c ON c.visit_id = v.id AND c.voided_at IS NULL \
            WHERE s.business_date = ?1 \
            GROUP BY v.id \
          ) WHERE status != 'cancelled'",
@@ -33,7 +33,7 @@ pub fn day_totals(connection: &Connection, date: &str) -> Result<(i64, i64), App
     Ok(connection.query_row(
         "SELECT COALESCE(SUM(c.amount_paise), 0), COUNT(DISTINCT v.id) \
          FROM visits v JOIN shifts s ON s.id = v.shift_id \
-         LEFT JOIN visit_charges c ON c.visit_id = v.id \
+         LEFT JOIN visit_charges c ON c.visit_id = v.id AND c.voided_at IS NULL \
          WHERE s.business_date = ?1 AND v.status != 'cancelled'",
         params![date],
         |row| Ok((row.get(0)?, row.get(1)?)),
@@ -56,7 +56,7 @@ pub fn category_split(
         "SELECT c.category, COALESCE(SUM(c.amount_paise), 0) \
          FROM visit_charges c JOIN visits v ON v.id = c.visit_id \
          JOIN shifts s ON s.id = v.shift_id \
-         WHERE s.business_date = ?1 AND v.status != 'cancelled' \
+         WHERE s.business_date = ?1 AND v.status != 'cancelled' AND c.voided_at IS NULL \
          GROUP BY c.category ORDER BY SUM(c.amount_paise) DESC",
     )?;
     let rows = statement.query_map(params![date], |row| Ok((row.get(0)?, row.get(1)?)))?;
@@ -71,7 +71,7 @@ pub fn top_doctors(
         "SELECT d.name, COUNT(DISTINCT v.id), COALESCE(SUM(c.amount_paise), 0) \
          FROM visits v JOIN shifts s ON s.id = v.shift_id \
          JOIN doctors d ON d.id = v.doctor_id \
-         LEFT JOIN visit_charges c ON c.visit_id = v.id \
+         LEFT JOIN visit_charges c ON c.visit_id = v.id AND c.voided_at IS NULL \
          WHERE s.business_date >= ?1 AND v.status != 'cancelled' \
          GROUP BY d.id ORDER BY SUM(c.amount_paise) DESC LIMIT 5",
     )?;
@@ -116,7 +116,7 @@ pub fn recent_visits(connection: &Connection, limit: i64) -> Result<Vec<Visit>, 
                COALESCE(SUM(c.amount_paise), 0) \
                FROM visits v \
                LEFT JOIN doctors d ON d.id = v.doctor_id \
-               LEFT JOIN visit_charges c ON c.visit_id = v.id \
+               LEFT JOIN visit_charges c ON c.visit_id = v.id AND c.voided_at IS NULL \
                GROUP BY v.id ORDER BY v.id DESC LIMIT ?1";
     let mut statement = connection.prepare(sql)?;
     let rows = statement.query_map(params![limit], map_visit)?;

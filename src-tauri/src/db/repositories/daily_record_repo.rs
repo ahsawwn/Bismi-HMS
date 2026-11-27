@@ -165,6 +165,7 @@ pub fn charge_income_total(connection: &Connection, date: &str) -> Result<i64, A
          JOIN visits v ON v.id = c.visit_id \
          JOIN shifts s ON s.id = v.shift_id \
          WHERE s.business_date = ?1 AND v.status != 'cancelled' \
+           AND c.voided_at IS NULL \
            AND c.paid_method IN ('cash', 'card', 'online')",
         params![date],
         |row| row.get(0),

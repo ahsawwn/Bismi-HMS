@@ -62,7 +62,7 @@ export function RecentVisits({ summary }: { summary: DashboardSummary }) {
               <Badge variant={visit.status === "open" ? "default" : "secondary"} className="capitalize">
                 {visit.status}
               </Badge>
-              <span className="font-medium tabular-nums">{formatMoney(visit.totalPaise)}</span>
+              <span className="font-medium tabular-nums">{formatMoney(visit.totalPaise ?? 0)}</span>
             </button>
           ))
         )}

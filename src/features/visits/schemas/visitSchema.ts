@@ -34,17 +34,18 @@ export const visitSchema = z.object({
   doctorId: idSchema.nullable(),
   doctorName: z.string().nullable(),
   status: visitStatusSchema,
-  invoiceNumber: z.string().nullable(),
-  invoiceGeneratedAt: z.string().nullable(),
+  // Clinical roles receive a redacted payload without any billing fields.
+  invoiceNumber: z.string().nullable().optional(),
+  invoiceGeneratedAt: z.string().nullable().optional(),
   notes: z.string().nullable(),
   createdAt: z.string(),
-  totalPaise: moneyPaiseSchema,
+  totalPaise: moneyPaiseSchema.optional(),
 });
 
 export type Visit = z.infer<typeof visitSchema>;
 
 export const visitDetailSchema = visitSchema.extend({
-  charges: z.array(visitChargeSchema),
+  charges: z.array(visitChargeSchema).optional(),
 });
 
 export type VisitDetail = z.infer<typeof visitDetailSchema>;
