@@ -1,6 +1,6 @@
 import { openPath } from "@tauri-apps/plugin-opener";
 
-import { invokeCommand } from "@/shared/lib/tauri";
+import { apiCall } from "@/shared/lib/api";
 import {
   dateRangeSchema,
   monthSchema,
@@ -10,10 +10,8 @@ import {
   type PayslipInput,
 } from "../schemas/reportSchema";
 
-async function generate(command: string, args?: Record<string, unknown>): Promise<string> {
-  const result = await invokeCommand<unknown>(command, args);
-  if (!result.ok) throw new Error(result.error.message);
-  return reportPathSchema.parse(result.data);
+function generate(command: string, body?: Record<string, unknown>): Promise<string> {
+  return apiCall("POST", `/${command}`, body, reportPathSchema);
 }
 
 export function generateShiftReport(shiftId: number) {

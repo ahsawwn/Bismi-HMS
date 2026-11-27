@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { invokeCommand } from "@/shared/lib/tauri";
+import { apiCall } from "@/shared/lib/api";
 import {
   auditLogSchema,
   restoreResultSchema,
@@ -10,32 +10,24 @@ import {
   type SettingsMap,
 } from "../schemas/settingsSchema";
 
-async function call<T>(
-  command: string,
-  args: Record<string, unknown>,
-  schema: z.ZodType<T>
-): Promise<T> {
-  const result = await invokeCommand<unknown>(command, args);
-  if (!result.ok) throw new Error(result.error.message);
-  return schema.parse(result.data);
-}
+const voidSchema = z.unknown().transform((): void => undefined);
 
 export function listSettings(): Promise<SettingsMap> {
-  return call("list_settings", {}, settingsMapSchema);
+  return apiCall("GET", "/list_settings", undefined, settingsMapSchema);
 }
 
 export function updateSetting(key: string, value: string): Promise<void> {
-  return call("set_setting", { key, value }, z.unknown().transform(() => undefined));
+  return apiCall("POST", "/set_setting", { key, value }, voidSchema);
 }
 
 export function listAuditLog(): Promise<AuditLog[]> {
-  return call("list_audit_log", {}, z.array(auditLogSchema));
+  return apiCall("GET", "/list_audit_log", undefined, z.array(auditLogSchema));
 }
 
 export function backupDatabase(destination: string): Promise<string> {
-  return call("backup_database", { destination }, z.string());
+  return apiCall("POST", "/backup_database", { destination }, z.string());
 }
 
 export function restoreDatabase(source: string): Promise<RestoreResult> {
-  return call("restore_database", { source }, restoreResultSchema);
+  return apiCall("POST", "/restore_database", { source }, restoreResultSchema);
 }

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { invokeCommand } from "@/shared/lib/tauri";
+import { apiCall } from "@/shared/lib/api";
 import {
   createPatientSchema,
   patientSchema,
@@ -12,35 +12,35 @@ import {
   type UpdatePatientInput,
 } from "../schemas/patientSchema";
 
-async function call(command: string, args?: Record<string, unknown>): Promise<unknown> {
-  const result = await invokeCommand<unknown>(command, args);
-  if (!result.ok) throw new Error(result.error.message);
-  return result.data;
+export function listPatients(): Promise<PatientSummary[]> {
+  return apiCall("GET", "/list_patients", undefined, z.array(patientSummarySchema));
 }
 
-export async function listPatients(): Promise<PatientSummary[]> {
-  return z.array(patientSummarySchema).parse(await call("list_patients"));
+export function searchPatients(query: string): Promise<Patient[]> {
+  return apiCall("GET", "/search_patients", { query }, z.array(patientSchema));
 }
 
-export async function searchPatients(query: string): Promise<Patient[]> {
-  return z.array(patientSchema).parse(await call("search_patients", { query }));
+export function getPatient(id: number): Promise<Patient> {
+  return apiCall("GET", "/get_patient", { id }, patientSchema);
 }
 
-export async function getPatient(id: number): Promise<Patient> {
-  return patientSchema.parse(await call("get_patient", { id }));
-}
-
-export async function createPatient(input: CreatePatientInput): Promise<Patient> {
-  return patientSchema.parse(
-    await call("create_patient", { input: createPatientSchema.parse(input) })
+export function createPatient(input: CreatePatientInput): Promise<Patient> {
+  return apiCall(
+    "POST",
+    "/create_patient",
+    { input: createPatientSchema.parse(input) },
+    patientSchema,
   );
 }
 
-export async function updatePatient(
+export function updatePatient(
   id: number,
-  input: UpdatePatientInput
+  input: UpdatePatientInput,
 ): Promise<Patient> {
-  return patientSchema.parse(
-    await call("update_patient", { id, input: updatePatientSchema.parse(input) })
+  return apiCall(
+    "POST",
+    "/update_patient",
+    { id, input: updatePatientSchema.parse(input) },
+    patientSchema,
   );
 }

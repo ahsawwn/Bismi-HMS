@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { invokeCommand } from "@/shared/lib/tauri";
+import { apiCall } from "@/shared/lib/api";
 import {
   createLabOrderSchema,
   createLabTestSchema,
@@ -22,68 +22,72 @@ import {
   type UpdateLabTestInput,
 } from "../schemas/labSchema";
 
-async function call(command: string, args?: Record<string, unknown>): Promise<unknown> {
-  const result = await invokeCommand<unknown>(command, args);
-  if (!result.ok) throw new Error(result.error.message);
-  return result.data;
-}
-
 const testsSchema = z.array(labTestSchema);
 const ordersSchema = z.array(labOrderSchema);
 const summariesSchema = z.array(labOrderSummarySchema);
 
-export async function listLabTests(): Promise<LabTest[]> {
-  return testsSchema.parse(await call("list_lab_tests"));
+export function listLabTests(): Promise<LabTest[]> {
+  return apiCall("GET", "/list_lab_tests", undefined, testsSchema);
 }
 
-export async function createLabTest(input: CreateLabTestInput): Promise<LabTest> {
-  return labTestSchema.parse(
-    await call("create_lab_test", { input: createLabTestSchema.parse(input) })
+export function createLabTest(input: CreateLabTestInput): Promise<LabTest> {
+  return apiCall("POST", "/create_lab_test", { input: createLabTestSchema.parse(input) }, labTestSchema);
+}
+
+export function updateLabTest(id: number, input: UpdateLabTestInput): Promise<LabTest> {
+  return apiCall(
+    "POST",
+    "/update_lab_test",
+    { id, input: updateLabTestSchema.parse(input) },
+    labTestSchema,
   );
 }
 
-export async function updateLabTest(id: number, input: UpdateLabTestInput): Promise<LabTest> {
-  return labTestSchema.parse(
-    await call("update_lab_test", { id, input: updateLabTestSchema.parse(input) })
+export function listLabOrders(): Promise<LabOrderSummary[]> {
+  return apiCall("GET", "/list_lab_orders", undefined, summariesSchema);
+}
+
+export function listVisitLabOrders(visitId: number): Promise<LabOrder[]> {
+  return apiCall("GET", "/list_visit_lab_orders", { visitId }, ordersSchema);
+}
+
+export function listPatientLabOrders(patientId: number): Promise<LabOrder[]> {
+  return apiCall("GET", "/list_patient_lab_orders", { patientId }, ordersSchema);
+}
+
+export function getLabOrder(id: number): Promise<LabOrder> {
+  return apiCall("GET", "/get_lab_order", { id }, labOrderSchema);
+}
+
+export function createLabOrder(input: CreateLabOrderInput): Promise<LabOrder> {
+  return apiCall(
+    "POST",
+    "/create_lab_order",
+    { input: createLabOrderSchema.parse(input) },
+    labOrderSchema,
   );
 }
 
-export async function listLabOrders(): Promise<LabOrderSummary[]> {
-  return summariesSchema.parse(await call("list_lab_orders"));
-}
-
-export async function listVisitLabOrders(visitId: number): Promise<LabOrder[]> {
-  return ordersSchema.parse(await call("list_visit_lab_orders", { visitId }));
-}
-
-export async function listPatientLabOrders(patientId: number): Promise<LabOrder[]> {
-  return ordersSchema.parse(await call("list_patient_lab_orders", { patientId }));
-}
-
-export async function getLabOrder(id: number): Promise<LabOrder> {
-  return labOrderSchema.parse(await call("get_lab_order", { id }));
-}
-
-export async function createLabOrder(input: CreateLabOrderInput): Promise<LabOrder> {
-  return labOrderSchema.parse(
-    await call("create_lab_order", { input: createLabOrderSchema.parse(input) })
-  );
-}
-
-export async function setLabOrderStatus(
+export function setLabOrderStatus(
   id: number,
-  input: SetLabOrderStatusInput
+  input: SetLabOrderStatusInput,
 ): Promise<LabOrder> {
-  return labOrderSchema.parse(
-    await call("set_lab_order_status", { id, input: setLabOrderStatusSchema.parse(input) })
+  return apiCall(
+    "POST",
+    "/set_lab_order_status",
+    { id, input: setLabOrderStatusSchema.parse(input) },
+    labOrderSchema,
   );
 }
 
-export async function recordLabResult(
+export function recordLabResult(
   id: number,
-  input: RecordLabResultInput
+  input: RecordLabResultInput,
 ): Promise<LabOrderItem> {
-  return labOrderItemSchema.parse(
-    await call("record_lab_result", { id, input: recordLabResultSchema.parse(input) })
+  return apiCall(
+    "POST",
+    "/record_lab_result",
+    { id, input: recordLabResultSchema.parse(input) },
+    labOrderItemSchema,
   );
 }
