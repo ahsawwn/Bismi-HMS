@@ -4,6 +4,7 @@ mod db;
 mod errors;
 mod models;
 mod reports;
+mod server;
 mod services;
 
 use std::sync::{Arc, Mutex};
@@ -74,10 +75,12 @@ pub fn run() {
         .setup(|app| {
             let db_path = db::database_path()?;
             db::run_migrations(&db_path)?;
-            app.manage(AppState {
+            let state = AppState {
                 db_path,
                 session: Arc::new(Mutex::new(None)),
-            });
+            };
+            server::spawn(state.clone())?;
+            app.manage(state);
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![

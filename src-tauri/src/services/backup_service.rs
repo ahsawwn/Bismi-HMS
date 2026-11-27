@@ -153,6 +153,28 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
                 ));
             }
         }
+        "server.port" => {
+            let port: u16 = trimmed.parse().map_err(|_| {
+                AppError::Validation("server.port must be a port between 1 and 65535".into())
+            })?;
+            if port == 0 {
+                return Err(AppError::Validation(
+                    "server.port must be a port between 1 and 65535".into(),
+                ));
+            }
+        }
+        "server.enabled" | "queue.show_full_name" => {
+            if trimmed != "true" && trimmed != "false" {
+                return Err(AppError::Validation(format!("{key} must be true or false")));
+            }
+        }
+        "queue.display_message" => {
+            if trimmed.len() > 200 {
+                return Err(AppError::Validation(
+                    "queue.display_message must be at most 200 characters".into(),
+                ));
+            }
+        }
         _ => return Err(AppError::Validation(format!("unknown setting key: {key}"))),
     }
     Ok(())
