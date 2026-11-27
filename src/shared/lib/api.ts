@@ -29,10 +29,22 @@ const AUTH_COMMANDS: Record<string, string> = {
   "/auth/restore": "restore_session",
 };
 
+/**
+ * The public queue display is the only path whose HTTP route and Tauri
+ * command differ. Other paths keep the generic path-to-command mapping.
+ */
+const PUBLIC_PATH_COMMANDS: Record<string, string> = {
+  "/get_queue_display": "get_queue_display",
+};
+const PUBLIC_HTTP_PATHS: Record<string, string> = {
+  "/get_queue_display": "/queue/display",
+};
+
 /** One command name for both front doors; HTTP paths stay REST-shaped. */
 export function commandForPath(path: string): string {
   const normalized = `/${path.replace(/^\/+/, "")}`;
   if (AUTH_COMMANDS[normalized]) return AUTH_COMMANDS[normalized];
+  if (PUBLIC_PATH_COMMANDS[normalized]) return PUBLIC_PATH_COMMANDS[normalized];
   return normalized.replace(/^\/+/, "").replace(/\/+$/, "").replace(/\//g, "_");
 }
 
@@ -47,9 +59,10 @@ export async function apiCall<T>(
   body?: Record<string, unknown>,
   schema?: ZodType<T>,
 ): Promise<T> {
+  const normalized = `/${path.replace(/^\/+/, "")}`;
   const result = isTauri()
     ? await invokeCommand<unknown>(commandForPath(path), body)
-    : await httpCall(method, path, body);
+    : await httpCall(method, PUBLIC_HTTP_PATHS[normalized] ?? path, body);
   if (!result.ok) {
     if (result.error.code === "SESSION_EXPIRED" || result.error.code === "UNAUTHORIZED") {
       await writeToken(null);

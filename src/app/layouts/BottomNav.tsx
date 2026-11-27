@@ -2,8 +2,10 @@ import { NavLink } from "react-router-dom";
 import {
   ClipboardList,
   FlaskConical,
+  ListOrdered,
   Pill,
   Settings,
+  Stethoscope,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -20,6 +22,8 @@ interface NavItem {
 
 const items: NavItem[] = [
   { to: "/", label: "Visits", icon: ClipboardList },
+  { to: "/queue", label: "Queue", icon: ListOrdered },
+  { to: "/doctor/queue", label: "Doctor", icon: Stethoscope },
   { to: "/patients", label: "Patients", icon: Users },
   { to: "/labs", label: "Labs", icon: FlaskConical },
   { to: "/pharmacy", label: "Pharmacy", icon: Pill },

@@ -7,6 +7,7 @@ import {
   ClipboardList,
   FlaskConical,
   LayoutDashboard,
+  ListOrdered,
   LogOut,
   Pill,
   Receipt,
@@ -38,6 +39,8 @@ interface NavItem {
 
 const navigation: NavItem[] = [
   { to: "/", label: "Visits", icon: ClipboardList },
+  { to: "/queue", label: "Queue", icon: ListOrdered },
+  { to: "/doctor/queue", label: "Doctor queue", icon: Stethoscope },
   { to: "/patients", label: "Patients", icon: Users },
   { to: "/labs", label: "Labs", icon: FlaskConical },
   { to: "/pharmacy", label: "Pharmacy", icon: Pill },

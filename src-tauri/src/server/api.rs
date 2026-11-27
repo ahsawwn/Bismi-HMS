@@ -11,9 +11,10 @@ use serde_json::{Map, Value};
 
 use crate::auth;
 use crate::db::AppState;
+use crate::models::queue::{QueueDisplay, QueueQuery};
 use crate::models::session::LoginResponse;
 use crate::models::user::{AuthStatus, ChangePassword, LoginInput, SessionUser, SetupAdmin};
-use crate::services::{auth_service, session_service};
+use crate::services::{auth_service, queue_service, session_service};
 
 use super::auth::{bearer, require_auth, AuthUser};
 use super::dispatch;
@@ -23,6 +24,14 @@ use super::error::ApiError;
 #[serde(rename_all = "camelCase")]
 pub(crate) struct RestoreBody {
     token: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct QueueDisplayQuery {
+    #[serde(alias = "businessDate")]
+    business_date: String,
+    #[serde(alias = "doctorId")]
+    doctor_id: Option<i64>,
 }
 
 pub fn router(state: AppState) -> Router<AppState> {
@@ -37,6 +46,9 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/auth/restore", post(restore))
         .route("/auth/logout", post(logout))
         .route("/auth/change-password", post(change_password))
+        // Public waiting-room feed: named separately so it never passes through
+        // bearer auth or the generic command dispatcher.
+        .route("/queue/display", get(queue_display))
         .merge(commands)
         .fallback(api_not_found)
 }
@@ -101,6 +113,19 @@ pub async fn change_password(
     let user = session_service::authorize(&state.db_path, &token, &auth::ALL_ROLES)?;
     auth_service::change_password(&state.db_path, user.id, input)?;
     Ok(Json(true))
+}
+
+async fn queue_display(
+    State(state): State<AppState>,
+    Query(query): Query<QueueDisplayQuery>,
+) -> Result<Json<QueueDisplay>, ApiError> {
+    Ok(Json(queue_service::display(
+        &state.db_path,
+        QueueQuery {
+            business_date: query.business_date,
+            doctor_id: query.doctor_id,
+        },
+    )?))
 }
 
 async fn dispatch_handler(

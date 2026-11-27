@@ -19,4 +19,5 @@ pub mod lab_service;
 pub mod patient_service;
 pub mod pharmacy_service;
 pub mod prescription_service;
+pub mod queue_service;
 pub mod report_service;

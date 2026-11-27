@@ -11,8 +11,8 @@ use crate::models::user::SessionUser;
 use crate::services::{
     audit_service, backup_service, daily_record_service, dashboard_service, doctor_service,
     expense_service, income_service, invoice_service, lab_service, patient_service,
-    pharmacy_service, prescription_service, report_service, salary_service, search_service,
-    settings_service, shift_service, staff_service, user_service, visit_service,
+    pharmacy_service, prescription_service, queue_service, report_service, salary_service,
+    search_service, settings_service, shift_service, staff_service, user_service, visit_service,
 };
 
 use super::error::ApiError;
@@ -182,6 +182,18 @@ pub fn call(
             parse(&args)?,
         )),
         "delete_prescription" => ok(prescription_service::delete(db, arg_i64(&args, "id")?)),
+
+        // Queue / tokens. The same role bridge and service functions are used
+        // by the Tauri commands; only transport differs.
+        "issue_token" => ok(queue_service::issue(db, user, parse(&args)?)),
+        "list_queue" => ok(queue_service::list(db, parse(&args)?)),
+        "call_next_token" => ok(queue_service::call_next(
+            db,
+            user,
+            arg_i64(&args, "doctor_id")?,
+            &arg_string(&args, "business_date")?,
+        )),
+        "set_token_status" => ok(queue_service::set_status(db, user, parse(&args)?)),
 
         // PDF reports.
         "generate_shift_report" => {
@@ -443,6 +455,15 @@ mod tests {
 
         let reception = call(&state, &user(Role::Reception), "list_expenses", Value::Null);
         assert_ne!(reception.err().map(|error| error.status.as_u16()), Some(403));
+
+        for command in ["issue_token", "list_queue", "call_next_token", "set_token_status"] {
+            let lab = call(&state, &user(Role::Lab), command, Value::Null);
+            assert_eq!(lab.err().map(|error| error.status.as_u16()), Some(403));
+        }
+        let doctor_issue = call(&state, &user(Role::Doctor), "issue_token", Value::Null);
+        assert_eq!(doctor_issue.err().map(|error| error.status.as_u16()), Some(403));
+        let reception_call = call(&state, &user(Role::Reception), "call_next_token", Value::Null);
+        assert_eq!(reception_call.err().map(|error| error.status.as_u16()), Some(403));
     }
 
     #[test]

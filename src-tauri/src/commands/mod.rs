@@ -10,6 +10,7 @@ pub mod invoices;
 pub mod labs;
 pub mod patients;
 pub mod pharmacy;
+pub mod queue;
 pub mod prescriptions;
 pub mod payroll;
 pub mod settings;

@@ -35,6 +35,9 @@ use crate::commands::labs::{
 use crate::commands::patients::{
     create_patient, get_patient, list_patients, search_patients, update_patient,
 };
+use crate::commands::queue::{
+    call_next_token, get_queue_display, issue_token, list_queue, set_token_status,
+};
 use crate::commands::pharmacy::{
     create_pharmacy_item, list_pharmacy_items, list_pharmacy_movements,
     pharmacy_low_stock_count, record_pharmacy_movement, update_pharmacy_item,
@@ -143,6 +146,11 @@ pub fn run() {
             get_patient,
             create_patient,
             update_patient,
+            issue_token,
+            list_queue,
+            call_next_token,
+            set_token_status,
+            get_queue_display,
             list_doctors,
             create_doctor,
             update_doctor,
