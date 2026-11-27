@@ -83,7 +83,8 @@ pub fn expected_cash(connection: &Connection, shift_id: i64) -> Result<i64, AppE
     let cash_charges: i64 = connection.query_row(
         "SELECT COALESCE(SUM(c.amount_paise), 0) FROM visit_charges c \
          JOIN visits v ON v.id = c.visit_id \
-         WHERE v.shift_id = ?1 AND c.paid_method = 'cash' AND v.status != 'cancelled'",
+         WHERE v.shift_id = ?1 AND c.paid_method = 'cash' AND v.status != 'cancelled' \
+           AND c.voided_at IS NULL",
         params![shift_id],
         |row| row.get(0),
     )?;

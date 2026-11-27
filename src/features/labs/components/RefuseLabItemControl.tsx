@@ -64,7 +64,8 @@ export function RefuseLabItemControl({
     );
   }
 
-  if (!canRefuse || locked) return null;
+  // Refusing would wipe a signed result, so the backend rejects it too.
+  if (!canRefuse || locked || item.completedAt !== null) return null;
 
   return (
     <div className="space-y-2">

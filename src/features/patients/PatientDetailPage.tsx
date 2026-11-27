@@ -161,13 +161,14 @@ export default function PatientDetailPage() {
                             ...visit,
                             invoiceNumber: visit.invoiceNumber,
                             invoiceGeneratedAt: visit.invoiceGeneratedAt,
+                            totalPaise: visit.totalPaise ?? 0,
                           });
                         }}
                       >
                         {visit.invoiceNumber}
                       </button>
                       <div className="flex items-center gap-3">
-                        <span className="tabular-nums">{formatMoney(visit.totalPaise)}</span>
+                        <span className="tabular-nums">{formatMoney(visit.totalPaise ?? 0)}</span>
                         <Badge variant="outline">{format(parseISO(visit.createdAt), "dd MMM yyyy")}</Badge>
                       </div>
                     </div>

@@ -41,12 +41,14 @@ pub fn find_by_visit(
         .optional()?)
 }
 
+/// Returns `None` when a concurrent writer completed the consultation first:
+/// the conditional `DO UPDATE` is the final guard, not a pre-transaction check.
 pub fn save(
     connection: &Connection,
     input: &SaveConsultation,
     completed_at: Option<&str>,
-) -> Result<Consultation, AppError> {
-    connection.execute(
+) -> Result<Option<Consultation>, AppError> {
+    let changed = connection.execute(
         "INSERT INTO consultations (visit_id, doctor_id, chief_complaints, \
          examination_notes, diagnosis, advice, follow_up_on, completed_at) \
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) \
@@ -57,7 +59,8 @@ pub fn save(
          diagnosis = excluded.diagnosis, \
          advice = excluded.advice, \
          follow_up_on = excluded.follow_up_on, \
-         completed_at = COALESCE(consultations.completed_at, excluded.completed_at)",
+         completed_at = excluded.completed_at \
+         WHERE consultations.completed_at IS NULL",
         params![
             input.visit_id,
             input.doctor_id,
@@ -69,6 +72,8 @@ pub fn save(
             completed_at,
         ],
     )?;
-    find_by_visit(connection, input.visit_id)?
-        .ok_or_else(|| AppError::NotFound("saved consultation".into()))
+    if changed == 0 {
+        return Ok(None);
+    }
+    find_by_visit(connection, input.visit_id)
 }

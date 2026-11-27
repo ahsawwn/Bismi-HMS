@@ -66,7 +66,8 @@ const SUMMARY_COLUMNS: &str = "p.id, p.name, p.phone, p.alt_phone, p.cnic, p.cni
     (SELECT MAX(v.created_at) FROM visits v WHERE v.patient_id = p.id) AS last_visit_at, \
     (SELECT COUNT(*) FROM visits v WHERE v.patient_id = p.id) AS visit_count, \
     (SELECT COALESCE(SUM(c.amount_paise), 0) FROM visits v \
-     JOIN visit_charges c ON c.visit_id = v.id WHERE v.patient_id = p.id) AS total_billed_paise";
+     JOIN visit_charges c ON c.visit_id = v.id \
+     WHERE v.patient_id = p.id AND c.voided_at IS NULL) AS total_billed_paise";
 
 pub fn list(connection: &Connection) -> Result<Vec<PatientSummary>, AppError> {
     let sql = format!(

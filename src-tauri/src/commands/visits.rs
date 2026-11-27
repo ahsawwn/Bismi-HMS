@@ -4,20 +4,24 @@ use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::visit::{
-    CreateVisit, CreateVisitCharge, SetVisitStatus, Visit, VisitCharge, VisitDetail,
+    CreateVisit, CreateVisitCharge, SetVisitStatus, Visit, VisitCharge, VisitDetailResponse,
+    VisitListResponse,
 };
 use crate::services::visit_service;
 
 #[tauri::command]
-pub fn list_visits(shift_id: Option<i64>, state: State<'_, AppState>) -> Result<Vec<Visit>, AppError> {
-    auth::require_any(&state, &auth::CLINICAL_READ_ROLES)?;
-    visit_service::list(&state.db_path, shift_id)
+pub fn list_visits(
+    shift_id: Option<i64>,
+    state: State<'_, AppState>,
+) -> Result<VisitListResponse, AppError> {
+    let actor = auth::require_any(&state, &auth::CLINICAL_READ_ROLES)?;
+    visit_service::list_for(&state.db_path, shift_id, &actor)
 }
 
 #[tauri::command]
-pub fn get_visit(id: i64, state: State<'_, AppState>) -> Result<VisitDetail, AppError> {
-    auth::require_any(&state, &auth::CLINICAL_READ_ROLES)?;
-    visit_service::get(&state.db_path, id)
+pub fn get_visit(id: i64, state: State<'_, AppState>) -> Result<VisitDetailResponse, AppError> {
+    let actor = auth::require_any(&state, &auth::CLINICAL_READ_ROLES)?;
+    visit_service::get_for(&state.db_path, id, &actor)
 }
 
 #[tauri::command]
