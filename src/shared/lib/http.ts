@@ -9,7 +9,14 @@ function errorFrom(payload: unknown, status: number): CommandError {
   if (isRecord(payload)) {
     const code = typeof payload.code === "string" ? payload.code : "HTTP_ERROR";
     const message = typeof payload.message === "string" ? payload.message : `HTTP ${status}`;
-    return { code, message };
+    const patientIds = Array.isArray(payload.patientIds)
+      ? payload.patientIds.filter((id): id is number => typeof id === "number")
+      : undefined;
+    return {
+      code,
+      message,
+      ...(patientIds && patientIds.length > 0 ? { patientIds } : {}),
+    };
   }
   return { code: "HTTP_ERROR", message: `HTTP ${status}` };
 }

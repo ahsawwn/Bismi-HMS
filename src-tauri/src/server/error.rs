@@ -1,7 +1,7 @@
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use axum::Json;
-use serde_json::json;
+use serde_json::{json, Value};
 
 use crate::errors::AppError;
 
@@ -10,6 +10,7 @@ pub struct ApiError {
     pub status: StatusCode,
     pub code: String,
     pub message: String,
+    pub data: Option<Value>,
 }
 
 impl ApiError {
@@ -18,6 +19,7 @@ impl ApiError {
             status,
             code: code.into(),
             message: message.into(),
+            data: None,
         }
     }
 
@@ -52,12 +54,15 @@ impl From<AppError> for ApiError {
             "UNAUTHORIZED" | "SESSION_EXPIRED" => StatusCode::UNAUTHORIZED,
             "FORBIDDEN" => StatusCode::FORBIDDEN,
             "NOT_FOUND" | "ACCOUNT_INACTIVE" => StatusCode::NOT_FOUND,
+            "PATIENT_CONFLICT" | "PHONE_IN_USE" | "CNIC_IN_USE" => StatusCode::CONFLICT,
             "VALIDATION_ERROR" | "INVALID_ARGUMENT" | "INVALID_CREDENTIALS" => {
                 StatusCode::BAD_REQUEST
             }
             _ => StatusCode::INTERNAL_SERVER_ERROR,
         };
-        Self::new(status, error.code(), error.to_string())
+        let mut api = Self::new(status, error.code(), error.to_string());
+        api.data = error.patient_ids().map(|ids| json!({ "patientIds": ids }));
+        api
     }
 }
 
@@ -69,10 +74,10 @@ impl From<serde_json::Error> for ApiError {
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
-        (
-            self.status,
-            Json(json!({ "code": self.code, "message": self.message })),
-        )
-            .into_response()
+        let mut body = json!({ "code": self.code, "message": self.message });
+        if let Some(ids) = self.data.as_ref().and_then(|data| data.get("patientIds")) {
+            body["patientIds"] = ids.clone();
+        }
+        (self.status, Json(body)).into_response()
     }
 }

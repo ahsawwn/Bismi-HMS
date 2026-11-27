@@ -80,6 +80,8 @@ export default function PatientDetailPage() {
             <div className="grid gap-x-8 gap-y-0 sm:grid-cols-2">
               <ProfileRow label="Phone" value={current.phone} />
               <ProfileRow label="Alternate phone" value={current.altPhone} />
+              <ProfileRow label="CNIC" value={current.cnic} />
+              <ProfileRow label="CNIC reason" value={current.cnicReason} />
               <ProfileRow label="Gender" value={current.gender} />
               <ProfileRow
                 label="Date of birth"

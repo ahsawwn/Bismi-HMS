@@ -3,6 +3,7 @@ import { ChevronsUpDown, Plus, Search, UserRound } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/shared/components/ui/button";
+import { Checkbox } from "@/shared/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -19,7 +20,7 @@ import {
   PopoverTrigger,
 } from "@/shared/components/ui/popover";
 import { useCreatePatient, useSearchPatients } from "../hooks/usePatients";
-import type { Patient } from "../schemas/patientSchema";
+import { WALK_IN_REASON, type Patient } from "../schemas/patientSchema";
 
 export function PatientPicker({
   value,
@@ -33,6 +34,8 @@ export function PatientPicker({
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  const [cnic, setCnic] = useState("");
+  const [noCnic, setNoCnic] = useState(false);
   const matches = useSearchPatients(query);
   const createPatient = useCreatePatient();
 
@@ -48,6 +51,8 @@ export function PatientPicker({
         name: name.trim(),
         phone: phone.trim() || null,
         altPhone: null,
+        cnic: noCnic ? null : cnic.trim() || null,
+        cnicReason: noCnic ? WALK_IN_REASON : null,
         gender: null,
         dateOfBirth: null,
         ageYears: null,
@@ -64,6 +69,8 @@ export function PatientPicker({
           setCreating(false);
           setName("");
           setPhone("");
+          setCnic("");
+          setNoCnic(false);
         },
         onError: (error) => toast.error(error.message),
       }
@@ -176,6 +183,26 @@ export function PatientPicker({
                 placeholder="0300-1234567"
               />
             </div>
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="picker-no-cnic"
+                checked={noCnic}
+                onCheckedChange={(checked) => setNoCnic(checked === true)}
+              />
+              <Label htmlFor="picker-no-cnic">No CNIC available (walk-in)</Label>
+            </div>
+            {!noCnic && (
+              <div className="space-y-2">
+                <Label htmlFor="picker-patient-cnic">CNIC</Label>
+                <Input
+                  id="picker-patient-cnic"
+                  inputMode="numeric"
+                  value={cnic}
+                  onChange={(event) => setCnic(event.target.value)}
+                  placeholder="12345-1234567-1"
+                />
+              </div>
+            )}
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setCreating(false)}>
@@ -183,7 +210,11 @@ export function PatientPicker({
             </Button>
             <Button
               type="button"
-              disabled={name.trim().length < 1 || createPatient.isPending}
+              disabled={
+                name.trim().length < 1 ||
+                (!noCnic && !/^\d{5}-\d{7}-\d$/.test(cnic.trim())) ||
+                createPatient.isPending
+              }
               onClick={quickCreate}
             >
               {createPatient.isPending ? "Saving…" : "Register & select"}

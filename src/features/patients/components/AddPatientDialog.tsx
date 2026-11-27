@@ -5,7 +5,9 @@ import { Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { ApiError } from "@/shared/lib/api";
 import { Button } from "@/shared/components/ui/button";
+import { Checkbox } from "@/shared/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/components/ui/dialog";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
@@ -15,6 +17,7 @@ import {
   BLOOD_GROUPS,
   createPatientSchema,
   GENDERS,
+  WALK_IN_REASON,
   type CreatePatientInput,
 } from "../schemas/patientSchema";
 
@@ -22,6 +25,8 @@ const defaults: CreatePatientInput = {
   name: "",
   phone: null,
   altPhone: null,
+  cnic: null,
+  cnicReason: null,
   gender: null,
   dateOfBirth: null,
   ageYears: null,
@@ -40,6 +45,8 @@ const emptyToNull = (value: unknown) => (value === "" ? null : String(value));
 
 export function AddPatientDialog() {
   const [open, setOpen] = useState(false);
+  const [noCnic, setNoCnic] = useState(false);
+  const [conflictIds, setConflictIds] = useState<number[]>([]);
   const navigate = useNavigate();
   const createPatient = useCreatePatient();
   const form = useForm<CreatePatientInput>({
@@ -53,6 +60,8 @@ export function AddPatientDialog() {
     setOpen(next);
     if (!next) {
       form.reset(defaults);
+      setNoCnic(false);
+      setConflictIds([]);
       createPatient.reset();
     }
   }
@@ -63,7 +72,12 @@ export function AddPatientDialog() {
         toast.success("Patient registered");
         handleOpenChange(false);
       },
-      onError: (error) => toast.error(error.message),
+      onError: (error) => {
+        toast.error(error.message);
+        if (error instanceof ApiError && error.code === "PATIENT_CONFLICT") {
+          setConflictIds(error.patientIds ?? []);
+        }
+      },
     })
   );
 
@@ -116,6 +130,69 @@ export function AddPatientDialog() {
               </div>
             )}
           </div>
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="patient-no-cnic"
+                checked={noCnic}
+                onCheckedChange={(checked) => {
+                  const next = checked === true;
+                  setNoCnic(next);
+                  form.setValue("cnic", null, { shouldValidate: true });
+                  form.setValue("cnicReason", next ? WALK_IN_REASON : null, {
+                    shouldValidate: true,
+                  });
+                }}
+              />
+              <Label htmlFor="patient-no-cnic">No CNIC available (walk-in)</Label>
+            </div>
+            {noCnic ? (
+              <div className="space-y-2">
+                <Label htmlFor="patient-cnic-reason">Reason</Label>
+                <Input
+                  id="patient-cnic-reason"
+                  placeholder="e.g. Citizen of another country"
+                  {...form.register("cnicReason", { setValueAs: emptyToNull })}
+                />
+                <FieldError message={form.formState.errors.cnicReason?.message} />
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <Label htmlFor="patient-cnic">CNIC</Label>
+                <Input
+                  id="patient-cnic"
+                  inputMode="numeric"
+                  placeholder="12345-1234567-1"
+                  {...form.register("cnic", { setValueAs: emptyToNull })}
+                />
+                <FieldError message={form.formState.errors.cnic?.message} />
+              </div>
+            )}
+          </div>
+          {conflictIds.length > 0 && (
+            <div className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
+              <p className="font-medium">Two records match these identifiers</p>
+              <p className="mb-2 text-xs text-muted-foreground">
+                Choose the correct record. Records are never merged automatically.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {conflictIds.map((id) => (
+                  <Button
+                    key={id}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      handleOpenChange(false);
+                      navigate(`/patients/${id}`);
+                    }}
+                  >
+                    Open patient #{id}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="patient-alt-phone">Alternate phone</Label>
