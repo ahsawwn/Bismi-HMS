@@ -6,6 +6,8 @@ import { invokeCommand, isTauri } from "./tauri";
 
 export type ApiMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
+export const SESSION_EXPIRED_EVENT = "bch:session-expired";
+
 export class ApiError extends Error {
   readonly code: string;
 
@@ -49,6 +51,9 @@ export async function apiCall<T>(
   if (!result.ok) {
     if (result.error.code === "SESSION_EXPIRED" || result.error.code === "UNAUTHORIZED") {
       await writeToken(null);
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT));
+      }
     }
     throw new ApiError(result.error.code, result.error.message);
   }

@@ -1,0 +1,60 @@
+import type { Role } from "../schemas/authSchema";
+
+export const ALL_ROLES: readonly Role[] = [
+  "admin",
+  "reception",
+  "doctor",
+  "lab",
+  "pharmacy",
+  "accountant",
+];
+export const ADMIN_ONLY: readonly Role[] = ["admin"];
+export const DESK_ROLES: readonly Role[] = ["admin", "reception"];
+export const FINANCE_ROLES: readonly Role[] = ["admin", "reception", "accountant"];
+export const CLINICAL_READ_ROLES: readonly Role[] = ["admin", "reception", "doctor"];
+export const PRESCRIBER_ROLES: readonly Role[] = ["admin", "reception", "doctor"];
+export const LAB_READ_ROLES: readonly Role[] = ["admin", "reception", "doctor", "lab"];
+export const LAB_ROLES: readonly Role[] = ["admin", "lab"];
+export const PHARMACY_ROLES: readonly Role[] = ["admin", "pharmacy"];
+
+const FINANCE_PATHS = [
+  "/dashboard",
+  "/invoices",
+  "/income",
+  "/expenses",
+  "/payroll",
+  "/reports",
+  "/daily-records",
+];
+const CLINICAL_PATHS = ["/", "/visits", "/patients"];
+const LAB_PATHS = ["/labs"];
+const PHARMACY_PATHS = ["/pharmacy"];
+const ADMIN_PATHS = [
+  "/settings",
+  "/settings/doctors",
+  "/settings/staff",
+  "/settings/users",
+];
+
+/** Frontend spelling of the role matrix in docs/architecture.md. */
+function matches(path: string, prefixes: readonly string[]): boolean {
+  return prefixes.some((prefix) => path === prefix || (prefix !== "/" && path.startsWith(`${prefix}/`)));
+}
+
+export function rolesForPath(pathname: string): readonly Role[] {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  if (matches(path, ADMIN_PATHS)) return ADMIN_ONLY;
+  if (matches(path, FINANCE_PATHS)) return FINANCE_ROLES;
+  if (matches(path, CLINICAL_PATHS)) return CLINICAL_READ_ROLES;
+  if (matches(path, LAB_PATHS)) return LAB_READ_ROLES;
+  if (matches(path, PHARMACY_PATHS)) return PHARMACY_ROLES;
+  return ALL_ROLES;
+}
+
+export function canAccess(role: Role | undefined, allowed: readonly Role[]): boolean {
+  return role !== undefined && allowed.includes(role);
+}
+
+export function roleLabel(role: Role): string {
+  return role.charAt(0).toUpperCase() + role.slice(1);
+}

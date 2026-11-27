@@ -3,6 +3,7 @@ import { createBrowserRouter } from "react-router-dom";
 import ChangePasswordPage from "@/features/auth/ChangePasswordPage";
 import LoginPage from "@/features/auth/LoginPage";
 import { RequireAuth } from "@/features/auth/components/RequireAuth";
+import { RoleGate } from "@/features/auth/components/RoleGate";
 import SetupPage from "@/features/auth/SetupPage";
 import DailyRecordDetailPage from "@/features/daily-records/DailyRecordDetailPage";
 import DailyRecordsPage from "@/features/daily-records/DailyRecordsPage";
@@ -33,7 +34,11 @@ export const router = createBrowserRouter([
       { path: "/change-password", element: <ChangePasswordPage /> },
       {
         path: "/",
-        element: <MainLayout />,
+        element: (
+          <RoleGate>
+            <MainLayout />
+          </RoleGate>
+        ),
         children: [
           { index: true, element: <VisitsPage /> },
           { path: "patients", element: <PatientsPage /> },
