@@ -1,0 +1,147 @@
+use std::collections::HashMap;
+
+use axum::body::Bytes;
+use axum::extract::{Path, Query, State};
+use axum::http::HeaderMap;
+use axum::middleware::from_fn_with_state;
+use axum::routing::{get, post};
+use axum::{Extension, Json, Router};
+use serde::Deserialize;
+use serde_json::{Map, Value};
+
+use crate::auth;
+use crate::db::AppState;
+use crate::models::session::LoginResponse;
+use crate::models::user::{AuthStatus, ChangePassword, LoginInput, SessionUser, SetupAdmin};
+use crate::services::{auth_service, session_service};
+
+use super::auth::{bearer, require_auth, AuthUser};
+use super::dispatch;
+use super::error::ApiError;
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct RestoreBody {
+    token: String,
+}
+
+pub fn router(state: AppState) -> Router<AppState> {
+    let commands = Router::new()
+        .route("/{command}", get(dispatch_handler).post(dispatch_handler))
+        .layer(from_fn_with_state(state.clone(), require_auth));
+
+    Router::new()
+        .route("/auth/status", get(auth_status))
+        .route("/auth/setup", post(setup))
+        .route("/auth/login", post(login))
+        .route("/auth/restore", post(restore))
+        .route("/auth/logout", post(logout))
+        .route("/auth/change-password", post(change_password))
+        .merge(commands)
+        .fallback(api_not_found)
+}
+
+pub async fn auth_status(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<AuthStatus>, ApiError> {
+    let token = bearer(&headers).ok();
+    let current_user = session_service::status_for_token(&state.db_path, token)?;
+    let must_change_password = match &current_user {
+        Some(user) => auth_service::must_change_password(&state.db_path, user.id)?,
+        None => false,
+    };
+    Ok(Json(AuthStatus {
+        has_users: auth_service::has_users(&state.db_path)?,
+        current_user,
+        must_change_password,
+    }))
+}
+
+pub async fn setup(
+    State(state): State<AppState>,
+    Json(input): Json<SetupAdmin>,
+) -> Result<Json<LoginResponse>, ApiError> {
+    Ok(Json(auth_service::setup_admin(&state.db_path, input)?))
+}
+
+pub async fn login(
+    State(state): State<AppState>,
+    Json(input): Json<LoginInput>,
+) -> Result<Json<LoginResponse>, ApiError> {
+    Ok(Json(auth_service::login(&state.db_path, input)?))
+}
+
+pub async fn restore(
+    State(state): State<AppState>,
+    Json(body): Json<RestoreBody>,
+) -> Result<Json<Option<SessionUser>>, ApiError> {
+    Ok(Json(session_service::status_for_token(
+        &state.db_path,
+        Some(&body.token),
+    )?))
+}
+
+pub async fn logout(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<bool>, ApiError> {
+    let token = bearer(&headers)?.to_owned();
+    session_service::authorize(&state.db_path, &token, &auth::ALL_ROLES)?;
+    session_service::revoke_token(&state.db_path, &token)?;
+    Ok(Json(true))
+}
+
+pub async fn change_password(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(input): Json<ChangePassword>,
+) -> Result<Json<bool>, ApiError> {
+    let token = bearer(&headers)?.to_owned();
+    let user = session_service::authorize(&state.db_path, &token, &auth::ALL_ROLES)?;
+    auth_service::change_password(&state.db_path, user.id, input)?;
+    Ok(Json(true))
+}
+
+async fn dispatch_handler(
+    State(state): State<AppState>,
+    Extension(user): Extension<AuthUser>,
+    Path(command): Path<String>,
+    Query(query): Query<HashMap<String, String>>,
+    body: Bytes,
+) -> Result<Json<Value>, ApiError> {
+    let mut args = if body.is_empty() {
+        Map::new()
+    } else {
+        serde_json::from_slice::<Value>(&body)?
+            .as_object()
+            .cloned()
+            .ok_or_else(|| ApiError::bad_request("INVALID_ARGUMENT", "Body must be a JSON object"))?
+    };
+    for (key, value) in query {
+        args.insert(key, query_value(value));
+    }
+    Ok(Json(dispatch::call(
+        &state,
+        &user.0,
+        &command,
+        Value::Object(args),
+    )?))
+}
+
+fn query_value(raw: String) -> Value {
+    match raw.as_str() {
+        "true" => Value::Bool(true),
+        "false" => Value::Bool(false),
+        "null" => Value::Null,
+        _ => raw
+            .parse::<i64>()
+            .map(|value| Value::from(value))
+            .or_else(|_| raw.parse::<f64>().map(|value| Value::from(value)))
+            .unwrap_or(Value::String(raw)),
+    }
+}
+
+pub async fn api_not_found() -> Result<Json<Value>, ApiError> {
+    Err(ApiError::not_found())
+}

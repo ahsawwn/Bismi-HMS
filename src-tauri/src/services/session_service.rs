@@ -143,6 +143,27 @@ pub fn restore(state: &AppState, token: &str) -> Result<Option<SessionUser>, App
     Ok(Some(user))
 }
 
+/// HTTP requests carry their token in the Authorization header rather than in
+/// the single Tauri-managed session slot, but use the same validation rules.
+pub fn authorize(db_path: &Path, token: &str, allowed: &[Role]) -> Result<SessionUser, AppError> {
+    validate_token(db_path, token, Some(allowed)).map(|(user, _)| user)
+}
+
+pub fn status_for_token(db_path: &Path, token: Option<&str>) -> Result<Option<SessionUser>, AppError> {
+    let Some(token) = token else {
+        return Ok(None);
+    };
+    match validate_token(db_path, token, None) {
+        Ok((user, _)) => Ok(Some(user)),
+        Err(error) if error.code() == "SESSION_EXPIRED" || error.code() == "UNAUTHORIZED" => Ok(None),
+        Err(error) => Err(error),
+    }
+}
+
+pub fn revoke_token(db_path: &Path, token: &str) -> Result<(), AppError> {
+    session_repo::delete(&db::open(db_path)?, token)
+}
+
 pub fn adopt(state: &AppState, token: &str) -> Result<(), AppError> {
     restore(state, token)?;
     Ok(())

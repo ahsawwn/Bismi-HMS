@@ -1,0 +1,454 @@
+use serde::de::DeserializeOwned;
+use serde::Serialize;
+use serde_json::{Map, Value};
+
+use crate::auth;
+use crate::commands::users::ResetUserPassword;
+use crate::db::AppState;
+use crate::errors::AppError;
+use crate::models::shift::{CloseShift, OpenShift};
+use crate::models::user::SessionUser;
+use crate::services::{
+    audit_service, backup_service, daily_record_service, dashboard_service, doctor_service,
+    expense_service, income_service, invoice_service, lab_service, patient_service,
+    pharmacy_service, prescription_service, report_service, salary_service, search_service,
+    settings_service, shift_service, staff_service, user_service, visit_service,
+};
+
+use super::error::ApiError;
+
+/// The single HTTP command bridge. Every arm calls exactly the same service
+/// function as its Tauri command; only token auth and role checks happen here.
+pub fn call(
+    state: &AppState,
+    user: &SessionUser,
+    command: &str,
+    args: Value,
+) -> Result<Value, ApiError> {
+    let allowed = auth::roles_for(command).ok_or_else(ApiError::not_found)?;
+    if !allowed.contains(&user.role) {
+        return Err(ApiError::forbidden());
+    }
+    let args = with_aliases(args);
+    let db = &state.db_path;
+
+    match command {
+        // Des administration / settings / audit.
+        "list_audit_log" => ok(audit_service::list(db)),
+        "list_settings" => ok(settings_service::all(db)),
+        "set_setting" => {
+            let key = arg_string(&args, "key")?;
+            let value = arg_string(&args, "value")?;
+            ok(backup_service::set_setting(
+                db,
+                &key,
+                &value,
+                Some(&user.username),
+            ))
+        }
+        "backup_database" => {
+            let destination = arg_string(&args, "destination")?;
+            ok(backup_service::backup(
+                db,
+                &std::path::PathBuf::from(destination),
+                Some(&user.username),
+            ))
+        }
+        "restore_database" => {
+            let source = arg_string(&args, "source")?;
+            ok(backup_service::restore(
+                db,
+                &std::path::PathBuf::from(source),
+                Some(&user.username),
+            ))
+        }
+
+        // Daily books and dashboard.
+        "list_daily_records" => ok(daily_record_service::list(db)),
+        "get_daily_record" => ok(daily_record_service::detail(db, &arg_string(&args, "date")?)),
+        "finalize_daily_record" => {
+            let date = arg_string(&args, "date")?;
+            let input = parse(&args)?;
+            ok(daily_record_service::finalize(db, &date, input))
+        }
+        "reopen_daily_record" => {
+            let date = arg_string(&args, "date")?;
+            let input = parse(&args)?;
+            ok(daily_record_service::reopen(db, &date, input))
+        }
+        "update_daily_record_notes" => {
+            let date = arg_string(&args, "date")?;
+            let notes = arg_optional_string(&args, "notes")?;
+            ok(daily_record_service::update_notes(db, &date, notes))
+        }
+        "get_dashboard_summary" => ok(dashboard_service::summary(db)),
+
+        // Doctors.
+        "list_doctors" => ok(doctor_service::list(db)),
+        "create_doctor" => ok(doctor_service::create(db, parse(&args)?)),
+        "update_doctor" => ok(doctor_service::update(
+            db,
+            arg_i64(&args, "id")?,
+            parse(&args)?,
+        )),
+        "deactivate_doctor" => ok(doctor_service::deactivate(db, arg_i64(&args, "id")?)),
+
+        // Income and expenses.
+        "list_expenses" => ok(expense_service::list(db)),
+        "create_expense" => ok(expense_service::create(db, parse(&args)?)),
+        "delete_expense" => ok(expense_service::delete(db, arg_i64(&args, "id")?)),
+        "list_incomes" => ok(income_service::list(db)),
+        "create_income" => ok(income_service::create(db, parse(&args)?)),
+        "delete_income" => ok(income_service::delete(db, arg_i64(&args, "id")?)),
+
+        // Invoices.
+        "list_invoices" => ok(invoice_service::list(db)),
+        "get_invoice" => ok(invoice_service::get(db, arg_i64(&args, "id")?)),
+        "generate_invoice_pdf" => ok(invoice_service::pdf(db, arg_i64(&args, "visitId")?)),
+
+        // Lab.
+        "list_lab_tests" => ok(lab_service::list_tests(db, false)),
+        "create_lab_test" => ok(lab_service::create_test(db, parse(&args)?)),
+        "update_lab_test" => ok(lab_service::update_test(
+            db,
+            arg_i64(&args, "id")?,
+            parse(&args)?,
+        )),
+        "list_lab_orders" => ok(lab_service::list_orders(db)),
+        "list_visit_lab_orders" => {
+            ok(lab_service::list_visit_orders(db, arg_i64(&args, "visitId")?))
+        }
+        "list_patient_lab_orders" => {
+            ok(lab_service::list_patient_orders(db, arg_i64(&args, "patientId")?))
+        }
+        "get_lab_order" => ok(lab_service::get_order(db, arg_i64(&args, "id")?)),
+        "create_lab_order" => ok(lab_service::create_order(db, parse(&args)?)),
+        "set_lab_order_status" => ok(lab_service::set_order_status(
+            db,
+            arg_i64(&args, "id")?,
+            parse(&args)?,
+        )),
+        "record_lab_result" => ok(lab_service::record_result(
+            db,
+            arg_i64(&args, "id")?,
+            parse(&args)?,
+        )),
+
+        // Patients.
+        "list_patients" => ok(patient_service::list(db)),
+        "search_patients" => ok(patient_service::search(
+            db,
+            &arg_string(&args, "query")?,
+        )),
+        "get_patient" => ok(patient_service::get(db, arg_i64(&args, "id")?)),
+        "create_patient" => ok(patient_service::create_or_find(db, parse(&args)?)),
+        "update_patient" => ok(patient_service::update(
+            db,
+            arg_i64(&args, "id")?,
+            parse(&args)?,
+        )),
+
+        // Payroll.
+        "list_payroll" => ok(salary_service::list(db, &arg_string(&args, "month")?)),
+        "create_salary_payment" => ok(salary_service::create(db, parse(&args)?)),
+        "delete_salary_payment" => ok(salary_service::delete(db, arg_i64(&args, "id")?)),
+
+        // Pharmacy.
+        "list_pharmacy_items" => ok(pharmacy_service::list_items(db, true)),
+        "pharmacy_low_stock_count" => ok(pharmacy_service::low_stock_count(db)),
+        "create_pharmacy_item" => ok(pharmacy_service::create_item(db, parse(&args)?)),
+        "update_pharmacy_item" => ok(pharmacy_service::update_item(
+            db,
+            arg_i64(&args, "id")?,
+            parse(&args)?,
+        )),
+        "record_pharmacy_movement" => ok(pharmacy_service::record_movement(db, parse(&args)?)),
+        "list_pharmacy_movements" => {
+            ok(pharmacy_service::list_movements(db, arg_optional_i64(&args, "itemId")?))
+        }
+
+        // Prescriptions.
+        "list_prescriptions" => {
+            ok(prescription_service::list_for_visit(db, arg_i64(&args, "visitId")?))
+        }
+        "list_patient_prescriptions" => {
+            ok(prescription_service::list_for_patient(db, arg_i64(&args, "patientId")?))
+        }
+        "get_prescription" => ok(prescription_service::get(db, arg_i64(&args, "id")?)),
+        "create_prescription" => ok(prescription_service::create(db, parse(&args)?)),
+        "update_prescription" => ok(prescription_service::update(
+            db,
+            arg_i64(&args, "id")?,
+            parse(&args)?,
+        )),
+        "delete_prescription" => ok(prescription_service::delete(db, arg_i64(&args, "id")?)),
+
+        // PDF reports.
+        "generate_shift_report" => {
+            ok(report_service::shift_report(db, arg_i64(&args, "shiftId")?))
+        }
+        "generate_daily_report" => ok(report_service::daily_report(db, &arg_string(&args, "date")?)),
+        "generate_monthly_report" => {
+            ok(report_service::monthly_report(db, &arg_string(&args, "month")?))
+        }
+        "generate_doctor_performance_report" => {
+            ok(report_service::doctor_performance_report(db, parse(&args)?))
+        }
+        "generate_expense_report" => ok(report_service::expense_report(db, parse(&args)?)),
+        "generate_day_book_report" => {
+            ok(report_service::day_book_report(db, &arg_string(&args, "date")?))
+        }
+        "generate_payslip_report" => ok(report_service::payslip_report(db, parse(&args)?)),
+        "generate_payroll_summary_report" => {
+            ok(report_service::payroll_summary_report(db, &arg_string(&args, "month")?))
+        }
+
+        // Search and shifts.
+        "global_search" => ok(search_service::search(
+            db,
+            &arg_string(&args, "query")?,
+        )),
+        "get_active_shift" => ok(shift_service::active(db)),
+        "open_shift" => {
+            let mut input: OpenShift = parse(&args)?;
+            input.opened_by = Some(user.username.clone());
+            ok(shift_service::open(db, input))
+        }
+        "close_shift" => {
+            let input: CloseShift = parse(&args)?;
+            ok(shift_service::close(db, input, &user.username))
+        }
+        "list_shifts" => ok(shift_service::list(db)),
+
+        // Staff.
+        "list_staff" => ok(staff_service::list(db)),
+        "create_staff" => ok(staff_service::create(db, parse(&args)?)),
+        "update_staff" => ok(staff_service::update(
+            db,
+            arg_i64(&args, "id")?,
+            parse(&args)?,
+        )),
+        "deactivate_staff" => ok(staff_service::deactivate(db, arg_i64(&args, "id")?)),
+        "reactivate_staff" => ok(staff_service::reactivate(db, arg_i64(&args, "id")?)),
+
+        // Users.
+        "list_users" => ok(user_service::list(db)),
+        "create_user" => ok(user_service::create(db, user.id, parse(&args)?)),
+        "update_user" => ok(user_service::update(
+            db,
+            user.id,
+            arg_i64(&args, "id")?,
+            parse(&args)?,
+        )),
+        "deactivate_user" => ok(user_service::deactivate(
+            db,
+            user.id,
+            arg_i64(&args, "id")?,
+        )),
+        "reset_user_password" => {
+            let input: ResetUserPassword = parse(&args)?;
+            ok(user_service::reset_password(
+                db,
+                user.id,
+                arg_i64(&args, "id")?,
+                input.password,
+            )
+            .map(|_| true))
+        }
+
+        // Visits and charges.
+        "list_visits" => ok(visit_service::list(db, arg_optional_i64(&args, "shiftId")?)),
+        "get_visit" => ok(visit_service::get(db, arg_i64(&args, "id")?)),
+        "create_visit" => ok(visit_service::create(db, parse(&args)?)),
+        "set_visit_status" => ok(visit_service::set_status(
+            db,
+            arg_i64(&args, "id")?,
+            parse(&args)?,
+            Some(&user.username),
+        )),
+        "add_visit_charge" => ok(visit_service::add_charge(db, parse(&args)?)),
+        "delete_visit_charge" => ok(visit_service::delete_charge(db, arg_i64(&args, "id")?)),
+        "delete_visit" => ok(visit_service::delete_visit(db, arg_i64(&args, "id")?)),
+
+        _ => return Err(ApiError::not_found()),
+    }
+}
+
+fn ok<T: Serialize>(result: Result<T, AppError>) -> Result<Value, ApiError> {
+    Ok(serde_json::to_value(result?)?)
+}
+
+fn parse<T: DeserializeOwned>(args: &Value) -> Result<T, ApiError> {
+    Ok(serde_json::from_value(with_aliases(args.clone()))?)
+}
+
+fn arg(args: &Value, name: &str) -> Result<Value, ApiError> {
+    let object = args
+        .as_object()
+        .ok_or_else(|| ApiError::bad_request("INVALID_ARGUMENT", "Arguments must be an object"))?;
+    let camel = snake_to_camel(name);
+    object
+        .get(name)
+        .or_else(|| object.get(&camel))
+        .cloned()
+        .ok_or_else(|| ApiError::bad_request("INVALID_ARGUMENT", format!("missing {name}")))
+}
+
+fn as_i64(value: Value, name: &str) -> Result<i64, ApiError> {
+    value
+        .as_i64()
+        .or_else(|| value.as_str().and_then(|text| text.trim().parse().ok()))
+        .ok_or_else(|| ApiError::bad_request("INVALID_ARGUMENT", format!("{name} must be an integer")))
+}
+
+fn as_string(value: Value, name: &str) -> Result<String, ApiError> {
+    if let Some(text) = value.as_str() {
+        return Ok(text.to_owned());
+    }
+    if value.is_number() || value.is_boolean() {
+        return Ok(value.to_string());
+    }
+    Err(ApiError::bad_request(
+        "INVALID_ARGUMENT",
+        format!("{name} must be a string"),
+    ))
+}
+
+fn arg_i64(args: &Value, name: &str) -> Result<i64, ApiError> {
+    as_i64(arg(args, name)?, name)
+}
+
+fn arg_string(args: &Value, name: &str) -> Result<String, ApiError> {
+    as_string(arg(args, name)?, name)
+}
+
+fn arg_optional_i64(args: &Value, name: &str) -> Result<Option<i64>, ApiError> {
+    match arg(args, name) {
+        Ok(value) if !value.is_null() => Ok(Some(as_i64(value, name)?)),
+        _ => Ok(None),
+    }
+}
+
+fn arg_optional_string(args: &Value, name: &str) -> Result<Option<String>, ApiError> {
+    match arg(args, name) {
+        Ok(value) if !value.is_null() => Ok(Some(as_string(value, name)?)),
+        _ => Ok(None),
+    }
+}
+
+/// Accept both Tauri-style camelCase keys and snake_case command parameters,
+/// so the same feature API payload works through either transport.
+fn with_aliases(value: Value) -> Value {
+    match value {
+        Value::Object(map) => {
+            let mut out = Map::new();
+            for (key, value) in map {
+                let value = with_aliases(value);
+                out.insert(key.clone(), value.clone());
+                let snake = camel_to_snake(&key);
+                if snake != key && !out.contains_key(&snake) {
+                    out.insert(snake, value.clone());
+                }
+                let camel = snake_to_camel(&key);
+                if camel != key && !out.contains_key(&camel) {
+                    out.insert(camel, value);
+                }
+            }
+            Value::Object(out)
+        }
+        Value::Array(items) => Value::Array(items.into_iter().map(with_aliases).collect()),
+        other => other,
+    }
+}
+
+fn camel_to_snake(value: &str) -> String {
+    let mut out = String::with_capacity(value.len() + 4);
+    for (index, character) in value.chars().enumerate() {
+        if character.is_uppercase() {
+            if index > 0 {
+                out.push('_');
+            }
+            out.extend(character.to_lowercase());
+        } else {
+            out.push(character);
+        }
+    }
+    out
+}
+
+fn snake_to_camel(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    let mut upper = false;
+    for character in value.chars() {
+        if character == '_' {
+            upper = true;
+        } else if upper {
+            out.extend(character.to_uppercase());
+            upper = false;
+        } else {
+            out.push(character);
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::{Arc, Mutex};
+
+    use crate::db::AppState;
+    use crate::models::user::Role;
+
+    use super::*;
+
+    fn user(role: Role) -> SessionUser {
+        SessionUser {
+            id: 1,
+            username: "tester".into(),
+            full_name: "Tester".into(),
+            role,
+            staff_id: None,
+            doctor_id: None,
+        }
+    }
+
+    fn state() -> AppState {
+        let unique = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        AppState {
+            db_path: std::env::temp_dir().join(format!("bismi-dispatch-{unique}.db")),
+            session: Arc::new(Mutex::new(None)),
+        }
+    }
+
+    #[test]
+    fn doctor_and_lab_roles_are_forbidden_on_desk_and_finance_commands() {
+        let state = state();
+        let doctor = call(&state, &user(Role::Doctor), "list_expenses", Value::Null);
+        assert_eq!(doctor.err().map(|error| error.status.as_u16()), Some(403));
+
+        let lab = call(&state, &user(Role::Lab), "create_visit", Value::Null);
+        assert_eq!(lab.err().map(|error| error.status.as_u16()), Some(403));
+
+        let reception = call(&state, &user(Role::Reception), "list_expenses", Value::Null);
+        assert_ne!(reception.err().map(|error| error.status.as_u16()), Some(403));
+    }
+
+    #[test]
+    fn aliases_allow_camel_case_and_snake_case_payloads() {
+        let payload = serde_json::json!({ "businessDate": "2026-11-27" });
+        let aliased = with_aliases(payload);
+        assert_eq!(aliased["businessDate"], "2026-11-27");
+        assert_eq!(aliased["business_date"], "2026-11-27");
+        assert_eq!(arg_string(&aliased, "business_date").unwrap(), "2026-11-27");
+        assert_eq!(arg_string(&aliased, "businessDate").unwrap(), "2026-11-27");
+    }
+
+    #[test]
+    fn unknown_commands_are_not_found() {
+        let result = call(&state(), &user(Role::Admin), "drop_database", Value::Null);
+        assert_eq!(result.err().map(|error| error.status.as_u16()), Some(404));
+    }
+}
