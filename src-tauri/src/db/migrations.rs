@@ -3,15 +3,18 @@ use rusqlite::Connection;
 use crate::errors::AppError;
 
 // Migration order is authoritative; filenames are labels. The staff/payroll
-// script is named 003_staff_payroll_daily.sql as requested but runs as version 4
-// because 003_users.sql was already applied in earlier builds.
-const MIGRATIONS: [&str; 6] = [
+// script is named 003_staff_payroll_daily.sql but runs as version 4 because
+// 003_users.sql was already applied in earlier builds. Likewise
+// 005_currency_pkr.sql runs as version 6 and 005_auth_queue_ui.sql runs as
+// version 7; the duplicate 005 label is intentional and documented here.
+const MIGRATIONS: [&str; 7] = [
     include_str!("migrations/001_init.sql"),
     include_str!("migrations/002_visits_shifts.sql"),
     include_str!("migrations/003_users.sql"),
     include_str!("migrations/003_staff_payroll_daily.sql"),
     include_str!("migrations/004_clinical_layer.sql"),
     include_str!("migrations/005_currency_pkr.sql"),
+    include_str!("migrations/005_auth_queue_ui.sql"),
 ];
 const CURRENT_VERSION: u32 = MIGRATIONS.len() as u32;
 
@@ -63,12 +66,14 @@ mod tests {
                               'daily_records', 'patients', 'prescriptions', \
                                'prescription_items', 'lab_tests', 'lab_orders', \
                                'lab_order_items', 'pharmacy_items', 'pharmacy_movements', \
-                               'settings', 'audit_log')",
+                               'settings', 'audit_log', 'sessions', 'visit_tokens', \
+                               'consultations', 'wards', 'beds', 'admissions', \
+                               'bed_transfers')",
                 [],
                 |row| row.get(0),
             )
             .expect("tables");
-        assert_eq!(tables, 20);
+        assert_eq!(tables, 27);
         drop(connection);
         std::fs::remove_file(path).ok();
     }
@@ -170,6 +175,61 @@ mod tests {
             )
             .expect("linked count");
         assert_eq!(linked_count, 3);
+        drop(connection);
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn upgrades_version_six_database_to_auth_schema() {
+        let path = test_db_path();
+        {
+            let connection = Connection::open(&path).expect("open");
+            for (index, sql) in MIGRATIONS.iter().enumerate().take(6) {
+                connection.execute_batch(sql).expect("base migration");
+                connection
+                    .pragma_update(None, "user_version", (index + 1) as u32)
+                    .expect("version");
+            }
+            connection
+                .execute(
+                    "INSERT INTO users (username, full_name, password_hash, role) \
+                     VALUES ('old.manager', 'Old Manager', 'hash', 'manager')",
+                    [],
+                )
+                .expect("legacy user");
+        }
+
+        db::run_migrations(&path).expect("migrate");
+        let connection = Connection::open(&path).expect("open");
+        let version: u32 = connection
+            .query_row("PRAGMA user_version", [], |row| row.get(0))
+            .expect("version");
+        assert_eq!(version, 7);
+        let role: String = connection
+            .query_row(
+                "SELECT role FROM users WHERE username = 'old.manager'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("migrated role");
+        assert_eq!(role, "reception");
+        let sessions: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' \
+                 AND name = 'sessions'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("sessions table");
+        assert_eq!(sessions, 1);
+        let port: String = connection
+            .query_row(
+                "SELECT value FROM settings WHERE key = 'server.port'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("port");
+        assert_eq!(port, "3777");
         drop(connection);
         std::fs::remove_file(path).ok();
     }
