@@ -232,15 +232,24 @@ fn validate_token(
     )
     .format(STAMP)
     .to_string();
-    session_repo::touch(&connection, token, &now_text, &next_expiry)?;
+    // LAN clients poll several screens at once. Refreshing the session row on
+    // every call turns reads into writes and fights other devices for the DB
+    // lock, so only persist a heartbeat once a minute.
+    let last_seen = parse(&record.last_seen_at).unwrap_or(created);
+    let (expires_at, last_seen_at) = if (now - last_seen).num_seconds() >= 60 {
+        session_repo::touch(&connection, token, &now_text, &next_expiry)?;
+        (next_expiry, now_text)
+    } else {
+        (record.expires_at, record.last_seen_at)
+    };
 
     let session_user = session_from(user);
     let refreshed = Session {
         token: token.to_string(),
         user: session_user.clone(),
         created_at: record.created_at,
-        expires_at: next_expiry,
-        last_seen_at: now_text,
+        expires_at,
+        last_seen_at,
     };
     Ok((session_user, refreshed))
 }

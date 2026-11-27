@@ -120,7 +120,9 @@ export function LabOrderDialog({
           </div>
           {canViewBilling && (
             <div className="flex justify-end border-t pt-3 text-sm font-medium">
-              Total: {formatMoney(order.items.reduce((sum, item) => sum + item.pricePaise, 0))}
+              Total: {formatMoney(
+                order.items.reduce((sum, item) => sum + (item.pricePaise ?? 0), 0)
+              )}
             </div>
           )}
         </div>
@@ -183,7 +185,9 @@ function ResultEditor({
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-medium">{item.testName}</span>
         <div className="flex items-center gap-2">
-          {showPrice && <span className="text-xs text-muted-foreground">{formatMoney(item.pricePaise)}</span>}
+          {showPrice && item.pricePaise !== undefined && item.pricePaise !== null && (
+            <span className="text-xs text-muted-foreground">{formatMoney(item.pricePaise)}</span>
+          )}
         </div>
       </div>
       <RefuseLabItemControl

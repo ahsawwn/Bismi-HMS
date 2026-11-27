@@ -21,11 +21,19 @@ export const visitKeys = {
 };
 
 export function useVisits(shiftId?: number) {
-  return useQuery({ queryKey: visitKeys.list(shiftId), queryFn: () => listVisits(shiftId) });
+  return useQuery({
+    queryKey: visitKeys.list(shiftId),
+    queryFn: () => listVisits(shiftId),
+    refetchInterval: 20_000,
+  });
 }
 
 export function useVisit(id: number) {
-  return useQuery({ queryKey: visitKeys.detail(id), queryFn: () => getVisit(id) });
+  return useQuery({
+    queryKey: visitKeys.detail(id),
+    queryFn: () => getVisit(id),
+    refetchInterval: 20_000,
+  });
 }
 
 function useInvalidateVisits() {

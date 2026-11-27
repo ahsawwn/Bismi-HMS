@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
-import { usePermissions } from "@/features/auth/hooks/usePermissions";
+import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import {
@@ -49,7 +49,8 @@ export function LabTestDialog({
 }) {
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlledOpen ?? internalOpen;
-  const { canViewBilling } = usePermissions();
+  const { user } = useAuth();
+  const canSetPrice = user?.role === "admin";
   const create = useCreateLabTest();
   const update = useUpdateLabTest();
   const form = useForm<UpdateLabTestInput>({
@@ -65,7 +66,7 @@ export function LabTestDialog({
             name: test.name,
             category: test.category,
             sampleType: test.sampleType,
-            pricePaise: test.pricePaise,
+            pricePaise: test.pricePaise ?? 0,
             referenceRange: test.referenceRange,
             unit: test.unit,
             active: test.active,
@@ -88,7 +89,7 @@ export function LabTestDialog({
       name: values.name.trim(),
       category: values.category?.trim() || null,
       sampleType: values.sampleType?.trim() || null,
-      pricePaise: values.pricePaise,
+      pricePaise: canSetPrice ? values.pricePaise : 0,
       referenceRange: values.referenceRange?.trim() || null,
       unit: values.unit?.trim() || null,
     };
@@ -127,9 +128,9 @@ export function LabTestDialog({
         <DialogHeader>
           <DialogTitle>{test ? "Edit lab test" : "Add lab test"}</DialogTitle>
           <DialogDescription>
-            {canViewBilling
+            {canSetPrice
               ? "Prices are charged as unpaid lab charges when an order is placed."
-              : "Test details used when an order is placed."}
+              : "Test details used when an order is placed. Prices are set by an administrator."}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4">
@@ -145,34 +146,53 @@ export function LabTestDialog({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="lab-category">Category</Label>
-              <Input id="lab-category" placeholder="Hematology" {...form.register("category", { setValueAs: emptyToNull })} />
+              <Input
+                id="lab-category"
+                placeholder="Hematology"
+                {...form.register("category", { setValueAs: emptyToNull })}
+              />
             </div>
             <div className="space-y-2">
               <Label htmlFor="lab-sample">Sample type</Label>
-              <Input id="lab-sample" placeholder="Blood" {...form.register("sampleType", { setValueAs: emptyToNull })} />
+              <Input
+                id="lab-sample"
+                placeholder="Blood"
+                {...form.register("sampleType", { setValueAs: emptyToNull })}
+              />
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            {canViewBilling && (
+            {canSetPrice && (
               <div className="space-y-2">
                 <Label>Price</Label>
                 <Controller
                   control={form.control}
                   name="pricePaise"
                   render={({ field }) => (
-                    <ControlledMoneyInput value={field.value} onChange={field.onChange} />
+                    <ControlledMoneyInput
+                      value={field.value ?? 0}
+                      onChange={field.onChange}
+                    />
                   )}
                 />
               </div>
             )}
             <div className="space-y-2">
               <Label htmlFor="lab-unit">Unit</Label>
-              <Input id="lab-unit" placeholder="g/dL" {...form.register("unit", { setValueAs: emptyToNull })} />
+              <Input
+                id="lab-unit"
+                placeholder="g/dL"
+                {...form.register("unit", { setValueAs: emptyToNull })}
+              />
             </div>
           </div>
           <div className="space-y-2">
             <Label htmlFor="lab-range">Reference range</Label>
-            <Input id="lab-range" placeholder="12-16" {...form.register("referenceRange", { setValueAs: emptyToNull })} />
+            <Input
+              id="lab-range"
+              placeholder="12-16"
+              {...form.register("referenceRange", { setValueAs: emptyToNull })}
+            />
           </div>
           {test && (
             <div className="flex items-center gap-2">
@@ -185,7 +205,9 @@ export function LabTestDialog({
             </div>
           )}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
+            <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
+              Cancel
+            </Button>
             <Button type="submit" disabled={create.isPending || update.isPending}>
               {create.isPending || update.isPending ? "Saving…" : "Save test"}
             </Button>

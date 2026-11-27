@@ -1,5 +1,6 @@
 import { format } from "date-fns";
 import { Link } from "react-router-dom";
+import { Pill } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -18,6 +19,7 @@ interface DoctorQueueTableProps {
   busyId: number | null;
   onMarkDone: (token: VisitToken) => void;
   onRecordConsultation: (token: VisitToken) => void;
+  onPrescribe: (token: VisitToken) => void;
 }
 
 export function DoctorQueueTable({
@@ -25,6 +27,7 @@ export function DoctorQueueTable({
   busyId,
   onMarkDone,
   onRecordConsultation,
+  onPrescribe,
 }: DoctorQueueTableProps) {
   return (
     <div className="max-h-[65vh] overflow-y-auto">
@@ -74,6 +77,14 @@ export function DoctorQueueTable({
                       onClick={() => onRecordConsultation(token)}
                     >
                       Consultation
+                    </Button>
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      disabled={token.status !== "in_consult" && token.status !== "done"}
+                      onClick={() => onPrescribe(token)}
+                    >
+                      <Pill /> Prescribe
                     </Button>
                     <Button
                       size="xs"

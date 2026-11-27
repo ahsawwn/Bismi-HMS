@@ -18,6 +18,16 @@ export const shiftSchema = z.object({
 
 export type Shift = z.infer<typeof shiftSchema>;
 
+/** Deliberately excludes cash fields; safe to send to every role. */
+export const shiftContextSchema = shiftSchema.pick({
+  id: true,
+  shiftType: true,
+  businessDate: true,
+  openedAt: true,
+});
+
+export type ShiftContext = z.infer<typeof shiftContextSchema>;
+
 export const openShiftSchema = z.object({
   shiftType: z.enum(["morning", "evening", "night"]),
   businessDate: isoDateSchema,

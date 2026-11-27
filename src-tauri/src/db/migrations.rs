@@ -6,9 +6,10 @@ use crate::errors::AppError;
 // script is named 003_staff_payroll_daily.sql but runs as version 4 because
 // 003_users.sql was already applied in earlier builds. Likewise
 // 005_currency_pkr.sql runs as version 6, 005_auth_queue_ui.sql as version 7,
-// 006_clinical_links.sql as version 8, and 007_ipd_invariants.sql as version 9;
-// the duplicate 005 label is intentional and documented here.
-const MIGRATIONS: [&str; 9] = [
+// 006_clinical_links.sql as version 8, 007_ipd_invariants.sql as version 9,
+// and 008_lab_profiles.sql as version 10; the duplicate 005 label is
+// intentional and documented here.
+const MIGRATIONS: [&str; 10] = [
     include_str!("migrations/001_init.sql"),
     include_str!("migrations/002_visits_shifts.sql"),
     include_str!("migrations/003_users.sql"),
@@ -18,6 +19,7 @@ const MIGRATIONS: [&str; 9] = [
     include_str!("migrations/005_auth_queue_ui.sql"),
     include_str!("migrations/006_clinical_links.sql"),
     include_str!("migrations/007_ipd_invariants.sql"),
+    include_str!("migrations/008_lab_profiles.sql"),
 ];
 const CURRENT_VERSION: u32 = MIGRATIONS.len() as u32;
 
@@ -71,12 +73,25 @@ mod tests {
                                'lab_order_items', 'pharmacy_items', 'pharmacy_movements', \
                                'settings', 'audit_log', 'sessions', 'visit_tokens', \
                                'consultations', 'wards', 'beds', 'admissions', \
-                               'bed_transfers')",
+                               'bed_transfers', 'lab_profiles', 'lab_profile_items')",
                 [],
                 |row| row.get(0),
             )
             .expect("tables");
-        assert_eq!(tables, 27);
+        assert_eq!(tables, 29);
+        drop(connection);
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn shared_connections_use_wal_for_lan_concurrency() {
+        let path = test_db_path();
+        db::run_migrations(&path).expect("migrations to run");
+        let connection = db::open(&path).expect("open");
+        let journal: String = connection
+            .query_row("PRAGMA journal_mode", [], |row| row.get(0))
+            .expect("journal mode");
+        assert_eq!(journal, "wal");
         drop(connection);
         std::fs::remove_file(path).ok();
     }

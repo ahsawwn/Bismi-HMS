@@ -31,7 +31,7 @@ pub fn roles_for(command: &str) -> Option<&'static [Role]> {
         "list_audit_log" | "list_settings" | "set_setting" | "backup_database"
         | "restore_database" | "finalize_daily_record" | "reopen_daily_record"
         | "update_daily_record_notes" | "create_doctor" | "update_doctor"
-        | "deactivate_doctor" | "create_lab_test" | "update_lab_test" | "list_staff"
+        | "deactivate_doctor" | "set_lab_test_price" | "list_staff"
         | "create_staff" | "update_staff" | "deactivate_staff" | "reactivate_staff"
         | "list_users" | "create_user" | "update_user" | "deactivate_user"
         | "reset_user_password" | "close_shift" => &ADMIN_ONLY,
@@ -50,6 +50,7 @@ pub fn roles_for(command: &str) -> Option<&'static [Role]> {
         | "generate_day_book_report" | "generate_payslip_report"
         | "generate_payroll_summary_report" | "global_search" | "get_active_shift"
         | "list_shifts" => &FINANCE_ROLES,
+        "get_current_shift" => &ALL_ROLES,
 
         "list_patients" | "search_patients" | "get_patient" | "list_visits" | "get_visit"
         | "get_consultation" | "get_print_readiness" | "list_wards" | "list_beds"
@@ -59,10 +60,13 @@ pub fn roles_for(command: &str) -> Option<&'static [Role]> {
         | "get_prescription" | "create_prescription" | "update_prescription"
         | "delete_prescription" => &PRESCRIBER_ROLES,
 
-        "set_lab_order_status" | "record_lab_result" | "refuse_lab_item" => &LAB_ROLES,
+        "create_lab_test" | "update_lab_test" | "create_lab_profile" | "update_lab_profile"
+        | "set_lab_order_status" | "record_lab_result" | "refuse_lab_item" => &LAB_ROLES,
 
-        "list_lab_tests" | "list_lab_orders" | "list_visit_lab_orders"
-        | "list_patient_lab_orders" | "get_lab_order" => &LAB_READ_ROLES,
+        "list_lab_tests" | "list_lab_profiles" | "get_lab_profile" | "list_lab_orders"
+        | "list_visit_lab_orders" | "list_patient_lab_orders" | "get_lab_order" => {
+            &LAB_READ_ROLES
+        }
 
         "list_pharmacy_items" | "pharmacy_low_stock_count" | "create_pharmacy_item"
         | "update_pharmacy_item" | "record_pharmacy_movement" | "list_pharmacy_movements" => {

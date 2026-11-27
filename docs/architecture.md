@@ -25,7 +25,7 @@ There are **no seeded users**. First launch shows administrator setup; later lau
 15. **One role matrix, enforced at both doors.** `src-tauri/src/auth.rs` is canonical. Unknown HTTP command names are rejected by `roles_for()` → 404; they never default to open.
 16. **Multi-row changes are transactional.** Token issue/status, shift open/close, lab order plus charges, daily-record totals, and backup/restore commit atomically or roll back.
 17. **Typed errors cross the boundary.** `AppError`/`ApiError` normalize to `{ code, message }`, with `patientIds` attached to `PATIENT_CONFLICT`; wrappers preserve codes for the UI.
-18. **Local data only.** SQLite lives at `%APPDATA%/bismi-complex-hospital/bismi.db` on Windows (`~/.local/share/bismi-complex-hospital/bismi.db` elsewhere). No cloud sync and no external messaging.
+18. **One shared database, no cloud.** The host's SQLite file lives at `%APPDATA%/bismi-complex-hospital/bismi.db` on Windows (`~/.local/share/bismi-complex-hospital/bismi.db` elsewhere). Desktops configured with `server.url` and phone browsers talk to that host's HTTP door, so one dataset and one session table are shared across the LAN. No cloud sync and no external messaging.
 
 ### Money and daily books (19–28)
 
@@ -45,7 +45,7 @@ There are **no seeded users**. First launch shows administrator setup; later lau
 29. Patients are picked, not typed into visits. Creation de-duplicates by phone when present and by CNIC when present; the same name without either identifier creates a new patient.
 30. `visits.patient_id` is nullable only for legacy backfill. Backfill matches by phone when present, otherwise by `(name, gender, age)`. Legacy `patient_name`, `patient_phone`, `patient_age`, and `patient_gender` columns remain for compatibility; new code reads the patient record.
 31. Prescriptions, lab orders, and pharmacy sales to a visit are tied to that visit. Walk-in pharmacy sales are allowed without a visit but create an `incomes` row, never a `visit_charge`.
-32. Creating a lab order creates one unpaid `visit_charge` per test at catalog price and category `lab`. Clinical records and billing stay decoupled: editing or deleting a charge never edits the lab order, and cancelling an order leaves its charges for manual cleanup.
+32. Creating a lab order creates one unpaid `visit_charge` per test at catalog price and category `lab`. A profile is a named panel: the server expands `profile_ids` into active member tests before validating and charging, and a profile's displayed price is the sum of its active tests. Clinical records and billing stay decoupled: editing or deleting a charge never edits the lab order, and cancelling an order leaves its charges for manual cleanup. Doctor and lab payloads omit every `pricePaise` field, including profile prices.
 33. A pharmacy sale to a visit creates one consolidated `pharmacy` charge; a walk-in sale creates one `pharmacy-walk-in` income row. A purchase creates one `[Pharmacy]` `supplies` expense row. Stock is checked and decremented inside one transaction with a conditional `UPDATE`, so concurrent last-unit sales cannot both succeed.
 34. Invoice numbers are assigned exactly once when a visit becomes `completed`, in the same transaction as the status change. Format is `{prefix}-{YYYYMMDD}-{seq:04}`; prefix comes from settings (default `BCH`), the sequence resets daily, and numbers are never reissued.
 35. Backup is mandatory. `VACUUM INTO` writes `bismi_backup_{YYYYMMDD_HHMMSS_mmm}.db` to a user-chosen folder. Restore validates the candidate with `quick_check`, first writes `bismi_pre_restore_{YYYYMMDD_HHMMSS_mmm}.db`, then atomically replaces the live DB, re-runs migrations, and reports the safety backup path.
@@ -56,7 +56,7 @@ There are **no seeded users**. First launch shows administrator setup; later lau
 
 38. The only roles are `admin`, `reception`, `doctor`, `lab`, `pharmacy`, and `accountant`. `auth.rs` defines the canonical lists; the frontend map is for route gating only.
 39. No users are seeded. First-run setup creates the sole `admin`; a second setup attempt returns `SETUP_ALREADY_DONE`. Passwords are Argon2id PHC hashes, 8–128 characters with at least one letter and one digit. Usernames are case-insensitively unique (`USERNAME_TAKEN`), and passwords are never logged.
-40. A session expires after 12 hours of inactivity and is hard-capped at 7 days from creation. Every authorized call refreshes `last_seen_at` and `expires_at` (clamped to the cap). The token is stored in `tauri-plugin-store` on desktop and `localStorage` on web; `SESSION_EXPIRED`/`UNAUTHORIZED` clears it, dispatches `bch:session-expired`, and redirects to `/login`.
+40. A session expires after 12 hours of inactivity and is hard-capped at 7 days from creation. Authorized calls check expiry on every request but persist `last_seen_at`/`expires_at` at most once a minute, so LAN polling does not turn reads into writes. The token is stored in `tauri-plugin-store` on desktop and `localStorage` on web; `SESSION_EXPIRED`/`UNAUTHORIZED` clears it, dispatches `bch:session-expired`, and redirects to `/login`.
 41. Password change, admin password reset, user update, and deactivation invalidate that user's sessions. At least one active admin must always remain, and nobody can demote or deactivate themselves.
 42. A patient CNIC, when present, must match `#####-#######-#`. Desk creation requires either a CNIC or an explicit walk-in reason (`No CNIC available (walk-in)`). Legacy null CNICs remain valid.
 43. De-duplication runs on phone (digits-only key) and CNIC. If the two keys match *different* patient IDs, return `PATIENT_CONFLICT` with both IDs; never auto-merge.
@@ -97,7 +97,7 @@ The backend constants in `src-tauri/src/auth.rs` are authoritative; `src/feature
 | `set_lab_order_status`, `record_lab_result`, `refuse_lab_item` | admin, lab | `LAB_ROLES` |
 | Lab test and order reads (`list_lab_tests`, `list_lab_orders`, `list_visit_lab_orders`, `list_patient_lab_orders`, `get_lab_order`) | admin, reception, doctor, lab | `LAB_READ_ROLES` |
 | Pharmacy items, low-stock count, and stock movements | admin, pharmacy | `PHARMACY_ROLES` |
-| `list_queue`, `set_token_status` | admin, reception, doctor | `QUEUE_ROLES` |
+| `list_queue`, `set_token_status` | admin, reception, doctor | `QUEUE_ROLES`; doctors are scoped server-side to their own `doctorId` |
 | `call_next_token`, `save_consultation` | admin, doctor | `CONSULT_ROLES` |
 | `list_doctors`, `change_password` | all six roles | `ALL_ROLES` |
 
@@ -191,7 +191,13 @@ Until a domain is implemented, its page renders the shared `<EmptyState />` with
 
 ## LAN trust
 
-The embedded server binds `0.0.0.0`, so the SPA and API are reachable from any device on the same LAN. That is intentional for reception terminals and the waiting-room display, but bearer tokens and all payloads currently travel over plain HTTP. **Use it only on a trusted, isolated LAN; do not forward or expose port `3777` to the internet.** Self-signed HTTPS would protect the wire but requires certificate distribution and browser trust prompts, so it is future work rather than a shipped setting. The tradeoff is convenience on a controlled network now versus encryption later.
+The embedded server binds `0.0.0.0:{port}` (`3777` by default), so the SPA and API are reachable from any device on the same LAN.
+
+**Deployment contract.** One machine (normally the owner laptop) is the host and keeps `server.enabled = true`. It alone owns the authoritative `bismi.db`. Reception and lab desktops open **LAN connection** in the app and store `http://HOST-IP:3777` in `client.json`; with that value set, `apiCall()` uses HTTP instead of Tauri IPC and `restorePersistedSession()` skips the local session slot. Phone browsers open `http://HOST-IP:3777/login` and use same-origin relative `/api` calls automatically. All clients therefore share the host's users, sessions, catalogs, and records; no replication or conflict resolution is needed.
+
+`db::open()` enables WAL, `synchronous = NORMAL`, and a 15-second busy timeout so readers and writers from several devices can coexist; session heartbeats are throttled to once a minute. TanStack Query refetches on window focus/reconnect, and queue, lab, visit, dashboard, and shift screens poll on short intervals. Backup/restore remains host-only because it replaces the live database file.
+
+**Trust boundary.** Bearer tokens and all payloads travel over plain HTTP, and `/api` uses permissive CORS for same-LAN clients. **Use it only on a trusted, isolated LAN; do not forward or expose port `3777` to the internet.** Self-signed HTTPS would protect the wire but requires certificate distribution and browser trust prompts, so it is future work rather than a shipped setting. The tradeoff is convenience on a controlled network now versus encryption later.
 
 ## v1 deferrals
 

@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { useDoctors } from "@/features/doctors/hooks/useDoctors";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -35,10 +36,10 @@ const emptyItem: CreatePrescriptionInput["items"][number] = {
   instructions: null,
 };
 
-function defaults(visitId: number): CreatePrescriptionInput {
+function defaults(visitId: number, doctorId: number | null): CreatePrescriptionInput {
   return {
     visitId,
-    doctorId: null,
+    doctorId,
     complaints: null,
     diagnosis: null,
     advice: null,
@@ -72,31 +73,48 @@ const numberOrNull = (value: unknown) =>
 export function PrescriptionDialog({
   visitId,
   prescription,
+  patientName,
   readOnly = false,
+  open: controlledOpen,
+  onOpenChange: controlledOnOpenChange,
 }: {
   visitId: number;
   prescription?: Prescription;
+  patientName?: string;
   readOnly?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const { user } = useAuth();
   const doctors = useDoctors();
   const create = useCreatePrescription();
   const update = useUpdatePrescription();
+
+  function freshDefaults(): CreatePrescriptionInput {
+    return prescription
+      ? fromPrescription(prescription)
+      : defaults(visitId, user?.doctorId ?? null);
+  }
+
   const form = useForm<CreatePrescriptionInput>({
     resolver: zodResolver(createPrescriptionSchema),
-    defaultValues: prescription ? fromPrescription(prescription) : defaults(visitId),
+    defaultValues: freshDefaults(),
   });
   const { fields, append, remove } = useFieldArray({ control: form.control, name: "items" });
   const availableDoctors = (doctors.data ?? []).filter((doctor) => doctor.active);
 
   useEffect(() => {
-    if (open) {
-      form.reset(prescription ? fromPrescription(prescription) : defaults(visitId));
-    }
+    if (open) form.reset(freshDefaults());
+    // The signed-in doctor's id is the default; resetting only while the
+    // dialog opens keeps later auth refetches from overwriting the form.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, prescription, visitId, form]);
 
   function handleOpenChange(next: boolean) {
-    setOpen(next);
+    if (controlledOnOpenChange) controlledOnOpenChange(next);
+    else setInternalOpen(next);
     if (!next) {
       create.reset();
       update.reset();
@@ -134,14 +152,19 @@ export function PrescriptionDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
-        <Button size="sm" variant={prescription ? "ghost" : "outline"} disabled={readOnly}>
-          {prescription ? "Edit" : "Add prescription"}
-        </Button>
-      </DialogTrigger>
+      {controlledOpen === undefined && (
+        <DialogTrigger asChild>
+          <Button size="sm" variant={prescription ? "ghost" : "outline"} disabled={readOnly}>
+            {prescription ? "Edit" : "Add prescription"}
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{prescription ? "Edit prescription" : "New prescription"}</DialogTitle>
+          <DialogTitle>
+            {prescription ? "Edit prescription" : "New prescription"}
+            {patientName ? ` · ${patientName}` : ""}
+          </DialogTitle>
           <DialogDescription>
             Record the diagnosis and medicines given during this visit.
           </DialogDescription>

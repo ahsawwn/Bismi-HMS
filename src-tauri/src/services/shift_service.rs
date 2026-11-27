@@ -7,10 +7,20 @@ use crate::db::{
     repositories::{daily_record_repo, shift_repo},
 };
 use crate::errors::AppError;
-use crate::models::shift::{CloseShift, OpenShift, Shift};
+use crate::models::shift::{CloseShift, OpenShift, Shift, ShiftContext};
 
 pub fn active(db_path: &Path) -> Result<Option<Shift>, AppError> {
     shift_repo::active(&db::open(db_path)?)
+}
+
+/// Money-free view of the open shift for the shared app shell.
+pub fn context(db_path: &Path) -> Result<Option<ShiftContext>, AppError> {
+    Ok(shift_repo::active(&db::open(db_path)?)?.map(|shift| ShiftContext {
+        id: shift.id,
+        shift_type: shift.shift_type,
+        business_date: shift.business_date,
+        opened_at: shift.opened_at,
+    }))
 }
 
 pub fn list(db_path: &Path) -> Result<Vec<Shift>, AppError> {

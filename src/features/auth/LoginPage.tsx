@@ -8,6 +8,8 @@ import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { AuthShell } from "./components/AuthShell";
 import { useLogin } from "./hooks/useAuth";
+import type { SessionUser } from "./schemas/authSchema";
+import { safeDestination } from "./lib/roles";
 import { useAuth } from "./providers/AuthProvider";
 import { loginSchema, type LoginInput } from "./schemas/authSchema";
 
@@ -21,7 +23,7 @@ export default function LoginPage() {
     defaultValues: { username: "", password: "" },
   });
   const { register, formState } = form;
-  const from = (location.state as { from?: string } | null)?.from ?? "/";
+  const requested = (location.state as { from?: string } | null)?.from;
 
   if (auth.isPending) {
     return <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Loading…</div>;
@@ -30,11 +32,12 @@ export default function LoginPage() {
     return <div className="flex min-h-screen items-center justify-center text-sm text-destructive">{auth.error?.message ?? "Unable to load session"}</div>;
   }
   if (!auth.hasUsers) return <Navigate to="/setup" replace />;
-  if (auth.user) return <Navigate to={from} replace />;
+  if (auth.user) return <Navigate to={safeDestination(auth.user.role, requested)} replace />;
 
   const onSubmit = form.handleSubmit((values) =>
     login.mutate(values, {
-      onSuccess: () => navigate(from, { replace: true }),
+      onSuccess: (user: SessionUser) =>
+        navigate(safeDestination(user.role, requested), { replace: true }),
       onError: (error) => toast.error(error.message),
     })
   );

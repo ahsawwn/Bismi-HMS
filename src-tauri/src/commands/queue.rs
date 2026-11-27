@@ -23,9 +23,10 @@ pub fn list_queue(
     doctor_id: Option<i64>,
     state: State<'_, AppState>,
 ) -> Result<Vec<VisitToken>, AppError> {
-    auth::require_any(&state, &auth::QUEUE_ROLES)?;
-    queue_service::list(
+    let actor = auth::require_any(&state, &auth::QUEUE_ROLES)?;
+    queue_service::list_for(
         &state.db_path,
+        &actor,
         QueueQuery {
             business_date,
             doctor_id,

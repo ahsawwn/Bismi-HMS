@@ -1,59 +1,18 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import {
-  Banknote,
-  BarChart3,
-  BedDouble,
-  BookOpen,
-  Building2,
-  ClipboardList,
-  FlaskConical,
-  LayoutDashboard,
-  ListOrdered,
-  LogOut,
-  Pill,
-  Receipt,
-  FileText,
-  Settings,
-  Stethoscope,
-  UserRound,
-  Users,
-  UsersRound,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
+import { LogOut } from "lucide-react";
 import { toast } from "sonner";
 
 import { useLogout } from "@/features/auth/hooks/useAuth";
 import { canAccess, rolesForPath } from "@/features/auth/lib/roles";
 import { useAuth } from "@/features/auth/providers/AuthProvider";
+import { ConnectionDialog } from "@/features/settings/components/ConnectionDialog";
 import { usePharmacyLowStock } from "@/features/pharmacy/hooks/usePharmacy";
 import { CommandPalette } from "@/features/search/components/CommandPalette";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
+import { ThemeToggle } from "@/shared/components/ui/theme-toggle";
 import { cn } from "@/shared/lib/utils";
-
-interface NavItem {
-  to: string;
-  label: string;
-  icon: LucideIcon;
-}
-
-const navigation: NavItem[] = [
-  { to: "/", label: "Visits", icon: ClipboardList },
-  { to: "/queue", label: "Queue", icon: ListOrdered },
-  { to: "/doctor/queue", label: "Doctor queue", icon: Stethoscope },
-  { to: "/patients", label: "Patients", icon: Users },
-  { to: "/ipd", label: "Inpatient", icon: BedDouble },
-  { to: "/labs", label: "Labs", icon: FlaskConical },
-  { to: "/pharmacy", label: "Pharmacy", icon: Pill },
-  { to: "/invoices", label: "Invoices", icon: FileText },
-  { to: "/daily-records", label: "Daily Records", icon: BookOpen },
-  { to: "/reports", label: "Reports", icon: BarChart3 },
-  { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { to: "/income", label: "Income", icon: Wallet },
-  { to: "/expenses", label: "Expenses", icon: Receipt },
-  { to: "/payroll", label: "Payroll", icon: Banknote },
-];
+import { NAV_SECTIONS, SETTINGS_ITEMS, type NavItem } from "./navigation";
 
 export function Sidebar() {
   const { user } = useAuth();
@@ -69,12 +28,37 @@ export function Sidebar() {
     });
   }
 
+  function renderItem(item: NavItem) {
+    const Icon = item.icon;
+    return (
+      <NavLink
+        key={item.to}
+        to={item.to}
+        end={item.to === "/"}
+        className={({ isActive }) =>
+          cn(
+            "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground transition-colors duration-150 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+            isActive && "bg-sidebar-accent text-sidebar-accent-foreground",
+          )
+        }
+      >
+        <Icon className="size-4 shrink-0" aria-hidden="true" />
+        <span className="truncate">{item.label}</span>
+        {item.to === "/pharmacy" && Boolean(lowStock.data) && (
+          <Badge variant="destructive" className="ml-auto px-1.5 py-0">
+            {lowStock.data}
+          </Badge>
+        )}
+      </NavLink>
+    );
+  }
+
+  const settings = SETTINGS_ITEMS.filter((item) => visible(item.to));
+
   return (
-    <aside className="flex h-screen w-60 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground">
-      <div className="border-b px-6 py-5">
-        <p className="text-sm font-semibold leading-tight">
-          Bismi Complex Hospital
-        </p>
+    <aside className="flex h-dvh w-60 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground">
+      <div className="border-b px-5 py-5">
+        <p className="text-sm font-semibold leading-tight">Bismi Complex Hospital</p>
         <p className="mt-1 text-xs text-muted-foreground">Daily operations</p>
       </div>
 
@@ -82,113 +66,52 @@ export function Sidebar() {
         <CommandPalette />
       </div>
 
-      <nav className="flex-1 space-y-1 p-3" aria-label="Main navigation">
-        {navigation
-          .filter(({ to }) => visible(to))
-          .map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              className={({ isActive }) =>
-                cn(
-                  "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-                  isActive && "bg-sidebar-accent text-sidebar-accent-foreground",
-                )
-              }
-            >
-              <Icon className="size-4" aria-hidden="true" />
-              {label}
-              {to === "/pharmacy" && Boolean(lowStock.data) && (
-                <Badge variant="destructive" className="ml-auto px-1.5 py-0">
-                  {lowStock.data}
-                </Badge>
-              )}
-            </NavLink>
-          ))}
-      </nav>
-
-      <div className="border-t p-3">
-        <p className="px-3 pb-2 text-xs font-semibold text-muted-foreground">Settings</p>
-        {visible("/settings/doctors") && (
-          <NavLink
-            to="/settings/doctors"
-            className={({ isActive }) =>
-              cn(
-                "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-                isActive && "bg-sidebar-accent text-sidebar-accent-foreground",
-              )
-            }
-          >
-            <Stethoscope className="size-4" aria-hidden="true" />
-            Doctors
-          </NavLink>
-        )}
-        {visible("/settings/staff") && (
-          <NavLink
-            to="/settings/staff"
-            className={({ isActive }) =>
-              cn(
-                "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-                isActive && "bg-sidebar-accent text-sidebar-accent-foreground",
-              )
-            }
-          >
-            <UsersRound className="size-4" aria-hidden="true" />
-            Staff
-          </NavLink>
-        )}
-        {visible("/settings") && (
-          <NavLink
-            to="/settings"
-            className={({ isActive }) =>
-              cn(
-                "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-                isActive && "bg-sidebar-accent text-sidebar-accent-foreground",
-              )
-            }
-          >
-            <Building2 className="size-4" aria-hidden="true" />
-            Hospital
-          </NavLink>
-        )}
-        {visible("/settings/users") && (
-          <NavLink
-            to="/settings/users"
-            className={({ isActive }) =>
-              cn(
-                "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-                isActive && "bg-sidebar-accent text-sidebar-accent-foreground",
-              )
-            }
-          >
-            <UserRound className="size-4" aria-hidden="true" />
-            Users
-          </NavLink>
-        )}
-      </div>
-      <div className="border-t px-4 py-4 text-xs">
-        {user && (
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="truncate font-medium text-foreground">{user.fullName}</p>
-              <p className="capitalize text-muted-foreground">{user.role}</p>
+      <nav className="flex-1 space-y-4 overflow-y-auto p-3" aria-label="Main navigation">
+        {NAV_SECTIONS.map((section) => {
+          const items = section.items.filter((item) => visible(item.to));
+          if (items.length === 0) return null;
+          return (
+            <div key={section.label} className="space-y-1">
+              <p className="px-3 pb-1 text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+                {section.label}
+              </p>
+              {items.map(renderItem)}
             </div>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label="Sign out"
-              title="Sign out"
-              disabled={logout.isPending}
-              onClick={handleLogout}
-            >
-              <LogOut />
-            </Button>
+          );
+        })}
+        {settings.length > 0 && (
+          <div className="space-y-1">
+            <p className="px-3 pb-1 text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
+              Settings
+            </p>
+            {settings.map(renderItem)}
           </div>
         )}
-        <p className="text-muted-foreground">
-          <Settings className="mr-1 inline size-3" aria-hidden="true" />
-          Local desktop edition
-        </p>
+      </nav>
+
+      <div className="border-t p-2">
+        <ConnectionDialog />
+        <div className="flex items-center gap-2 px-2 pb-2">
+          <div className="min-w-0 flex-1">
+            {user && (
+              <>
+                <p className="truncate text-xs font-medium text-foreground">{user.fullName}</p>
+                <p className="text-[11px] capitalize text-muted-foreground">{user.role}</p>
+              </>
+            )}
+          </div>
+          <ThemeToggle />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Sign out"
+            title="Sign out"
+            disabled={logout.isPending}
+            onClick={handleLogout}
+          >
+            <LogOut />
+          </Button>
+        </div>
       </div>
     </aside>
   );

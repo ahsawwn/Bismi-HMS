@@ -1143,6 +1143,7 @@ mod tests {
             CreateLabOrder {
                 visit_id: visit.id,
                 test_ids: vec![test.id],
+                profile_ids: Vec::new(),
                 notes: None,
             },
         )

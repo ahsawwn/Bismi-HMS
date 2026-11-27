@@ -2,20 +2,26 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   createLabOrder,
+  createLabProfile,
   createLabTest,
   listLabOrders,
+  listLabProfiles,
   listLabTests,
   listPatientLabOrders,
   listVisitLabOrders,
   recordLabResult,
   refuseLabItem,
   setLabOrderStatus,
+  setLabTestPrice,
+  updateLabProfile,
   updateLabTest,
 } from "../api/labApi";
 import type {
   RecordLabResultInput,
   RefuseLabItemInput,
   SetLabOrderStatusInput,
+  SetLabTestPriceInput,
+  UpdateLabProfileInput,
   UpdateLabTestInput,
 } from "../schemas/labSchema";
 import { consultationKeys } from "@/features/consultations/hooks/useConsultations";
@@ -28,17 +34,35 @@ import { visitKeys } from "@/features/visits/hooks/useVisits";
 export const labKeys = {
   all: ["labs"] as const,
   tests: () => [...labKeys.all, "tests"] as const,
+  profiles: () => [...labKeys.all, "profiles"] as const,
   orders: () => [...labKeys.all, "orders"] as const,
   visitOrders: (visitId: number) => [...labKeys.all, "visit", visitId] as const,
   patientOrders: (patientId: number) => [...labKeys.all, "patient", patientId] as const,
 };
 
+/** Short polls keep lab desks and doctors in sync over the LAN. */
 export function useLabTests() {
-  return useQuery({ queryKey: labKeys.tests(), queryFn: listLabTests });
+  return useQuery({
+    queryKey: labKeys.tests(),
+    queryFn: listLabTests,
+    refetchInterval: 30_000,
+  });
+}
+
+export function useLabProfiles() {
+  return useQuery({
+    queryKey: labKeys.profiles(),
+    queryFn: listLabProfiles,
+    refetchInterval: 30_000,
+  });
 }
 
 export function useLabOrders() {
-  return useQuery({ queryKey: labKeys.orders(), queryFn: listLabOrders });
+  return useQuery({
+    queryKey: labKeys.orders(),
+    queryFn: listLabOrders,
+    refetchInterval: 10_000,
+  });
 }
 
 export function useVisitLabOrders(visitId: number) {
@@ -46,6 +70,7 @@ export function useVisitLabOrders(visitId: number) {
     queryKey: labKeys.visitOrders(visitId),
     queryFn: () => listVisitLabOrders(visitId),
     enabled: Number.isFinite(visitId) && visitId > 0,
+    refetchInterval: 15_000,
   });
 }
 
@@ -54,6 +79,7 @@ export function usePatientLabOrders(patientId: number) {
     queryKey: labKeys.patientOrders(patientId),
     queryFn: () => listPatientLabOrders(patientId),
     enabled: Number.isFinite(patientId) && patientId > 0,
+    refetchInterval: 15_000,
   });
 }
 
@@ -81,6 +107,47 @@ export function useUpdateLabTest() {
         queryClient.invalidateQueries({ queryKey: searchKeys.all }),
       ]);
     },
+  });
+}
+
+export function useSetLabTestPrice() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (args: { id: number; input: SetLabTestPriceInput }) =>
+      setLabTestPrice(args.id, args.input),
+    onSuccess: () => {
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: labKeys.tests() }),
+        queryClient.invalidateQueries({ queryKey: labKeys.profiles() }),
+      ]);
+    },
+  });
+}
+
+function useInvalidateLabCatalog() {
+  const queryClient = useQueryClient();
+  return () =>
+    void Promise.all([
+      queryClient.invalidateQueries({ queryKey: labKeys.tests() }),
+      queryClient.invalidateQueries({ queryKey: labKeys.profiles() }),
+      queryClient.invalidateQueries({ queryKey: searchKeys.all }),
+    ]);
+}
+
+export function useCreateLabProfile() {
+  const invalidate = useInvalidateLabCatalog();
+  return useMutation({
+    mutationFn: createLabProfile,
+    onSuccess: invalidate,
+  });
+}
+
+export function useUpdateLabProfile() {
+  const invalidate = useInvalidateLabCatalog();
+  return useMutation({
+    mutationFn: (args: { id: number; input: UpdateLabProfileInput }) =>
+      updateLabProfile(args.id, args.input),
+    onSuccess: invalidate,
   });
 }
 

@@ -1,30 +1,54 @@
 import { Outlet } from "react-router-dom";
-import { RefreshCw } from "lucide-react";
+import { Clock4, RefreshCw } from "lucide-react";
 
+import { useAuth } from "@/features/auth/providers/AuthProvider";
+import { canAccess, DESK_ROLES } from "@/features/auth/lib/roles";
 import { OpenShiftGate, OpenShiftGateSkeleton } from "@/features/shifts/components/OpenShiftGate";
 import { ShiftBar } from "@/features/shifts/components/ShiftBar";
-import { useActiveShift } from "@/features/shifts/hooks/useShifts";
+import { useCurrentShift } from "@/features/shifts/hooks/useShifts";
 import { Button } from "@/shared/components/ui/button";
 import { BottomNav } from "./BottomNav";
+import { MobileHeader } from "./MobileHeader";
 import { Sidebar } from "./Sidebar";
 
 export function MainLayout() {
-  const activeShift = useActiveShift();
+  const shift = useCurrentShift();
+  const { user } = useAuth();
 
-  if (activeShift.isPending) return <OpenShiftGateSkeleton />;
+  if (shift.isPending) return <OpenShiftGateSkeleton />;
 
-  if (activeShift.isError) {
+  if (shift.isError) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
-        <p className="text-sm text-muted-foreground">{activeShift.error.message}</p>
-        <Button variant="outline" onClick={() => activeShift.refetch()}>
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
+        <p className="text-sm text-muted-foreground">{shift.error.message}</p>
+        <Button variant="outline" onClick={() => shift.refetch()}>
           <RefreshCw /> Try again
         </Button>
       </div>
     );
   }
 
-  if (!activeShift.data) return <OpenShiftGate />;
+  if (!shift.data) {
+    if (canAccess(user?.role, DESK_ROLES)) return <OpenShiftGate />;
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-muted/40 p-6">
+        <div className="w-full max-w-sm space-y-4 rounded-xl border bg-card p-8 text-center">
+          <div className="mx-auto w-fit rounded-full bg-primary/10 p-4 text-primary">
+            <Clock4 className="size-7" aria-hidden="true" />
+          </div>
+          <div className="space-y-1">
+            <h1 className="text-lg font-semibold">Waiting for a shift</h1>
+            <p className="text-sm text-muted-foreground">
+              Ask reception to open today's shift, then refresh this page.
+            </p>
+          </div>
+          <Button variant="outline" onClick={() => shift.refetch()} disabled={shift.isFetching}>
+            <RefreshCw /> Refresh
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-dvh overflow-hidden bg-background text-foreground">
@@ -33,7 +57,8 @@ export function MainLayout() {
       </div>
       <main className="flex-1 overflow-y-auto pb-16 md:pb-0">
         <div className="mx-auto max-w-6xl p-4 md:p-6 lg:p-8">
-          <ShiftBar shift={activeShift.data} />
+          <MobileHeader />
+          <ShiftBar shift={shift.data} />
           <Outlet />
         </div>
       </main>

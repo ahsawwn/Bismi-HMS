@@ -7,7 +7,9 @@ pub struct LabTest {
     pub name: String,
     pub category: Option<String>,
     pub sample_type: Option<String>,
-    pub price_paise: i64,
+    /// Omitted for doctor/lab reads so no billing amount leaves the service.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub price_paise: Option<i64>,
     pub reference_range: Option<String>,
     pub unit: Option<String>,
     pub active: bool,
@@ -44,7 +46,9 @@ pub struct LabOrderItem {
     pub lab_order_id: i64,
     pub lab_test_id: i64,
     pub test_name: String,
-    pub price_paise: i64,
+    /// Omitted for doctor/lab reads so no billing amount leaves the service.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub price_paise: Option<i64>,
     pub result_value: Option<String>,
     pub result_notes: Option<String>,
     pub completed_at: Option<String>,
@@ -79,11 +83,61 @@ pub struct LabOrderSummary {
     pub test_count: i64,
 }
 
+/// A named panel of tests. Price is derived from member tests and is omitted
+/// for clinical roles, so no billing amount is ever sent to lab or doctor.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LabProfile {
+    pub id: i64,
+    pub name: String,
+    pub description: Option<String>,
+    pub category: Option<String>,
+    pub sample_type: Option<String>,
+    pub active: bool,
+    pub created_at: String,
+    pub test_ids: Vec<i64>,
+    pub test_count: usize,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub price_paise: Option<i64>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateLabProfile {
+    pub name: String,
+    pub description: Option<String>,
+    pub category: Option<String>,
+    pub sample_type: Option<String>,
+    pub test_ids: Vec<i64>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateLabProfile {
+    pub name: String,
+    pub description: Option<String>,
+    pub category: Option<String>,
+    pub sample_type: Option<String>,
+    pub active: bool,
+    pub test_ids: Vec<i64>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SetLabTestPrice {
+    pub price_paise: i64,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CreateLabOrder {
     pub visit_id: i64,
+    #[serde(default)]
     pub test_ids: Vec<i64>,
+    /// Profiles are expanded into their tests by the service, never trusted
+    /// directly from the client for billing.
+    #[serde(default)]
+    pub profile_ids: Vec<i64>,
     pub notes: Option<String>,
 }
 

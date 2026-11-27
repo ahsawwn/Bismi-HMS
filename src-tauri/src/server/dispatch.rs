@@ -143,37 +143,58 @@ pub fn call(
         "print_packet" => ok(report_service::print_packet(db, arg_i64(&args, "visitId")?)),
 
         // Lab.
-        "list_lab_tests" => ok(lab_service::list_tests(db, false)),
-        "create_lab_test" => ok(lab_service::create_test(db, parse(&args)?)),
-        "update_lab_test" => ok(lab_service::update_test(
+        "list_lab_tests" => ok(lab_service::list_tests_for(db, false, user)),
+        "create_lab_test" => ok(lab_service::create_test_for(db, parse(&args)?, user)),
+        "update_lab_test" => ok(lab_service::update_test_for(
             db,
             arg_i64(&args, "id")?,
             parse(&args)?,
+            user,
+        )),
+        "set_lab_test_price" => ok(lab_service::set_price(
+            db,
+            arg_i64(&args, "id")?,
+            parse(&args)?,
+        )),
+        "list_lab_profiles" => ok(lab_service::list_profiles_for(db, user)),
+        "get_lab_profile" => ok(lab_service::get_profile_for(
+            db,
+            arg_i64(&args, "id")?,
+            user,
+        )),
+        "create_lab_profile" => ok(lab_service::create_profile_for(db, parse(&args)?, user)),
+        "update_lab_profile" => ok(lab_service::update_profile_for(
+            db,
+            arg_i64(&args, "id")?,
+            parse(&args)?,
+            user,
         )),
         "list_lab_orders" => ok(lab_service::list_orders(db)),
         "list_visit_lab_orders" => {
-            ok(lab_service::list_visit_orders(db, arg_i64(&args, "visitId")?))
+            ok(lab_service::list_visit_orders_for(db, arg_i64(&args, "visitId")?, user))
         }
         "list_patient_lab_orders" => {
-            ok(lab_service::list_patient_orders(db, arg_i64(&args, "patientId")?))
+            ok(lab_service::list_patient_orders_for(db, arg_i64(&args, "patientId")?, user))
         }
-        "get_lab_order" => ok(lab_service::get_order(db, arg_i64(&args, "id")?)),
-        "create_lab_order" => ok(lab_service::create_order(db, parse(&args)?)),
-        "set_lab_order_status" => ok(lab_service::set_order_status(
+        "get_lab_order" => ok(lab_service::get_order_for(db, arg_i64(&args, "id")?, user)),
+        "create_lab_order" => ok(lab_service::create_order_for(db, parse(&args)?, user)),
+        "set_lab_order_status" => ok(lab_service::set_order_status_for(
             db,
             arg_i64(&args, "id")?,
             parse(&args)?,
+            user,
         )),
-        "record_lab_result" => ok(lab_service::record_result(
+        "record_lab_result" => ok(lab_service::record_result_for(
             db,
             arg_i64(&args, "id")?,
             parse(&args)?,
+            user,
         )),
-        "refuse_lab_item" => ok(lab_service::refuse_item(
+        "refuse_lab_item" => ok(lab_service::refuse_item_for(
             db,
             arg_i64(&args, "id")?,
             parse(&args)?,
-            &user.username,
+            user,
         )),
 
         // Patients.
@@ -232,7 +253,7 @@ pub fn call(
         // Queue / tokens. The same role bridge and service functions are used
         // by the Tauri commands; only transport differs.
         "issue_token" => ok(queue_service::issue(db, user, parse(&args)?)),
-        "list_queue" => ok(queue_service::list(db, parse(&args)?)),
+        "list_queue" => ok(queue_service::list_for(db, user, parse(&args)?)),
         "call_next_token" => ok(queue_service::call_next(
             db,
             user,
@@ -276,6 +297,7 @@ pub fn call(
             db,
             &arg_string(&args, "query")?,
         )),
+        "get_current_shift" => ok(shift_service::context(db)),
         "get_active_shift" => ok(shift_service::active(db)),
         "open_shift" => {
             let mut input: OpenShift = parse(&args)?;
@@ -532,6 +554,28 @@ mod tests {
         assert_eq!(lab_consult.err().map(|error| error.status.as_u16()), Some(403));
         let doctor_refusal = call(&state, &user(Role::Doctor), "refuse_lab_item", Value::Null);
         assert_eq!(doctor_refusal.err().map(|error| error.status.as_u16()), Some(403));
+    }
+
+    #[test]
+    fn lab_catalog_is_editable_by_lab_but_prices_remain_admin_only() {
+        let state = state();
+        for command in [
+            "create_lab_test",
+            "update_lab_test",
+            "create_lab_profile",
+            "update_lab_profile",
+        ] {
+            let doctor = call(&state, &user(Role::Doctor), command, Value::Null);
+            assert_eq!(doctor.err().map(|error| error.status.as_u16()), Some(403));
+            let lab = call(&state, &user(Role::Lab), command, Value::Null);
+            assert_ne!(lab.err().map(|error| error.status.as_u16()), Some(403));
+        }
+        for role in [Role::Doctor, Role::Lab, Role::Reception] {
+            let result = call(&state, &user(role), "set_lab_test_price", Value::Null);
+            assert_eq!(result.err().map(|error| error.status.as_u16()), Some(403));
+        }
+        let admin = call(&state, &user(Role::Admin), "set_lab_test_price", Value::Null);
+        assert_ne!(admin.err().map(|error| error.status.as_u16()), Some(403));
     }
 
     #[test]

@@ -63,6 +63,33 @@ export function canAccess(role: Role | undefined, allowed: readonly Role[]): boo
   return role !== undefined && allowed.includes(role);
 }
 
+/** The page a role should see first after signing in. */
+export function landingPathForRole(role: Role | undefined): string {
+  switch (role) {
+    case "doctor":
+      return "/doctor/queue";
+    case "lab":
+      return "/labs";
+    case "pharmacy":
+      return "/pharmacy";
+    case "accountant":
+      return "/dashboard";
+    case "reception":
+      return "/queue";
+    default:
+      return "/";
+  }
+}
+
+/** Keep a requested destination only when the role is allowed to open it. */
+export function safeDestination(role: Role | undefined, requested?: string): string {
+  const fallback = landingPathForRole(role);
+  if (!requested || requested.startsWith("/login") || requested.startsWith("/setup")) {
+    return fallback;
+  }
+  return canAccess(role, rolesForPath(requested)) ? requested : fallback;
+}
+
 export function roleLabel(role: Role): string {
   return role.charAt(0).toUpperCase() + role.slice(1);
 }

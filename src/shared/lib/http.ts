@@ -1,5 +1,6 @@
 import type { CommandError, CommandResult } from "./tauri";
 import { readToken } from "./session";
+import { getServerUrl } from "./serverConfig";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -63,7 +64,8 @@ export async function httpCall(
   if (token) headers.Authorization = `Bearer ${token}`;
   if (method !== "GET" && body !== undefined) headers["Content-Type"] = "application/json";
 
-  const url = method === "GET" ? withQuery(`/api${path}`, body) : `/api${path}`;
+  const origin = (await getServerUrl()) ?? "";
+  const url = method === "GET" ? withQuery(`${origin}/api${path}`, body) : `${origin}/api${path}`;
   try {
     const response = await fetch(url, {
       method,
@@ -91,8 +93,9 @@ export async function httpDownload(path: string): Promise<CommandResult<Blob>> {
   const token = await readToken();
   const headers: Record<string, string> = {};
   if (token) headers.Authorization = `Bearer ${token}`;
+  const origin = (await getServerUrl()) ?? "";
   try {
-    const response = await fetch(`/api${path}`, { headers });
+    const response = await fetch(`${origin}/api${path}`, { headers });
     if (!response.ok) return { ok: false, error: await requestError(response) };
     return { ok: true, data: await response.blob() };
   } catch (error) {
