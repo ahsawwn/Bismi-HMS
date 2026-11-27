@@ -8,7 +8,7 @@ use crate::services::staff_service;
 
 #[tauri::command]
 pub fn list_staff(state: State<'_, AppState>) -> Result<Vec<Staff>, AppError> {
-    auth::require_authenticated(&state)?;
+    auth::require_any(&state, &auth::ADMIN_ONLY)?;
     staff_service::list(&state.db_path)
 }
 

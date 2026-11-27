@@ -10,7 +10,7 @@ use crate::services::daily_record_service;
 
 #[tauri::command]
 pub fn list_daily_records(state: State<'_, AppState>) -> Result<Vec<DailyRecord>, AppError> {
-    auth::require_authenticated(&state)?;
+    auth::require_any(&state, &auth::FINANCE_ROLES)?;
     daily_record_service::list(&state.db_path)
 }
 
@@ -19,7 +19,7 @@ pub fn get_daily_record(
     date: String,
     state: State<'_, AppState>,
 ) -> Result<DailyRecordDetail, AppError> {
-    auth::require_authenticated(&state)?;
+    auth::require_any(&state, &auth::FINANCE_ROLES)?;
     daily_record_service::detail(&state.db_path, &date)
 }
 
@@ -29,7 +29,7 @@ pub fn finalize_daily_record(
     input: FinalizeDailyRecord,
     state: State<'_, AppState>,
 ) -> Result<DailyRecord, AppError> {
-    auth::require_any(&state, &auth::MANAGEMENT_ROLES)?;
+    auth::require_any(&state, &auth::ADMIN_ONLY)?;
     daily_record_service::finalize(&state.db_path, &date, input)
 }
 
@@ -39,7 +39,7 @@ pub fn reopen_daily_record(
     input: ReopenDailyRecord,
     state: State<'_, AppState>,
 ) -> Result<DailyRecord, AppError> {
-    auth::require_any(&state, &auth::MANAGEMENT_ROLES)?;
+    auth::require_any(&state, &auth::ADMIN_ONLY)?;
     daily_record_service::reopen(&state.db_path, &date, input)
 }
 
@@ -49,6 +49,6 @@ pub fn update_daily_record_notes(
     notes: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<DailyRecord, AppError> {
-    auth::require_any(&state, &auth::MANAGEMENT_ROLES)?;
+    auth::require_any(&state, &auth::ADMIN_ONLY)?;
     daily_record_service::update_notes(&state.db_path, &date, notes)
 }

@@ -12,6 +12,8 @@ export const userSchema = z.object({
   mustChangePassword: z.boolean(),
   createdAt: z.string(),
   lastLoginAt: z.string().nullable(),
+  staffId: idSchema.nullable().optional(),
+  doctorId: idSchema.nullable().optional(),
 });
 
 export type User = z.infer<typeof userSchema>;
@@ -19,8 +21,15 @@ export type User = z.infer<typeof userSchema>;
 export const createUserSchema = z.object({
   username: z.string().min(3).max(30),
   fullName: z.string().min(2).max(100),
-  password: z.string().min(8).max(128),
+  password: z
+    .string()
+    .min(8)
+    .max(128)
+    .regex(/[A-Za-z]/, "Password must contain a letter")
+    .regex(/[0-9]/, "Password must contain a digit"),
   role: roleSchema,
+  staffId: idSchema.nullable().optional(),
+  doctorId: idSchema.nullable().optional(),
 });
 
 export type CreateUserInput = z.infer<typeof createUserSchema>;
@@ -38,12 +47,19 @@ export const updateUserSchema = z.object({
   fullName: z.string().min(2).max(100),
   role: roleSchema,
   active: z.boolean(),
+  staffId: idSchema.nullable().optional(),
+  doctorId: idSchema.nullable().optional(),
 });
 
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
 
 export const resetUserPasswordSchema = z.object({
-  password: z.string().min(8).max(128),
+  password: z
+    .string()
+    .min(8)
+    .max(128)
+    .regex(/[A-Za-z]/, "Password must contain a letter")
+    .regex(/[0-9]/, "Password must contain a digit"),
 });
 
 export type ResetUserPasswordInput = z.infer<typeof resetUserPasswordSchema>;

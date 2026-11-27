@@ -35,8 +35,11 @@ export function UsersTable() {
             title: "Role",
             options: [
               { label: "Admin", value: "admin" },
-              { label: "Manager", value: "manager" },
-              { label: "Cashier", value: "cashier" },
+              { label: "Reception", value: "reception" },
+              { label: "Doctor", value: "doctor" },
+              { label: "Lab", value: "lab" },
+              { label: "Pharmacy", value: "pharmacy" },
+              { label: "Accountant", value: "accountant" },
             ],
           },
         ]}

@@ -3,7 +3,10 @@ use std::path::Path;
 use crate::db::{self, repositories::user_repo};
 use crate::errors::AppError;
 use crate::models::user::{CreateUser, Role, UpdateUser, User};
-use crate::services::auth_service::{hash_password, validate_full_name, validate_password, validate_username};
+use crate::services::auth_service::{
+    hash_password, validate_full_name, validate_password, validate_username,
+};
+use crate::services::session_service;
 
 pub fn list(db_path: &Path) -> Result<Vec<User>, AppError> {
     user_repo::list(&db::open(db_path)?)
@@ -37,7 +40,9 @@ pub fn update(db_path: &Path, actor_id: i64, id: i64, input: UpdateUser) -> Resu
         });
     }
     ensure_admin_remains(&connection, id, input.role, input.active)?;
-    user_repo::update(&connection, id, &input)
+    let updated = user_repo::update(&connection, id, &input)?;
+    session_service::invalidate_user(db_path, id)?;
+    Ok(updated)
 }
 
 pub fn deactivate(db_path: &Path, actor_id: i64, id: i64) -> Result<User, AppError> {
@@ -50,19 +55,22 @@ pub fn deactivate(db_path: &Path, actor_id: i64, id: i64) -> Result<User, AppErr
         });
     }
     let connection = db::open(db_path)?;
-    ensure_admin_remains(&connection, id, Role::Cashier, false)?;
-    let mut user = user_repo::find_by_id(&connection, id)?
+    ensure_admin_remains(&connection, id, Role::Accountant, false)?;
+    let user = user_repo::find_by_id(&connection, id)?
         .ok_or_else(|| AppError::NotFound(format!("user {id}")))?;
-    user.active = false;
-    user_repo::update(
+    let updated = user_repo::update(
         &connection,
         id,
         &UpdateUser {
             full_name: user.full_name,
             role: user.role,
             active: false,
+            staff_id: user.staff_id,
+            doctor_id: user.doctor_id,
         },
-    )
+    )?;
+    session_service::invalidate_user(db_path, id)?;
+    Ok(updated)
 }
 
 pub fn reset_password(
@@ -79,6 +87,7 @@ pub fn reset_password(
         return Err(AppError::NotFound(format!("user {id}")));
     }
     let hash = hash_password(&password)?;
+    session_service::invalidate_user(db_path, id)?;
     user_repo::set_password(&connection, id, &hash, false)
 }
 

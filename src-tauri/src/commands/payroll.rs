@@ -8,7 +8,7 @@ use crate::services::salary_service;
 
 #[tauri::command]
 pub fn list_payroll(month: String, state: State<'_, AppState>) -> Result<Vec<SalaryPayment>, AppError> {
-    auth::require_authenticated(&state)?;
+    auth::require_any(&state, &auth::FINANCE_ROLES)?;
     salary_service::list(&state.db_path, &month)
 }
 
@@ -17,12 +17,12 @@ pub fn create_salary_payment(
     input: CreateSalaryPayment,
     state: State<'_, AppState>,
 ) -> Result<SalaryPayment, AppError> {
-    auth::require_any(&state, &auth::MANAGEMENT_ROLES)?;
+    auth::require_any(&state, &auth::FINANCE_ROLES)?;
     salary_service::create(&state.db_path, input)
 }
 
 #[tauri::command]
 pub fn delete_salary_payment(id: i64, state: State<'_, AppState>) -> Result<bool, AppError> {
-    auth::require_any(&state, &auth::MANAGEMENT_ROLES)?;
+    auth::require_any(&state, &auth::FINANCE_ROLES)?;
     salary_service::delete(&state.db_path, id)
 }

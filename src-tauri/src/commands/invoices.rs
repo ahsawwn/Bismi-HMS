@@ -10,13 +10,13 @@ use crate::services::invoice_service;
 
 #[tauri::command]
 pub fn list_invoices(state: State<'_, AppState>) -> Result<Vec<Visit>, AppError> {
-    auth::require_authenticated(&state)?;
+    auth::require_any(&state, &auth::FINANCE_ROLES)?;
     invoice_service::list(&state.db_path)
 }
 
 #[tauri::command]
 pub fn get_invoice(id: i64, state: State<'_, AppState>) -> Result<VisitDetail, AppError> {
-    auth::require_authenticated(&state)?;
+    auth::require_any(&state, &auth::FINANCE_ROLES)?;
     invoice_service::get(&state.db_path, id)
 }
 
@@ -25,6 +25,6 @@ pub fn generate_invoice_pdf(
     visit_id: i64,
     state: State<'_, AppState>,
 ) -> Result<PathBuf, AppError> {
-    auth::require_authenticated(&state)?;
+    auth::require_any(&state, &auth::FINANCE_ROLES)?;
     invoice_service::pdf(&state.db_path, visit_id)
 }

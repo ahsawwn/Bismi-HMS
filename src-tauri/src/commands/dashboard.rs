@@ -8,6 +8,6 @@ use crate::services::dashboard_service;
 
 #[tauri::command]
 pub fn get_dashboard_summary(state: State<'_, AppState>) -> Result<DashboardSummary, AppError> {
-    auth::require_authenticated(&state)?;
+    auth::require_any(&state, &auth::FINANCE_ROLES)?;
     dashboard_service::summary(&state.db_path)
 }

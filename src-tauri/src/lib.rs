@@ -6,12 +6,14 @@ mod models;
 mod reports;
 mod services;
 
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use tauri::Manager;
 
 use crate::commands::audit::list_audit_log;
-use crate::commands::auth::{change_password, get_auth_status, login, logout, setup_admin};
+use crate::commands::auth::{
+    change_password, get_auth_status, login, logout, restore_session, setup_admin,
+};
 use crate::commands::backup::{backup_database, restore_database};
 use crate::commands::dashboard::get_dashboard_summary;
 use crate::commands::daily_records::{
@@ -68,17 +70,19 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_store::Builder::default().build())
         .setup(|app| {
             let db_path = db::database_path()?;
             db::run_migrations(&db_path)?;
             app.manage(AppState {
                 db_path,
-                session: Mutex::new(None),
+                session: Arc::new(Mutex::new(None)),
             });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             get_auth_status,
+            restore_session,
             list_settings,
             set_setting,
             list_audit_log,

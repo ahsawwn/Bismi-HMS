@@ -26,7 +26,7 @@ export default function LabsPage() {
   const [editingTest, setEditingTest] = useState<LabTest | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<LabOrder | null>(null);
   const [orderOpen, setOrderOpen] = useState(false);
-  const canManage = auth.data?.currentUser?.role === "admin" || auth.data?.currentUser?.role === "manager";
+  const canManage = auth.data?.currentUser?.role === "admin" || auth.data?.currentUser?.role === "lab";
 
   const activeOrders = (orders.data ?? []).filter(
     (order) => order.status === "ordered" || order.status === "in_progress"

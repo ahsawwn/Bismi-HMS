@@ -17,7 +17,7 @@ const defaults: CreateUserFormValues = {
   fullName: "",
   password: "",
   confirmPassword: "",
-  role: "cashier",
+  role: "reception",
 };
 
 export function AddUserDialog() {

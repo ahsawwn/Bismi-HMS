@@ -14,8 +14,11 @@ export function RoleSelect({ value, onChange }: RoleSelectProps) {
       </SelectTrigger>
       <SelectContent>
         <SelectItem value="admin">Admin</SelectItem>
-        <SelectItem value="manager">Manager</SelectItem>
-        <SelectItem value="cashier">Cashier</SelectItem>
+        <SelectItem value="reception">Reception</SelectItem>
+        <SelectItem value="doctor">Doctor</SelectItem>
+        <SelectItem value="lab">Lab</SelectItem>
+        <SelectItem value="pharmacy">Pharmacy</SelectItem>
+        <SelectItem value="accountant">Accountant</SelectItem>
       </SelectContent>
     </Select>
   );

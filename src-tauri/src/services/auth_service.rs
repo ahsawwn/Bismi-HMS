@@ -6,9 +6,11 @@ use rand_core::OsRng;
 
 use crate::db::{self, repositories::user_repo};
 use crate::errors::AppError;
+use crate::models::session::LoginResponse;
 use crate::models::user::{
     ChangePassword, CreateUser, LoginInput, SessionUser, SetupAdmin, User,
 };
+use crate::services::session_service;
 
 pub fn has_users(db_path: &Path) -> Result<bool, AppError> {
     Ok(user_repo::count(&db::open(db_path)?)? > 0)
@@ -21,7 +23,7 @@ pub fn hash_password(password: &str) -> Result<String, AppError> {
         .to_string())
 }
 
-pub fn setup_admin(db_path: &Path, input: SetupAdmin) -> Result<SessionUser, AppError> {
+pub fn setup_admin(db_path: &Path, input: SetupAdmin) -> Result<LoginResponse, AppError> {
     validate_username(&input.username)?;
     validate_full_name(&input.full_name)?;
     validate_password(&input.password)?;
@@ -41,13 +43,15 @@ pub fn setup_admin(db_path: &Path, input: SetupAdmin) -> Result<SessionUser, App
             full_name: input.full_name,
             password: input.password,
             role: crate::models::user::Role::Admin,
+            staff_id: None,
+            doctor_id: None,
         },
         &hash,
     )?;
-    Ok(session_from(user))
+    session_service::issue(db_path, &session_from(user))
 }
 
-pub fn login(db_path: &Path, input: LoginInput) -> Result<SessionUser, AppError> {
+pub fn login(db_path: &Path, input: LoginInput) -> Result<LoginResponse, AppError> {
     let username = input.username.trim();
     let connection = db::open(db_path)?;
     let Some(user) = user_repo::find_by_username(&connection, username)? else {
@@ -69,7 +73,7 @@ pub fn login(db_path: &Path, input: LoginInput) -> Result<SessionUser, AppError>
     }
 
     user_repo::touch_login(&connection, user.id)?;
-    Ok(session_from(user))
+    session_service::issue(db_path, &session_from(user))
 }
 
 pub fn change_password(
@@ -100,6 +104,7 @@ pub fn change_password(
         ));
     }
     let hash = hash_password(&input.new_password)?;
+    session_service::invalidate_user(db_path, user_id)?;
     user_repo::set_password(&connection, user_id, &hash, false)
 }
 
@@ -115,6 +120,8 @@ pub fn session_from(user: User) -> SessionUser {
         username: user.username,
         full_name: user.full_name,
         role: user.role,
+        staff_id: user.staff_id,
+        doctor_id: user.doctor_id,
     }
 }
 
@@ -157,6 +164,13 @@ pub fn validate_password(value: &str) -> Result<(), AppError> {
             "password must be 8-128 characters".into(),
         ));
     }
+    let has_letter = value.chars().any(|character| character.is_ascii_alphabetic());
+    let has_digit = value.chars().any(|character| character.is_ascii_digit());
+    if !has_letter || !has_digit {
+        return Err(AppError::Validation(
+            "password must contain at least one letter and one digit".into(),
+        ));
+    }
     Ok(())
 }
 
@@ -190,7 +204,7 @@ mod tests {
             },
         )
         .expect("setup");
-        assert_eq!(admin.role, crate::models::user::Role::Admin);
+        assert_eq!(admin.user.role, crate::models::user::Role::Admin);
         assert!(has_users(&path).expect("has users"));
 
         let session = login(
@@ -201,7 +215,7 @@ mod tests {
             },
         )
         .expect("login");
-        assert_eq!(session.id, admin.id);
+        assert_eq!(session.user.id, admin.user.id);
 
         assert!(login(
             &path,
@@ -214,10 +228,10 @@ mod tests {
 
         change_password(
             &path,
-            admin.id,
+            admin.user.id,
             ChangePassword {
                 current_password: "change-me-123".into(),
-                new_password: "a-better-password".into(),
+                new_password: "a-better-password2".into(),
             },
         )
         .expect("change password");
@@ -225,10 +239,11 @@ mod tests {
             &path,
             LoginInput {
                 username: "admin".into(),
-                password: "a-better-password".into(),
+                password: "a-better-password2".into(),
             },
         )
         .is_ok());
+        assert!(validate_password("letters-only").is_err());
         std::fs::remove_file(path).ok();
     }
 }

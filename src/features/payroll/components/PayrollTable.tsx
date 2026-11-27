@@ -23,7 +23,10 @@ export function PayrollTable() {
   const auth = useAuthStatus();
   const staff = useStaff();
   const payments = usePayroll(month);
-  const canManage = auth.data?.currentUser?.role === "admin" || auth.data?.currentUser?.role === "manager";
+  const canManage =
+    auth.data?.currentUser?.role === "admin" ||
+    auth.data?.currentUser?.role === "reception" ||
+    auth.data?.currentUser?.role === "accountant";
   const activeStaff = (staff.data ?? []).filter((member) => member.active);
   const totalPaise = (payments.data ?? []).reduce((sum, payment) => sum + payment.amountPaise, 0);
   const columns = createPayrollColumns(canManage);

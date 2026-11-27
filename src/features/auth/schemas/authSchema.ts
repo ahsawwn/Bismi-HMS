@@ -2,7 +2,14 @@ import { z } from "zod";
 
 import { idSchema } from "@/shared/schemas/primitives";
 
-export const roleSchema = z.enum(["admin", "manager", "cashier"]);
+export const roleSchema = z.enum([
+  "admin",
+  "reception",
+  "doctor",
+  "lab",
+  "pharmacy",
+  "accountant",
+]);
 export type Role = z.infer<typeof roleSchema>;
 
 export const sessionUserSchema = z.object({
@@ -13,6 +20,13 @@ export const sessionUserSchema = z.object({
 });
 
 export type SessionUser = z.infer<typeof sessionUserSchema>;
+
+export const loginResponseSchema = z.object({
+  user: sessionUserSchema,
+  token: z.string().min(1),
+});
+
+export type LoginResponse = z.infer<typeof loginResponseSchema>;
 
 export const authStatusSchema = z.object({
   hasUsers: z.boolean(),
@@ -25,7 +39,12 @@ export type AuthStatus = z.infer<typeof authStatusSchema>;
 export const setupAdminSchema = z.object({
   username: z.string().min(3).max(30),
   fullName: z.string().min(2).max(100),
-  password: z.string().min(8).max(128),
+  password: z
+    .string()
+    .min(8)
+    .max(128)
+    .regex(/[A-Za-z]/, "Password must contain a letter")
+    .regex(/[0-9]/, "Password must contain a digit"),
 });
 
 export type SetupAdminInput = z.infer<typeof setupAdminSchema>;
@@ -48,7 +67,12 @@ export type LoginInput = z.infer<typeof loginSchema>;
 
 export const changePasswordSchema = z.object({
   currentPassword: z.string().min(1),
-  newPassword: z.string().min(8).max(128),
+  newPassword: z
+    .string()
+    .min(8)
+    .max(128)
+    .regex(/[A-Za-z]/, "Password must contain a letter")
+    .regex(/[0-9]/, "Password must contain a digit"),
 });
 
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;

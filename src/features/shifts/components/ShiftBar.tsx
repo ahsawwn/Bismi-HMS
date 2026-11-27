@@ -22,7 +22,9 @@ import { closeShiftSchema, type CloseShiftInput, type Shift } from "../schemas/s
 export function ShiftBar({ shift }: { shift: Shift }) {
   const [open, setOpen] = useState(false);
   const auth = useAuthStatus();
-  const canClose = auth.data?.currentUser?.role !== "cashier";
+  const canClose =
+    auth.data?.currentUser?.role === "admin" ||
+    auth.data?.currentUser?.role === "reception";
 
   return (
     <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border bg-card px-4 py-3 text-sm">

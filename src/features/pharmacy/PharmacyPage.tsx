@@ -32,7 +32,7 @@ export default function PharmacyPage() {
   const auth = useAuthStatus();
   const [editingItem, setEditingItem] = useState<PharmacyItem | null>(null);
   const canManage =
-    auth.data?.currentUser?.role === "admin" || auth.data?.currentUser?.role === "manager";
+    auth.data?.currentUser?.role === "admin" || auth.data?.currentUser?.role === "pharmacy";
 
   return (
     <div className="space-y-6">
