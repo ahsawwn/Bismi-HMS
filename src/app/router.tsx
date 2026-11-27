@@ -17,6 +17,9 @@ import PatientDetailPage from "@/features/patients/PatientDetailPage";
 import PatientsPage from "@/features/patients/PatientsPage";
 import PayrollPage from "@/features/payroll/PayrollPage";
 import PharmacyPage from "@/features/pharmacy/PharmacyPage";
+import DoctorQueuePage from "@/features/queue/DoctorQueuePage";
+import QueueDisplayPage from "@/features/queue/QueueDisplayPage";
+import QueuePage from "@/features/queue/QueuePage";
 import ReportsPage from "@/features/reports/ReportsPage";
 import SettingsPage from "@/features/settings/SettingsPage";
 import StaffPage from "@/features/staff/StaffPage";
@@ -28,6 +31,7 @@ import { MainLayout } from "./layouts/MainLayout";
 export const router = createBrowserRouter([
   { path: "/setup", element: <SetupPage /> },
   { path: "/login", element: <LoginPage /> },
+  { path: "/queue-display", element: <QueueDisplayPage /> },
   {
     element: <RequireAuth />,
     children: [
@@ -56,6 +60,8 @@ export const router = createBrowserRouter([
           { path: "income", element: <IncomePage /> },
           { path: "payroll", element: <PayrollPage /> },
           { path: "settings", element: <SettingsPage /> },
+          { path: "queue", element: <QueuePage /> },
+          { path: "doctor/queue", element: <DoctorQueuePage /> },
           { path: "settings/doctors", element: <DoctorsPage /> },
           { path: "settings/staff", element: <StaffPage /> },
           { path: "settings/users", element: <UsersPage /> },

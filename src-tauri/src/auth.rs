@@ -15,6 +15,8 @@ pub const ALL_ROLES: [Role; 6] = [
 ];
 pub const ADMIN_ONLY: [Role; 1] = [Role::Admin];
 pub const DESK_ROLES: [Role; 2] = [Role::Admin, Role::Reception];
+pub const QUEUE_ROLES: [Role; 3] = [Role::Admin, Role::Reception, Role::Doctor];
+pub const CONSULT_ROLES: [Role; 2] = [Role::Admin, Role::Doctor];
 pub const FINANCE_ROLES: [Role; 3] = [Role::Admin, Role::Reception, Role::Accountant];
 pub const CLINICAL_READ_ROLES: [Role; 3] = [Role::Admin, Role::Reception, Role::Doctor];
 pub const PRESCRIBER_ROLES: [Role; 3] = [Role::Admin, Role::Reception, Role::Doctor];
@@ -66,6 +68,10 @@ pub fn roles_for(command: &str) -> Option<&'static [Role]> {
         | "update_pharmacy_item" | "record_pharmacy_movement" | "list_pharmacy_movements" => {
             &PHARMACY_ROLES
         }
+
+        "issue_token" => &DESK_ROLES,
+        "list_queue" | "set_token_status" => &QUEUE_ROLES,
+        "call_next_token" => &CONSULT_ROLES,
 
         "list_doctors" | "change_password" => &ALL_ROLES,
         _ => return None,
