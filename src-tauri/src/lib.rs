@@ -27,6 +27,10 @@ use crate::commands::doctors::{
 };
 use crate::commands::expenses::{create_expense, delete_expense, list_expenses};
 use crate::commands::income::{create_income, delete_income, list_incomes};
+use crate::commands::ipd::{
+    admit_patient, create_bed, create_ward, discharge_patient, get_ipd_summary, list_admissions,
+    list_bed_transfers, list_beds, list_wards, transfer_patient, update_bed, update_ward,
+};
 use crate::commands::invoices::{
     generate_invoice_pdf, get_invoice, list_invoices, print_packet,
 };
@@ -114,6 +118,18 @@ pub fn run() {
             list_incomes,
             create_income,
             delete_income,
+            list_wards,
+            create_ward,
+            update_ward,
+            list_beds,
+            create_bed,
+            update_bed,
+            list_admissions,
+            list_bed_transfers,
+            get_ipd_summary,
+            admit_patient,
+            discharge_patient,
+            transfer_patient,
             list_daily_records,
             get_daily_record,
             finalize_daily_record,

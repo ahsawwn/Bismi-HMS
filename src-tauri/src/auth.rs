@@ -37,9 +37,9 @@ pub fn roles_for(command: &str) -> Option<&'static [Role]> {
         | "reset_user_password" | "close_shift" => &ADMIN_ONLY,
 
         "create_patient" | "update_patient" | "create_visit" | "set_visit_status"
-        | "add_visit_charge" | "delete_visit_charge" | "delete_visit" | "open_shift" => {
-            &DESK_ROLES
-        }
+        | "add_visit_charge" | "delete_visit_charge" | "delete_visit" | "open_shift"
+        | "create_ward" | "update_ward" | "create_bed" | "update_bed" | "admit_patient"
+        | "discharge_patient" | "transfer_patient" => &DESK_ROLES,
 
         "list_daily_records" | "get_daily_record" | "get_dashboard_summary" | "list_expenses"
         | "create_expense" | "delete_expense" | "list_incomes" | "create_income"
@@ -52,7 +52,8 @@ pub fn roles_for(command: &str) -> Option<&'static [Role]> {
         | "list_shifts" => &FINANCE_ROLES,
 
         "list_patients" | "search_patients" | "get_patient" | "list_visits" | "get_visit"
-        | "get_consultation" | "get_print_readiness" => &CLINICAL_READ_ROLES,
+        | "get_consultation" | "get_print_readiness" | "list_wards" | "list_beds"
+        | "list_admissions" | "list_bed_transfers" | "get_ipd_summary" => &CLINICAL_READ_ROLES,
 
         "create_lab_order" | "list_prescriptions" | "list_patient_prescriptions"
         | "get_prescription" | "create_prescription" | "update_prescription"

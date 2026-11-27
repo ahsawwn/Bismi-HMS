@@ -5,6 +5,7 @@ pub mod dashboard_repo;
 pub mod doctor_repo;
 pub mod expense_repo;
 pub mod income_repo;
+pub mod ipd_repo;
 pub mod daily_record_repo;
 pub mod salary_payment_repo;
 pub mod search_repo;

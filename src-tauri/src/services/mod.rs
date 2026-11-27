@@ -5,6 +5,7 @@ pub mod dashboard_service;
 pub mod doctor_service;
 pub mod expense_service;
 pub mod income_service;
+pub mod ipd_service;
 pub mod daily_record_service;
 pub mod salary_service;
 pub mod search_service;

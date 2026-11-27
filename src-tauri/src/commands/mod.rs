@@ -6,6 +6,7 @@ pub mod dashboard;
 pub mod doctors;
 pub mod expenses;
 pub mod income;
+pub mod ipd;
 pub mod daily_records;
 pub mod invoices;
 pub mod labs;
