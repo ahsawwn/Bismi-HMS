@@ -21,7 +21,9 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 
-import { useAuthStatus, useLogout } from "@/features/auth/hooks/useAuth";
+import { useLogout } from "@/features/auth/hooks/useAuth";
+import { canAccess, rolesForPath } from "@/features/auth/lib/roles";
+import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { usePharmacyLowStock } from "@/features/pharmacy/hooks/usePharmacy";
 import { CommandPalette } from "@/features/search/components/CommandPalette";
 import { Badge } from "@/shared/components/ui/badge";
@@ -49,11 +51,11 @@ const navigation: NavItem[] = [
 ];
 
 export function Sidebar() {
-  const auth = useAuthStatus();
+  const { user } = useAuth();
   const logout = useLogout();
   const lowStock = usePharmacyLowStock();
   const navigate = useNavigate();
-  const user = auth.data?.currentUser;
+  const visible = (path: string) => canAccess(user?.role, rolesForPath(path));
 
   function handleLogout() {
     logout.mutate(undefined, {
@@ -77,15 +79,7 @@ export function Sidebar() {
 
       <nav className="flex-1 space-y-1 p-3" aria-label="Main navigation">
         {navigation
-          .filter(
-            ({ to }) =>
-              !(
-                to === "/reports" &&
-                (user?.role === "doctor" ||
-                  user?.role === "lab" ||
-                  user?.role === "pharmacy")
-              )
-          )
+          .filter(({ to }) => visible(to))
           .map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
@@ -110,31 +104,35 @@ export function Sidebar() {
 
       <div className="border-t p-3">
         <p className="px-3 pb-2 text-xs font-semibold text-muted-foreground">Settings</p>
-        <NavLink
-          to="/settings/doctors"
-          className={({ isActive }) =>
-            cn(
-              "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-              isActive && "bg-sidebar-accent text-sidebar-accent-foreground",
-            )
-          }
-        >
-          <Stethoscope className="size-4" aria-hidden="true" />
-          Doctors
-        </NavLink>
-        <NavLink
-          to="/settings/staff"
-          className={({ isActive }) =>
-            cn(
-              "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-              isActive && "bg-sidebar-accent text-sidebar-accent-foreground",
-            )
-          }
-        >
-          <UsersRound className="size-4" aria-hidden="true" />
-          Staff
-        </NavLink>
-        {user?.role === "admin" && (
+        {visible("/settings/doctors") && (
+          <NavLink
+            to="/settings/doctors"
+            className={({ isActive }) =>
+              cn(
+                "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+                isActive && "bg-sidebar-accent text-sidebar-accent-foreground",
+              )
+            }
+          >
+            <Stethoscope className="size-4" aria-hidden="true" />
+            Doctors
+          </NavLink>
+        )}
+        {visible("/settings/staff") && (
+          <NavLink
+            to="/settings/staff"
+            className={({ isActive }) =>
+              cn(
+                "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+                isActive && "bg-sidebar-accent text-sidebar-accent-foreground",
+              )
+            }
+          >
+            <UsersRound className="size-4" aria-hidden="true" />
+            Staff
+          </NavLink>
+        )}
+        {visible("/settings") && (
           <NavLink
             to="/settings"
             className={({ isActive }) =>
@@ -148,7 +146,7 @@ export function Sidebar() {
             Hospital
           </NavLink>
         )}
-        {user?.role === "admin" && (
+        {visible("/settings/users") && (
           <NavLink
             to="/settings/users"
             className={({ isActive }) =>

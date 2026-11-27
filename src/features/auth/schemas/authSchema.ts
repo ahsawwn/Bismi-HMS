@@ -17,6 +17,8 @@ export const sessionUserSchema = z.object({
   username: z.string().min(1),
   fullName: z.string().min(1),
   role: roleSchema,
+  staffId: idSchema.nullable(),
+  doctorId: idSchema.nullable(),
 });
 
 export type SessionUser = z.infer<typeof sessionUserSchema>;

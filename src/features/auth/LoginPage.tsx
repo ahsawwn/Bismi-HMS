@@ -1,37 +1,40 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { AuthShell } from "./components/AuthShell";
-import { useAuthStatus, useLogin } from "./hooks/useAuth";
+import { useLogin } from "./hooks/useAuth";
+import { useAuth } from "./providers/AuthProvider";
 import { loginSchema, type LoginInput } from "./schemas/authSchema";
 
 export default function LoginPage() {
-  const auth = useAuthStatus();
+  const auth = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const login = useLogin();
   const form = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
     defaultValues: { username: "", password: "" },
   });
   const { register, formState } = form;
+  const from = (location.state as { from?: string } | null)?.from ?? "/";
 
   if (auth.isPending) {
     return <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Loading…</div>;
   }
-  if (auth.isError || !auth.data) {
+  if (auth.isError) {
     return <div className="flex min-h-screen items-center justify-center text-sm text-destructive">{auth.error?.message ?? "Unable to load session"}</div>;
   }
-  if (!auth.data.hasUsers) return <Navigate to="/setup" replace />;
-  if (auth.data.currentUser) return <Navigate to="/" replace />;
+  if (!auth.hasUsers) return <Navigate to="/setup" replace />;
+  if (auth.user) return <Navigate to={from} replace />;
 
   const onSubmit = form.handleSubmit((values) =>
     login.mutate(values, {
-      onSuccess: () => navigate("/", { replace: true }),
+      onSuccess: () => navigate(from, { replace: true }),
       onError: (error) => toast.error(error.message),
     })
   );
