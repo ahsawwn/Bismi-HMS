@@ -8,13 +8,13 @@ use crate::services::shift_service;
 
 #[tauri::command]
 pub fn get_active_shift(state: State<'_, AppState>) -> Result<Option<Shift>, AppError> {
-    auth::require_authenticated(&state)?;
+    auth::require_any(&state, &auth::FINANCE_ROLES)?;
     shift_service::active(&state.db_path)
 }
 
 #[tauri::command]
 pub fn open_shift(input: OpenShift, state: State<'_, AppState>) -> Result<Shift, AppError> {
-    let actor = auth::require_any(&state, &auth::ALL_ROLES)?;
+    let actor = auth::require_any(&state, &auth::DESK_ROLES)?;
     let mut input = input;
     input.opened_by = Some(actor.username);
     shift_service::open(&state.db_path, input)
@@ -22,12 +22,12 @@ pub fn open_shift(input: OpenShift, state: State<'_, AppState>) -> Result<Shift,
 
 #[tauri::command]
 pub fn close_shift(input: CloseShift, state: State<'_, AppState>) -> Result<Shift, AppError> {
-    let actor = auth::require_any(&state, &auth::MANAGEMENT_ROLES)?;
+    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
     shift_service::close(&state.db_path, input, &actor.username)
 }
 
 #[tauri::command]
 pub fn list_shifts(state: State<'_, AppState>) -> Result<Vec<Shift>, AppError> {
-    auth::require_authenticated(&state)?;
+    auth::require_any(&state, &auth::FINANCE_ROLES)?;
     shift_service::list(&state.db_path)
 }

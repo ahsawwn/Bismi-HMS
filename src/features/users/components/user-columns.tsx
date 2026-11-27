@@ -86,7 +86,7 @@ export function createUserColumns(
       cell: ({ row }) => {
         const role = row.getValue<User["role"]>("role");
         return (
-          <Badge variant={role === "admin" ? "default" : role === "manager" ? "secondary" : "outline"} className="capitalize">
+          <Badge variant={role === "admin" ? "default" : role === "reception" || role === "accountant" ? "secondary" : "outline"} className="capitalize">
             {role}
           </Badge>
         );

@@ -8,7 +8,7 @@ use crate::services::patient_service;
 
 #[tauri::command]
 pub fn list_patients(state: State<'_, AppState>) -> Result<Vec<PatientSummary>, AppError> {
-    auth::require_authenticated(&state)?;
+    auth::require_any(&state, &auth::CLINICAL_READ_ROLES)?;
     patient_service::list(&state.db_path)
 }
 
@@ -17,13 +17,13 @@ pub fn search_patients(
     query: String,
     state: State<'_, AppState>,
 ) -> Result<Vec<Patient>, AppError> {
-    auth::require_authenticated(&state)?;
+    auth::require_any(&state, &auth::CLINICAL_READ_ROLES)?;
     patient_service::search(&state.db_path, &query)
 }
 
 #[tauri::command]
 pub fn get_patient(id: i64, state: State<'_, AppState>) -> Result<Patient, AppError> {
-    auth::require_authenticated(&state)?;
+    auth::require_any(&state, &auth::CLINICAL_READ_ROLES)?;
     patient_service::get(&state.db_path, id)
 }
 
@@ -32,7 +32,7 @@ pub fn create_patient(
     input: CreatePatient,
     state: State<'_, AppState>,
 ) -> Result<Patient, AppError> {
-    auth::require_authenticated(&state)?;
+    auth::require_any(&state, &auth::DESK_ROLES)?;
     patient_service::create_or_find(&state.db_path, input)
 }
 
@@ -42,6 +42,6 @@ pub fn update_patient(
     input: UpdatePatient,
     state: State<'_, AppState>,
 ) -> Result<Patient, AppError> {
-    auth::require_authenticated(&state)?;
+    auth::require_any(&state, &auth::DESK_ROLES)?;
     patient_service::update(&state.db_path, id, input)
 }

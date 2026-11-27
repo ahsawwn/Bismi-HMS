@@ -1,11 +1,12 @@
 import { z } from "zod";
 
+import { restorePersistedSession, writeToken } from "@/shared/lib/session";
 import { invokeCommand } from "@/shared/lib/tauri";
 import {
   authStatusSchema,
   changePasswordSchema,
+  loginResponseSchema,
   loginSchema,
-  sessionUserSchema,
   setupAdminSchema,
   type ChangePasswordInput,
   type LoginInput,
@@ -14,34 +15,48 @@ import {
 
 async function call(command: string, args?: Record<string, unknown>): Promise<unknown> {
   const result = await invokeCommand<unknown>(command, args);
-  if (!result.ok) throw new Error(result.error.message);
+  if (!result.ok) {
+    if (result.error.code === "SESSION_EXPIRED") await writeToken(null);
+    throw new Error(result.error.message);
+  }
   return result.data;
 }
 
+let restoreStarted = false;
+
 export async function getAuthStatus() {
+  if (!restoreStarted) {
+    restoreStarted = true;
+    await restorePersistedSession();
+  }
   return authStatusSchema.parse(await call("get_auth_status"));
 }
 
 export async function setupAdmin(input: SetupAdminInput) {
-  return sessionUserSchema.parse(
+  const response = loginResponseSchema.parse(
     await call("setup_admin", { input: setupAdminSchema.parse(input) })
   );
+  await writeToken(response.token);
+  return response.user;
 }
 
 export async function login(input: LoginInput) {
-  return sessionUserSchema.parse(await call("login", { input: loginSchema.parse(input) }));
+  const response = loginResponseSchema.parse(
+    await call("login", { input: loginSchema.parse(input) })
+  );
+  await writeToken(response.token);
+  return response.user;
 }
 
 export async function logout(): Promise<boolean> {
-  const result = await invokeCommand<unknown>("logout");
-  if (!result.ok) throw new Error(result.error.message);
-  return z.boolean().parse(result.data);
+  await writeToken(null);
+  return z.boolean().parse(await call("logout"));
 }
 
 export async function changePassword(input: ChangePasswordInput): Promise<boolean> {
-  const result = await invokeCommand<unknown>("change_password", {
-    input: changePasswordSchema.parse(input),
-  });
-  if (!result.ok) throw new Error(result.error.message);
-  return z.boolean().parse(result.data);
+  const result = z.boolean().parse(
+    await call("change_password", { input: changePasswordSchema.parse(input) })
+  );
+  await writeToken(null);
+  return result;
 }

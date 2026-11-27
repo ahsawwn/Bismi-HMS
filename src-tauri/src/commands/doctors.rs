@@ -4,7 +4,6 @@ use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::doctor::{CreateDoctor, Doctor, UpdateDoctor};
-use crate::models::user::Role;
 use crate::services::doctor_service;
 
 #[tauri::command]
@@ -18,7 +17,7 @@ pub fn create_doctor(
     input: CreateDoctor,
     state: State<'_, AppState>,
 ) -> Result<Doctor, AppError> {
-    auth::require_any(&state, &[Role::Admin])?;
+    auth::require_any(&state, &auth::ADMIN_ONLY)?;
     doctor_service::create(&state.db_path, input)
 }
 
@@ -28,12 +27,12 @@ pub fn update_doctor(
     input: UpdateDoctor,
     state: State<'_, AppState>,
 ) -> Result<Doctor, AppError> {
-    auth::require_any(&state, &[Role::Admin])?;
+    auth::require_any(&state, &auth::ADMIN_ONLY)?;
     doctor_service::update(&state.db_path, id, input)
 }
 
 #[tauri::command]
 pub fn deactivate_doctor(id: i64, state: State<'_, AppState>) -> Result<Doctor, AppError> {
-    auth::require_any(&state, &[Role::Admin])?;
+    auth::require_any(&state, &auth::ADMIN_ONLY)?;
     doctor_service::deactivate(&state.db_path, id)
 }

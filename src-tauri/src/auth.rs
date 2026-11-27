@@ -1,61 +1,39 @@
 use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::user::{Role, SessionUser};
+use crate::services::session_service;
 
-/// Roles allowed to perform an action. Keep this list explicit at every command.
-pub const ALL_ROLES: [Role; 3] = [Role::Admin, Role::Manager, Role::Cashier];
-pub const MANAGEMENT_ROLES: [Role; 2] = [Role::Admin, Role::Manager];
+/// The role matrix lives once in docs/architecture.md. These are its Rust
+/// spellings; every command picks the narrowest list that applies.
+pub const ALL_ROLES: [Role; 6] = [
+    Role::Admin,
+    Role::Reception,
+    Role::Doctor,
+    Role::Lab,
+    Role::Pharmacy,
+    Role::Accountant,
+];
 pub const ADMIN_ONLY: [Role; 1] = [Role::Admin];
+pub const DESK_ROLES: [Role; 2] = [Role::Admin, Role::Reception];
+pub const FINANCE_ROLES: [Role; 3] = [Role::Admin, Role::Reception, Role::Accountant];
+pub const CLINICAL_READ_ROLES: [Role; 3] = [Role::Admin, Role::Reception, Role::Doctor];
+pub const PRESCRIBER_ROLES: [Role; 3] = [Role::Admin, Role::Reception, Role::Doctor];
+pub const LAB_ROLES: [Role; 2] = [Role::Admin, Role::Lab];
+pub const LAB_READ_ROLES: [Role; 4] = [Role::Admin, Role::Reception, Role::Doctor, Role::Lab];
+pub const PHARMACY_ROLES: [Role; 2] = [Role::Admin, Role::Pharmacy];
 
 pub fn require_any(state: &AppState, allowed: &[Role]) -> Result<SessionUser, AppError> {
-    let guard = state
-        .session
-        .lock()
-        .map_err(|_| AppError::Domain {
-            code: "SESSION_ERROR",
-            message: "Session state is unavailable".into(),
-        })?;
-    let Some(user) = guard.clone() else {
-        return Err(AppError::Domain {
-            code: "UNAUTHORIZED",
-            message: "Please sign in to continue".into(),
-        });
-    };
-    if !allowed.contains(&user.role) {
-        return Err(AppError::Domain {
-            code: "FORBIDDEN",
-            message: "Your role does not allow this action".into(),
-        });
-    }
-    Ok(user)
+    session_service::authenticate(&state.db_path, &state.session, allowed)
 }
 
 pub fn require_authenticated(state: &AppState) -> Result<SessionUser, AppError> {
     require_any(state, &ALL_ROLES)
 }
 
-pub fn set_session(state: &AppState, user: SessionUser) -> Result<(), AppError> {
-    let mut guard = state.session.lock().map_err(|_| AppError::Domain {
-        code: "SESSION_ERROR",
-        message: "Session state is unavailable".into(),
-    })?;
-    *guard = Some(user);
-    Ok(())
-}
-
 pub fn clear_session(state: &AppState) -> Result<(), AppError> {
-    let mut guard = state.session.lock().map_err(|_| AppError::Domain {
-        code: "SESSION_ERROR",
-        message: "Session state is unavailable".into(),
-    })?;
-    *guard = None;
-    Ok(())
+    session_service::clear(state)
 }
 
 pub fn current_session(state: &AppState) -> Result<Option<SessionUser>, AppError> {
-    let guard = state.session.lock().map_err(|_| AppError::Domain {
-        code: "SESSION_ERROR",
-        message: "Session state is unavailable".into(),
-    })?;
-    Ok(guard.clone())
+    session_service::current(&state.db_path, &state.session)
 }

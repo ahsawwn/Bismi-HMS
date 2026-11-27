@@ -13,7 +13,7 @@ pub fn list_prescriptions(
     visit_id: i64,
     state: State<'_, AppState>,
 ) -> Result<Vec<PrescriptionDetail>, AppError> {
-    auth::require_authenticated(&state)?;
+    auth::require_any(&state, &auth::PRESCRIBER_ROLES)?;
     prescription_service::list_for_visit(&state.db_path, visit_id)
 }
 
@@ -22,7 +22,7 @@ pub fn list_patient_prescriptions(
     patient_id: i64,
     state: State<'_, AppState>,
 ) -> Result<Vec<PrescriptionDetail>, AppError> {
-    auth::require_authenticated(&state)?;
+    auth::require_any(&state, &auth::PRESCRIBER_ROLES)?;
     prescription_service::list_for_patient(&state.db_path, patient_id)
 }
 
@@ -31,7 +31,7 @@ pub fn get_prescription(
     id: i64,
     state: State<'_, AppState>,
 ) -> Result<PrescriptionDetail, AppError> {
-    auth::require_authenticated(&state)?;
+    auth::require_any(&state, &auth::PRESCRIBER_ROLES)?;
     prescription_service::get(&state.db_path, id)
 }
 
@@ -40,7 +40,7 @@ pub fn create_prescription(
     input: CreatePrescription,
     state: State<'_, AppState>,
 ) -> Result<PrescriptionDetail, AppError> {
-    auth::require_any(&state, &auth::ALL_ROLES)?;
+    auth::require_any(&state, &auth::PRESCRIBER_ROLES)?;
     prescription_service::create(&state.db_path, input)
 }
 
@@ -50,7 +50,7 @@ pub fn update_prescription(
     input: UpdatePrescription,
     state: State<'_, AppState>,
 ) -> Result<PrescriptionDetail, AppError> {
-    auth::require_any(&state, &auth::ALL_ROLES)?;
+    auth::require_any(&state, &auth::PRESCRIBER_ROLES)?;
     prescription_service::update(&state.db_path, id, input)
 }
 
@@ -59,6 +59,6 @@ pub fn delete_prescription(
     id: i64,
     state: State<'_, AppState>,
 ) -> Result<bool, AppError> {
-    auth::require_any(&state, &auth::ALL_ROLES)?;
+    auth::require_any(&state, &auth::PRESCRIBER_ROLES)?;
     prescription_service::delete(&state.db_path, id)
 }

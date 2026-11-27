@@ -7,7 +7,7 @@ use crate::services::{backup_service, settings_service};
 
 #[tauri::command]
 pub fn list_settings(state: State<'_, AppState>) -> Result<Vec<(String, String)>, AppError> {
-    auth::require_authenticated(&state)?;
+    auth::require_any(&state, &auth::ADMIN_ONLY)?;
     settings_service::all(&state.db_path)
 }
 

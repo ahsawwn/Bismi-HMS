@@ -55,7 +55,7 @@ export default function DailyRecordDetailPage() {
 
   const detail = day.data;
   const finalized = detail?.record.status === "finalized";
-  const canFinalize = auth.data?.currentUser?.role === "admin" || auth.data?.currentUser?.role === "manager";
+  const canFinalize = auth.data?.currentUser?.role === "admin";
 
   useEffect(() => {
     if (!detail) return;

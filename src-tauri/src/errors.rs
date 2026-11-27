@@ -29,7 +29,7 @@ pub enum AppError {
 }
 
 impl AppError {
-    fn code(&self) -> &'static str {
+    pub fn code(&self) -> &'static str {
         match self {
             Self::Database(_) => "DATABASE_ERROR",
             Self::Io(_) => "FILE_SYSTEM_ERROR",

@@ -77,7 +77,15 @@ export function Sidebar() {
 
       <nav className="flex-1 space-y-1 p-3" aria-label="Main navigation">
         {navigation
-          .filter(({ to }) => to !== "/reports" || user?.role !== "cashier")
+          .filter(
+            ({ to }) =>
+              !(
+                to === "/reports" &&
+                (user?.role === "doctor" ||
+                  user?.role === "lab" ||
+                  user?.role === "pharmacy")
+              )
+          )
           .map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}

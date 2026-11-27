@@ -9,6 +9,10 @@ export type CommandResult<T> =
   | { ok: true; data: T }
   | { ok: false; error: CommandError };
 
+export function isTauri(): boolean {
+  return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
