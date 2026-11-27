@@ -1,5 +1,6 @@
 import { NavLink } from "react-router-dom";
 import {
+  BedDouble,
   ClipboardList,
   FlaskConical,
   ListOrdered,
@@ -25,6 +26,7 @@ const items: NavItem[] = [
   { to: "/queue", label: "Queue", icon: ListOrdered },
   { to: "/doctor/queue", label: "Doctor", icon: Stethoscope },
   { to: "/patients", label: "Patients", icon: Users },
+  { to: "/ipd", label: "IPD", icon: BedDouble },
   { to: "/labs", label: "Labs", icon: FlaskConical },
   { to: "/pharmacy", label: "Pharmacy", icon: Pill },
   { to: "/settings", label: "Settings", icon: Settings },

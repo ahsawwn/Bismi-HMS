@@ -2,6 +2,7 @@ import { NavLink, useNavigate } from "react-router-dom";
 import {
   Banknote,
   BarChart3,
+  BedDouble,
   BookOpen,
   Building2,
   ClipboardList,
@@ -42,6 +43,7 @@ const navigation: NavItem[] = [
   { to: "/queue", label: "Queue", icon: ListOrdered },
   { to: "/doctor/queue", label: "Doctor queue", icon: Stethoscope },
   { to: "/patients", label: "Patients", icon: Users },
+  { to: "/ipd", label: "Inpatient", icon: BedDouble },
   { to: "/labs", label: "Labs", icon: FlaskConical },
   { to: "/pharmacy", label: "Pharmacy", icon: Pill },
   { to: "/invoices", label: "Invoices", icon: FileText },

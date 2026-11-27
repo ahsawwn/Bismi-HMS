@@ -67,6 +67,7 @@ There are **no seeded users**. First launch shows administrator setup; later lau
 48. A consolidated print packet is ready only when the consultation has `completed_at` set and every non-refused lab item is `completed`/`refused`. Packet order is prescription → lab report → invoice. This is a reception-only front-desk operation; admin retains superuser access, and doctor/lab never print billing.
 49. Doctor and lab are clinical roles: they get `FORBIDDEN` on `list_expenses`, and lab gets `FORBIDDEN` on `create_visit`. Doctor/lab never see billing amounts, charges, or revenues.
 50. The LAN HTTP door is a trusted-LAN convenience, not an internet service: bearer tokens travel unencrypted, self-signed HTTPS is future work, and port `3777` must not be exposed to the internet. See [LAN trust](#lan-trust).
+51. Inpatient stays use `wards`, `beds`, `admissions`, and `bed_transfers`; admitting sets `visits.visit_type = 'ipd'` when a visit is linked. One active stay per patient and per bed is enforced by partial unique indexes and conditional transactions. Discharge frees the bed and transfer closes the old stay, opens a new one, records the move, and keeps one active stay. Ward/bed/stay changes are front-desk only; clinical roles may read the board, but doctor reads omit bed and stay rates just as clinical visit reads omit charges.
 
 ## Roles and authority
 
@@ -89,9 +90,9 @@ The backend constants in `src-tauri/src/auth.rs` are authoritative; `src/feature
 | Area / commands | Allowed roles | Constant |
 | --- | --- | --- |
 | Settings, audit log, backup/restore, daily-record finalize/reopen/notes, doctor and staff CRUD, user management, lab test create/update, close shift | admin | `ADMIN_ONLY` |
-| Create/update patient, create/delete visit, set visit status, add/delete visit charge, open shift, issue token, `print_packet` | admin, reception | `DESK_ROLES` |
+| Create/update patient, create/delete visit, set visit status, add/delete visit charge, open shift, issue token, `print_packet`, ward/bed CRUD, admit/discharge/transfer | admin, reception | `DESK_ROLES` |
 | Daily-record reads, dashboard, expenses, incomes, invoices/receipts, payroll, all reports, global search, shift reads | admin, reception, accountant | `FINANCE_ROLES` |
-| Patient and visit reads (`list_patients`, `search_patients`, `get_patient`, `list_visits`, `get_visit`), `get_consultation`, `get_print_readiness` | admin, reception, doctor | `CLINICAL_READ_ROLES` |
+| Patient and visit reads (`list_patients`, `search_patients`, `get_patient`, `list_visits`, `get_visit`), `get_consultation`, `get_print_readiness`, `list_wards`, `list_beds`, `list_admissions`, `list_bed_transfers`, `get_ipd_summary` | admin, reception, doctor | `CLINICAL_READ_ROLES` |
 | `create_lab_order` and all prescription commands | admin, reception, doctor | `PRESCRIBER_ROLES` |
 | `set_lab_order_status`, `record_lab_result`, `refuse_lab_item` | admin, lab | `LAB_ROLES` |
 | Lab test and order reads (`list_lab_tests`, `list_lab_orders`, `list_visit_lab_orders`, `list_patient_lab_orders`, `get_lab_order`) | admin, reception, doctor, lab | `LAB_READ_ROLES` |
@@ -169,8 +170,9 @@ HTTP /api/<command> (src-tauri/src/server/api.rs + dispatch.rs)
 | 6 | `005_currency_pkr.sql` |
 | 7 | `005_auth_queue_ui.sql` |
 | 8 | `006_clinical_links.sql` |
+| 9 | `007_ipd_invariants.sql` |
 
-Version 8 links each lab item to its created charge (`lab_order_items.charge_id`) and enforces one consultation and one token per visit with unique indexes. Version 7 rebuilds `users` with the six-role check constraint (legacy `manager`/`cashier` become `reception`), adds `sessions`, `visit_tokens`, `consultations`, the `voided_at`/`refused_at` columns, and seeds settings: `server.port=3777`, `server.enabled=true`, `queue.display_message`, `queue.show_full_name=false`. It also adds the IPD tables (`wards`, `beds`, `admissions`, `bed_transfers`) and `visits.visit_type`.
+Version 9 adds partial unique indexes for one active admission per patient and per bed. Version 8 links each lab item to its created charge (`lab_order_items.charge_id`) and enforces one consultation and one token per visit with unique indexes. Version 7 rebuilds `users` with the six-role check constraint (legacy `manager`/`cashier` become `reception`), adds `sessions`, `visit_tokens`, `consultations`, the `voided_at`/`refused_at` columns, and seeds settings: `server.port=3777`, `server.enabled=true`, `queue.display_message`, `queue.show_full_name=false`. It also adds the IPD tables (`wards`, `beds`, `admissions`, `bed_transfers`) and `visits.visit_type`.
 
 Never edit an applied migration. Add the next numbered file, append it to `MIGRATIONS`, and bump the version through the array length. The SQLite file is gitignored.
 
@@ -193,7 +195,6 @@ The embedded server binds `0.0.0.0`, so the SPA and API are reachable from any d
 
 ## v1 deferrals
 
-- Inpatient tables exist from the version-7 migration, but there is no inpatient workflow UI yet; Bismi remains OPD-centric.
 - Appointments and scheduling: deferred. Visits remain walk-in/token based.
 - Recurring income: deferred. Misc income and pharmacy walk-in sales are one-off receipts.
 - Insurance claims and external messaging (SMS, WhatsApp, email): deferred.

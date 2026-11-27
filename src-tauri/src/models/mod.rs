@@ -16,6 +16,7 @@ pub mod staff;
 pub mod user;
 pub mod visit;
 pub mod income;
+pub mod ipd;
 pub mod record;
 pub mod report;
 pub mod search;

@@ -6,9 +6,9 @@ use crate::errors::AppError;
 // script is named 003_staff_payroll_daily.sql but runs as version 4 because
 // 003_users.sql was already applied in earlier builds. Likewise
 // 005_currency_pkr.sql runs as version 6, 005_auth_queue_ui.sql as version 7,
-// and 006_clinical_links.sql as version 8; the duplicate 005 label is
-// intentional and documented here.
-const MIGRATIONS: [&str; 8] = [
+// 006_clinical_links.sql as version 8, and 007_ipd_invariants.sql as version 9;
+// the duplicate 005 label is intentional and documented here.
+const MIGRATIONS: [&str; 9] = [
     include_str!("migrations/001_init.sql"),
     include_str!("migrations/002_visits_shifts.sql"),
     include_str!("migrations/003_users.sql"),
@@ -17,6 +17,7 @@ const MIGRATIONS: [&str; 8] = [
     include_str!("migrations/005_currency_pkr.sql"),
     include_str!("migrations/005_auth_queue_ui.sql"),
     include_str!("migrations/006_clinical_links.sql"),
+    include_str!("migrations/007_ipd_invariants.sql"),
 ];
 const CURRENT_VERSION: u32 = MIGRATIONS.len() as u32;
 

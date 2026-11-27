@@ -10,7 +10,8 @@ use crate::models::shift::{CloseShift, OpenShift};
 use crate::models::user::{Role, SessionUser};
 use crate::services::{
     audit_service, backup_service, consultation_service, daily_record_service, dashboard_service,
-    doctor_service, expense_service, income_service, invoice_service, lab_service, patient_service,
+    doctor_service, expense_service, income_service, invoice_service, ipd_service, lab_service,
+    patient_service,
     pharmacy_service, prescription_service, queue_service, report_service, salary_service,
     search_service, settings_service, shift_service, staff_service, user_service, visit_service,
 };
@@ -100,6 +101,40 @@ pub fn call(
         "list_incomes" => ok(income_service::list(db)),
         "create_income" => ok(income_service::create(db, parse(&args)?)),
         "delete_income" => ok(income_service::delete(db, arg_i64(&args, "id")?)),
+
+        // Inpatient wards, beds and admissions.
+        "list_wards" => ok(ipd_service::list_wards(db)),
+        "create_ward" => ok(ipd_service::create_ward(db, parse(&args)?, &user.username)),
+        "update_ward" => ok(ipd_service::update_ward(
+            db,
+            arg_i64(&args, "id")?,
+            parse(&args)?,
+            &user.username,
+        )),
+        "list_beds" => ok(ipd_service::list_beds(db, user)),
+        "create_bed" => ok(ipd_service::create_bed(db, parse(&args)?, &user.username)),
+        "update_bed" => ok(ipd_service::update_bed(
+            db,
+            arg_i64(&args, "id")?,
+            parse(&args)?,
+            &user.username,
+        )),
+        "list_admissions" => ok(ipd_service::list_admissions(db, user)),
+        "list_bed_transfers" => ok(ipd_service::list_transfers(db)),
+        "get_ipd_summary" => ok(ipd_service::summary(db)),
+        "admit_patient" => ok(ipd_service::admit(db, parse(&args)?, &user.username)),
+        "discharge_patient" => ok(ipd_service::discharge(
+            db,
+            arg_i64(&args, "id")?,
+            parse(&args)?,
+            &user.username,
+        )),
+        "transfer_patient" => ok(ipd_service::transfer(
+            db,
+            arg_i64(&args, "id")?,
+            parse(&args)?,
+            &user.username,
+        )),
 
         // Invoices.
         "list_invoices" => ok(invoice_service::list(db)),

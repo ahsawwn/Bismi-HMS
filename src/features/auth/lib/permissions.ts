@@ -12,3 +12,8 @@ export function canViewBilling(role: Role | undefined): boolean {
 export function canPrintPackets(role: Role | undefined): boolean {
   return role !== undefined && DESK_ROLES.includes(role);
 }
+
+/** Doctors may follow an indoor stay, but only the front desk changes beds. */
+export function canManageIpd(role: Role | undefined): boolean {
+  return role !== undefined && DESK_ROLES.includes(role);
+}
