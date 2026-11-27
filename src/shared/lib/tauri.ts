@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 export interface CommandError {
   code: string;
   message: string;
+  patientIds?: number[];
 }
 
 export type CommandResult<T> =
@@ -21,9 +22,13 @@ function normalizeError(error: unknown): CommandError {
   if (isRecord(error)) {
     const code = error.code;
     const message = error.message;
+    const patientIds = Array.isArray(error.patientIds)
+      ? error.patientIds.filter((id): id is number => typeof id === "number")
+      : undefined;
     return {
       code: typeof code === "string" ? code : "UNKNOWN_ERROR",
       message: typeof message === "string" ? message : "Unexpected Tauri error",
+      ...(patientIds && patientIds.length > 0 ? { patientIds } : {}),
     };
   }
 

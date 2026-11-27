@@ -9,12 +9,19 @@ import {
 
 export const GENDERS = ["male", "female", "other"] as const;
 export const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"] as const;
+export const WALK_IN_REASON = "No CNIC available (walk-in)";
+
+export const cnicSchema = z
+  .string()
+  .regex(/^\d{5}-\d{7}-\d$/, "CNIC must be 12345-1234567-1");
 
 export const patientSchema = z.object({
   id: idSchema,
   name: z.string().min(1).max(100),
   phone: phoneSchema.nullable(),
   altPhone: phoneSchema.nullable(),
+  cnic: cnicSchema.nullable(),
+  cnicReason: z.string().max(200).nullable(),
   gender: z.enum(GENDERS).nullable(),
   dateOfBirth: isoDateSchema.nullable(),
   ageYears: z.number().int().min(0).max(150).nullable(),
@@ -34,13 +41,24 @@ export const patientSummarySchema = z.object({
   totalBilledPaise: moneyPaiseSchema,
 });
 
-export const createPatientSchema = patientSchema.omit({
+export const patientFieldsSchema = patientSchema.omit({
   id: true,
   createdAt: true,
   updatedAt: true,
 });
 
-export const updatePatientSchema = createPatientSchema;
+export const createPatientSchema = patientFieldsSchema.superRefine((value, context) => {
+  if (!value.cnic && !value.cnicReason) {
+    context.addIssue({
+      code: "custom",
+      path: ["cnic"],
+      message: "Enter a CNIC or select \"No CNIC available (walk-in)\" and give a reason",
+    });
+  }
+});
+
+/** Legacy patients may keep a null CNIC, so updates do not require one. */
+export const updatePatientSchema = patientFieldsSchema;
 
 export type Patient = z.infer<typeof patientSchema>;
 export type PatientSummary = z.infer<typeof patientSummarySchema>;

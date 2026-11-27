@@ -11,6 +11,7 @@ import { useUpdatePatient } from "../hooks/usePatients";
 import {
   BLOOD_GROUPS,
   GENDERS,
+  WALK_IN_REASON,
   updatePatientSchema,
   type Patient,
   type UpdatePatientInput,
@@ -23,6 +24,8 @@ function toValues(patient: Patient): UpdatePatientInput {
     name: patient.name,
     phone: patient.phone,
     altPhone: patient.altPhone,
+    cnic: patient.cnic,
+    cnicReason: patient.cnicReason,
     gender: patient.gender,
     dateOfBirth: patient.dateOfBirth,
     ageYears: patient.ageYears,
@@ -77,6 +80,30 @@ export function EditPatientDialog({
             <div className="space-y-2">
               <Label htmlFor="edit-patient-alt-phone">Alternate phone</Label>
               <Input id="edit-patient-alt-phone" inputMode="tel" {...form.register("altPhone", { setValueAs: emptyToNull })} />
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="edit-patient-cnic">CNIC</Label>
+              <Input
+                id="edit-patient-cnic"
+                inputMode="numeric"
+                placeholder="12345-1234567-1"
+                {...form.register("cnic", { setValueAs: emptyToNull })}
+              />
+              {form.formState.errors.cnic && (
+                <p role="alert" className="text-xs text-destructive">
+                  {form.formState.errors.cnic.message}
+                </p>
+              )}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="edit-patient-cnic-reason">Reason if no CNIC</Label>
+              <Input
+                id="edit-patient-cnic-reason"
+                placeholder={WALK_IN_REASON}
+                {...form.register("cnicReason", { setValueAs: emptyToNull })}
+              />
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">

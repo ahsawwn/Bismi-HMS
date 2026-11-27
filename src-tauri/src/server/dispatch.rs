@@ -141,7 +141,7 @@ pub fn call(
             &arg_string(&args, "query")?,
         )),
         "get_patient" => ok(patient_service::get(db, arg_i64(&args, "id")?)),
-        "create_patient" => ok(patient_service::create_or_find(db, parse(&args)?)),
+        "create_patient" => ok(patient_service::create_from_desk(db, parse(&args)?)),
         "update_patient" => ok(patient_service::update(
             db,
             arg_i64(&args, "id")?,

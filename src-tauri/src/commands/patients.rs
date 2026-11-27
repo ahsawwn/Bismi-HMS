@@ -33,7 +33,7 @@ pub fn create_patient(
     state: State<'_, AppState>,
 ) -> Result<Patient, AppError> {
     auth::require_any(&state, &auth::DESK_ROLES)?;
-    patient_service::create_or_find(&state.db_path, input)
+    patient_service::create_from_desk(&state.db_path, input)
 }
 
 #[tauri::command]

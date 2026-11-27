@@ -278,6 +278,8 @@ mod tests {
                 name: name.into(),
                 phone: None,
                 alt_phone: None,
+                cnic: None,
+                cnic_reason: None,
                 gender: None,
                 date_of_birth: None,
                 age_years: None,

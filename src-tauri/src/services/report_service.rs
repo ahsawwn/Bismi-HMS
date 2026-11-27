@@ -746,6 +746,8 @@ mod tests {
                 name: "Test Patient".into(),
                 phone: None,
                 alt_phone: None,
+                cnic: None,
+                cnic_reason: None,
                 gender: Some("male".into()),
                 date_of_birth: None,
                 age_years: Some(30),

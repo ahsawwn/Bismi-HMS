@@ -10,11 +10,13 @@ export const SESSION_EXPIRED_EVENT = "bch:session-expired";
 
 export class ApiError extends Error {
   readonly code: string;
+  readonly patientIds?: number[];
 
-  constructor(code: string, message: string) {
+  constructor(code: string, message: string, patientIds?: number[]) {
     super(message);
     this.name = "ApiError";
     this.code = code;
+    this.patientIds = patientIds;
   }
 }
 
@@ -55,7 +57,7 @@ export async function apiCall<T>(
         window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT));
       }
     }
-    throw new ApiError(result.error.code, result.error.message);
+    throw new ApiError(result.error.code, result.error.message, result.error.patientIds);
   }
   return schema ? schema.parse(result.data) : (result.data as T);
 }
