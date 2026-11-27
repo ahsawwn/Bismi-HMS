@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { invokeCommand } from "@/shared/lib/tauri";
+import { apiCall } from "@/shared/lib/api";
 import {
   doctorSchema,
   type CreateDoctorInput,
@@ -8,24 +8,18 @@ import {
   type UpdateDoctorInput,
 } from "../schemas/doctorSchema";
 
-async function call(command: string, args?: Record<string, unknown>): Promise<unknown> {
-  const result = await invokeCommand<unknown>(command, args);
-  if (!result.ok) throw new Error(result.error.message);
-  return result.data;
+export function listDoctors(): Promise<Doctor[]> {
+  return apiCall("GET", "/list_doctors", undefined, z.array(doctorSchema));
 }
 
-export async function listDoctors(): Promise<Doctor[]> {
-  return z.array(doctorSchema).parse(await call("list_doctors"));
+export function createDoctor(input: CreateDoctorInput): Promise<Doctor> {
+  return apiCall("POST", "/create_doctor", { input }, doctorSchema);
 }
 
-export async function createDoctor(input: CreateDoctorInput): Promise<Doctor> {
-  return doctorSchema.parse(await call("create_doctor", { input }));
+export function updateDoctor(id: number, input: UpdateDoctorInput): Promise<Doctor> {
+  return apiCall("POST", "/update_doctor", { id, input }, doctorSchema);
 }
 
-export async function updateDoctor(id: number, input: UpdateDoctorInput): Promise<Doctor> {
-  return doctorSchema.parse(await call("update_doctor", { id, input }));
-}
-
-export async function deactivateDoctor(id: number): Promise<Doctor> {
-  return doctorSchema.parse(await call("deactivate_doctor", { id }));
+export function deactivateDoctor(id: number): Promise<Doctor> {
+  return apiCall("POST", "/deactivate_doctor", { id }, doctorSchema);
 }

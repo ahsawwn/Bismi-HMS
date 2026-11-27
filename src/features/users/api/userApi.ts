@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { invokeCommand } from "@/shared/lib/tauri";
+import { apiCall } from "@/shared/lib/api";
 import {
   createUserSchema,
   resetUserPasswordSchema,
@@ -11,35 +11,37 @@ import {
   type UpdateUserInput,
 } from "../schemas/userSchema";
 
-async function call(command: string, args?: Record<string, unknown>): Promise<unknown> {
-  const result = await invokeCommand<unknown>(command, args);
-  if (!result.ok) throw new Error(result.error.message);
-  return result.data;
+export function listUsers() {
+  return apiCall("GET", "/list_users", undefined, z.array(userSchema));
 }
 
-export async function listUsers() {
-  return z.array(userSchema).parse(await call("list_users"));
-}
-
-export async function createUser(input: CreateUserInput) {
-  return userSchema.parse(await call("create_user", { input: createUserSchema.parse(input) }));
-}
-
-export async function updateUser(id: number, input: UpdateUserInput) {
-  return userSchema.parse(
-    await call("update_user", { id, input: updateUserSchema.parse(input) })
+export function createUser(input: CreateUserInput) {
+  return apiCall(
+    "POST",
+    "/create_user",
+    { input: createUserSchema.parse(input) },
+    userSchema,
   );
 }
 
-export async function deactivateUser(id: number) {
-  return userSchema.parse(await call("deactivate_user", { id }));
+export function updateUser(id: number, input: UpdateUserInput) {
+  return apiCall(
+    "POST",
+    "/update_user",
+    { id, input: updateUserSchema.parse(input) },
+    userSchema,
+  );
 }
 
-export async function resetUserPassword(id: number, input: ResetUserPasswordInput) {
-  const result = await invokeCommand<unknown>("reset_user_password", {
-    id,
-    input: resetUserPasswordSchema.parse(input),
-  });
-  if (!result.ok) throw new Error(result.error.message);
-  return z.boolean().parse(result.data);
+export function deactivateUser(id: number) {
+  return apiCall("POST", "/deactivate_user", { id }, userSchema);
+}
+
+export function resetUserPassword(id: number, input: ResetUserPasswordInput) {
+  return apiCall(
+    "POST",
+    "/reset_user_password",
+    { id, input: resetUserPasswordSchema.parse(input) },
+    z.boolean(),
+  );
 }

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { invokeCommand } from "@/shared/lib/tauri";
+import { apiCall } from "@/shared/lib/api";
 import {
   createPharmacyItemSchema,
   createPharmacyMovementSchema,
@@ -14,50 +14,61 @@ import {
   type UpdatePharmacyItemInput,
 } from "../schemas/pharmacySchema";
 
-async function call(command: string, args?: Record<string, unknown>): Promise<unknown> {
-  const result = await invokeCommand<unknown>(command, args);
-  if (!result.ok) throw new Error(result.error.message);
-  return result.data;
-}
-
 const itemsSchema = z.array(pharmacyItemSchema);
 const movementsSchema = z.array(pharmacyMovementSchema);
 
-export async function listPharmacyItems(): Promise<PharmacyItem[]> {
-  return itemsSchema.parse(await call("list_pharmacy_items"));
+export function listPharmacyItems(): Promise<PharmacyItem[]> {
+  return apiCall("GET", "/list_pharmacy_items", undefined, itemsSchema);
 }
 
-export async function pharmacyLowStockCount(): Promise<number> {
-  return z.number().int().nonnegative().parse(await call("pharmacy_low_stock_count"));
-}
-
-export async function createPharmacyItem(input: CreatePharmacyItemInput): Promise<PharmacyItem> {
-  return pharmacyItemSchema.parse(
-    await call("create_pharmacy_item", { input: createPharmacyItemSchema.parse(input) })
+export function pharmacyLowStockCount(): Promise<number> {
+  return apiCall(
+    "GET",
+    "/pharmacy_low_stock_count",
+    undefined,
+    z.number().int().nonnegative(),
   );
 }
 
-export async function updatePharmacyItem(
+export function createPharmacyItem(input: CreatePharmacyItemInput): Promise<PharmacyItem> {
+  return apiCall(
+    "POST",
+    "/create_pharmacy_item",
+    { input: createPharmacyItemSchema.parse(input) },
+    pharmacyItemSchema,
+  );
+}
+
+export function updatePharmacyItem(
   id: number,
-  input: UpdatePharmacyItemInput
+  input: UpdatePharmacyItemInput,
 ): Promise<PharmacyItem> {
-  return pharmacyItemSchema.parse(
-    await call("update_pharmacy_item", { id, input: updatePharmacyItemSchema.parse(input) })
+  return apiCall(
+    "POST",
+    "/update_pharmacy_item",
+    { id, input: updatePharmacyItemSchema.parse(input) },
+    pharmacyItemSchema,
   );
 }
 
-export async function recordPharmacyMovement(
-  input: CreatePharmacyMovementInput
+export function recordPharmacyMovement(
+  input: CreatePharmacyMovementInput,
 ): Promise<PharmacyMovement> {
-  return pharmacyMovementSchema.parse(
-    await call("record_pharmacy_movement", { input: createPharmacyMovementSchema.parse(input) })
+  return apiCall(
+    "POST",
+    "/record_pharmacy_movement",
+    { input: createPharmacyMovementSchema.parse(input) },
+    pharmacyMovementSchema,
   );
 }
 
-export async function listPharmacyMovements(
-  itemId?: number
+export function listPharmacyMovements(
+  itemId?: number,
 ): Promise<PharmacyMovement[]> {
-  return movementsSchema.parse(
-    await call("list_pharmacy_movements", { itemId: itemId ?? null })
+  return apiCall(
+    "GET",
+    "/list_pharmacy_movements",
+    { itemId: itemId ?? null },
+    movementsSchema,
   );
 }

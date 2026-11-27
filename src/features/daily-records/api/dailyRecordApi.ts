@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { invokeCommand } from "@/shared/lib/tauri";
+import { apiCall } from "@/shared/lib/api";
 import {
   dailyRecordDetailSchema,
   dailyRecordSchema,
@@ -8,32 +8,22 @@ import {
   type ReopenDailyRecordInput,
 } from "../schemas/dailyRecordSchema";
 
-export async function listDailyRecords() {
-  const result = await invokeCommand<unknown>("list_daily_records");
-  if (!result.ok) throw new Error(result.error.message);
-  return z.array(dailyRecordSchema).parse(result.data);
+export function listDailyRecords() {
+  return apiCall("GET", "/list_daily_records", undefined, z.array(dailyRecordSchema));
 }
 
-export async function getDailyRecord(date: string) {
-  const result = await invokeCommand<unknown>("get_daily_record", { date });
-  if (!result.ok) throw new Error(result.error.message);
-  return dailyRecordDetailSchema.parse(result.data);
+export function getDailyRecord(date: string) {
+  return apiCall("GET", "/get_daily_record", { date }, dailyRecordDetailSchema);
 }
 
-export async function finalizeDailyRecord(date: string, input: FinalizeDailyRecordInput) {
-  const result = await invokeCommand<unknown>("finalize_daily_record", { date, input });
-  if (!result.ok) throw new Error(result.error.message);
-  return dailyRecordSchema.parse(result.data);
+export function finalizeDailyRecord(date: string, input: FinalizeDailyRecordInput) {
+  return apiCall("POST", "/finalize_daily_record", { date, input }, dailyRecordSchema);
 }
 
-export async function reopenDailyRecord(date: string, input: ReopenDailyRecordInput) {
-  const result = await invokeCommand<unknown>("reopen_daily_record", { date, input });
-  if (!result.ok) throw new Error(result.error.message);
-  return dailyRecordSchema.parse(result.data);
+export function reopenDailyRecord(date: string, input: ReopenDailyRecordInput) {
+  return apiCall("POST", "/reopen_daily_record", { date, input }, dailyRecordSchema);
 }
 
-export async function updateDailyRecordNotes(date: string, notes: string | null) {
-  const result = await invokeCommand<unknown>("update_daily_record_notes", { date, notes });
-  if (!result.ok) throw new Error(result.error.message);
-  return dailyRecordSchema.parse(result.data);
+export function updateDailyRecordNotes(date: string, notes: string | null) {
+  return apiCall("POST", "/update_daily_record_notes", { date, notes }, dailyRecordSchema);
 }

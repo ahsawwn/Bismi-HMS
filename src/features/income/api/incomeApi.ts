@@ -1,26 +1,20 @@
 import { z } from "zod";
 
-import { invokeCommand } from "@/shared/lib/tauri";
+import { apiCall } from "@/shared/lib/api";
 import {
   incomeSchema,
   type CreateIncomeInput,
   type Income,
 } from "../schemas/incomeSchema";
 
-export async function listIncomes(): Promise<Income[]> {
-  const result = await invokeCommand<unknown>("list_incomes");
-  if (!result.ok) throw new Error(result.error.message);
-  return z.array(incomeSchema).parse(result.data);
+export function listIncomes(): Promise<Income[]> {
+  return apiCall("GET", "/list_incomes", undefined, z.array(incomeSchema));
 }
 
-export async function createIncome(input: CreateIncomeInput): Promise<Income> {
-  const result = await invokeCommand<unknown>("create_income", { input });
-  if (!result.ok) throw new Error(result.error.message);
-  return incomeSchema.parse(result.data);
+export function createIncome(input: CreateIncomeInput): Promise<Income> {
+  return apiCall("POST", "/create_income", { input }, incomeSchema);
 }
 
-export async function deleteIncome(id: Income["id"]): Promise<boolean> {
-  const result = await invokeCommand<unknown>("delete_income", { id });
-  if (!result.ok) throw new Error(result.error.message);
-  return z.boolean().parse(result.data);
+export function deleteIncome(id: Income["id"]): Promise<boolean> {
+  return apiCall("POST", "/delete_income", { id }, z.boolean());
 }

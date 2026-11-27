@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import { reportPathSchema } from "@/features/reports/schemas/reportSchema";
-import { invokeCommand } from "@/shared/lib/tauri";
+import { apiCall } from "@/shared/lib/api";
 import {
   invoiceDetailSchema,
   invoiceSchema,
@@ -9,20 +9,14 @@ import {
   type InvoiceDetail,
 } from "../schemas/invoiceSchema";
 
-async function call(command: string, args?: Record<string, unknown>): Promise<unknown> {
-  const result = await invokeCommand<unknown>(command, args);
-  if (!result.ok) throw new Error(result.error.message);
-  return result.data;
+export function listInvoices(): Promise<Invoice[]> {
+  return apiCall("GET", "/list_invoices", undefined, z.array(invoiceSchema));
 }
 
-export async function listInvoices(): Promise<Invoice[]> {
-  return z.array(invoiceSchema).parse(await call("list_invoices"));
+export function getInvoice(id: number): Promise<InvoiceDetail> {
+  return apiCall("GET", "/get_invoice", { id }, invoiceDetailSchema);
 }
 
-export async function getInvoice(id: number): Promise<InvoiceDetail> {
-  return invoiceDetailSchema.parse(await call("get_invoice", { id }));
-}
-
-export async function generateInvoicePdf(visitId: number): Promise<string> {
-  return reportPathSchema.parse(await call("generate_invoice_pdf", { visitId }));
+export function generateInvoicePdf(visitId: number): Promise<string> {
+  return apiCall("POST", "/generate_invoice_pdf", { visitId }, reportPathSchema);
 }

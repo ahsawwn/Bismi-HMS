@@ -1,7 +1,7 @@
 import { z } from "zod";
 
+import { apiCall } from "@/shared/lib/api";
 import { restorePersistedSession, writeToken } from "@/shared/lib/session";
-import { invokeCommand } from "@/shared/lib/tauri";
 import {
   authStatusSchema,
   changePasswordSchema,
@@ -13,15 +13,6 @@ import {
   type SetupAdminInput,
 } from "../schemas/authSchema";
 
-async function call(command: string, args?: Record<string, unknown>): Promise<unknown> {
-  const result = await invokeCommand<unknown>(command, args);
-  if (!result.ok) {
-    if (result.error.code === "SESSION_EXPIRED") await writeToken(null);
-    throw new Error(result.error.message);
-  }
-  return result.data;
-}
-
 let restoreStarted = false;
 
 export async function getAuthStatus() {
@@ -29,33 +20,43 @@ export async function getAuthStatus() {
     restoreStarted = true;
     await restorePersistedSession();
   }
-  return authStatusSchema.parse(await call("get_auth_status"));
+  return apiCall("GET", "/auth/status", undefined, authStatusSchema);
 }
 
 export async function setupAdmin(input: SetupAdminInput) {
-  const response = loginResponseSchema.parse(
-    await call("setup_admin", { input: setupAdminSchema.parse(input) })
+  const response = await apiCall(
+    "POST",
+    "/auth/setup",
+    { input: setupAdminSchema.parse(input) },
+    loginResponseSchema,
   );
   await writeToken(response.token);
   return response.user;
 }
 
 export async function login(input: LoginInput) {
-  const response = loginResponseSchema.parse(
-    await call("login", { input: loginSchema.parse(input) })
+  const response = await apiCall(
+    "POST",
+    "/auth/login",
+    { input: loginSchema.parse(input) },
+    loginResponseSchema,
   );
   await writeToken(response.token);
   return response.user;
 }
 
 export async function logout(): Promise<boolean> {
+  const result = await apiCall("POST", "/auth/logout", {}, z.boolean());
   await writeToken(null);
-  return z.boolean().parse(await call("logout"));
+  return result;
 }
 
 export async function changePassword(input: ChangePasswordInput): Promise<boolean> {
-  const result = z.boolean().parse(
-    await call("change_password", { input: changePasswordSchema.parse(input) })
+  const result = await apiCall(
+    "POST",
+    "/auth/change-password",
+    { input: changePasswordSchema.parse(input) },
+    z.boolean(),
   );
   await writeToken(null);
   return result;

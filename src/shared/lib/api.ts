@@ -1,0 +1,56 @@
+import type { ZodType } from "zod";
+
+import { httpCall } from "./http";
+import { writeToken } from "./session";
+import { invokeCommand, isTauri } from "./tauri";
+
+export type ApiMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+export class ApiError extends Error {
+  readonly code: string;
+
+  constructor(code: string, message: string) {
+    super(message);
+    this.name = "ApiError";
+    this.code = code;
+  }
+}
+
+const AUTH_COMMANDS: Record<string, string> = {
+  "/auth/status": "get_auth_status",
+  "/auth/setup": "setup_admin",
+  "/auth/login": "login",
+  "/auth/logout": "logout",
+  "/auth/change-password": "change_password",
+  "/auth/restore": "restore_session",
+};
+
+/** One command name for both front doors; HTTP paths stay REST-shaped. */
+export function commandForPath(path: string): string {
+  const normalized = `/${path.replace(/^\/+/, "")}`;
+  if (AUTH_COMMANDS[normalized]) return AUTH_COMMANDS[normalized];
+  return normalized.replace(/^\/+/, "").replace(/\/+$/, "").replace(/\//g, "_");
+}
+
+/**
+ * Every feature API goes through here. Tauri invokes the identical Rust
+ * command; the web build fetches the same command over bearer-authenticated
+ * HTTP. Zod validation stays at this API boundary.
+ */
+export async function apiCall<T>(
+  method: ApiMethod,
+  path: string,
+  body?: Record<string, unknown>,
+  schema?: ZodType<T>,
+): Promise<T> {
+  const result = isTauri()
+    ? await invokeCommand<unknown>(commandForPath(path), body)
+    : await httpCall(method, path, body);
+  if (!result.ok) {
+    if (result.error.code === "SESSION_EXPIRED" || result.error.code === "UNAUTHORIZED") {
+      await writeToken(null);
+    }
+    throw new ApiError(result.error.code, result.error.message);
+  }
+  return schema ? schema.parse(result.data) : (result.data as T);
+}

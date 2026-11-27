@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { invokeCommand } from "@/shared/lib/tauri";
+import { apiCall } from "@/shared/lib/api";
 import {
   closeShiftSchema,
   openShiftSchema,
@@ -10,27 +10,20 @@ import {
   type Shift,
 } from "../schemas/shiftSchema";
 
-async function call(command: string, args?: Record<string, unknown>): Promise<unknown> {
-  const result = await invokeCommand<unknown>(command, args);
-  if (!result.ok) throw new Error(result.error.message);
-  return result.data;
+const nullableShiftSchema = shiftSchema.nullable();
+
+export function getActiveShift(): Promise<Shift | null> {
+  return apiCall("GET", "/get_active_shift", undefined, nullableShiftSchema);
 }
 
-export async function getActiveShift(): Promise<Shift | null> {
-  const data = await call("get_active_shift");
-  return data === null ? null : shiftSchema.parse(data);
+export function openShift(input: OpenShiftInput): Promise<Shift> {
+  return apiCall("POST", "/open_shift", { input: openShiftSchema.parse(input) }, shiftSchema);
 }
 
-export async function openShift(input: OpenShiftInput): Promise<Shift> {
-  const payload = openShiftSchema.parse(input);
-  return shiftSchema.parse(await call("open_shift", { input: payload }));
+export function closeShift(input: CloseShiftInput): Promise<Shift> {
+  return apiCall("POST", "/close_shift", { input: closeShiftSchema.parse(input) }, shiftSchema);
 }
 
-export async function closeShift(input: CloseShiftInput): Promise<Shift> {
-  const payload = closeShiftSchema.parse(input);
-  return shiftSchema.parse(await call("close_shift", { input: payload }));
-}
-
-export async function listShifts(): Promise<Shift[]> {
-  return z.array(shiftSchema).parse(await call("list_shifts"));
+export function listShifts(): Promise<Shift[]> {
+  return apiCall("GET", "/list_shifts", undefined, z.array(shiftSchema));
 }

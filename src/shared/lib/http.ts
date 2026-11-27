@@ -1,0 +1,66 @@
+import type { CommandError, CommandResult } from "./tauri";
+import { readToken } from "./session";
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function errorFrom(payload: unknown, status: number): CommandError {
+  if (isRecord(payload)) {
+    const code = typeof payload.code === "string" ? payload.code : "HTTP_ERROR";
+    const message = typeof payload.message === "string" ? payload.message : `HTTP ${status}`;
+    return { code, message };
+  }
+  return { code: "HTTP_ERROR", message: `HTTP ${status}` };
+}
+
+function withQuery(path: string, body: unknown): string {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) return path;
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(body)) {
+    if (value === undefined || value === null || typeof value === "object") continue;
+    params.set(key, String(value));
+  }
+  const query = params.toString();
+  return query ? `${path}?${query}` : path;
+}
+
+/** Web transport: fetch with the persisted bearer token. */
+export async function httpCall(
+  method: string,
+  path: string,
+  body?: unknown,
+): Promise<CommandResult<unknown>> {
+  const token = await readToken();
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (method !== "GET" && body !== undefined) headers["Content-Type"] = "application/json";
+
+  const url = method === "GET" ? withQuery(`/api${path}`, body) : `/api${path}`;
+  try {
+    const response = await fetch(url, {
+      method,
+      headers,
+      body: method === "GET" || body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await response.text();
+    let payload: unknown = null;
+    if (text) {
+      try {
+        payload = JSON.parse(text) as unknown;
+      } catch {
+        if (response.ok) return { ok: false, error: { code: "INVALID_RESPONSE", message: "Server returned invalid JSON" } };
+      }
+    }
+    if (!response.ok) return { ok: false, error: errorFrom(payload, response.status) };
+    return { ok: true, data: payload };
+  } catch (error) {
+    return {
+      ok: false,
+      error: {
+        code: "NETWORK_ERROR",
+        message: error instanceof Error ? error.message : "Network request failed",
+      },
+    };
+  }
+}

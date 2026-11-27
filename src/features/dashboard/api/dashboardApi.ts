@@ -1,8 +1,6 @@
-import { invokeCommand } from "@/shared/lib/tauri";
+import { apiCall } from "@/shared/lib/api";
 import { dashboardSummarySchema } from "../schemas/dashboardSchema";
 
-export async function getDashboardSummary() {
-  const result = await invokeCommand<unknown>("get_dashboard_summary");
-  if (!result.ok) throw new Error(result.error.message);
-  return dashboardSummarySchema.parse(result.data);
+export function getDashboardSummary() {
+  return apiCall("GET", "/get_dashboard_summary", undefined, dashboardSummarySchema);
 }

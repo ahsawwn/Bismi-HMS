@@ -279,17 +279,26 @@ fn ok<T: Serialize>(result: Result<T, AppError>) -> Result<Value, ApiError> {
 }
 
 fn parse<T: DeserializeOwned>(args: &Value) -> Result<T, ApiError> {
-    Ok(serde_json::from_value(with_aliases(args.clone()))?)
+    // Feature APIs send `{ input: {...} }` for Tauri; accept the same shape on
+    // HTTP so both transports carry byte-identical payloads.
+    let source = args
+        .get("input")
+        .filter(|value| value.is_object())
+        .unwrap_or(args);
+    Ok(serde_json::from_value(with_aliases(source.clone()))?)
 }
 
 fn arg(args: &Value, name: &str) -> Result<Value, ApiError> {
     let object = args
         .as_object()
         .ok_or_else(|| ApiError::bad_request("INVALID_ARGUMENT", "Arguments must be an object"))?;
+    let nested = object.get("input").and_then(Value::as_object);
     let camel = snake_to_camel(name);
     object
         .get(name)
+        .or_else(|| nested.and_then(|input| input.get(name)))
         .or_else(|| object.get(&camel))
+        .or_else(|| nested.and_then(|input| input.get(&camel)))
         .cloned()
         .ok_or_else(|| ApiError::bad_request("INVALID_ARGUMENT", format!("missing {name}")))
 }
