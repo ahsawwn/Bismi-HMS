@@ -3,6 +3,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
+import { useAuth } from "@/features/auth/providers/AuthProvider";
+import { canAccess, LAB_ROLES } from "@/features/auth/lib/roles";
+import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -22,6 +25,7 @@ import {
   SelectValue,
 } from "@/shared/components/ui/select";
 import { formatMoney } from "@/shared/lib/utils";
+import { isLabItemRefused, RefuseLabItemControl } from "./RefuseLabItemControl";
 import { useRecordLabResult, useSetLabOrderStatus } from "../hooks/useLabs";
 import {
   recordLabResultSchema,
@@ -42,6 +46,9 @@ export function LabOrderDialog({
 }) {
   const setStatus = useSetLabOrderStatus();
   const record = useRecordLabResult();
+  const { user } = useAuth();
+  const { canViewBilling } = usePermissions();
+  const canRefuse = canAccess(user?.role, LAB_ROLES);
   const statusForm = useForm<SetLabOrderStatusInput>({
     resolver: zodResolver(setLabOrderStatusSchema),
     defaultValues: { status: order?.status ?? "ordered" },
@@ -103,14 +110,19 @@ export function LabOrderDialog({
               <ResultEditor
                 key={item.id}
                 item={item}
+                visitId={order.visitId}
                 locked={order.status === "cancelled"}
                 record={record}
+                canRefuse={canRefuse}
+                showPrice={canViewBilling}
               />
             ))}
           </div>
-          <div className="flex justify-end border-t pt-3 text-sm font-medium">
-            Total: {formatMoney(order.items.reduce((sum, item) => sum + item.pricePaise, 0))}
-          </div>
+          {canViewBilling && (
+            <div className="flex justify-end border-t pt-3 text-sm font-medium">
+              Total: {formatMoney(order.items.reduce((sum, item) => sum + item.pricePaise, 0))}
+            </div>
+          )}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
@@ -122,12 +134,18 @@ export function LabOrderDialog({
 
 function ResultEditor({
   item,
+  visitId,
   locked,
   record,
+  canRefuse,
+  showPrice,
 }: {
   item: LabOrder["items"][number];
+  visitId: number;
   locked: boolean;
   record: ReturnType<typeof useRecordLabResult>;
+  canRefuse: boolean;
+  showPrice: boolean;
 }) {
   const form = useForm<RecordLabResultInput>({
     resolver: zodResolver(recordLabResultSchema),
@@ -136,6 +154,8 @@ function ResultEditor({
       resultNotes: item.resultNotes ?? "",
     },
   });
+  const refused = isLabItemRefused(item);
+  const readOnly = locked || refused;
 
   useEffect(() => {
     form.reset({ resultValue: item.resultValue ?? "", resultNotes: item.resultNotes ?? "" });
@@ -162,19 +182,35 @@ function ResultEditor({
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-sm font-medium">{item.testName}</span>
-        <span className="text-xs text-muted-foreground">{formatMoney(item.pricePaise)}</span>
+        <div className="flex items-center gap-2">
+          {showPrice && <span className="text-xs text-muted-foreground">{formatMoney(item.pricePaise)}</span>}
+        </div>
       </div>
+      <RefuseLabItemControl
+        item={item}
+        visitId={visitId}
+        locked={locked}
+        canRefuse={canRefuse}
+      />
       <div className="grid gap-2 sm:grid-cols-2">
         <div className="space-y-1">
           <Label htmlFor={`dialog-result-${item.id}`}>Result value</Label>
-          <Input id={`dialog-result-${item.id}`} {...form.register("resultValue")} disabled={locked} />
+          <Input
+            id={`dialog-result-${item.id}`}
+            {...form.register("resultValue")}
+            disabled={readOnly}
+          />
         </div>
         <div className="space-y-1">
           <Label htmlFor={`dialog-notes-${item.id}`}>Notes</Label>
-          <Input id={`dialog-notes-${item.id}`} {...form.register("resultNotes")} disabled={locked} />
+          <Input
+            id={`dialog-notes-${item.id}`}
+            {...form.register("resultNotes")}
+            disabled={readOnly}
+          />
         </div>
       </div>
-      {!locked && (
+      {!readOnly && (
         <Button type="submit" size="sm" disabled={record.isPending}>
           Save result
         </Button>

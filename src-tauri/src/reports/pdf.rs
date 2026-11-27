@@ -139,9 +139,13 @@ impl PdfReport {
     }
 
     pub fn save(self, path: &Path) -> Result<(), AppError> {
-        let bytes = self.document.save_to_bytes()?;
-        std::fs::write(path, bytes)?;
+        std::fs::write(path, self.into_bytes()?)?;
         Ok(())
+    }
+
+    /// Same document without touching the filesystem, for HTTP downloads.
+    pub fn into_bytes(self) -> Result<Vec<u8>, AppError> {
+        Ok(self.document.save_to_bytes()?)
     }
 
     fn layer(&self) -> PdfLayerReference {

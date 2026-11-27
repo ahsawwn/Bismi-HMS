@@ -21,9 +21,20 @@ const statusVariant: Record<string, "default" | "secondary" | "outline"> = {
   cancelled: "outline",
 };
 
+const priceColumns: ColumnDef<LabTest>[] = [
+  {
+    accessorKey: "pricePaise",
+    header: "Price",
+    cell: ({ row }) => (
+      <span className="font-medium tabular-nums">{formatMoney(row.getValue<number>("pricePaise"))}</span>
+    ),
+  },
+];
+
 export function labTestColumns(
   canManage: boolean,
-  onEdit: (test: LabTest) => void
+  onEdit: (test: LabTest) => void,
+  showPrices: boolean
 ): ColumnDef<LabTest>[] {
   return [
     {
@@ -43,13 +54,7 @@ export function labTestColumns(
       header: "Sample",
       cell: ({ row }) => row.getValue<string | null>("sampleType") ?? "—",
     },
-    {
-      accessorKey: "pricePaise",
-      header: "Price",
-      cell: ({ row }) => (
-        <span className="font-medium tabular-nums">{formatMoney(row.getValue<number>("pricePaise"))}</span>
-      ),
-    },
+    ...(showPrices ? priceColumns : []),
     {
       accessorKey: "active",
       header: "Status",

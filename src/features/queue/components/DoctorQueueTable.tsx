@@ -17,9 +17,15 @@ interface DoctorQueueTableProps {
   tokens: VisitToken[];
   busyId: number | null;
   onMarkDone: (token: VisitToken) => void;
+  onRecordConsultation: (token: VisitToken) => void;
 }
 
-export function DoctorQueueTable({ tokens, busyId, onMarkDone }: DoctorQueueTableProps) {
+export function DoctorQueueTable({
+  tokens,
+  busyId,
+  onMarkDone,
+  onRecordConsultation,
+}: DoctorQueueTableProps) {
   return (
     <div className="max-h-[65vh] overflow-y-auto">
       <Table className="[&_td]:h-10 [&_th]:h-10">
@@ -29,7 +35,7 @@ export function DoctorQueueTable({ tokens, busyId, onMarkDone }: DoctorQueueTabl
             <TableHead>Patient</TableHead>
             <TableHead className="w-32">Status</TableHead>
             <TableHead className="w-24">Called</TableHead>
-            <TableHead className="w-44 text-right">Actions</TableHead>
+            <TableHead className="w-64 text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -60,6 +66,14 @@ export function DoctorQueueTable({ tokens, busyId, onMarkDone }: DoctorQueueTabl
                   <div className="flex flex-wrap items-center justify-end gap-1">
                     <Button variant="link" size="xs" asChild>
                       <Link to={`/visits/${token.visitId}`}>Open visit</Link>
+                    </Button>
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      disabled={token.status !== "in_consult" && token.status !== "done"}
+                      onClick={() => onRecordConsultation(token)}
+                    >
+                      Consultation
                     </Button>
                     <Button
                       size="xs"

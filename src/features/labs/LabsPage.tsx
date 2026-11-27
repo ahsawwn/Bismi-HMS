@@ -3,6 +3,7 @@ import { FlaskConical } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuthStatus } from "@/features/auth/hooks/useAuth";
+import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
@@ -23,6 +24,7 @@ export default function LabsPage() {
   const tests = useLabTests();
   const orders = useLabOrders();
   const auth = useAuthStatus();
+  const { canViewBilling } = usePermissions();
   const [editingTest, setEditingTest] = useState<LabTest | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<LabOrder | null>(null);
   const [orderOpen, setOrderOpen] = useState(false);
@@ -46,7 +48,11 @@ export default function LabsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Labs"
-        description="Test catalog, orders and results. Orders create unpaid charges on the linked visit."
+        description={
+          canViewBilling
+            ? "Test catalog, orders and results. Orders create unpaid charges on the linked visit."
+            : "Test catalog, orders and results."
+        }
       />
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
@@ -109,7 +115,7 @@ export default function LabsPage() {
                 </div>
               )}
               <DataTable
-                columns={labTestColumns(canManage, setEditingTest)}
+                columns={labTestColumns(canManage, setEditingTest, canViewBilling)}
                 data={tests.data ?? []}
                 isLoading={tests.isPending}
                 searchKey="name"

@@ -1,0 +1,74 @@
+use rusqlite::{params, Connection, OptionalExtension, Row};
+
+use crate::errors::AppError;
+use crate::models::consultation::{Consultation, SaveConsultation};
+
+const SELECT: &str = "SELECT c.id, c.visit_id, c.doctor_id, d.name, \
+    c.chief_complaints, c.examination_notes, c.diagnosis, c.advice, \
+    c.follow_up_on, c.completed_at, c.created_at \
+    FROM consultations c JOIN doctors d ON d.id = c.doctor_id";
+
+fn normalized(value: Option<&str>) -> Option<String> {
+    value
+        .map(str::trim)
+        .filter(|text| !text.is_empty())
+        .map(str::to_owned)
+}
+
+fn map_row(row: &Row<'_>) -> rusqlite::Result<Consultation> {
+    Ok(Consultation {
+        id: row.get(0)?,
+        visit_id: row.get(1)?,
+        doctor_id: row.get(2)?,
+        doctor_name: row.get(3)?,
+        chief_complaints: row.get(4)?,
+        examination_notes: row.get(5)?,
+        diagnosis: row.get(6)?,
+        advice: row.get(7)?,
+        follow_up_on: row.get(8)?,
+        completed_at: row.get(9)?,
+        created_at: row.get(10)?,
+    })
+}
+
+pub fn find_by_visit(
+    connection: &Connection,
+    visit_id: i64,
+) -> Result<Option<Consultation>, AppError> {
+    let sql = format!("{SELECT} WHERE c.visit_id = ?1");
+    Ok(connection
+        .query_row(&sql, params![visit_id], map_row)
+        .optional()?)
+}
+
+pub fn save(
+    connection: &Connection,
+    input: &SaveConsultation,
+    completed_at: Option<&str>,
+) -> Result<Consultation, AppError> {
+    connection.execute(
+        "INSERT INTO consultations (visit_id, doctor_id, chief_complaints, \
+         examination_notes, diagnosis, advice, follow_up_on, completed_at) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) \
+         ON CONFLICT(visit_id) DO UPDATE SET \
+         doctor_id = excluded.doctor_id, \
+         chief_complaints = excluded.chief_complaints, \
+         examination_notes = excluded.examination_notes, \
+         diagnosis = excluded.diagnosis, \
+         advice = excluded.advice, \
+         follow_up_on = excluded.follow_up_on, \
+         completed_at = COALESCE(consultations.completed_at, excluded.completed_at)",
+        params![
+            input.visit_id,
+            input.doctor_id,
+            normalized(input.chief_complaints.as_deref()),
+            normalized(input.examination_notes.as_deref()),
+            normalized(input.diagnosis.as_deref()),
+            normalized(input.advice.as_deref()),
+            normalized(input.follow_up_on.as_deref()),
+            completed_at,
+        ],
+    )?;
+    find_by_visit(connection, input.visit_id)?
+        .ok_or_else(|| AppError::NotFound("saved consultation".into()))
+}

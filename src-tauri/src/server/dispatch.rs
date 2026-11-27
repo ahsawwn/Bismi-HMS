@@ -7,10 +7,10 @@ use crate::commands::users::ResetUserPassword;
 use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::shift::{CloseShift, OpenShift};
-use crate::models::user::SessionUser;
+use crate::models::user::{Role, SessionUser};
 use crate::services::{
-    audit_service, backup_service, daily_record_service, dashboard_service, doctor_service,
-    expense_service, income_service, invoice_service, lab_service, patient_service,
+    audit_service, backup_service, consultation_service, daily_record_service, dashboard_service,
+    doctor_service, expense_service, income_service, invoice_service, lab_service, patient_service,
     pharmacy_service, prescription_service, queue_service, report_service, salary_service,
     search_service, settings_service, shift_service, staff_service, user_service, visit_service,
 };
@@ -105,6 +105,7 @@ pub fn call(
         "list_invoices" => ok(invoice_service::list(db)),
         "get_invoice" => ok(invoice_service::get(db, arg_i64(&args, "id")?)),
         "generate_invoice_pdf" => ok(invoice_service::pdf(db, arg_i64(&args, "visitId")?)),
+        "print_packet" => ok(report_service::print_packet(db, arg_i64(&args, "visitId")?)),
 
         // Lab.
         "list_lab_tests" => ok(lab_service::list_tests(db, false)),
@@ -133,9 +134,19 @@ pub fn call(
             arg_i64(&args, "id")?,
             parse(&args)?,
         )),
+        "refuse_lab_item" => ok(lab_service::refuse_item(
+            db,
+            arg_i64(&args, "id")?,
+            parse(&args)?,
+            &user.username,
+        )),
 
         // Patients.
-        "list_patients" => ok(patient_service::list(db)),
+        "list_patients" => ok(if matches!(user.role, Role::Doctor | Role::Lab) {
+            patient_service::list_clinical(db)
+        } else {
+            patient_service::list(db)
+        }),
         "search_patients" => ok(patient_service::search(
             db,
             &arg_string(&args, "query")?,
@@ -194,6 +205,16 @@ pub fn call(
             &arg_string(&args, "business_date")?,
         )),
         "set_token_status" => ok(queue_service::set_status(db, user, parse(&args)?)),
+
+        // Consultations and print readiness use the same clinical services.
+        "get_consultation" => {
+            ok(consultation_service::get(db, arg_i64(&args, "visitId")?))
+        }
+        "save_consultation" => ok(consultation_service::save(db, user, parse(&args)?)),
+        "get_print_readiness" => ok(consultation_service::readiness(
+            db,
+            arg_i64(&args, "visitId")?,
+        )),
 
         // PDF reports.
         "generate_shift_report" => {
@@ -418,7 +439,6 @@ mod tests {
     use std::sync::{Arc, Mutex};
 
     use crate::db::AppState;
-    use crate::models::user::Role;
 
     use super::*;
 
@@ -464,6 +484,15 @@ mod tests {
         assert_eq!(doctor_issue.err().map(|error| error.status.as_u16()), Some(403));
         let reception_call = call(&state, &user(Role::Reception), "call_next_token", Value::Null);
         assert_eq!(reception_call.err().map(|error| error.status.as_u16()), Some(403));
+
+        for role in [Role::Doctor, Role::Lab] {
+            let packet = call(&state, &user(role), "print_packet", Value::Null);
+            assert_eq!(packet.err().map(|error| error.status.as_u16()), Some(403));
+        }
+        let lab_consult = call(&state, &user(Role::Lab), "save_consultation", Value::Null);
+        assert_eq!(lab_consult.err().map(|error| error.status.as_u16()), Some(403));
+        let doctor_refusal = call(&state, &user(Role::Doctor), "refuse_lab_item", Value::Null);
+        assert_eq!(doctor_refusal.err().map(|error| error.status.as_u16()), Some(403));
     }
 
     #[test]

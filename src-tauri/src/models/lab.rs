@@ -48,6 +48,8 @@ pub struct LabOrderItem {
     pub result_value: Option<String>,
     pub result_notes: Option<String>,
     pub completed_at: Option<String>,
+    pub refused_at: Option<String>,
+    pub refused_reason: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -96,4 +98,10 @@ pub struct SetLabOrderStatus {
 pub struct RecordLabResult {
     pub result_value: Option<String>,
     pub result_notes: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RefuseLabItem {
+    pub reason: String,
 }

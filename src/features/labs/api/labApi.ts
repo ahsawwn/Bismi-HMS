@@ -9,6 +9,7 @@ import {
   labOrderSummarySchema,
   labTestSchema,
   recordLabResultSchema,
+  refuseLabItemSchema,
   setLabOrderStatusSchema,
   updateLabTestSchema,
   type CreateLabOrderInput,
@@ -18,6 +19,7 @@ import {
   type LabOrderSummary,
   type LabTest,
   type RecordLabResultInput,
+  type RefuseLabItemInput,
   type SetLabOrderStatusInput,
   type UpdateLabTestInput,
 } from "../schemas/labSchema";
@@ -88,6 +90,18 @@ export function recordLabResult(
     "POST",
     "/record_lab_result",
     { id, input: recordLabResultSchema.parse(input) },
+    labOrderItemSchema,
+  );
+}
+
+export function refuseLabItem(
+  id: number,
+  input: RefuseLabItemInput,
+): Promise<LabOrderItem> {
+  return apiCall(
+    "POST",
+    "/refuse_lab_item",
+    { id, input: refuseLabItemSchema.parse(input) },
     labOrderItemSchema,
   );
 }

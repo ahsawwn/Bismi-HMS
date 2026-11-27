@@ -2,6 +2,7 @@ pub mod audit_log;
 pub mod backup;
 pub mod dashboard;
 pub mod doctor;
+pub mod consultation;
 pub mod lab;
 pub mod patient;
 pub mod pharmacy;

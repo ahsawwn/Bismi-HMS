@@ -1,101 +1,200 @@
 # Architecture
 
-Bismi Complex Hospital is a local multi-user Tauri v2 desktop app for a Pakistani hospital. React 18 renders the UI, Rust owns SQLite and authentication, and nothing leaves the machine. Money is stored as integer paisa (1/100 PKR) and displayed as `Rs 1,234.56`.
+Bismi Complex Hospital is **one Tauri v2 binary with two front doors**: the desktop webview (`tauri://`) using Tauri IPC, and an embedded Axum HTTP server that binds `0.0.0.0:3777` by default for LAN browsers and the waiting-room display. Both doors load the same built SPA from `dist/` and call the same Rust services; SQLite is the only source of truth. Money is integer paisa (1/100 PKR), displayed as `Rs 1,234.56`.
 
-On first launch the app shows an administrator setup screen. Later launches require a username and password. Sessions live in Rust memory only, so restarting the app signs everyone out. Roles are `admin`, `manager`, and `cashier`; the backend enforces them on every command, not just in the UI:
+There are **no seeded users**. First launch shows administrator setup; later launches require username and password. The six roles are `admin`, `reception`, `doctor`, `lab`, `pharmacy`, and `accountant`. The backend enforces them on every command and every HTTP request, not just in the UI.
 
-| Action | Admin | Manager | Cashier |
-| --- | :---: | :---: | :---: |
-| View dashboard, visits, expenses, shifts, doctors | ✓ | ✓ | ✓ |
-| Open a shift, record visits/charges/expenses | ✓ | ✓ | ✓ |
-| Close a shift, generate reports | ✓ | ✓ | — |
-| Manage doctors | ✓ | — | — |
-| Manage users and roles | ✓ | — | — |
+## Non-negotiable rules (1–50)
 
-At least one active administrator is always required. Users cannot deactivate or demote themselves.
+### Core and transport (1–18)
 
-## Non-negotiable conventions
-
-1. **Feature-first.** Business code lives in `src/features/<domain>/` with its own `components/`, `hooks/`, `api/`, and `schemas/`. Shared code in `src/shared/` must be domain-agnostic.
+1. **Feature-first.** Business code lives in `src/features/<domain>/` with its own `components/`, `hooks/`, `api/`, and `schemas/`. Shared code in `src/shared/` stays domain-agnostic.
 2. **One table implementation.** List pages only pass `columns`, `data`, and options to `src/shared/components/data-table/DataTable.tsx`. Never build another table.
-3. **No raw `invoke()` in components.** Components call feature hooks; hooks call `<feature>/api/*.ts`; API modules call `invokeCommand<T>()` from `src/shared/lib/tauri.ts`.
-4. **No SQL in commands or services.** The Rust flow is `command → service → repository → SQLite`. Raw SQL belongs only in `src-tauri/src/db/repositories/` (and the migration runner for schema DDL).
-5. **No `useEffect` fetching.** TanStack Query owns all server state. Mutations invalidate query keys.
-6. **Zod is the source of truth.** Validate every Tauri response in the feature `api/` layer; derive TypeScript types with `z.infer<>`.
+3. **No raw `invoke()` in components.** Components call feature hooks; hooks call `<feature>/api/*.ts`; API modules call `apiCall()` in `src/shared/lib/api.ts`, which chooses Tauri IPC or HTTP. Binary PDF responses use its companion `apiDownload()` with the same token and expired-session handling.
+4. **No SQL in commands, handlers, or services.** The Rust flow is `command/handler → service → repository → SQLite`. Raw SQL belongs only in `src-tauri/src/db/repositories/` and migration files.
+5. **TanStack Query owns server state.** No `useEffect` fetching; mutations invalidate query keys.
+6. **Zod is the source of truth.** Parse every response in the feature `api/` layer and derive types with `z.infer<>`.
 7. **shadcn/ui primitives are the only button/input/dialog/table layer.** Business components compose primitives from `src/shared/components/ui/`.
 8. **Strict TypeScript, no `any`, no `@ts-ignore`.**
-9. **Money is integer paisa (1/100 PKR)** on both sides. Use `formatMoney(paise)` at display time; it renders Pakistani rupees as `Rs 1,234.56`.
+9. **Money is integer paisa on both sides.** Call `formatMoney(paise)` only at display time; never store float rupees.
+10. **One binary, two front doors.** Desktop and HTTP are transports over the same services, never separate implementations.
+11. **Tauri front door.** `invokeCommand<T>()` wraps `@tauri-apps/api/core`; the persisted token lives in `tauri-plugin-store` and is restored into Rust session state via `restore_session`.
+12. **HTTP front door.** `server::spawn` reads `server.enabled` (default `true`) and `server.port` (default `3777`; invalid or `0` falls back to `3777`) at startup, then binds Axum to `0.0.0.0:{port}`. A busy port is logged but never blocks the desktop window.
+13. **Same SPA.** `web_dist()` resolves `dist/` (bundle or dev path). Unknown non-API paths fall back to `index.html`, so React Router handles `/login`, `/queue-display`, and deep links on both doors.
+14. **Thin adapters.** Tauri commands and Axum handlers/dispatcher parse arguments and call services. Validation of business rules, permissions, and transactions stays in `services/`, written once.
+15. **One role matrix, enforced at both doors.** `src-tauri/src/auth.rs` is canonical. Unknown HTTP command names are rejected by `roles_for()` → 404; they never default to open.
+16. **Multi-row changes are transactional.** Token issue/status, shift open/close, lab order plus charges, daily-record totals, and backup/restore commit atomically or roll back.
+17. **Typed errors cross the boundary.** `AppError`/`ApiError` normalize to `{ code, message }`, with `patientIds` attached to `PATIENT_CONFLICT`; wrappers preserve codes for the UI.
+18. **Local data only.** SQLite lives at `%APPDATA%/bismi-complex-hospital/bismi.db` on Windows (`~/.local/share/bismi-complex-hospital/bismi.db` elsewhere). No cloud sync and no external messaging.
 
-### Additional absolute rules (19-28)
+### Money and daily books (19–28)
 
-19. One `daily_record` per `business_date`, enforced by a UNIQUE constraint. It is auto-created in `draft` status the first time it is opened for a date. `finalized` days are locked.
-20. All money math uses integer paisa. `opening_balance_paise + total_income_paise - total_expense_paise - total_payroll_paise = closing_balance_paise` must always hold; the service asserts it (panic in debug, `AppError::InvariantViolated` in release).
-21. `opening_balance_paise` comes from the previous day's `closing_balance_paise` when a record exists, otherwise from the sum of `opening_cash_paise` across that date's shifts, otherwise 0.
-22. `total_income_paise` counts only paid visit charges (`paid_method IN ('cash','card','online')`) for shifts on that business date, plus every `incomes` row received on that date. Unpaid charges are receivables and are never income.
+19. One `daily_record` per `business_date`, enforced by UNIQUE. It is created in `draft` status on first open; `finalized` days are locked.
+20. All money math uses integer paisa. `opening_balance_paise + total_income_paise - total_expense_paise - total_payroll_paise = closing_balance_paise` always holds; the service uses `debug_assert!` in debug and returns `AppError::InvariantViolated` in release.
+21. `opening_balance_paise` comes from the previous day's `closing_balance_paise` when present, otherwise from the sum of `opening_cash_paise` across that date's shifts, otherwise 0.
+22. `total_income_paise` counts only paid visit charges (`paid_method IN ('cash','card','online')`) plus every `incomes` row received on that date. Unpaid charges are receivables, never income.
 23. `total_expense_paise` is the sum of `expenses.amount_paise` where `spent_on = business_date`.
 24. `total_payroll_paise` is the sum of `salary_payments.amount_paise` where `paid_on = business_date`.
-25. Finalizing a day requires all shifts for that date to be closed; otherwise return `OPEN_SHIFTS_EXIST` with the offending IDs. Reopening is allowed but records `reopened_at` and `reopened_reason`.
-26. Payroll is one payment per staff member per `YYYY-MM`; duplicates are rejected in the service with `PAYMENT_ALREADY_EXISTS` so the error message is useful.
-27. Staff are deactivated, never hard-deleted, exactly like doctors.
+25. Finalizing requires all shifts for that date closed; otherwise return `OPEN_SHIFTS_EXIST` with the offending IDs. Reopening is allowed but requires `reopened_at` and `reopened_reason`.
+26. Payroll is one payment per staff member per `YYYY-MM`; duplicates are rejected with `PAYMENT_ALREADY_EXISTS`.
+27. Staff and doctors are deactivated, never hard-deleted.
 28. Daily-record totals are frozen at finalization. Late entries require an explicit reopen, edit, and re-finalize; finalized rows are never silently recomputed.
 
-### Additional absolute rules (29-37)
+### Clinical, pharmacy, and records (29–37)
 
-29. Patients are de-duplicated by phone when a phone is present. A new name with an existing phone reuses that patient; the same name without a phone creates a new patient. Visits must use the patient picker — no free-text patient names on new visits.
-30. `visits.patient_id` is nullable only for legacy backfill. Backfill matches by phone when present, otherwise by `(name, gender, age)`. Legacy `patient_name`, `patient_phone`, `patient_age` and `patient_gender` columns stay for compatibility; new code reads the patient record.
-31. Prescriptions, lab orders and pharmacy sales to a visit are tied to that visit. Walk-in pharmacy sales are allowed without a visit but create an `incomes` row, never a `visit_charge`.
-32. Creating a lab order creates one unpaid `visit_charge` per test, using the catalog price and category `lab`. Clinical records and billing are decoupled: editing or deleting the charge never edits or deletes the lab order, and cancelling an order leaves its charges for manual cleanup.
-33. A pharmacy sale to a visit creates one consolidated `pharmacy` charge; a walk-in sale creates one `pharmacy-walk-in` income row. A pharmacy purchase creates one `[Pharmacy]` `supplies` expense row. Stock is checked and decremented inside one transaction with a conditional `UPDATE`, so concurrent last-unit sales cannot both succeed.
-34. Invoice numbers are assigned exactly once when a visit becomes `completed`, in the same transaction as the status change. Format is `{prefix}-{YYYYMMDD}-{seq:04}`; prefix comes from settings (default `BCH`), the sequence resets daily, and existing numbers are never reissued.
-35. Backup is mandatory. `VACUUM INTO` produces a consistent snapshot named `bismi-backup-{YYYYMMDD-HHmmss}.db` in a user-chosen folder. Restore validates the source SQLite schema, writes a `pre-restore-{YYYYMMDD-HHmmss}.db` safety backup first, then atomically replaces the live DB and reports the safety backup path.
-36. Only high-stakes events are written to `audit_log`: shift open/close, day finalize/reopen, invoice issue, staff/doctor deactivate, settings change, and backup/restore. Routine CRUD is not audited.
-37. All earlier invariants survive unchanged, including integer paisa, one open shift, daily-record math, finalized-day freeze, PDF generation in Rust, feature-first folders, Zod at the API layer, and no SQL outside repositories/migrations.
+29. Patients are picked, not typed into visits. Creation de-duplicates by phone when present and by CNIC when present; the same name without either identifier creates a new patient.
+30. `visits.patient_id` is nullable only for legacy backfill. Backfill matches by phone when present, otherwise by `(name, gender, age)`. Legacy `patient_name`, `patient_phone`, `patient_age`, and `patient_gender` columns remain for compatibility; new code reads the patient record.
+31. Prescriptions, lab orders, and pharmacy sales to a visit are tied to that visit. Walk-in pharmacy sales are allowed without a visit but create an `incomes` row, never a `visit_charge`.
+32. Creating a lab order creates one unpaid `visit_charge` per test at catalog price and category `lab`. Clinical records and billing stay decoupled: editing or deleting a charge never edits the lab order, and cancelling an order leaves its charges for manual cleanup.
+33. A pharmacy sale to a visit creates one consolidated `pharmacy` charge; a walk-in sale creates one `pharmacy-walk-in` income row. A purchase creates one `[Pharmacy]` `supplies` expense row. Stock is checked and decremented inside one transaction with a conditional `UPDATE`, so concurrent last-unit sales cannot both succeed.
+34. Invoice numbers are assigned exactly once when a visit becomes `completed`, in the same transaction as the status change. Format is `{prefix}-{YYYYMMDD}-{seq:04}`; prefix comes from settings (default `BCH`), the sequence resets daily, and numbers are never reissued.
+35. Backup is mandatory. `VACUUM INTO` writes `bismi_backup_{YYYYMMDD_HHMMSS_mmm}.db` to a user-chosen folder. Restore validates the candidate with `quick_check`, first writes `bismi_pre_restore_{YYYYMMDD_HHMMSS_mmm}.db`, then atomically replaces the live DB, re-runs migrations, and reports the safety backup path.
+36. Only high-stakes events go to `audit_log`: invoice issue, queue token issue/call/status changes, settings changes, backup/restore, and the lifecycle events recorded by services. Routine CRUD is not audited.
+37. PDFs are generated **only in Rust** via `printpdf` in `src-tauri/src/reports/pdf.rs`, using the bundled DejaVu font. Tauri opens the generated file path; web opens the same document as authenticated bytes. JavaScript never builds a PDF.
+
+### Six roles, queue, print readiness, and LAN (38–50)
+
+38. The only roles are `admin`, `reception`, `doctor`, `lab`, `pharmacy`, and `accountant`. `auth.rs` defines the canonical lists; the frontend map is for route gating only.
+39. No users are seeded. First-run setup creates the sole `admin`; a second setup attempt returns `SETUP_ALREADY_DONE`. Passwords are Argon2id PHC hashes, 8–128 characters with at least one letter and one digit. Usernames are case-insensitively unique (`USERNAME_TAKEN`), and passwords are never logged.
+40. A session expires after 12 hours of inactivity and is hard-capped at 7 days from creation. Every authorized call refreshes `last_seen_at` and `expires_at` (clamped to the cap). The token is stored in `tauri-plugin-store` on desktop and `localStorage` on web; `SESSION_EXPIRED`/`UNAUTHORIZED` clears it, dispatches `bch:session-expired`, and redirects to `/login`.
+41. Password change, admin password reset, user update, and deactivation invalidate that user's sessions. At least one active admin must always remain, and nobody can demote or deactivate themselves.
+42. A patient CNIC, when present, must match `#####-#######-#`. Desk creation requires either a CNIC or an explicit walk-in reason (`No CNIC available (walk-in)`). Legacy null CNICs remain valid.
+43. De-duplication runs on phone (digits-only key) and CNIC. If the two keys match *different* patient IDs, return `PATIENT_CONFLICT` with both IDs; never auto-merge.
+44. Queue tokens are sequential per `business_date`, labelled `T-` plus a zero-padded number, with `UNIQUE (business_date, token_number)`. Cancelled or skipped numbers are never reused.
+45. Token states are strict: `waiting → in_consult | skipped | cancelled`, then `in_consult → done`. There is no path back to `waiting`. Consult transitions (`in_consult`, `done`) are doctor/admin only; `cancel`/`skip` are reception/admin only; doctors act only on their own tokens.
+46. `/queue-display` is a public SPA screen, optionally a second Tauri window labelled `queue-display`. It polls every 5 seconds, shows first names by default, and uses `queue.show_full_name` for full names. It exposes no contact details, charges, or revenue.
+47. Refusing a lab test soft-voids the linked **unpaid** `visit_charge` in the same transaction (`voided_at`/`voided_reason`); paid charges remain billable. Nothing is deleted, and the refusal is audited.
+48. A consolidated print packet is ready only when the consultation has `completed_at` set and every non-refused lab item is `completed`/`refused`. Packet order is prescription → lab report → invoice. This is a reception-only front-desk operation; admin retains superuser access, and doctor/lab never print billing.
+49. Doctor and lab are clinical roles: they get `FORBIDDEN` on `list_expenses`, and lab gets `FORBIDDEN` on `create_visit`. Doctor/lab never see billing amounts, charges, or revenues.
+50. The LAN HTTP door is a trusted-LAN convenience, not an internet service: bearer tokens travel unencrypted, self-signed HTTPS is future work, and port `3777` must not be exposed to the internet. See [LAN trust](#lan-trust).
+
+## Roles and authority
+
+The backend constants in `src-tauri/src/auth.rs` are authoritative; `src/features/auth/lib/roles.ts` mirrors them for UI route gating only.
+
+| Constant | Members |
+| --- | --- |
+| `ALL_ROLES` | admin, reception, doctor, lab, pharmacy, accountant |
+| `ADMIN_ONLY` | admin |
+| `DESK_ROLES` | admin, reception |
+| `FINANCE_ROLES` | admin, reception, accountant |
+| `CLINICAL_READ_ROLES` | admin, reception, doctor |
+| `PRESCRIBER_ROLES` | admin, reception, doctor |
+| `LAB_ROLES` | admin, lab |
+| `LAB_READ_ROLES` | admin, reception, doctor, lab |
+| `PHARMACY_ROLES` | admin, pharmacy |
+| `QUEUE_ROLES` | admin, reception, doctor |
+| `CONSULT_ROLES` | admin, doctor |
+
+| Area / commands | Allowed roles | Constant |
+| --- | --- | --- |
+| Settings, audit log, backup/restore, daily-record finalize/reopen/notes, doctor and staff CRUD, user management, lab test create/update, close shift | admin | `ADMIN_ONLY` |
+| Create/update patient, create/delete visit, set visit status, add/delete visit charge, open shift, issue token, `print_packet` | admin, reception | `DESK_ROLES` |
+| Daily-record reads, dashboard, expenses, incomes, invoices/receipts, payroll, all reports, global search, shift reads | admin, reception, accountant | `FINANCE_ROLES` |
+| Patient and visit reads (`list_patients`, `search_patients`, `get_patient`, `list_visits`, `get_visit`), `get_consultation`, `get_print_readiness` | admin, reception, doctor | `CLINICAL_READ_ROLES` |
+| `create_lab_order` and all prescription commands | admin, reception, doctor | `PRESCRIBER_ROLES` |
+| `set_lab_order_status`, `record_lab_result`, `refuse_lab_item` | admin, lab | `LAB_ROLES` |
+| Lab test and order reads (`list_lab_tests`, `list_lab_orders`, `list_visit_lab_orders`, `list_patient_lab_orders`, `get_lab_order`) | admin, reception, doctor, lab | `LAB_READ_ROLES` |
+| Pharmacy items, low-stock count, and stock movements | admin, pharmacy | `PHARMACY_ROLES` |
+| `list_queue`, `set_token_status` | admin, reception, doctor | `QUEUE_ROLES` |
+| `call_next_token`, `save_consultation` | admin, doctor | `CONSULT_ROLES` |
+| `list_doctors`, `change_password` | all six roles | `ALL_ROLES` |
+
+Consequences worth stating plainly: **`list_expenses` returns `FORBIDDEN` for doctor and lab**, **`create_visit` returns `FORBIDDEN` for lab**, and doctor/lab never see billing amounts, charges, or revenues. Frontend paths mirror the matrix approximately: `/queue` is admin+reception and `/doctor/queue` is admin+doctor, while backend `list_queue` remains admin+reception+doctor.
+
+## Authentication and sessions
+
+- `GET /api/auth/status` and `get_auth_status` report `hasUsers`, `currentUser`, and `mustChangePassword`; setup/login/logout/change-password/restore have dedicated routes on both doors.
+- Usernames are 3–30 characters (letters, digits, `.`, `_`, `-`), trimmed and compared case-insensitively; duplicates are rejected with `USERNAME_TAKEN`. The `users` table has a `UNIQUE COLLATE NOCASE` constraint as the final guard.
+- Passwords are hashed with Argon2id and stored as PHC strings in `users.password_hash`; the hash is never serialized to the frontend, and plaintext passwords are never logged.
+- Sessions are persisted in the `sessions` table. Desktop keeps the active token in `tauri-plugin-store` and restores it into `AppState.session`; web sends it as an `Authorization: Bearer …` header on every request via `httpCall()`.
+- Every authorized Tauri command or HTTP dispatcher call re-reads the user, checks the role list, rejects inactive accounts, and refreshes `last_seen_at`/`expires_at` within the 12-hour inactivity window and 7-day hard cap.
+- On `SESSION_EXPIRED` or `UNAUTHORIZED`, `apiCall()` clears the stored token and dispatches `SESSION_EXPIRED_EVENT`; `AuthProvider` clears the current user and `RequireAuth` navigates to `/login`.
+- Changing a password, resetting one, updating a user, or deactivating a user invalidates that user's sessions immediately.
+
+## Patients and CNIC
+
+CNIC is validated as `#####-#######-#`. Desk creation requires a CNIC or an explicit walk-in reason; internal auto-created walk-ins record the standard reason. Legacy patients with `NULL` CNIC stay valid, and clearing a previously real CNIC requires a reason.
+
+Phone keys keep digits only, so `0300-1234567` and `03001234567` match. CNIC keys use the same digits-only normalization. A matching phone or CNIC reuses the existing patient; conflicting phone and CNIC matches return `PATIENT_CONFLICT` with both IDs in `patientIds`, and the UI must ask a human to choose — never auto-merge.
+
+## Queue and waiting-room display
+
+`issue_token` allocates the next number for the business date inside a transaction; numbers are never reused after cancel or skip. `call_next_token` atomically takes the oldest `waiting` token for a doctor. `set_token_status` enforces both the role gate and the state machine, writing a conditional `UPDATE` so two clerks cannot both win the same transition.
+
+The public screen lives at `/queue-display` and can be opened as a second Tauri window (`queue-display` label) or a browser tab. It uses `get_queue_display` (`/api/queue/display` over HTTP), which is deliberately outside bearer auth and the generic dispatcher. TanStack Query polls it every 5 seconds in the background. Names default to first name only; `queue.show_full_name = true` switches to full names. The payload contains token, first/full name, doctor, and status only.
+
+## Lab refusal and print readiness
+
+Each `lab_order_items` row created after version 8 stores the id of the `visit_charges` row it created. Refusing a test marks the item with `refused_at`/`refused_reason` and soft-voids only that linked unpaid charge in the same transaction. Paid charges remain collectable; no clinical or billing row is deleted; the refusal is written to `audit_log` as `LAB_RESULT_REFUSED`. A refused item rejects later result entry with `LAB_ITEM_REFUSED`; refusing twice returns `LAB_ALREADY_REFUSED`.
+
+Consultations are saved by doctors (or admins) against a visit; a doctor can only save their own linked `doctorId`. Completing one sets `completed_at` and moves the matching token from `in_consult` to `done` in one transaction. Completion is final: `CONSULTATION_COMPLETED` prevents later edits. `get_print_readiness` derives readiness from that sign-off plus every non-refused lab item, and prints no billing data itself.
+
+A print packet is ready only when the consultation has `completed_at` and every non-refused lab item is `completed` or `refused`. The consolidated packet prints prescription → lab report → invoice; an unissued invoice returns `INVOICE_NOT_ISSUED` and an unready visit returns `PRINT_NOT_READY` with the blocking reasons. It is a reception-only front-desk action (admin retains superuser access), so clinical staff cannot trigger billing output. Tauri calls `print_packet` and opens the generated path; web calls the bearer-authenticated `GET /api/print-packet/{visitId}` route. Both paths call the same readiness check and PDF builder and use `DESK_ROLES`.
 
 ## Request flow
 
 ```text
-ExpensesPage
-  └─ ExpenseTable (feature component)
-      ├─ useExpenses / useCreateExpense / useDeleteExpense (TanStack Query)
-      │   └─ features/expenses/api/expenseApi.ts (Zod parses responses)
-      │       └─ shared/lib/tauri.ts :: invokeCommand<T>()
-      │           └─ Tauri IPC
-      └─ DataTable (shared, generic TanStack Table)
+ExpensesPage (feature component)
+  └─ useExpenses / useCreateExpense (TanStack Query hooks)
+      └─ features/expenses/api/expenseApi.ts (Zod parse + z.infer types)
+          └─ shared/lib/api.ts :: apiCall()
+              ├─ desktop → shared/lib/tauri.ts :: invokeCommand<T>() → Tauri IPC
+              └─ web/LAN → shared/lib/http.ts :: httpCall() → /api/<command> + bearer token
 ```
 
 ```text
 Tauri command (src-tauri/src/commands/expenses.rs)
-  └─ service (src-tauri/src/services/expense_service.rs) — validation
+  └─ service (src-tauri/src/services/expense_service.rs) — rules + validation
       └─ repository (src-tauri/src/db/repositories/expense_repo.rs) — raw SQL
-          └─ rusqlite connection → %APPDATA%/bismi-complex-hospital/bismi.db
+          └─ rusqlite → %APPDATA%/bismi-complex-hospital/bismi.db
+
+HTTP /api/<command> (src-tauri/src/server/api.rs + dispatch.rs)
+  └─ bearer auth → auth::roles_for(command) → same service → same repository
 ```
 
-`AppState` carries the database path. Commands are thin adapters; services validate and open connections; repositories map SQLite rows into Serde models from `src-tauri/src/models/`. `AppError` serializes to `{ code, message }`, which the typed invoke wrapper normalizes before the API layer validates it.
+`AppState` carries the database path and the desktop session slot. Axum mounts `/api` with permissive CORS and uses the SPA router as fallback; `/api/queue/display`, `/api/print-packet/{visitId}`, and `/api/auth/*` are named explicitly, everything else under `/api` goes through the dispatcher. Named PDF downloads use `apiDownload()` instead of `apiCall()` because the response is bytes rather than JSON.
 
 ## Database and migrations
 
-- Schema is split across `001_init.sql`, `002_visits_shifts.sql`, `003_users.sql`, `003_staff_payroll_daily.sql` (runs as version 4) and `004_clinical_layer.sql` (runs as version 5).
-- `src-tauri/src/db/migrations.rs` runs migrations at startup using `PRAGMA user_version`.
-- To change the schema, add the next numbered migration, include it in the migration module, and bump the current version. Never edit an applied migration.
-- Passwords are Argon2id PHC strings in `users.password_hash`; the hash is skipped when serializing `User` to the frontend.
-- The SQLite file is gitignored. It is created on first launch under `%APPDATA%/bismi-complex-hospital/bismi.db` on Windows (`~/.local/share/bismi-complex-hospital/bismi.db` on other platforms).
+`src-tauri/src/db/migrations.rs` runs scripts in a fixed order with `PRAGMA user_version`; **order, not filename, is authoritative**. Current versions:
 
-## Adding a new domain
+| Version | File |
+| --- | --- |
+| 1 | `001_init.sql` |
+| 2 | `002_visits_shifts.sql` |
+| 3 | `003_users.sql` |
+| 4 | `003_staff_payroll_daily.sql` |
+| 5 | `004_clinical_layer.sql` |
+| 6 | `005_currency_pkr.sql` |
+| 7 | `005_auth_queue_ui.sql` |
+| 8 | `006_clinical_links.sql` |
+
+Version 8 links each lab item to its created charge (`lab_order_items.charge_id`) and enforces one consultation and one token per visit with unique indexes. Version 7 rebuilds `users` with the six-role check constraint (legacy `manager`/`cashier` become `reception`), adds `sessions`, `visit_tokens`, `consultations`, the `voided_at`/`refused_at` columns, and seeds settings: `server.port=3777`, `server.enabled=true`, `queue.display_message`, `queue.show_full_name=false`. It also adds the IPD tables (`wards`, `beds`, `admissions`, `bed_transfers`) and `visits.visit_type`.
+
+Never edit an applied migration. Add the next numbered file, append it to `MIGRATIONS`, and bump the version through the array length. The SQLite file is gitignored.
+
+## Adding a domain
 
 1. Create `src/features/<domain>/{components,hooks,api,schemas}` plus a `<Domain>Page.tsx`.
 2. Define Zod schemas first and export `z.infer<>` types.
-3. Add `<domain>Api.ts` using `invokeCommand` and Zod parsing.
+3. Add `<domain>Api.ts` using `apiCall()`; do not call `invoke` or `fetch` directly.
 4. Add query/mutation hooks with a dedicated query-key object.
-5. Build a `columns.tsx` and a thin table wrapper around `<DataTable />`.
-6. On Rust: add a model, repository, service, command module, and register commands in `src-tauri/src/lib.rs`.
-7. Add the route in `src/app/router.tsx` and a sidebar entry in `src/app/layouts/Sidebar.tsx`.
+5. Build a `columns.tsx` and a thin wrapper around `<DataTable />`.
+6. On Rust: add a model, repository, service, and command module; register commands in `src-tauri/src/lib.rs`.
+7. Add the command arm in `src-tauri/src/server/dispatch.rs` and its role list in `src-tauri/src/auth.rs`; unknown commands must not become implicitly open.
+8. Add the route in `src/app/router.tsx`, a sidebar entry in `src/app/layouts/Sidebar.tsx`, and a `rolesForPath` entry if it needs gating.
 
 Until a domain is implemented, its page renders the shared `<EmptyState />` with “Coming soon”.
 
+## LAN trust
+
+The embedded server binds `0.0.0.0`, so the SPA and API are reachable from any device on the same LAN. That is intentional for reception terminals and the waiting-room display, but bearer tokens and all payloads currently travel over plain HTTP. **Use it only on a trusted, isolated LAN; do not forward or expose port `3777` to the internet.** Self-signed HTTPS would protect the wire but requires certificate distribution and browser trust prompts, so it is future work rather than a shipped setting. The tradeoff is convenience on a controlled network now versus encryption later.
+
 ## v1 deferrals
 
-- Inpatient admission, beds and wards: deferred. Bismi is OPD-centric.
-- Appointments and scheduling: deferred. Visits remain walk-in based.
+- Inpatient tables exist from the version-7 migration, but there is no inpatient workflow UI yet; Bismi remains OPD-centric.
+- Appointments and scheduling: deferred. Visits remain walk-in/token based.
 - Recurring income: deferred. Misc income and pharmacy walk-in sales are one-off receipts.
 - Insurance claims and external messaging (SMS, WhatsApp, email): deferred.
 - Inventory outside pharmacy: deferred. Labs are order-only and do not track consumables.

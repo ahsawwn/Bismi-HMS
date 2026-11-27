@@ -4,6 +4,7 @@ import { Controller, useForm } from "react-hook-form";
 import { FlaskConical } from "lucide-react";
 import { toast } from "sonner";
 
+import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import {
@@ -34,6 +35,7 @@ export function NewLabOrderDialog({
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const { canViewBilling } = usePermissions();
   const tests = useLabTests();
   const create = useCreateLabOrder();
   const form = useForm<CreateLabOrderInput>({
@@ -77,7 +79,7 @@ export function NewLabOrderDialog({
   const onSubmit = form.handleSubmit((values) =>
     create.mutate(values, {
       onSuccess: () => {
-        toast.success("Lab order placed — charges added as unpaid");
+        toast.success(canViewBilling ? "Lab order placed — charges added as unpaid" : "Lab order placed");
         handleOpenChange(false);
       },
       onError: (error) => toast.error(error.message),
@@ -95,7 +97,9 @@ export function NewLabOrderDialog({
         <DialogHeader>
           <DialogTitle>Order lab tests</DialogTitle>
           <DialogDescription>
-            Each test adds an unpaid lab charge to this visit. Results are recorded separately.
+            {canViewBilling
+              ? "Each test adds an unpaid lab charge to this visit. Results are recorded separately."
+              : "Select tests for this visit. Results are recorded separately."}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4">
@@ -128,7 +132,7 @@ export function NewLabOrderDialog({
                     {[test.category, test.sampleType].filter(Boolean).join(" · ") || "General"}
                   </span>
                 </span>
-                <span className="text-sm tabular-nums">{formatMoney(test.pricePaise)}</span>
+                {canViewBilling && <span className="text-sm tabular-nums">{formatMoney(test.pricePaise)}</span>}
               </label>
             ))}
           </div>
@@ -154,7 +158,7 @@ export function NewLabOrderDialog({
           </div>
           <div className="flex items-center justify-between rounded-md bg-muted p-3 text-sm">
             <span>{selected.length} test{selected.length === 1 ? "" : "s"} selected</span>
-            <span className="font-medium tabular-nums">{formatMoney(total)}</span>
+            {canViewBilling && <span className="font-medium tabular-nums">{formatMoney(total)}</span>}
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>

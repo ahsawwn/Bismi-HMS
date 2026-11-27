@@ -7,8 +7,21 @@ import { Button } from "@/shared/components/ui/button";
 import { formatMoney } from "@/shared/lib/utils";
 import type { PatientSummary } from "../schemas/patientSchema";
 
+const billingColumns: ColumnDef<PatientSummary>[] = [
+  {
+    accessorKey: "totalBilledPaise",
+    header: ({ column }) => <DataTableColumnHeader column={column} title="Total billed" />,
+    cell: ({ row }) => (
+      <div className="text-right tabular-nums">
+        {formatMoney(row.original.totalBilledPaise)}
+      </div>
+    ),
+  },
+];
+
 export function createPatientColumns(
-  onEdit: (patient: PatientSummary["patient"]) => void
+  onEdit: (patient: PatientSummary["patient"]) => void,
+  canViewBilling: boolean
 ): ColumnDef<PatientSummary>[] {
   return [
     {
@@ -41,15 +54,7 @@ export function createPatientColumns(
           ? format(parseISO(row.original.lastVisitAt), "dd MMM yyyy")
           : "—",
     },
-    {
-      accessorKey: "totalBilledPaise",
-      header: ({ column }) => <DataTableColumnHeader column={column} title="Total billed" />,
-      cell: ({ row }) => (
-        <div className="text-right tabular-nums">
-          {formatMoney(row.original.totalBilledPaise)}
-        </div>
-      ),
-    },
+    ...(canViewBilling ? billingColumns : []),
     {
       id: "actions",
       header: () => <span className="sr-only">Actions</span>,

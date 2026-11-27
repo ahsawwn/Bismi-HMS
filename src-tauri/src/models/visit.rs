@@ -30,6 +30,8 @@ pub struct VisitCharge {
     pub amount_paise: i64,
     pub paid_method: Option<String>,
     pub created_at: String,
+    pub voided_at: Option<String>,
+    pub voided_reason: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]

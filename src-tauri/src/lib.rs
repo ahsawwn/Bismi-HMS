@@ -16,6 +16,7 @@ use crate::commands::auth::{
     change_password, get_auth_status, login, logout, restore_session, setup_admin,
 };
 use crate::commands::backup::{backup_database, restore_database};
+use crate::commands::consultations::{get_consultation, get_print_readiness, save_consultation};
 use crate::commands::dashboard::get_dashboard_summary;
 use crate::commands::daily_records::{
     finalize_daily_record, get_daily_record, list_daily_records, reopen_daily_record,
@@ -26,11 +27,13 @@ use crate::commands::doctors::{
 };
 use crate::commands::expenses::{create_expense, delete_expense, list_expenses};
 use crate::commands::income::{create_income, delete_income, list_incomes};
-use crate::commands::invoices::{generate_invoice_pdf, get_invoice, list_invoices};
+use crate::commands::invoices::{
+    generate_invoice_pdf, get_invoice, list_invoices, print_packet,
+};
 use crate::commands::labs::{
     create_lab_order, create_lab_test, get_lab_order, list_lab_orders, list_lab_tests,
-    list_patient_lab_orders, list_visit_lab_orders, record_lab_result, set_lab_order_status,
-    update_lab_test,
+    list_patient_lab_orders, list_visit_lab_orders, record_lab_result, refuse_lab_item,
+    set_lab_order_status, update_lab_test,
 };
 use crate::commands::patients::{
     create_patient, get_patient, list_patients, search_patients, update_patient,
@@ -119,6 +122,7 @@ pub fn run() {
             list_invoices,
             get_invoice,
             generate_invoice_pdf,
+            print_packet,
             list_pharmacy_items,
             pharmacy_low_stock_count,
             create_pharmacy_item,
@@ -135,6 +139,10 @@ pub fn run() {
             create_lab_order,
             set_lab_order_status,
             record_lab_result,
+            refuse_lab_item,
+            get_consultation,
+            save_consultation,
+            get_print_readiness,
             list_prescriptions,
             list_patient_prescriptions,
             get_prescription,

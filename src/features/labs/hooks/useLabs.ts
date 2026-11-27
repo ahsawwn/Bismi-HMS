@@ -8,14 +8,17 @@ import {
   listPatientLabOrders,
   listVisitLabOrders,
   recordLabResult,
+  refuseLabItem,
   setLabOrderStatus,
   updateLabTest,
 } from "../api/labApi";
 import type {
   RecordLabResultInput,
+  RefuseLabItemInput,
   SetLabOrderStatusInput,
   UpdateLabTestInput,
 } from "../schemas/labSchema";
+import { consultationKeys } from "@/features/consultations/hooks/useConsultations";
 import { dailyRecordKeys } from "@/features/daily-records/hooks/useDailyRecords";
 import { dashboardKeys } from "@/features/dashboard/hooks/useDashboard";
 import { searchKeys } from "@/features/search/hooks/useGlobalSearch";
@@ -113,5 +116,25 @@ export function useRecordLabResult() {
     mutationFn: (args: { id: number; input: RecordLabResultInput }) =>
       recordLabResult(args.id, args.input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: labKeys.all }),
+  });
+}
+
+export function useRefuseLabItem() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (args: { id: number; visitId: number; input: RefuseLabItemInput }) =>
+      refuseLabItem(args.id, args.input),
+    onSuccess: (_item, args) => {
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: labKeys.all }),
+        queryClient.invalidateQueries({
+          queryKey: consultationKeys.readiness(args.visitId),
+        }),
+        queryClient.invalidateQueries({ queryKey: visitKeys.all }),
+        queryClient.invalidateQueries({ queryKey: dailyRecordKeys.all }),
+        queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),
+        queryClient.invalidateQueries({ queryKey: shiftKeys.all }),
+      ]);
+    },
   });
 }

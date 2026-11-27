@@ -6,13 +6,14 @@ use chrono::{Local, NaiveDate};
 use crate::db::{
     self,
     repositories::{
-        dashboard_repo, report_repo, salary_payment_repo, shift_repo, staff_repo, visit_repo,
+        dashboard_repo, lab_repo, prescription_repo, report_repo, salary_payment_repo, shift_repo,
+        staff_repo, visit_repo,
     },
 };
 use crate::errors::AppError;
 use crate::models::report::{DateRange, PayslipInput};
 use crate::reports::pdf::{format_pkr, PdfReport};
-use crate::services::{daily_record_service, salary_service, settings_service};
+use crate::services::{consultation_service, daily_record_service, salary_service, settings_service};
 
 /// Builds a PDF with the configured hospital letterhead and report title.
 fn branded(db_path: &Path, document_title: &str, report_title: &str) -> Result<PdfReport, AppError> {
@@ -168,6 +169,159 @@ pub fn invoice_pdf(db_path: &Path, visit_id: i64) -> Result<PathBuf, AppError> {
     pdf.money_row("Total", detail.visit.total_paise);
     pdf.signature_lines();
     finish_in(pdf, "invoice", None)
+}
+
+/// One print-ready document per visit: prescription, then laboratory report,
+/// then invoice. Readiness is derived from the consultation sign-off and every
+/// non-refused lab item; no state is changed here.
+pub fn print_packet(db_path: &Path, visit_id: i64) -> Result<PathBuf, AppError> {
+    print_packet_in(db_path, visit_id, None)
+}
+
+fn print_packet_in(
+    db_path: &Path,
+    visit_id: i64,
+    output_dir: Option<&Path>,
+) -> Result<PathBuf, AppError> {
+    let pdf = build_print_packet(db_path, visit_id)?;
+    finish_in(pdf, "print_packet", output_dir)
+}
+
+/// Web front door: the same packet as bytes, without writing a server-side file.
+pub fn print_packet_bytes(db_path: &Path, visit_id: i64) -> Result<Vec<u8>, AppError> {
+    let mut pdf = build_print_packet(db_path, visit_id)?;
+    pdf.rule();
+    pdf.note(&format!(
+        "Generated {}",
+        Local::now().format("%Y-%m-%d %H:%M:%S")
+    ));
+    pdf.into_bytes()
+}
+
+fn build_print_packet(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppError> {
+    if visit_id <= 0 {
+        return Err(AppError::Validation("visitId must be positive".into()));
+    }
+    consultation_service::assert_ready(db_path, visit_id)?;
+    let connection = db::open(db_path)?;
+    let detail = visit_repo::find_detail(&connection, visit_id)?
+        .ok_or_else(|| AppError::NotFound(format!("visit {visit_id}")))?;
+    let invoice_number = detail.visit.invoice_number.as_deref().ok_or_else(|| {
+        AppError::Domain {
+            code: "INVOICE_NOT_ISSUED",
+            message: "Invoice is assigned when the visit is completed".into(),
+        }
+    })?;
+
+    let title = format!("Print packet - Visit #{visit_id}");
+    let mut pdf = branded(db_path, &title, "Consultation print packet")?;
+    pdf.key_value("Patient", &detail.visit.patient_name);
+    pdf.key_value("Doctor", detail.visit.doctor_name.as_deref().unwrap_or("—"));
+    pdf.key_value("Invoice No", invoice_number);
+    pdf.key_value("Visit", &format!("#{} · {}", detail.visit.id, detail.visit.created_at));
+
+    pdf.section("Prescription");
+    let prescriptions = prescription_repo::list_for_visit(&connection, visit_id)?;
+    if prescriptions.is_empty() {
+        pdf.paragraph("No prescription recorded.");
+    }
+    for (index, prescription) in prescriptions.iter().enumerate() {
+        pdf.key_value(
+            &format!("Prescription {}", index + 1),
+            &format!(
+                "{} · {}",
+                prescription.prescription.doctor_name.as_deref().unwrap_or("—"),
+                prescription.prescription.created_at
+            ),
+        );
+        pdf.key_value(
+            "Complaints",
+            prescription.prescription.complaints.as_deref().unwrap_or("—"),
+        );
+        pdf.key_value(
+            "Diagnosis",
+            prescription.prescription.diagnosis.as_deref().unwrap_or("—"),
+        );
+        pdf.key_value(
+            "Advice",
+            prescription.prescription.advice.as_deref().unwrap_or("—"),
+        );
+        let rows: Vec<Vec<String>> = prescription
+            .items
+            .iter()
+            .map(|item| {
+                vec![
+                    item.medicine_name.clone(),
+                    item.dosage.clone().unwrap_or_else(|| "—".into()),
+                    item.frequency.clone().unwrap_or_else(|| "—".into()),
+                    item.duration_days
+                        .map(|days| days.to_string())
+                        .unwrap_or_else(|| "—".into()),
+                    item.instructions.clone().unwrap_or_else(|| "—".into()),
+                ]
+            })
+            .collect();
+        pdf.table(
+            &["Medicine", "Dosage", "Frequency", "Days", "Instructions"],
+            &rows,
+            &[3.0, 2.0, 2.0, 1.0, 4.0],
+        );
+    }
+
+    pdf.section("Laboratory report");
+    let orders = lab_repo::list_visit_orders(&connection, visit_id)?;
+    if orders.is_empty() {
+        pdf.paragraph("No laboratory tests ordered.");
+    }
+    for order in orders {
+        pdf.key_value("Order", &format!("#{} · {}", order.id, order.ordered_at));
+        let rows: Vec<Vec<String>> = order
+            .items
+            .iter()
+            .map(|item| {
+                let result = if let Some(reason) = &item.refused_reason {
+                    format!("REFUSED: {reason}")
+                } else {
+                    item.result_value.clone().unwrap_or_else(|| "—".into())
+                };
+                vec![
+                    item.test_name.clone(),
+                    result,
+                    item.result_notes.clone().unwrap_or_else(|| "—".into()),
+                    item.completed_at.clone().unwrap_or_else(|| "—".into()),
+                ]
+            })
+            .collect();
+        pdf.table(
+            &["Test", "Result", "Notes", "Completed"],
+            &rows,
+            &[3.0, 4.0, 5.0, 3.0],
+        );
+    }
+
+    pdf.section("Invoice");
+    pdf.key_value("Invoice No", invoice_number);
+    pdf.key_value("Issued", detail.visit.invoice_generated_at.as_deref().unwrap_or("—"));
+    let rows: Vec<Vec<String>> = detail
+        .charges
+        .iter()
+        .map(|charge| {
+            vec![
+                charge.category.clone(),
+                charge.description.clone(),
+                charge.paid_method.clone().unwrap_or_else(|| "—".into()),
+                format_pkr(charge.amount_paise),
+            ]
+        })
+        .collect();
+    pdf.table(
+        &["Category", "Description", "Payment", "Amount"],
+        &rows,
+        &[2.0, 5.0, 2.0, 2.0],
+    );
+    pdf.money_row("Total", detail.visit.total_paise);
+    pdf.signature_lines();
+    Ok(pdf)
 }
 
 pub fn daily_report(db_path: &Path, date: &str) -> Result<PathBuf, AppError> {
@@ -876,6 +1030,179 @@ mod tests {
                 path.display()
             );
         }
+        std::fs::remove_dir_all(&base).ok();
+    }
+
+    #[test]
+    fn print_packet_requires_readiness_and_orders_sections() {
+        use std::time::{SystemTime, UNIX_EPOCH};
+
+        use crate::models::consultation::SaveConsultation;
+        use crate::models::doctor::CreateDoctor;
+        use crate::models::lab::{CreateLabOrder, CreateLabTest, RecordLabResult};
+        use crate::models::patient::CreatePatient;
+        use crate::models::prescription::{CreatePrescription, PrescriptionItemInput};
+        use crate::models::shift::OpenShift;
+        use crate::models::user::{Role, SessionUser};
+        use crate::models::visit::{CreateVisit, SetVisitStatus};
+        use crate::services::{
+            consultation_service, doctor_service, lab_service, patient_service,
+            prescription_service, shift_service, visit_service,
+        };
+
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let base = std::env::temp_dir().join(format!("bismi-packet-test-{nanos}"));
+        let db_path = base.join("test.db");
+        let output_dir = base.join("packets");
+        std::fs::create_dir_all(&base).expect("temp directory");
+        db::run_migrations(&db_path).expect("migrations");
+
+        let doctor = doctor_service::create(
+            &db_path,
+            CreateDoctor {
+                name: "Dr. Rao".into(),
+                specialty: None,
+                default_fee_paise: 30_000,
+            },
+        )
+        .expect("doctor");
+        let patient = patient_service::create_or_find(
+            &db_path,
+            CreatePatient {
+                name: "Packet Patient".into(),
+                phone: None,
+                alt_phone: None,
+                cnic: None,
+                cnic_reason: None,
+                gender: None,
+                date_of_birth: None,
+                age_years: None,
+                address: None,
+                blood_group: None,
+                allergies: None,
+                chronic_conditions: None,
+                notes: None,
+            },
+        )
+        .expect("patient");
+        let shift = shift_service::open(
+            &db_path,
+            OpenShift {
+                shift_type: "morning".into(),
+                business_date: "2026-11-26".into(),
+                opened_by: None,
+                opening_cash_paise: 0,
+            },
+        )
+        .expect("shift");
+        let visit = visit_service::create(
+            &db_path,
+            CreateVisit {
+                shift_id: shift.id,
+                patient_id: patient.id,
+                doctor_id: Some(doctor.id),
+                notes: None,
+            },
+        )
+        .expect("visit");
+
+        prescription_service::create(
+            &db_path,
+            CreatePrescription {
+                visit_id: visit.id,
+                doctor_id: Some(doctor.id),
+                complaints: Some("Headache".into()),
+                diagnosis: Some("Migraine".into()),
+                advice: Some("Rest".into()),
+                follow_up_on: None,
+                items: vec![PrescriptionItemInput {
+                    medicine_name: "Paracetamol".into(),
+                    dosage: Some("500mg".into()),
+                    frequency: Some("twice daily".into()),
+                    duration_days: Some(3),
+                    instructions: None,
+                }],
+            },
+        )
+        .expect("prescription");
+        let test = lab_service::create_test(
+            &db_path,
+            CreateLabTest {
+                name: "Hb".into(),
+                category: None,
+                sample_type: None,
+                price_paise: 5_000,
+                reference_range: None,
+                unit: None,
+            },
+        )
+        .expect("lab test");
+        let order = lab_service::create_order(
+            &db_path,
+            CreateLabOrder {
+                visit_id: visit.id,
+                test_ids: vec![test.id],
+                notes: None,
+            },
+        )
+        .expect("lab order");
+        lab_service::record_result(
+            &db_path,
+            order.items[0].id,
+            RecordLabResult {
+                result_value: Some("13.2".into()),
+                result_notes: None,
+            },
+        )
+        .expect("lab result");
+        visit_service::set_status(
+            &db_path,
+            visit.id,
+            SetVisitStatus {
+                status: "completed".into(),
+            },
+            Some("reception"),
+        )
+        .expect("complete visit");
+
+        assert_eq!(
+            print_packet_in(&db_path, visit.id, Some(&output_dir))
+                .err()
+                .map(|error| error.code()),
+            Some("PRINT_NOT_READY")
+        );
+
+        let doctor_actor = SessionUser {
+            id: 1,
+            username: "doctor".into(),
+            full_name: "Dr. Rao".into(),
+            role: Role::Doctor,
+            staff_id: None,
+            doctor_id: Some(doctor.id),
+        };
+        consultation_service::save(
+            &db_path,
+            &doctor_actor,
+            SaveConsultation {
+                visit_id: visit.id,
+                doctor_id: doctor.id,
+                chief_complaints: Some("Headache".into()),
+                examination_notes: None,
+                diagnosis: Some("Migraine".into()),
+                advice: None,
+                follow_up_on: None,
+                complete: true,
+            },
+        )
+        .expect("consultation");
+
+        let path = print_packet_in(&db_path, visit.id, Some(&output_dir)).expect("packet");
+        assert!(path.exists(), "missing {}", path.display());
+        let bytes = std::fs::read(&path).expect("pdf bytes");
+        assert!(bytes.starts_with(b"%PDF"));
         std::fs::remove_dir_all(&base).ok();
     }
 }

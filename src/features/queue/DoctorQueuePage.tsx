@@ -4,6 +4,7 @@ import { PhoneCall, Ticket } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/features/auth/providers/AuthProvider";
+import { ConsultationDialog } from "@/features/consultations/components/ConsultationDialog";
 import { useDoctors } from "@/features/doctors/hooks/useDoctors";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
@@ -21,6 +22,7 @@ export default function DoctorQueuePage() {
   const [doctorId, setDoctorId] = useState<number | null>(user?.doctorId ?? null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [calling, setCalling] = useState(false);
+  const [consulting, setConsulting] = useState<VisitToken | null>(null);
   const isDoctor = user?.role === "doctor";
   const callNext = useCallNextToken();
   const setStatus = useSetTokenStatus();
@@ -109,9 +111,22 @@ export default function DoctorQueuePage() {
             tokens={queue.data ?? []}
             busyId={busyId}
             onMarkDone={handleMarkDone}
+            onRecordConsultation={setConsulting}
           />
         )}
       </Card>
+
+      {consulting && (
+        <ConsultationDialog
+          visitId={consulting.visitId}
+          patientName={consulting.patientName}
+          doctorId={consulting.doctorId}
+          open
+          onOpenChange={(open) => {
+            if (!open) setConsulting(null);
+          }}
+        />
+      )}
     </div>
   );
 }
