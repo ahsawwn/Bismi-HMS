@@ -35,8 +35,8 @@ export default function ChangePasswordPage() {
       },
       {
         onSuccess: () => {
-          toast.success("Password updated");
-          navigate("/", { replace: true });
+          toast.success("Password updated. Sign in again with your new password.");
+          navigate("/login", { replace: true });
         },
         onError: (error) => toast.error(error.message),
       }

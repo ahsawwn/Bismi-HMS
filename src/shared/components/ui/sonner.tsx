@@ -4,12 +4,14 @@ import {
   OctagonXIcon,
   TriangleAlertIcon,
 } from "lucide-react"
+import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 
 const Toaster = ({ ...props }: ToasterProps) => {
+  const { resolvedTheme } = useTheme()
   return (
     <Sonner
-      theme="light"
+      theme={(resolvedTheme === "dark" ? "dark" : "light") as ToasterProps["theme"]}
       position="top-right"
       className="toaster group"
       icons={{

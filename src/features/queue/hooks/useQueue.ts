@@ -16,6 +16,7 @@ export function useQueue(filter: QueueFilter, enabled = true) {
     queryKey: queueKeys.list(filter),
     queryFn: () => listQueue(filter),
     enabled,
+    refetchInterval: enabled ? 5_000 : false,
   });
 }
 

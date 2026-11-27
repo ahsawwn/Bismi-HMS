@@ -35,9 +35,10 @@ use crate::commands::invoices::{
     generate_invoice_pdf, get_invoice, list_invoices, print_packet,
 };
 use crate::commands::labs::{
-    create_lab_order, create_lab_test, get_lab_order, list_lab_orders, list_lab_tests,
-    list_patient_lab_orders, list_visit_lab_orders, record_lab_result, refuse_lab_item,
-    set_lab_order_status, update_lab_test,
+    create_lab_order, create_lab_profile, create_lab_test, get_lab_order, get_lab_profile,
+    list_lab_orders, list_lab_profiles, list_lab_tests, list_patient_lab_orders,
+    list_visit_lab_orders, record_lab_result, refuse_lab_item, set_lab_order_status,
+    set_lab_test_price, update_lab_profile, update_lab_test,
 };
 use crate::commands::patients::{
     create_patient, get_patient, list_patients, search_patients, update_patient,
@@ -63,7 +64,9 @@ use crate::commands::reports::{
 };
 use crate::commands::search::global_search;
 use crate::commands::settings::{list_settings, set_setting};
-use crate::commands::shifts::{close_shift, get_active_shift, list_shifts, open_shift};
+use crate::commands::shifts::{
+    close_shift, get_active_shift, get_current_shift, list_shifts, open_shift,
+};
 use crate::commands::staff::{
     create_staff, deactivate_staff, list_staff, reactivate_staff, update_staff,
 };
@@ -148,6 +151,11 @@ pub fn run() {
             list_lab_tests,
             create_lab_test,
             update_lab_test,
+            set_lab_test_price,
+            list_lab_profiles,
+            get_lab_profile,
+            create_lab_profile,
+            update_lab_profile,
             list_lab_orders,
             list_visit_lab_orders,
             list_patient_lab_orders,
@@ -179,6 +187,7 @@ pub fn run() {
             create_doctor,
             update_doctor,
             deactivate_doctor,
+            get_current_shift,
             get_active_shift,
             open_shift,
             close_shift,

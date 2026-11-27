@@ -2,6 +2,7 @@ import type { ZodType } from "zod";
 
 import { httpCall, httpDownload } from "./http";
 import { writeToken } from "./session";
+import { getServerUrl } from "./serverConfig";
 import { invokeCommand, isTauri } from "./tauri";
 
 export type ApiMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -60,9 +61,12 @@ export async function apiCall<T>(
   schema?: ZodType<T>,
 ): Promise<T> {
   const normalized = `/${path.replace(/^\/+/, "")}`;
-  const result = isTauri()
-    ? await invokeCommand<unknown>(commandForPath(path), body)
-    : await httpCall(method, PUBLIC_HTTP_PATHS[normalized] ?? path, body);
+  // A desktop client configured with a LAN server uses HTTP like a browser so
+  // every machine reads and writes the same database. Local desktops keep IPC.
+  const useHttp = !isTauri() || (await getServerUrl()) !== null;
+  const result = useHttp
+    ? await httpCall(method, PUBLIC_HTTP_PATHS[normalized] ?? path, body)
+    : await invokeCommand<unknown>(commandForPath(path), body);
   if (!result.ok) {
     if (result.error.code === "SESSION_EXPIRED" || result.error.code === "UNAUTHORIZED") {
       await writeToken(null);

@@ -28,8 +28,12 @@ pub fn database_path() -> Result<PathBuf, AppError> {
 
 pub fn open(path: &Path) -> Result<Connection, AppError> {
     let connection = Connection::open(path)?;
-    connection.busy_timeout(std::time::Duration::from_secs(5))?;
-    connection.execute_batch("PRAGMA foreign_keys = ON;")?;
+    connection.busy_timeout(std::time::Duration::from_secs(15))?;
+    // WAL lets LAN browsers and the desktop app read while another client
+    // writes. NORMAL keeps fsyncs low without risking corruption on power loss.
+    connection.execute_batch(
+        "PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON;",
+    )?;
     Ok(connection)
 }
 

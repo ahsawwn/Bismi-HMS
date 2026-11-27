@@ -4,13 +4,19 @@ import { apiCall } from "@/shared/lib/api";
 import {
   closeShiftSchema,
   openShiftSchema,
+  shiftContextSchema,
   shiftSchema,
   type CloseShiftInput,
   type OpenShiftInput,
   type Shift,
+  type ShiftContext,
 } from "../schemas/shiftSchema";
 
 const nullableShiftSchema = shiftSchema.nullable();
+
+export function getCurrentShift(): Promise<ShiftContext | null> {
+  return apiCall("GET", "/get_current_shift", undefined, shiftContextSchema.nullable());
+}
 
 export function getActiveShift(): Promise<Shift | null> {
   return apiCall("GET", "/get_active_shift", undefined, nullableShiftSchema);

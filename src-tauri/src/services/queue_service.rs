@@ -2,7 +2,7 @@ use std::path::Path;
 
 use chrono::NaiveDate;
 
-use crate::auth::{DESK_ROLES, CONSULT_ROLES};
+use crate::auth::{DESK_ROLES, CONSULT_ROLES, QUEUE_ROLES};
 use crate::db::{
     self,
     repositories::{doctor_repo, settings_repo, token_repo, visit_repo},
@@ -56,8 +56,21 @@ pub fn issue(db_path: &Path, actor: &SessionUser, input: IssueToken) -> Result<V
     Ok(token)
 }
 
-pub fn list(db_path: &Path, query: QueueQuery) -> Result<Vec<VisitToken>, AppError> {
+/// Desk staff see the whole queue; doctors are confined to their own tokens.
+pub fn list_for(
+    db_path: &Path,
+    actor: &SessionUser,
+    query: QueueQuery,
+) -> Result<Vec<VisitToken>, AppError> {
+    require_role(actor, &QUEUE_ROLES)?;
     validate_date(&query.business_date)?;
+    if actor.role == Role::Doctor {
+        let requested = query.doctor_id.ok_or_else(|| AppError::Domain {
+            code: "FORBIDDEN",
+            message: "Select your doctor profile to view your queue".into(),
+        })?;
+        require_own_doctor(actor, requested)?;
+    }
     token_repo::list(&db::open(db_path)?, &query.business_date, query.doctor_id)
 }
 
@@ -478,6 +491,40 @@ mod tests {
         )
         .expect("done");
         assert_eq!(done.status, TokenStatus::Done);
+        std::fs::remove_file(db_path).ok();
+    }
+
+    #[test]
+    fn doctors_only_list_their_own_queue() {
+        let db_path = path();
+        let (doctor_id, visit_id) = seed(&db_path);
+        issue(
+            &db_path,
+            &actor(Role::Reception, None),
+            IssueToken {
+                visit_id,
+                doctor_id,
+                business_date: "2026-11-27".into(),
+            },
+        )
+        .expect("token");
+        let doctor = actor(Role::Doctor, Some(doctor_id));
+        let query = |doctor_id| QueueQuery {
+            business_date: "2026-11-27".into(),
+            doctor_id,
+        };
+
+        let own = list_for(&db_path, &doctor, query(Some(doctor_id))).expect("own queue");
+        assert_eq!(own.len(), 1);
+        assert_eq!(own[0].doctor_id, doctor_id);
+
+        let other = list_for(&db_path, &doctor, query(Some(doctor_id + 100)));
+        assert_eq!(other.err().map(|error| error.code()), Some("FORBIDDEN"));
+        let missing = list_for(&db_path, &doctor, query(None));
+        assert_eq!(missing.err().map(|error| error.code()), Some("FORBIDDEN"));
+
+        let desk = list_for(&db_path, &actor(Role::Reception, None), query(None)).expect("desk queue");
+        assert_eq!(desk.len(), 1);
         std::fs::remove_file(db_path).ok();
     }
 

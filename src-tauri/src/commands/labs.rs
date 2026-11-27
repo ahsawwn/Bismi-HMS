@@ -4,15 +4,16 @@ use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::lab::{
-    CreateLabOrder, CreateLabTest, LabOrder, LabOrderItem, LabOrderSummary, LabTest,
-    RecordLabResult, RefuseLabItem, SetLabOrderStatus, UpdateLabTest,
+    CreateLabOrder, CreateLabProfile, CreateLabTest, LabOrder, LabOrderItem, LabOrderSummary,
+    LabProfile, LabTest, RecordLabResult, RefuseLabItem, SetLabOrderStatus, SetLabTestPrice,
+    UpdateLabProfile, UpdateLabTest,
 };
 use crate::services::lab_service;
 
 #[tauri::command]
 pub fn list_lab_tests(state: State<'_, AppState>) -> Result<Vec<LabTest>, AppError> {
-    auth::require_any(&state, &auth::LAB_READ_ROLES)?;
-    lab_service::list_tests(&state.db_path, false)
+    let actor = auth::require_any(&state, &auth::LAB_READ_ROLES)?;
+    lab_service::list_tests_for(&state.db_path, false, &actor)
 }
 
 #[tauri::command]
@@ -20,8 +21,8 @@ pub fn create_lab_test(
     input: CreateLabTest,
     state: State<'_, AppState>,
 ) -> Result<LabTest, AppError> {
-    auth::require_any(&state, &auth::ADMIN_ONLY)?;
-    lab_service::create_test(&state.db_path, input)
+    let actor = auth::require_any(&state, &auth::LAB_ROLES)?;
+    lab_service::create_test_for(&state.db_path, input, &actor)
 }
 
 #[tauri::command]
@@ -30,8 +31,50 @@ pub fn update_lab_test(
     input: UpdateLabTest,
     state: State<'_, AppState>,
 ) -> Result<LabTest, AppError> {
+    let actor = auth::require_any(&state, &auth::LAB_ROLES)?;
+    lab_service::update_test_for(&state.db_path, id, input, &actor)
+}
+
+/// Prices stay with administrators so lab staff never handle billing amounts.
+#[tauri::command]
+pub fn set_lab_test_price(
+    id: i64,
+    input: SetLabTestPrice,
+    state: State<'_, AppState>,
+) -> Result<LabTest, AppError> {
     auth::require_any(&state, &auth::ADMIN_ONLY)?;
-    lab_service::update_test(&state.db_path, id, input)
+    lab_service::set_price(&state.db_path, id, input)
+}
+
+#[tauri::command]
+pub fn list_lab_profiles(state: State<'_, AppState>) -> Result<Vec<LabProfile>, AppError> {
+    let actor = auth::require_any(&state, &auth::LAB_READ_ROLES)?;
+    lab_service::list_profiles_for(&state.db_path, &actor)
+}
+
+#[tauri::command]
+pub fn get_lab_profile(id: i64, state: State<'_, AppState>) -> Result<LabProfile, AppError> {
+    let actor = auth::require_any(&state, &auth::LAB_READ_ROLES)?;
+    lab_service::get_profile_for(&state.db_path, id, &actor)
+}
+
+#[tauri::command]
+pub fn create_lab_profile(
+    input: CreateLabProfile,
+    state: State<'_, AppState>,
+) -> Result<LabProfile, AppError> {
+    let actor = auth::require_any(&state, &auth::LAB_ROLES)?;
+    lab_service::create_profile_for(&state.db_path, input, &actor)
+}
+
+#[tauri::command]
+pub fn update_lab_profile(
+    id: i64,
+    input: UpdateLabProfile,
+    state: State<'_, AppState>,
+) -> Result<LabProfile, AppError> {
+    let actor = auth::require_any(&state, &auth::LAB_ROLES)?;
+    lab_service::update_profile_for(&state.db_path, id, input, &actor)
 }
 
 #[tauri::command]
@@ -45,8 +88,8 @@ pub fn list_visit_lab_orders(
     visit_id: i64,
     state: State<'_, AppState>,
 ) -> Result<Vec<LabOrder>, AppError> {
-    auth::require_any(&state, &auth::LAB_READ_ROLES)?;
-    lab_service::list_visit_orders(&state.db_path, visit_id)
+    let actor = auth::require_any(&state, &auth::LAB_READ_ROLES)?;
+    lab_service::list_visit_orders_for(&state.db_path, visit_id, &actor)
 }
 
 #[tauri::command]
@@ -54,14 +97,14 @@ pub fn list_patient_lab_orders(
     patient_id: i64,
     state: State<'_, AppState>,
 ) -> Result<Vec<LabOrder>, AppError> {
-    auth::require_any(&state, &auth::LAB_READ_ROLES)?;
-    lab_service::list_patient_orders(&state.db_path, patient_id)
+    let actor = auth::require_any(&state, &auth::LAB_READ_ROLES)?;
+    lab_service::list_patient_orders_for(&state.db_path, patient_id, &actor)
 }
 
 #[tauri::command]
 pub fn get_lab_order(id: i64, state: State<'_, AppState>) -> Result<LabOrder, AppError> {
-    auth::require_any(&state, &auth::LAB_READ_ROLES)?;
-    lab_service::get_order(&state.db_path, id)
+    let actor = auth::require_any(&state, &auth::LAB_READ_ROLES)?;
+    lab_service::get_order_for(&state.db_path, id, &actor)
 }
 
 #[tauri::command]
@@ -69,8 +112,8 @@ pub fn create_lab_order(
     input: CreateLabOrder,
     state: State<'_, AppState>,
 ) -> Result<LabOrder, AppError> {
-    auth::require_any(&state, &auth::PRESCRIBER_ROLES)?;
-    lab_service::create_order(&state.db_path, input)
+    let actor = auth::require_any(&state, &auth::PRESCRIBER_ROLES)?;
+    lab_service::create_order_for(&state.db_path, input, &actor)
 }
 
 #[tauri::command]
@@ -79,8 +122,8 @@ pub fn set_lab_order_status(
     input: SetLabOrderStatus,
     state: State<'_, AppState>,
 ) -> Result<LabOrder, AppError> {
-    auth::require_any(&state, &auth::LAB_ROLES)?;
-    lab_service::set_order_status(&state.db_path, id, input)
+    let actor = auth::require_any(&state, &auth::LAB_ROLES)?;
+    lab_service::set_order_status_for(&state.db_path, id, input, &actor)
 }
 
 #[tauri::command]
@@ -89,8 +132,8 @@ pub fn record_lab_result(
     input: RecordLabResult,
     state: State<'_, AppState>,
 ) -> Result<LabOrderItem, AppError> {
-    auth::require_any(&state, &auth::LAB_ROLES)?;
-    lab_service::record_result(&state.db_path, id, input)
+    let actor = auth::require_any(&state, &auth::LAB_ROLES)?;
+    lab_service::record_result_for(&state.db_path, id, input, &actor)
 }
 
 #[tauri::command]
@@ -100,5 +143,5 @@ pub fn refuse_lab_item(
     state: State<'_, AppState>,
 ) -> Result<LabOrderItem, AppError> {
     let actor = auth::require_any(&state, &auth::LAB_ROLES)?;
-    lab_service::refuse_item(&state.db_path, id, input, &actor.username)
+    lab_service::refuse_item_for(&state.db_path, id, input, &actor)
 }

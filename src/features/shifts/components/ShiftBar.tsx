@@ -6,7 +6,6 @@ import { LogOut } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuthStatus } from "@/features/auth/hooks/useAuth";
-import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -16,14 +15,16 @@ import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { MoneyInput, moneyInputOptions } from "@/shared/components/ui/money-input";
 import { Badge } from "@/shared/components/ui/badge";
-import { formatMoney } from "@/shared/lib/utils";
-import { useCloseShift } from "../hooks/useShifts";
-import { closeShiftSchema, type CloseShiftInput, type Shift } from "../schemas/shiftSchema";
+import { useActiveShift, useCloseShift } from "../hooks/useShifts";
+import {
+  closeShiftSchema,
+  type CloseShiftInput,
+  type ShiftContext,
+} from "../schemas/shiftSchema";
 
-export function ShiftBar({ shift }: { shift: Shift }) {
+export function ShiftBar({ shift }: { shift: ShiftContext }) {
   const [open, setOpen] = useState(false);
   const auth = useAuthStatus();
-  const { canViewBilling } = usePermissions();
   const canClose =
     auth.data?.currentUser?.role === "admin" ||
     auth.data?.currentUser?.role === "reception";
@@ -37,11 +38,6 @@ export function ShiftBar({ shift }: { shift: Shift }) {
       <span className="text-muted-foreground">
         Opened {format(new Date(shift.openedAt), "h:mm a")}
       </span>
-      {canViewBilling && (
-        <span className="text-muted-foreground">
-          Opening cash <span className="font-medium text-foreground">{formatMoney(shift.openingCashPaise)}</span>
-        </span>
-      )}
       {canClose && (
         <AlertDialog open={open} onOpenChange={setOpen}>
           <AlertDialogTrigger asChild>
@@ -56,13 +52,14 @@ export function ShiftBar({ shift }: { shift: Shift }) {
   );
 }
 
-function CloseShiftForm({ shift, onDone }: { shift: Shift; onDone: () => void }) {
+function CloseShiftForm({ shift, onDone }: { shift: ShiftContext; onDone: () => void }) {
   const closeShift = useCloseShift();
+  const activeShift = useActiveShift();
   const form = useForm<CloseShiftInput>({
     resolver: zodResolver(closeShiftSchema),
     defaultValues: {
       shiftId: shift.id,
-      actualCashPaise: shift.openingCashPaise,
+      actualCashPaise: activeShift.data?.openingCashPaise ?? 0,
       notes: null,
     },
   });

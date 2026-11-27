@@ -16,6 +16,16 @@ pub struct Shift {
     pub notes: Option<String>,
 }
 
+/// Shell context for every signed-in role. Deliberately carries no cash amounts.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShiftContext {
+    pub id: i64,
+    pub shift_type: String,
+    pub business_date: String,
+    pub opened_at: String,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OpenShift {

@@ -62,12 +62,14 @@ export function ConsultationDialog({
   doctorId,
   open,
   onOpenChange,
+  onCompleted,
 }: {
   visitId: number;
   patientName: string;
   doctorId: number;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onCompleted?: () => void;
 }) {
   const consultation = useConsultation(visitId, open);
   const save = useSaveConsultation();
@@ -104,7 +106,10 @@ export function ConsultationDialog({
       save.mutate(input, {
         onSuccess: () => {
           toast.success(complete ? "Consultation completed" : "Consultation saved");
-          if (complete) onOpenChange(false);
+          if (complete) {
+            onOpenChange(false);
+            onCompleted?.();
+          }
         },
         onError: (error) => toast.error(error.message),
       });

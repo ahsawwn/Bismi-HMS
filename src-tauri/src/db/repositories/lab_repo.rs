@@ -2,8 +2,8 @@ use rusqlite::{params, Connection, OptionalExtension, Row};
 
 use crate::errors::AppError;
 use crate::models::lab::{
-    CreateLabOrder, CreateLabTest, LabOrder, LabOrderItem, LabOrderSummary, LabTest,
-    RecordLabResult, RefuseLabItem, UpdateLabTest,
+    CreateLabOrder, CreateLabProfile, CreateLabTest, LabOrder, LabOrderItem, LabOrderSummary,
+    LabProfile, LabTest, RecordLabResult, RefuseLabItem, UpdateLabProfile, UpdateLabTest,
 };
 
 const TEST_COLUMNS: &str =
@@ -15,7 +15,7 @@ fn map_test(row: &Row<'_>) -> rusqlite::Result<LabTest> {
         name: row.get(1)?,
         category: row.get(2)?,
         sample_type: row.get(3)?,
-        price_paise: row.get(4)?,
+        price_paise: Some(row.get(4)?),
         reference_range: row.get(5)?,
         unit: row.get(6)?,
         active: row.get::<_, i64>(7)? != 0,
@@ -77,6 +77,202 @@ pub fn update_test(
     find_test(connection, id)?.ok_or_else(|| AppError::NotFound(format!("lab test {id}")))
 }
 
+pub fn set_price(
+    connection: &Connection,
+    id: i64,
+    price_paise: i64,
+) -> Result<LabTest, AppError> {
+    connection.execute(
+        "UPDATE lab_tests SET price_paise = ?2 WHERE id = ?1",
+        params![id, price_paise],
+    )?;
+    find_test(connection, id)?.ok_or_else(|| AppError::NotFound(format!("lab test {id}")))
+}
+
+const PROFILE_COLUMNS: &str =
+    "id, name, description, category, sample_type, active, created_at";
+
+fn profile_test_ids(connection: &Connection, profile_id: i64) -> Result<Vec<i64>, AppError> {
+    let mut statement = connection.prepare(
+        "SELECT lab_test_id FROM lab_profile_items WHERE profile_id = ?1 ORDER BY id",
+    )?;
+    let ids = statement
+        .query_map(params![profile_id], |row| row.get::<_, i64>(0))?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(ids)
+}
+
+fn profile_price(connection: &Connection, profile_id: i64) -> Result<i64, AppError> {
+    Ok(connection.query_row(
+        "SELECT COALESCE(SUM(t.price_paise), 0) FROM lab_profile_items i \
+         JOIN lab_tests t ON t.id = i.lab_test_id \
+         WHERE i.profile_id = ?1 AND t.active = 1",
+        params![profile_id],
+        |row| row.get(0),
+    )?)
+}
+
+pub fn list_profiles(
+    connection: &Connection,
+    active_only: bool,
+) -> Result<Vec<LabProfile>, AppError> {
+    let sql = format!(
+        "SELECT {PROFILE_COLUMNS} FROM lab_profiles {WHERE} ORDER BY name COLLATE NOCASE",
+        WHERE = if active_only { "WHERE active = 1" } else { "" }
+    );
+    let mut statement = connection.prepare(&sql)?;
+    let rows = statement.query_map([], |row| {
+        Ok((
+            row.get::<_, i64>(0)?,
+            row.get::<_, String>(1)?,
+            row.get::<_, Option<String>>(2)?,
+            row.get::<_, Option<String>>(3)?,
+            row.get::<_, Option<String>>(4)?,
+            row.get::<_, i64>(5)? != 0,
+            row.get::<_, String>(6)?,
+        ))
+    })?;
+    let mut profiles = Vec::new();
+    for row in rows {
+        let (id, name, description, category, sample_type, active, created_at) = row?;
+        let test_ids = profile_test_ids(connection, id)?;
+        profiles.push(LabProfile {
+            id,
+            name,
+            description,
+            category,
+            sample_type,
+            active,
+            created_at,
+            test_count: test_ids.len(),
+            test_ids,
+            price_paise: Some(profile_price(connection, id)?),
+        });
+    }
+    Ok(profiles)
+}
+
+pub fn find_profile(connection: &Connection, id: i64) -> Result<Option<LabProfile>, AppError> {
+    let sql = format!("SELECT {PROFILE_COLUMNS} FROM lab_profiles WHERE id = ?1");
+    let raw = connection
+        .query_row(&sql, params![id], |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, Option<String>>(2)?,
+                row.get::<_, Option<String>>(3)?,
+                row.get::<_, Option<String>>(4)?,
+                row.get::<_, i64>(5)? != 0,
+                row.get::<_, String>(6)?,
+            ))
+        })
+        .optional()?;
+    let Some((id, name, description, category, sample_type, active, created_at)) = raw else {
+        return Ok(None);
+    };
+    let test_ids = profile_test_ids(connection, id)?;
+    Ok(Some(LabProfile {
+        id,
+        name,
+        description,
+        category,
+        sample_type,
+        active,
+        created_at,
+        test_count: test_ids.len(),
+        test_ids,
+        price_paise: Some(profile_price(connection, id)?),
+    }))
+}
+
+fn set_profile_items(
+    connection: &Connection,
+    profile_id: i64,
+    test_ids: &[i64],
+) -> Result<(), AppError> {
+    connection.execute(
+        "DELETE FROM lab_profile_items WHERE profile_id = ?1",
+        params![profile_id],
+    )?;
+    let mut statement = connection.prepare(
+        "INSERT OR IGNORE INTO lab_profile_items (profile_id, lab_test_id) VALUES (?1, ?2)",
+    )?;
+    for test_id in test_ids {
+        statement.execute(params![profile_id, test_id])?;
+    }
+    Ok(())
+}
+
+pub fn create_profile(
+    connection: &Connection,
+    input: &CreateLabProfile,
+) -> Result<LabProfile, AppError> {
+    connection.execute(
+        "INSERT INTO lab_profiles (name, description, category, sample_type) \
+         VALUES (?1, ?2, ?3, ?4)",
+        params![
+            input.name.trim(),
+            normalized(input.description.as_deref()),
+            normalized(input.category.as_deref()),
+            normalized(input.sample_type.as_deref()),
+        ],
+    )?;
+    let id = connection.last_insert_rowid();
+    set_profile_items(connection, id, &input.test_ids)?;
+    find_profile(connection, id)?.ok_or_else(|| AppError::NotFound("created lab profile".into()))
+}
+
+pub fn update_profile(
+    connection: &Connection,
+    id: i64,
+    input: &UpdateLabProfile,
+) -> Result<LabProfile, AppError> {
+    connection.execute(
+        "UPDATE lab_profiles SET name = ?2, description = ?3, category = ?4, \
+         sample_type = ?5, active = ?6 WHERE id = ?1",
+        params![
+            id,
+            input.name.trim(),
+            normalized(input.description.as_deref()),
+            normalized(input.category.as_deref()),
+            normalized(input.sample_type.as_deref()),
+            i64::from(input.active),
+        ],
+    )?;
+    set_profile_items(connection, id, &input.test_ids)?;
+    find_profile(connection, id)?.ok_or_else(|| AppError::NotFound(format!("lab profile {id}")))
+}
+
+/// Expand profiles into active test ids. The service validates every test
+/// before charging, so an inactive or unknown id can never create a charge.
+pub fn expand_profiles(connection: &Connection, profile_ids: &[i64]) -> Result<Vec<i64>, AppError> {
+    if profile_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut expanded = Vec::new();
+    for profile_id in profile_ids {
+        let sql = "SELECT t.id FROM lab_profile_items i \
+                   JOIN lab_tests t ON t.id = i.lab_test_id \
+                   JOIN lab_profiles p ON p.id = i.profile_id \
+                   WHERE i.profile_id = ?1 AND p.active = 1 AND t.active = 1 ORDER BY i.id";
+        let mut statement = connection.prepare(sql)?;
+        let ids = statement
+            .query_map(params![profile_id], |row| row.get::<_, i64>(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        if ids.is_empty() {
+            return Err(AppError::Validation(format!(
+                "profile {profile_id} has no active tests"
+            )));
+        }
+        for id in ids {
+            if !expanded.contains(&id) {
+                expanded.push(id);
+            }
+        }
+    }
+    Ok(expanded)
+}
+
 const ORDER_SELECT: &str =
     "SELECT o.id, o.visit_id, v.patient_id, p.name, o.status, o.ordered_at, \
      o.completed_at, o.notes FROM lab_orders o \
@@ -107,7 +303,7 @@ fn map_item(row: &Row<'_>) -> rusqlite::Result<LabOrderItem> {
         lab_order_id: row.get(1)?,
         lab_test_id: row.get(2)?,
         test_name: row.get(3)?,
-        price_paise: row.get(4)?,
+        price_paise: Some(row.get(4)?),
         result_value: row.get(5)?,
         result_notes: row.get(6)?,
         completed_at: row.get(7)?,

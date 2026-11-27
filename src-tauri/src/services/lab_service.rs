@@ -5,9 +5,11 @@ use crate::db::{
     repositories::{lab_repo, visit_repo},
 };
 use crate::errors::AppError;
+use crate::models::user::{Role, SessionUser};
 use crate::models::lab::{
-    CreateLabOrder, CreateLabTest, LabOrder, LabOrderItem, LabOrderSummary, LabTest,
-    RecordLabResult, RefuseLabItem, SetLabOrderStatus, UpdateLabTest,
+    CreateLabOrder, CreateLabProfile, CreateLabTest, LabOrder, LabOrderItem, LabOrderSummary,
+    LabProfile, LabTest, RecordLabResult, RefuseLabItem, SetLabOrderStatus, SetLabTestPrice,
+    UpdateLabProfile, UpdateLabTest,
 };
 use crate::models::visit::CreateVisitCharge;
 use crate::services::{audit_service, visit_service};
@@ -16,6 +18,109 @@ const STATUSES: [&str; 4] = ["ordered", "in_progress", "completed", "cancelled"]
 
 pub fn list_tests(db_path: &Path, active_only: bool) -> Result<Vec<LabTest>, AppError> {
     lab_repo::list_tests(&db::open(db_path)?, active_only)
+}
+
+/// Doctors and lab staff work on tests and results, never on billing amounts.
+fn hides_prices(actor: &SessionUser) -> bool {
+    matches!(actor.role, Role::Doctor | Role::Lab)
+}
+
+fn redact_test(mut test: LabTest, actor: &SessionUser) -> LabTest {
+    if hides_prices(actor) {
+        test.price_paise = None;
+    }
+    test
+}
+
+fn redact_item(mut item: LabOrderItem, actor: &SessionUser) -> LabOrderItem {
+    if hides_prices(actor) {
+        item.price_paise = None;
+    }
+    item
+}
+
+fn redact_order(mut order: LabOrder, actor: &SessionUser) -> LabOrder {
+    if hides_prices(actor) {
+        for item in &mut order.items {
+            item.price_paise = None;
+        }
+    }
+    order
+}
+
+pub fn list_tests_for(
+    db_path: &Path,
+    active_only: bool,
+    actor: &SessionUser,
+) -> Result<Vec<LabTest>, AppError> {
+    Ok(list_tests(db_path, active_only)?
+        .into_iter()
+        .map(|test| redact_test(test, actor))
+        .collect())
+}
+
+pub fn list_visit_orders_for(
+    db_path: &Path,
+    visit_id: i64,
+    actor: &SessionUser,
+) -> Result<Vec<LabOrder>, AppError> {
+    Ok(list_visit_orders(db_path, visit_id)?
+        .into_iter()
+        .map(|order| redact_order(order, actor))
+        .collect())
+}
+
+pub fn list_patient_orders_for(
+    db_path: &Path,
+    patient_id: i64,
+    actor: &SessionUser,
+) -> Result<Vec<LabOrder>, AppError> {
+    Ok(list_patient_orders(db_path, patient_id)?
+        .into_iter()
+        .map(|order| redact_order(order, actor))
+        .collect())
+}
+
+pub fn get_order_for(db_path: &Path, id: i64, actor: &SessionUser) -> Result<LabOrder, AppError> {
+    Ok(redact_order(get_order(db_path, id)?, actor))
+}
+
+pub fn create_order_for(
+    db_path: &Path,
+    input: CreateLabOrder,
+    actor: &SessionUser,
+) -> Result<LabOrder, AppError> {
+    Ok(redact_order(create_order(db_path, input)?, actor))
+}
+
+pub fn set_order_status_for(
+    db_path: &Path,
+    id: i64,
+    input: SetLabOrderStatus,
+    actor: &SessionUser,
+) -> Result<LabOrder, AppError> {
+    Ok(redact_order(set_order_status(db_path, id, input)?, actor))
+}
+
+pub fn record_result_for(
+    db_path: &Path,
+    id: i64,
+    input: RecordLabResult,
+    actor: &SessionUser,
+) -> Result<LabOrderItem, AppError> {
+    Ok(redact_item(record_result(db_path, id, input)?, actor))
+}
+
+pub fn refuse_item_for(
+    db_path: &Path,
+    id: i64,
+    input: RefuseLabItem,
+    actor: &SessionUser,
+) -> Result<LabOrderItem, AppError> {
+    Ok(redact_item(
+        refuse_item(db_path, id, input, &actor.username)?,
+        actor,
+    ))
 }
 
 pub fn create_test(db_path: &Path, input: CreateLabTest) -> Result<LabTest, AppError> {
@@ -37,6 +142,137 @@ pub fn update_test(db_path: &Path, id: i64, input: UpdateLabTest) -> Result<LabT
     let test = lab_repo::update_test(&transaction, id, &input)?;
     transaction.commit()?;
     Ok(test)
+}
+
+/// Lab staff may manage test metadata but never billing amounts: their writes
+/// force the price to zero on create and preserve the stored price on update.
+pub fn create_test_for(
+    db_path: &Path,
+    mut input: CreateLabTest,
+    actor: &SessionUser,
+) -> Result<LabTest, AppError> {
+    if hides_prices(actor) {
+        input.price_paise = 0;
+    }
+    Ok(redact_test(create_test(db_path, input)?, actor))
+}
+
+pub fn update_test_for(
+    db_path: &Path,
+    id: i64,
+    mut input: UpdateLabTest,
+    actor: &SessionUser,
+) -> Result<LabTest, AppError> {
+    if hides_prices(actor) {
+        let connection = db::open(db_path)?;
+        let existing = lab_repo::find_test(&connection, id)?
+            .ok_or_else(|| AppError::NotFound(format!("lab test {id}")))?;
+        input.price_paise = existing.price_paise.unwrap_or(0);
+    }
+    Ok(redact_test(update_test(db_path, id, input)?, actor))
+}
+
+/// Prices are an admin-only concern and travel through their own command.
+pub fn set_price(db_path: &Path, id: i64, input: SetLabTestPrice) -> Result<LabTest, AppError> {
+    if id <= 0 {
+        return Err(AppError::Validation("id must be positive".into()));
+    }
+    validate_test("priced test", input.price_paise, None)?;
+    let mut connection = db::open(db_path)?;
+    let transaction = connection.transaction()?;
+    let test = lab_repo::set_price(&transaction, id, input.price_paise)?;
+    transaction.commit()?;
+    Ok(test)
+}
+
+fn redact_profile(mut profile: LabProfile, actor: &SessionUser) -> LabProfile {
+    if hides_prices(actor) {
+        profile.price_paise = None;
+    }
+    profile
+}
+
+pub fn list_profiles_for(
+    db_path: &Path,
+    actor: &SessionUser,
+) -> Result<Vec<LabProfile>, AppError> {
+    Ok(lab_repo::list_profiles(&db::open(db_path)?, false)?
+        .into_iter()
+        .map(|profile| redact_profile(profile, actor))
+        .collect())
+}
+
+pub fn get_profile_for(db_path: &Path, id: i64, actor: &SessionUser) -> Result<LabProfile, AppError> {
+    if id <= 0 {
+        return Err(AppError::Validation("id must be positive".into()));
+    }
+    let profile = lab_repo::find_profile(&db::open(db_path)?, id)?
+        .ok_or_else(|| AppError::NotFound(format!("lab profile {id}")))?;
+    Ok(redact_profile(profile, actor))
+}
+
+fn validate_profile(name: &str, test_ids: &[i64]) -> Result<(), AppError> {
+    let name = name.trim();
+    if name.is_empty() || name.len() > 100 {
+        return Err(AppError::Validation(
+            "profile name must be 1-100 characters".into(),
+        ));
+    }
+    if test_ids.is_empty() {
+        return Err(AppError::Validation("select at least one test".into()));
+    }
+    if test_ids.len() > 100 {
+        return Err(AppError::Validation("at most 100 tests per profile".into()));
+    }
+    Ok(())
+}
+
+fn assert_profile_tests(connection: &rusqlite::Connection, test_ids: &[i64]) -> Result<(), AppError> {
+    for test_id in test_ids {
+        if *test_id <= 0 {
+            return Err(AppError::Validation("testId must be positive".into()));
+        }
+        let test = lab_repo::find_test(connection, *test_id)?
+            .ok_or_else(|| AppError::NotFound(format!("lab test {test_id}")))?;
+        if !test.active {
+            return Err(AppError::Validation(format!("lab test {} is inactive", test.name)));
+        }
+    }
+    Ok(())
+}
+
+pub fn create_profile_for(
+    db_path: &Path,
+    mut input: CreateLabProfile,
+    actor: &SessionUser,
+) -> Result<LabProfile, AppError> {
+    validate_profile(&input.name, &input.test_ids)?;
+    let mut connection = db::open(db_path)?;
+    assert_profile_tests(&connection, &input.test_ids)?;
+    input.test_ids.dedup();
+    let transaction = connection.transaction()?;
+    let profile = lab_repo::create_profile(&transaction, &input)?;
+    transaction.commit()?;
+    Ok(redact_profile(profile, actor))
+}
+
+pub fn update_profile_for(
+    db_path: &Path,
+    id: i64,
+    mut input: UpdateLabProfile,
+    actor: &SessionUser,
+) -> Result<LabProfile, AppError> {
+    if id <= 0 {
+        return Err(AppError::Validation("id must be positive".into()));
+    }
+    validate_profile(&input.name, &input.test_ids)?;
+    let mut connection = db::open(db_path)?;
+    assert_profile_tests(&connection, &input.test_ids)?;
+    input.test_ids.dedup();
+    let transaction = connection.transaction()?;
+    let profile = lab_repo::update_profile(&transaction, id, &input)?;
+    transaction.commit()?;
+    Ok(redact_profile(profile, actor))
 }
 
 pub fn list_orders(db_path: &Path) -> Result<Vec<LabOrderSummary>, AppError> {
@@ -68,15 +304,9 @@ pub fn get_order(db_path: &Path, id: i64) -> Result<LabOrder, AppError> {
 /// Creates an order and one unpaid `lab` charge per selected test. Each item
 /// keeps its charge id so a later refusal can void that exact unpaid charge.
 /// Cancelling an order still never removes charges.
-pub fn create_order(db_path: &Path, input: CreateLabOrder) -> Result<LabOrder, AppError> {
+pub fn create_order(db_path: &Path, mut input: CreateLabOrder) -> Result<LabOrder, AppError> {
     if input.visit_id <= 0 {
         return Err(AppError::Validation("visitId must be positive".into()));
-    }
-    if input.test_ids.is_empty() {
-        return Err(AppError::Validation("select at least one lab test".into()));
-    }
-    if input.test_ids.len() > 100 {
-        return Err(AppError::Validation("at most 100 tests per order".into()));
     }
     validate_optional(&input.notes, 500, "notes")?;
 
@@ -84,6 +314,19 @@ pub fn create_order(db_path: &Path, input: CreateLabOrder) -> Result<LabOrder, A
     visit_service::assert_mutable_on(&connection, input.visit_id)?;
 
     let transaction = connection.transaction()?;
+    // Profiles are expanded server-side so prices, active flags and test
+    // membership are always checked against the database, not the client.
+    for test_id in lab_repo::expand_profiles(&transaction, &input.profile_ids)? {
+        if !input.test_ids.contains(&test_id) {
+            input.test_ids.push(test_id);
+        }
+    }
+    if input.test_ids.is_empty() {
+        return Err(AppError::Validation("select at least one lab test".into()));
+    }
+    if input.test_ids.len() > 100 {
+        return Err(AppError::Validation("at most 100 tests per order".into()));
+    }
     let mut tests = Vec::new();
     for test_id in &input.test_ids {
         if *test_id <= 0 {
@@ -104,7 +347,7 @@ pub fn create_order(db_path: &Path, input: CreateLabOrder) -> Result<LabOrder, A
                 visit_id: input.visit_id,
                 category: "lab".into(),
                 description: test.name,
-                amount_paise: test.price_paise,
+                amount_paise: test.price_paise.unwrap_or(0),
                 paid_method: Some("unpaid".into()),
             },
         )?;
@@ -289,6 +532,7 @@ mod tests {
     use crate::db::repositories::{daily_record_repo, dashboard_repo, patient_repo};
     use crate::models::patient::CreatePatient;
     use crate::models::shift::OpenShift;
+    use crate::models::user::{Role, SessionUser};
     use crate::models::visit::CreateVisit;
     use crate::services::{shift_service, visit_service};
 
@@ -298,6 +542,17 @@ mod tests {
             .unwrap_or_default()
             .as_nanos();
         std::env::temp_dir().join(format!("bismi-lab-test-{nanos}.db"))
+    }
+
+    fn actor(role: Role) -> SessionUser {
+        SessionUser {
+            id: 1,
+            username: "tester".into(),
+            full_name: "Tester".into(),
+            role,
+            staff_id: None,
+            doctor_id: None,
+        }
     }
 
     fn seed_visit(path: &Path) -> i64 {
@@ -365,6 +620,7 @@ mod tests {
             CreateLabOrder {
                 visit_id,
                 test_ids: vec![cbc.id],
+                profile_ids: Vec::new(),
                 notes: None,
             },
         )
@@ -428,6 +684,7 @@ mod tests {
             CreateLabOrder {
                 visit_id,
                 test_ids: vec![test.id],
+                profile_ids: Vec::new(),
                 notes: None,
             },
         )
@@ -488,6 +745,7 @@ mod tests {
             CreateLabOrder {
                 visit_id,
                 test_ids: vec![glucose.id, lipid.id],
+                profile_ids: Vec::new(),
                 notes: None,
             },
         )
@@ -620,6 +878,7 @@ mod tests {
             CreateLabOrder {
                 visit_id,
                 test_ids: vec![test.id],
+                profile_ids: Vec::new(),
                 notes: None,
             },
         )
@@ -653,6 +912,335 @@ mod tests {
             .expect("item exists");
         assert_eq!(item.result_value.as_deref(), Some("13.2"));
         assert!(item.refused_at.is_none());
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn profile_expands_into_individual_tests_and_charges() {
+        let path = test_db_path();
+        let visit_id = seed_visit(&path);
+        let admin = actor(Role::Admin);
+        let cbc = create_test(
+            &path,
+            CreateLabTest {
+                name: "CBC".into(),
+                category: None,
+                sample_type: None,
+                price_paise: 25_000,
+                reference_range: None,
+                unit: None,
+            },
+        )
+        .expect("CBC test");
+        let hb = create_test(
+            &path,
+            CreateLabTest {
+                name: "Hb".into(),
+                category: None,
+                sample_type: None,
+                price_paise: 15_000,
+                reference_range: None,
+                unit: None,
+            },
+        )
+        .expect("Hb test");
+        let profile = create_profile_for(
+            &path,
+            CreateLabProfile {
+                name: "Blood panel".into(),
+                description: Some("Routine blood work".into()),
+                category: None,
+                sample_type: Some("Blood".into()),
+                test_ids: vec![cbc.id, hb.id],
+            },
+            &admin,
+        )
+        .expect("profile");
+        assert_eq!(profile.test_count, 2);
+        assert_eq!(profile.price_paise, Some(40_000));
+
+        let order = create_order(
+            &path,
+            CreateLabOrder {
+                visit_id,
+                test_ids: Vec::new(),
+                profile_ids: vec![profile.id],
+                notes: None,
+            },
+        )
+        .expect("order");
+        assert_eq!(
+            order.items.iter().map(|item| item.lab_test_id).collect::<Vec<_>>(),
+            vec![cbc.id, hb.id]
+        );
+
+        let connection = db::open(&path).expect("connection");
+        let amounts: Vec<i64> = {
+            let mut statement = connection
+                .prepare("SELECT amount_paise FROM visit_charges WHERE visit_id = ?1 ORDER BY id")
+                .expect("prepare charges");
+            statement
+                .query_map(params![visit_id], |row| row.get(0))
+                .expect("query charges")
+                .collect::<Result<Vec<_>, _>>()
+                .expect("charge amounts")
+        };
+        assert_eq!(amounts, vec![25_000, 15_000]);
+        drop(connection);
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn clinical_roles_never_receive_prices_in_lab_payloads() {
+        let path = test_db_path();
+        let visit_id = seed_visit(&path);
+        let admin = actor(Role::Admin);
+        let test = create_test(
+            &path,
+            CreateLabTest {
+                name: "CBC".into(),
+                category: None,
+                sample_type: None,
+                price_paise: 25_000,
+                reference_range: None,
+                unit: None,
+            },
+        )
+        .expect("test");
+        let profile = create_profile_for(
+            &path,
+            CreateLabProfile {
+                name: "Blood panel".into(),
+                description: None,
+                category: None,
+                sample_type: None,
+                test_ids: vec![test.id],
+            },
+            &admin,
+        )
+        .expect("profile");
+        let order = create_order(
+            &path,
+            CreateLabOrder {
+                visit_id,
+                test_ids: Vec::new(),
+                profile_ids: vec![profile.id],
+                notes: None,
+            },
+        )
+        .expect("order");
+
+        assert_eq!(
+            list_tests_for(&path, false, &admin)
+                .expect("admin tests")[0]
+                .price_paise,
+            Some(25_000)
+        );
+
+        for actor in [actor(Role::Doctor), actor(Role::Lab)] {
+            let tests = list_tests_for(&path, false, &actor).expect("tests");
+            assert!(tests.iter().all(|test| test.price_paise.is_none()));
+            assert!(serde_json::to_value(&tests[0])
+                .expect("serialized test")
+                .get("pricePaise")
+                .is_none());
+
+            let profile = get_profile_for(&path, profile.id, &actor).expect("profile");
+            assert!(profile.price_paise.is_none());
+            assert!(serde_json::to_value(&profile)
+                .expect("serialized profile")
+                .get("pricePaise")
+                .is_none());
+
+            let detail = get_order_for(&path, order.id, &actor).expect("order detail");
+            assert!(detail.items.iter().all(|item| item.price_paise.is_none()));
+            let payload = serde_json::to_value(&detail).expect("serialized order");
+            assert!(payload["items"][0].get("pricePaise").is_none());
+        }
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn lab_staff_can_edit_metadata_without_prices() {
+        let path = test_db_path();
+        db::run_migrations(&path).expect("migrations");
+        let lab = actor(Role::Lab);
+        let test = create_test(
+            &path,
+            CreateLabTest {
+                name: "CBC".into(),
+                category: None,
+                sample_type: None,
+                price_paise: 25_000,
+                reference_range: None,
+                unit: None,
+            },
+        )
+        .expect("test");
+
+        let created = create_test_for(
+            &path,
+            CreateLabTest {
+                name: "New test".into(),
+                category: None,
+                sample_type: None,
+                price_paise: 99_000,
+                reference_range: None,
+                unit: None,
+            },
+            &lab,
+        )
+        .expect("created by lab");
+        assert!(created.price_paise.is_none());
+        let connection = db::open(&path).expect("connection");
+        let created_price: i64 = connection
+            .query_row(
+                "SELECT price_paise FROM lab_tests WHERE id = ?1",
+                params![created.id],
+                |row| row.get(0),
+            )
+            .expect("created price");
+        assert_eq!(created_price, 0);
+        drop(connection);
+
+        let updated = update_test_for(
+            &path,
+            test.id,
+            UpdateLabTest {
+                name: "CBC revised".into(),
+                category: None,
+                sample_type: None,
+                price_paise: 0,
+                reference_range: None,
+                unit: None,
+                active: true,
+            },
+            &lab,
+        )
+        .expect("updated by lab");
+        assert!(updated.price_paise.is_none());
+        let connection = db::open(&path).expect("connection");
+        let preserved: (String, i64) = connection
+            .query_row(
+                "SELECT name, price_paise FROM lab_tests WHERE id = ?1",
+                params![test.id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .expect("preserved test");
+        assert_eq!(preserved.0, "CBC revised");
+        assert_eq!(preserved.1, 25_000);
+        drop(connection);
+
+        let priced = set_price(
+            &path,
+            test.id,
+            SetLabTestPrice {
+                price_paise: 30_000,
+            },
+        )
+        .expect("admin price");
+        assert_eq!(priced.price_paise, Some(30_000));
+
+        let profile = create_profile_for(
+            &path,
+            CreateLabProfile {
+                name: "Lab-made panel".into(),
+                description: None,
+                category: None,
+                sample_type: None,
+                test_ids: vec![test.id],
+            },
+            &lab,
+        )
+        .expect("profile by lab");
+        assert!(profile.price_paise.is_none());
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn profiles_reject_unknown_and_inactive_tests() {
+        let path = test_db_path();
+        db::run_migrations(&path).expect("migrations");
+        let admin = actor(Role::Admin);
+        let test = create_test(
+            &path,
+            CreateLabTest {
+                name: "CBC".into(),
+                category: None,
+                sample_type: None,
+                price_paise: 25_000,
+                reference_range: None,
+                unit: None,
+            },
+        )
+        .expect("test");
+        let profile = create_profile_for(
+            &path,
+            CreateLabProfile {
+                name: "Blood panel".into(),
+                description: None,
+                category: None,
+                sample_type: None,
+                test_ids: vec![test.id],
+            },
+            &admin,
+        )
+        .expect("profile");
+        update_test(
+            &path,
+            test.id,
+            UpdateLabTest {
+                name: test.name.clone(),
+                category: test.category.clone(),
+                sample_type: test.sample_type.clone(),
+                price_paise: 25_000,
+                reference_range: test.reference_range.clone(),
+                unit: test.unit.clone(),
+                active: false,
+            },
+        )
+        .expect("deactivate test");
+
+        let error = create_profile_for(
+            &path,
+            CreateLabProfile {
+                name: "Inactive panel".into(),
+                description: None,
+                category: None,
+                sample_type: None,
+                test_ids: vec![test.id],
+            },
+            &admin,
+        )
+        .expect_err("inactive tests must be rejected");
+        assert_eq!(error.code(), "VALIDATION_ERROR");
+
+        let error = create_profile_for(
+            &path,
+            CreateLabProfile {
+                name: "Missing panel".into(),
+                description: None,
+                category: None,
+                sample_type: None,
+                test_ids: vec![9_999],
+            },
+            &admin,
+        )
+        .expect_err("unknown tests must be rejected");
+        assert_eq!(error.code(), "NOT_FOUND");
+
+        let visit_id = seed_visit(&path);
+        let error = create_order(
+            &path,
+            CreateLabOrder {
+                visit_id,
+                test_ids: Vec::new(),
+                profile_ids: vec![profile.id],
+                notes: None,
+            },
+        )
+        .expect_err("a profile with no active tests must not be orderable");
+        assert_eq!(error.code(), "VALIDATION_ERROR");
         std::fs::remove_file(path).ok();
     }
 }

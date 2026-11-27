@@ -3,8 +3,15 @@ use tauri::State;
 use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
-use crate::models::shift::{CloseShift, OpenShift, Shift};
+use crate::models::shift::{CloseShift, OpenShift, Shift, ShiftContext};
 use crate::services::shift_service;
+
+/// Money-free shift status needed by every role to open the app shell.
+#[tauri::command]
+pub fn get_current_shift(state: State<'_, AppState>) -> Result<Option<ShiftContext>, AppError> {
+    auth::require_any(&state, &auth::ALL_ROLES)?;
+    shift_service::context(&state.db_path)
+}
 
 #[tauri::command]
 pub fn get_active_shift(state: State<'_, AppState>) -> Result<Option<Shift>, AppError> {

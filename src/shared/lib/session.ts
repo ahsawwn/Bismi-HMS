@@ -1,3 +1,4 @@
+import { getServerUrl } from "./serverConfig";
 import { invokeCommand, isTauri } from "./tauri";
 
 const TOKEN_KEY = "bch.session.token";
@@ -34,7 +35,7 @@ export async function writeToken(token: string | null): Promise<void> {
  * on every request, so no restore step is needed there.
  */
 export async function restorePersistedSession(): Promise<void> {
-  if (restoreAttempted || !isTauri()) return;
+  if (restoreAttempted || !isTauri() || (await getServerUrl()) !== null) return;
   restoreAttempted = true;
   const token = await readToken();
   if (!token) return;
