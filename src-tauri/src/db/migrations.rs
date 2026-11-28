@@ -7,10 +7,11 @@ use crate::errors::AppError;
 // 003_users.sql was already applied in earlier builds. Likewise
 // 005_currency_pkr.sql runs as version 6, 005_auth_queue_ui.sql as version 7,
 // 006_clinical_links.sql as version 8, 007_ipd_invariants.sql as version 9,
-// 008_lab_profiles.sql as version 10 and 009_lab_overhaul.sql as version 11, 010_lab_seed.sql as version 12;
+// 008_lab_profiles.sql as version 10 and 009_lab_overhaul.sql as version 11, 010_lab_seed.sql as version 12,
+// 011_print_requests.sql as version 13;
 // the duplicate 005 label is
 // intentional and documented here.
-const MIGRATIONS: [&str; 12] = [
+const MIGRATIONS: [&str; 13] = [
     include_str!("migrations/001_init.sql"),
     include_str!("migrations/002_visits_shifts.sql"),
     include_str!("migrations/003_users.sql"),
@@ -23,6 +24,7 @@ const MIGRATIONS: [&str; 12] = [
     include_str!("migrations/008_lab_profiles.sql"),
     include_str!("migrations/009_lab_overhaul.sql"),
     include_str!("migrations/010_lab_seed.sql"),
+    include_str!("migrations/011_print_requests.sql"),
 ];
 const CURRENT_VERSION: u32 = MIGRATIONS.len() as u32;
 
@@ -77,12 +79,12 @@ mod tests {
                                'settings', 'audit_log', 'sessions', 'visit_tokens', \
                                'consultations', 'wards', 'beds', 'admissions', \
                                'bed_transfers', 'lab_profiles', 'lab_profile_items',
-                               'lab_reference_ranges')",
+                               'lab_reference_ranges', 'print_requests')",
                 [],
                 |row| row.get(0),
             )
             .expect("tables");
-        assert_eq!(tables, 30);
+        assert_eq!(tables, 31);
         drop(connection);
         std::fs::remove_file(path).ok();
     }
