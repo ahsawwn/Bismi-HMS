@@ -4,8 +4,8 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { Button } from "@/shared/components/ui/button";
-import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+import { Textarea } from "@/shared/components/ui/textarea";
 import { formatMoney } from "@/shared/lib/utils";
 import { isLabItemRefused, RefuseLabItemControl } from "../RefuseLabItemControl";
 import type { useRecordLabResult } from "../../hooks/useLabs";
@@ -60,34 +60,47 @@ export function ResultEditor({
   );
 
   return (
-    <form onSubmit={submit} className="space-y-2 rounded-md border p-3">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-medium">{item.testName}</span>
+    <form onSubmit={submit} className="space-y-4 rounded-xl border bg-card p-4 shadow-sm sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b pb-3">
+        <div className="space-y-0.5">
+          <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">Test</p>
+          <span className="text-base font-semibold">{item.testName}</span>
+        </div>
         {showPrice && item.pricePaise != null && (
-          <span className="tabular text-xs text-muted-foreground">{formatMoney(item.pricePaise)}</span>
+          <span className="tabular rounded-md bg-muted/60 px-2 py-1 text-sm font-medium">
+            {formatMoney(item.pricePaise)}
+          </span>
         )}
       </div>
+
       <RefuseLabItemControl item={item} visitId={visitId} locked={locked} canRefuse={canRefuse} />
-      <div className="grid gap-2 sm:grid-cols-2">
+
+      <div className="grid gap-4 md:grid-cols-2">
         <ResultValueField
           item={item}
           value={form.watch("resultValue") ?? ""}
           onChange={(value) => form.setValue("resultValue", value, { shouldDirty: true })}
           disabled={!canSave}
         />
-        <div className="space-y-1">
-          <Label htmlFor={`result-notes-${item.id}`}>Notes</Label>
-          <Input
+        <div className="space-y-2">
+          <Label htmlFor={`result-notes-${item.id}`} className="text-sm font-medium">Notes</Label>
+          <Textarea
             id={`result-notes-${item.id}`}
             {...form.register("resultNotes")}
             disabled={!canSave}
+            rows={2}
+            placeholder="Optional — sample quality, method, or context"
+            className="min-h-11 resize-y text-base"
           />
         </div>
       </div>
+
       {canSave && (
-        <Button type="submit" size="sm" loading={record.isPending}>
-          Save result
-        </Button>
+        <div className="flex justify-end">
+          <Button type="submit" size="sm" loading={record.isPending} className="w-full sm:w-auto">
+            Save result
+          </Button>
+        </div>
       )}
     </form>
   );

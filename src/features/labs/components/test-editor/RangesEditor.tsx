@@ -33,6 +33,7 @@ function Cell({
         <Input
           aria-label={placeholder}
           placeholder={placeholder}
+          className="h-10"
           inputMode={isAge || isNumber ? "decimal" : undefined}
           defaultValue={
             isAge ? monthsToYears(f.value as number | null) : f.value == null ? "" : String(f.value)
@@ -95,7 +96,7 @@ export function RangesEditor({
                     value={field.value ?? "any"}
                     onValueChange={(value) => field.onChange(value === "any" ? null : value)}
                   >
-                    <SelectTrigger aria-label="Gender" className="w-full">
+                    <SelectTrigger aria-label="Gender" className="h-10 w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

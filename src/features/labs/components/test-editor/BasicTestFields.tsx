@@ -45,14 +45,14 @@ export function BasicTestFields({
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="sm:col-span-2">
           <Field id="lab-name" label="Name" error={formState.errors.name?.message}>
-            <Input id="lab-name" {...register("name")} />
+            <Input id="lab-name" className="h-11" {...register("name")} />
           </Field>
         </div>
         <Field id="lab-code" label="Code" error={formState.errors.code?.message}>
           <Input
             id="lab-code"
             placeholder="HGB"
-            className="font-mono uppercase"
+            className="h-11 font-mono uppercase"
             {...register("code", { setValueAs: emptyToNull })}
           />
         </Field>
@@ -61,6 +61,7 @@ export function BasicTestFields({
         <Field id="lab-category" label="Category">
           <Input
             id="lab-category"
+            className="h-11"
             placeholder="Hematology"
             {...register("category", { setValueAs: emptyToNull })}
           />
@@ -68,12 +69,13 @@ export function BasicTestFields({
         <Field id="lab-sample" label="Sample type">
           <Input
             id="lab-sample"
+            className="h-11"
             placeholder="Blood"
             {...register("sampleType", { setValueAs: emptyToNull })}
           />
         </Field>
         <Field id="lab-unit" label="Unit">
-          <Input id="lab-unit" placeholder="g/dL" {...register("unit", { setValueAs: emptyToNull })} />
+          <Input id="lab-unit" className="h-11" placeholder="g/dL" {...register("unit", { setValueAs: emptyToNull })} />
         </Field>
       </div>
       <div className="grid gap-4 sm:grid-cols-3">
@@ -83,7 +85,7 @@ export function BasicTestFields({
               control={form.control}
               name="pricePaise"
               render={({ field }) => (
-                <ControlledMoneyInput value={field.value ?? 0} onChange={field.onChange} />
+                <ControlledMoneyInput className="h-11" value={field.value ?? 0} onChange={field.onChange} />
               )}
             />
           </Field>
@@ -92,6 +94,7 @@ export function BasicTestFields({
           <Field id="lab-range" label="Reference range (free text)">
             <Input
               id="lab-range"
+              className="h-11"
               placeholder="12-16"
               {...register("referenceRange", { setValueAs: emptyToNull })}
             />

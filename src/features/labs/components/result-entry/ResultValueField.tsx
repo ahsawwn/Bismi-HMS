@@ -26,15 +26,18 @@ export function ResultValueField({
   disabled: boolean;
 }) {
   const id = `result-${item.id}`;
+  const rangeId = `result-range-${item.id}`;
   const range = item.referenceRange ?? null;
   const rangeText = formatRange(range);
   const status = item.resultType === "numeric" ? classifyResult(value, range) : null;
   const options = item.resultType === "numeric" ? [] : textOptions(item);
+  const describedBy = rangeText ? rangeId : undefined;
+  const fieldClass = "h-11 text-base tabular";
 
   return (
-    <div className="space-y-1">
-      <div className="flex items-center gap-2">
-        <Label htmlFor={id}>Result value</Label>
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Label htmlFor={id} className="text-sm font-medium">Result value</Label>
         {item.isCalculated && <Badge variant="outline">auto</Badge>}
         {status && (
           <Badge variant={status === "normal" ? "secondary" : "destructive"}>
@@ -43,11 +46,18 @@ export function ResultValueField({
         )}
       </div>
       {item.isCalculated ? (
-        <Input id={id} value={value || "—"} readOnly disabled className="tabular" />
+        <Input
+          id={id}
+          value={value || "—"}
+          readOnly
+          disabled
+          aria-describedby={describedBy}
+          className={fieldClass}
+        />
       ) : options.length > 0 ? (
         <Select value={value || undefined} onValueChange={onChange} disabled={disabled}>
-          <SelectTrigger id={id} className="w-full">
-            <SelectValue placeholder="Select result" />
+          <SelectTrigger id={id} aria-describedby={describedBy} className={`${fieldClass} w-full`}>
+            <SelectValue placeholder="Select a result" />
           </SelectTrigger>
           <SelectContent>
             {options.map((option) => (
@@ -62,10 +72,16 @@ export function ResultValueField({
           onChange={(event) => onChange(event.target.value)}
           disabled={disabled}
           inputMode={item.resultType === "numeric" ? "decimal" : undefined}
-          className="tabular"
+          placeholder={item.resultType === "numeric" ? "e.g. 12.5" : "Enter result"}
+          aria-describedby={describedBy}
+          className={fieldClass}
         />
       )}
-      {rangeText && <p className="text-xs text-muted-foreground">Ref: {rangeText}</p>}
+      {rangeText && (
+        <p id={rangeId} className="text-xs text-muted-foreground">
+          Reference: <span className="font-medium text-foreground">{rangeText}</span>
+        </p>
+      )}
       {item.isCalculated && item.pendingInputs.length > 0 && (
         <p className="text-xs text-muted-foreground">Pending: {item.pendingInputs.join(", ")}</p>
       )}

@@ -93,7 +93,7 @@ export function LabTestDialog({
           </Button>
         </DialogTrigger>
       )}
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>{test ? "Edit lab test" : "Add lab test"}</DialogTitle>
           <DialogDescription>
