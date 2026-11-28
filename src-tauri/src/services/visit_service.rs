@@ -1,11 +1,11 @@
 use std::path::Path;
 
 use chrono::Local;
-use rusqlite::Connection;
+use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::db::{
     self,
-    repositories::{patient_repo, visit_repo},
+    repositories::{invoice_sequence_repo, patient_repo, visit_repo},
 };
 use crate::errors::AppError;
 use crate::models::user::{Role, SessionUser};
@@ -114,18 +114,10 @@ pub fn set_status(
         return Err(AppError::Validation("invalid visit status".into()));
     }
     let mut connection = db::open(db_path)?;
+    assert_invoice_free(&connection, id)?;
     require_mutable(&connection, id)?;
     if input.status != "completed" {
         return visit_repo::set_status(&connection, id, &input.status);
-    }
-
-    let existing = visit_repo::find_summary(&connection, id)?
-        .ok_or_else(|| AppError::NotFound(format!("visit {id}")))?;
-    if existing.invoice_number.is_some() {
-        return Err(AppError::Domain {
-            code: "INVOICE_ALREADY_ISSUED",
-            message: "This visit already has an invoice and cannot be re-issued".into(),
-        });
     }
 
     let transaction = connection.transaction()?;
@@ -133,7 +125,7 @@ pub fn set_status(
         .ok_or_else(|| AppError::InvariantViolated("visit has no business date".into()))?;
     let prefix = settings_service::prefix_from(&transaction)?;
     let compact_day = day.replace('-', "");
-    let sequence = visit_repo::invoice_count_for_day(&transaction, &day)? + 1;
+    let sequence = invoice_sequence_repo::next_number(&transaction, &day)?;
     let invoice_number = format!("{prefix}-{compact_day}-{sequence:04}");
     let generated_at = Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
     let visit = visit_repo::set_completed_with_invoice(
@@ -177,6 +169,7 @@ pub fn add_charge(db_path: &Path, input: CreateVisitCharge) -> Result<VisitCharg
     }
 
     let connection = db::open(db_path)?;
+    assert_invoice_free(&connection, input.visit_id)?;
     require_mutable(&connection, input.visit_id)?;
     visit_repo::add_charge(&connection, &input)
 }
@@ -186,6 +179,7 @@ pub fn delete_charge(db_path: &Path, id: i64) -> Result<bool, AppError> {
     let connection = db::open(db_path)?;
     let charge = visit_repo::find_charge(&connection, id)?
         .ok_or_else(|| AppError::NotFound(format!("charge {id}")))?;
+    assert_invoice_free(&connection, charge.visit_id)?;
     require_mutable(&connection, charge.visit_id)?;
     visit_repo::delete_charge(&connection, id)
 }
@@ -193,6 +187,7 @@ pub fn delete_charge(db_path: &Path, id: i64) -> Result<bool, AppError> {
 pub fn delete_visit(db_path: &Path, id: i64) -> Result<bool, AppError> {
     require_id(id)?;
     let connection = db::open(db_path)?;
+    assert_invoice_free(&connection, id)?;
     require_mutable(&connection, id)?;
     visit_repo::delete_visit(&connection, id)
 }
@@ -219,6 +214,28 @@ pub fn assert_not_cancelled_on(
         });
     }
     Ok(())
+}
+
+/// An invoice marker wins over every other status. A visit tampered to
+/// `cancelled` after issue must still reject charges, deletion and reissue.
+pub(crate) fn assert_invoice_free(connection: &Connection, visit_id: i64) -> Result<(), AppError> {
+    require_id(visit_id)?;
+    let invoiced: bool = connection
+        .query_row(
+            "SELECT invoice_number IS NOT NULL FROM visits WHERE id = ?1",
+            params![visit_id],
+            |row| row.get(0),
+        )
+        .optional()?
+        .ok_or_else(|| AppError::NotFound(format!("visit {visit_id}")))?;
+    if invoiced {
+        Err(AppError::Domain {
+            code: "INVOICE_ALREADY_ISSUED",
+            message: "An invoiced visit is read-only; reopening is not supported".into(),
+        })
+    } else {
+        Ok(())
+    }
 }
 
 fn require_mutable(connection: &rusqlite::Connection, visit_id: i64) -> Result<(), AppError> {
@@ -457,7 +474,172 @@ mod tests {
             )
             .expect("audit count");
         assert_eq!(audit_count, 2);
+        let last_seq: i64 = connection
+            .query_row(
+                "SELECT last_seq FROM invoice_sequences WHERE business_date = '2026-11-26'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("sequence");
+        assert_eq!(last_seq, 2);
         drop(connection);
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn invoice_marker_blocks_mutations_even_after_status_tampering() {
+        let path = test_db_path();
+        db::run_migrations(&path).expect("migrations");
+        let shift = crate::services::shift_service::open(
+            &path,
+            crate::models::shift::OpenShift {
+                shift_type: "morning".into(),
+                business_date: "2026-11-26".into(),
+                opened_by: None,
+                opening_cash_paise: 0,
+            },
+        )
+        .expect("shift");
+        let visit = create(
+            &path,
+            CreateVisit {
+                shift_id: shift.id,
+                patient_id: new_patient(&path, "Invoiced patient"),
+                doctor_id: None,
+                notes: None,
+            },
+        )
+        .expect("visit");
+        let charge = add_charge(
+            &path,
+            CreateVisitCharge {
+                visit_id: visit.id,
+                category: "other".into(),
+                description: "Consultation".into(),
+                amount_paise: 10_000,
+                paid_method: Some("unpaid".into()),
+            },
+        )
+        .expect("charge");
+        set_status(
+            &path,
+            visit.id,
+            SetVisitStatus {
+                status: "completed".into(),
+            },
+            Some("cashier"),
+        )
+        .expect("invoice");
+
+        let connection = db::open(&path).expect("open");
+        connection
+            .execute(
+                "UPDATE visits SET status = 'cancelled' WHERE id = ?1",
+                [visit.id],
+            )
+            .expect("tamper status");
+        drop(connection);
+
+        assert_eq!(
+            add_charge(
+                &path,
+                CreateVisitCharge {
+                    visit_id: visit.id,
+                    category: "other".into(),
+                    description: "Late charge".into(),
+                    amount_paise: 500,
+                    paid_method: Some("unpaid".into()),
+                },
+            )
+            .err()
+            .map(|error| error.code()),
+            Some("INVOICE_ALREADY_ISSUED")
+        );
+        assert_eq!(
+            delete_charge(&path, charge.id)
+                .err()
+                .map(|error| error.code()),
+            Some("INVOICE_ALREADY_ISSUED")
+        );
+        assert_eq!(
+            delete_visit(&path, visit.id)
+                .err()
+                .map(|error| error.code()),
+            Some("INVOICE_ALREADY_ISSUED")
+        );
+        let detail = crate::db::repositories::visit_repo::find_summary(
+            &db::open(&path).expect("open"),
+            visit.id,
+        )
+        .expect("summary")
+        .expect("visit still exists");
+        assert!(detail.invoice_number.is_some());
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn invoice_numbers_are_not_reused_after_a_raw_visit_deletion() {
+        let path = test_db_path();
+        db::run_migrations(&path).expect("migrations");
+        let shift = crate::services::shift_service::open(
+            &path,
+            crate::models::shift::OpenShift {
+                shift_type: "morning".into(),
+                business_date: "2026-11-26".into(),
+                opened_by: None,
+                opening_cash_paise: 0,
+            },
+        )
+        .expect("shift");
+        let first = create(
+            &path,
+            CreateVisit {
+                shift_id: shift.id,
+                patient_id: new_patient(&path, "Deleted patient"),
+                doctor_id: None,
+                notes: None,
+            },
+        )
+        .expect("first visit");
+        set_status(
+            &path,
+            first.id,
+            SetVisitStatus {
+                status: "completed".into(),
+            },
+            Some("cashier"),
+        )
+        .expect("first invoice");
+
+        let connection = db::open(&path).expect("open");
+        connection
+            .execute("DELETE FROM visits WHERE id = ?1", [first.id])
+            .expect("raw delete");
+        drop(connection);
+
+        let second = create(
+            &path,
+            CreateVisit {
+                shift_id: shift.id,
+                patient_id: new_patient(&path, "Next patient"),
+                doctor_id: None,
+                notes: None,
+            },
+        )
+        .expect("second visit");
+        let invoiced = set_status(
+            &path,
+            second.id,
+            SetVisitStatus {
+                status: "completed".into(),
+            },
+            Some("cashier"),
+        )
+        .expect("second invoice");
+        assert_eq!(
+            invoiced.invoice_number.as_deref(),
+            Some("BCH-20261126-0002")
+        );
         std::fs::remove_file(path).ok();
     }
 
