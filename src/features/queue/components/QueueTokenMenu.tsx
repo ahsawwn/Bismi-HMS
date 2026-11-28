@@ -4,7 +4,7 @@ import { Ban, Check, ExternalLink, PhoneCall, Printer, RotateCcw, SkipForward } 
 import { toast } from "sonner";
 
 import { canAccess, CONSULT_ROLES, DESK_ROLES } from "@/features/auth/lib/roles";
-import { openThermalDocument } from "@/features/reception/api/thermalApi";
+import { printThermalDocument } from "@/features/reception/api/thermalApi";
 import type { Role } from "@/features/auth/schemas/authSchema";
 import {
   ContextMenu,
@@ -38,8 +38,8 @@ export function QueueTokenMenu({
 
   async function printSlip() {
     try {
-      await openThermalDocument(token.visitId, "token");
-      toast.success(`${token.tokenLabel} slip opened for printing`);
+      await printThermalDocument(token.visitId, "token");
+      toast.success(`${token.tokenLabel} slip sent to the printer`);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not open the slip");
     }

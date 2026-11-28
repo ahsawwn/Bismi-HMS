@@ -4,7 +4,7 @@ import { toast } from "sonner";
 
 import { PatientEntryForm } from "@/features/reception/components/PatientEntryForm";
 import { TokenSuccess } from "@/features/reception/components/TokenSuccess";
-import { openThermalDocument } from "@/features/reception/api/thermalApi";
+import { printThermalDocument } from "@/features/reception/api/thermalApi";
 import type { ReceptionVisitResult } from "@/features/reception/schemas/receptionSchema";
 import { usePrintPreferences } from "@/features/settings/hooks/useSettings";
 import { useActiveShift } from "@/features/shifts/hooks/useShifts";
@@ -38,8 +38,8 @@ export function NewVisitDialog() {
     if (visitId === undefined) return;
     setPrinting(true);
     try {
-      await openThermalDocument(visitId, "token");
-      toast.success("Token slip opened for printing");
+      await printThermalDocument(visitId, "token");
+      toast.success("Token slip sent to the printer");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not open the token slip");
     } finally {

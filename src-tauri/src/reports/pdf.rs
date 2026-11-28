@@ -2,8 +2,8 @@ use std::io::Cursor;
 use std::path::Path;
 
 use printpdf::{
-    IndirectFontRef, Line, Mm, PdfDocument, PdfDocumentReference, PdfLayerIndex, PdfLayerReference,
-    PdfPageIndex, Point,
+    Color, IndirectFontRef, Line, Mm, PdfDocument, PdfDocumentReference, PdfLayerIndex,
+    PdfLayerReference, PdfPageIndex, Point, Rgb, Rect,
 };
 
 use crate::errors::AppError;
@@ -20,6 +20,11 @@ const CONTENT_WIDTH: f32 = PAGE_WIDTH - 2.0 * MARGIN;
 const TOP: f32 = PAGE_HEIGHT - 18.0;
 const BOTTOM: f32 = 20.0;
 
+const INK: (f32, f32, f32) = (0.09, 0.16, 0.24);
+const ACCENT: (f32, f32, f32) = (0.05, 0.35, 0.46);
+const PALE: (f32, f32, f32) = (0.92, 0.96, 0.97);
+const WHITE: (f32, f32, f32) = (1.0, 1.0, 1.0);
+
 /// Small, deterministic PDF builder. All text uses the bundled DejaVu font so
 /// rupee amounts are always written as plain ASCII `Rs 1,234.56`.
 pub struct PdfReport {
@@ -27,6 +32,12 @@ pub struct PdfReport {
     page: PdfPageIndex,
     layer: PdfLayerIndex,
     font: IndirectFontRef,
+    page_width: f32,
+    page_height: f32,
+    margin: f32,
+    content_width: f32,
+    top: f32,
+    bottom: f32,
     y: Mm,
     #[cfg(test)]
     rendered_text: Vec<String>,
@@ -34,15 +45,37 @@ pub struct PdfReport {
 
 impl PdfReport {
     pub fn new(title: &str) -> Result<Self, AppError> {
+        Self::sized(title, PAGE_WIDTH, PAGE_HEIGHT, MARGIN, TOP, BOTTOM)
+    }
+
+    /// Half of an A4 sheet (A5 portrait) used by the compact invoice layout.
+    pub fn new_half_a4(title: &str) -> Result<Self, AppError> {
+        Self::sized(title, 148.0, 210.0, 11.0, 198.0, 11.0)
+    }
+
+    fn sized(
+        title: &str,
+        page_width: f32,
+        page_height: f32,
+        margin: f32,
+        top: f32,
+        bottom: f32,
+    ) -> Result<Self, AppError> {
         let (document, page, layer) =
-            PdfDocument::new(title, Mm(PAGE_WIDTH), Mm(PAGE_HEIGHT), "Content");
+            PdfDocument::new(title, Mm(page_width), Mm(page_height), "Content");
         let font = document.add_external_font(Cursor::new(FONT_BYTES))?;
         Ok(Self {
             document,
             page,
             layer,
             font,
-            y: Mm(TOP),
+            page_width,
+            page_height,
+            content_width: page_width - 2.0 * margin,
+            margin,
+            top,
+            bottom,
+            y: Mm(top),
             #[cfg(test)]
             rendered_text: Vec::new(),
         })
@@ -57,7 +90,7 @@ impl PdfReport {
         reg_no: &str,
         gst_no: &str,
     ) {
-        self.write(hospital, 16.0);
+        self.header_band(hospital, 15.0);
         if !address.trim().is_empty() {
             self.write(address, 8.0);
         }
@@ -74,18 +107,58 @@ impl PdfReport {
         if !contact.is_empty() {
             self.write(&contact.join("  ·  "), 8.0);
         }
-        self.rule();
+        self.accent_rule();
+        self.blank(2.0);
     }
 
     pub fn title(&mut self, text: &str) {
-        self.write(text, 17.0);
+        self.ensure_space(16.0);
+        self.write_colored(text, 15.0, ACCENT);
         self.rule();
     }
 
     pub fn section(&mut self, text: &str) {
-        self.ensure_space(12.0);
+        self.ensure_space(14.0);
         self.y.0 -= 3.0;
-        self.write(text, 11.0);
+        self.fill_rect(
+            self.margin,
+            self.y.0 - 2.0,
+            1.6,
+            11.0,
+            ACCENT,
+        );
+        self.write_colored_at(text, 10.5, self.margin + 4.0, INK);
+        self.blank(1.5);
+    }
+
+    /// Soft card for summary values, used by invoices and clinical reports.
+    pub fn summary_card(&mut self, rows: &[(&str, String)]) {
+        let height = rows.len() as f32 * 11.0 + 6.0;
+        self.ensure_space(height + 4.0);
+        let top = self.y.0 + 3.0;
+        self.fill_rect(self.margin, top - height, self.content_width, height, PALE);
+        self.y.0 = top - 7.0;
+        for (label, value) in rows {
+            self.write_at(
+                &format!("{label}: {value}"),
+                8.0,
+                self.margin + 3.0,
+                INK,
+            );
+            self.y.0 -= 10.0;
+        }
+        self.y.0 = top - height - 3.0;
+    }
+
+    /// Small right-aligned status pill such as PAID or BALANCE DUE.
+    pub fn status_badge(&mut self, text: &str, paid: bool) {
+        self.ensure_space(14.0);
+        let color = if paid { ACCENT } else { INK };
+        let width = (text.chars().count() as f32 * 4.2 + 12.0).min(self.content_width);
+        let x = self.margin + self.content_width - width;
+        self.fill_rect(x, self.y.0 - 8.0, width, 11.0, color);
+        self.write_colored_at(text, 8.0, x + 5.0, WHITE);
+        self.y.0 -= 14.0;
     }
 
     pub fn paragraph(&mut self, text: &str) {
@@ -129,7 +202,12 @@ impl PdfReport {
     }
 
     pub fn money_row(&mut self, label: &str, paise: i64) {
-        self.write(&format!("{label}: {}", format_pkr(paise)), 8.5);
+        self.ensure_space(12.0);
+        let value = format_pkr(paise);
+        self.write_at(label, 8.5, self.margin, INK);
+        let value_x = self.margin + self.content_width - value.chars().count() as f32 * 4.0;
+        self.write_at(&value, 8.5, value_x, INK);
+        self.y.0 -= 11.5;
     }
 
     pub fn note(&mut self, text: &str) {
@@ -146,43 +224,57 @@ impl PdfReport {
     }
 
     pub fn rule(&mut self) {
-        self.ensure_space(4.0);
+        self.ensure_space(5.0);
         let layer = self.layer();
         layer.add_line(Line {
             points: vec![
-                (Point::new(Mm(MARGIN), Mm(self.y.0)), false),
-                (Point::new(Mm(MARGIN + CONTENT_WIDTH), Mm(self.y.0)), false),
+                (Point::new(Mm(self.margin), Mm(self.y.0)), false),
+                (
+                    Point::new(Mm(self.margin + self.content_width), Mm(self.y.0)),
+                    false,
+                ),
             ],
             is_closed: false,
         });
         self.y.0 -= 5.0;
     }
 
+    fn accent_rule(&mut self) {
+        self.ensure_space(5.0);
+        self.fill_rect(self.margin, self.y.0 - 1.0, self.content_width, 1.2, ACCENT);
+        self.y.0 -= 4.0;
+    }
+
+    pub fn blank(&mut self, mm: f32) {
+        self.y.0 -= mm.max(0.0);
+    }
+
+    fn header_band(&mut self, text: &str, size: f32) {
+        self.ensure_space(size + 14.0);
+        let top = self.y.0 + 8.0;
+        self.fill_rect(self.margin - 4.0, top - 16.0, self.content_width + 8.0, 16.0, ACCENT);
+        self.write_colored_at(text, size, self.margin, WHITE);
+        self.y.0 = top - 20.0;
+    }
+
     /// Columns are given as relative widths; they are scaled to the content width.
     pub fn table(&mut self, headers: &[&str], rows: &[Vec<String>], widths: &[f32]) {
-        let positions = column_positions(widths);
-        self.write_row(
-            headers.iter().map(|value| value.to_string()).collect(),
-            &positions,
-            8.0,
-        );
-        self.rule();
-        for row in rows {
-            self.write_row(row.clone(), &positions, 7.5);
+        let positions = self.column_positions(widths);
+        self.table_header(headers, &positions);
+        for (index, row) in rows.iter().enumerate() {
+            if index % 2 == 1 {
+                self.row_band(&positions);
+            }
+            self.write_row(row.clone(), &positions, 7.5, INK);
         }
     }
 
     /// Table variant for clinical cells: each cell wraps within its column.
     pub fn table_wrapped(&mut self, headers: &[&str], rows: &[Vec<String>], widths: &[f32]) {
-        let positions = column_positions(widths);
+        let positions = self.column_positions(widths);
         let size = 7.5;
-        self.write_row(
-            headers.iter().map(|value| value.to_string()).collect(),
-            &positions,
-            8.0,
-        );
-        self.rule();
-        for row in rows {
+        self.table_header(headers, &positions);
+        for (index, row) in rows.iter().enumerate() {
             let cells: Vec<Vec<String>> = row
                 .iter()
                 .enumerate()
@@ -190,26 +282,43 @@ impl PdfReport {
                     let width = positions
                         .get(index)
                         .map(|(_, width)| *width)
-                        .unwrap_or(CONTENT_WIDTH);
+                        .unwrap_or(self.content_width);
                     wrap_text(cell, chars_per_line(size, (width - 2.0).max(1.0)))
                 })
                 .collect();
             let height = cells.iter().map(Vec::len).max().unwrap_or(1);
+            self.fill_rect(
+                self.margin,
+                self.y.0 - (height as f32 * (size + 2.0)),
+                self.content_width,
+                height as f32 * (size + 2.0),
+                if index % 2 == 1 { PALE } else { WHITE },
+            );
             for line in 0..height {
                 self.ensure_space(size + 2.0);
-                for (index, cell) in cells.iter().enumerate() {
-                    let Some((x, _)) = positions.get(index) else {
+                for (column_index, cell) in cells.iter().enumerate() {
+                    let Some((x, _)) = positions.get(column_index) else {
                         break;
                     };
                     let rendered = cell.get(line).cloned().unwrap_or_default();
-                    self.layer()
-                        .use_text(&rendered, size, Mm(*x), Mm(self.y.0), &self.font);
-                    #[cfg(test)]
-                    self.rendered_text.push(rendered);
+                    self.write_colored_at(&rendered, size, *x, INK);
                 }
                 self.y.0 -= size + 2.0;
             }
         }
+    }
+
+    fn table_header(&mut self, headers: &[&str], positions: &[(f32, f32)]) {
+        self.ensure_space(16.0);
+        let top = self.y.0;
+        self.fill_rect(self.margin, top - 10.0, self.content_width, 10.0, ACCENT);
+        self.y.0 = top - 7.0;
+        let values: Vec<String> = headers.iter().map(|value| value.to_string()).collect();
+        self.write_row(values, positions, 8.0, WHITE);
+    }
+
+    fn row_band(&mut self, _positions: &[(f32, f32)]) {
+        self.fill_rect(self.margin, self.y.0 - 10.5, self.content_width, 10.5, PALE);
     }
 
     pub fn save(self, path: &Path) -> Result<(), AppError> {
@@ -232,27 +341,76 @@ impl PdfReport {
     }
 
     fn ensure_space(&mut self, needed: f32) {
-        if self.y.0 - needed < BOTTOM {
-            let (page, layer) = self
-                .document
-                .add_page(Mm(PAGE_WIDTH), Mm(PAGE_HEIGHT), "Content");
+        if self.y.0 - needed < self.bottom {
+            let (page, layer) = self.document.add_page(
+                Mm(self.page_width),
+                Mm(self.page_height),
+                "Content",
+            );
             self.page = page;
             self.layer = layer;
-            self.y.0 = TOP;
+            self.y.0 = self.top;
         }
     }
 
     fn write(&mut self, text: &str, size: f32) {
-        self.ensure_space(size + 2.0);
-        let rendered = fit(text, chars_per_line(size, CONTENT_WIDTH));
-        self.layer()
-            .use_text(&rendered, size, Mm(MARGIN), Mm(self.y.0), &self.font);
-        #[cfg(test)]
-        self.rendered_text.push(rendered);
+        self.write_colored_at(text, size, self.margin, INK);
         self.y.0 -= size + 3.0;
     }
 
-    fn write_row(&mut self, cells: Vec<String>, positions: &[(f32, f32)], size: f32) {
+    fn write_at(&mut self, text: &str, size: f32, x: f32, color: (f32, f32, f32)) {
+        self.write_colored_at(text, size, x, color);
+    }
+
+    fn write_colored(&mut self, text: &str, size: f32, color: (f32, f32, f32)) {
+        self.write_colored_at(text, size, self.margin, color);
+    }
+
+    fn write_colored_at(&mut self, text: &str, size: f32, x: f32, color: (f32, f32, f32)) {
+        self.ensure_space(size + 2.0);
+        let rendered = fit(text, chars_per_line(size, self.content_width));
+        self.layer().set_fill_color(rgb(color));
+        self.layer()
+            .use_text(&rendered, size, Mm(x), Mm(self.y.0), &self.font);
+        self.layer().set_fill_color(rgb(INK));
+        #[cfg(test)]
+        self.rendered_text.push(rendered);
+    }
+
+    fn fill_rect(&mut self, x: f32, y: f32, width: f32, height: f32, color: (f32, f32, f32)) {
+        self.layer().set_fill_color(rgb(color));
+        self.layer().add_rect(Rect::new(
+            Mm(x),
+            Mm(y),
+            Mm(x + width),
+            Mm(y + height),
+        ));
+        self.layer().set_fill_color(rgb(INK));
+    }
+
+    fn column_positions(&self, widths: &[f32]) -> Vec<(f32, f32)> {
+        let total_width: f32 = widths.iter().sum();
+        if total_width <= 0.0 {
+            return Vec::new();
+        }
+        widths
+            .iter()
+            .scan(self.margin, |cursor, width| {
+                let scaled = self.content_width * width / total_width;
+                let start = *cursor;
+                *cursor += scaled;
+                Some((start, scaled))
+            })
+            .collect()
+    }
+
+    fn write_row(
+        &mut self,
+        cells: Vec<String>,
+        positions: &[(f32, f32)],
+        size: f32,
+        color: (f32, f32, f32),
+    ) {
         self.ensure_space(size + 2.0);
         for (index, cell) in cells.iter().enumerate() {
             let Some((x, width)) = positions.get(index) else {
@@ -260,29 +418,14 @@ impl PdfReport {
             };
             let max_chars = chars_per_line(size, (width - 2.0).max(1.0)).max(4);
             let rendered = fit(cell, max_chars);
-            self.layer()
-                .use_text(&rendered, size, Mm(*x), Mm(self.y.0), &self.font);
-            #[cfg(test)]
-            self.rendered_text.push(rendered);
+            self.write_colored_at(&rendered, size, *x, color);
         }
         self.y.0 -= size + 3.0;
     }
 }
 
-fn column_positions(widths: &[f32]) -> Vec<(f32, f32)> {
-    let total_width: f32 = widths.iter().sum();
-    if total_width <= 0.0 {
-        return Vec::new();
-    }
-    widths
-        .iter()
-        .scan(MARGIN, |cursor, width| {
-            let scaled = CONTENT_WIDTH * width / total_width;
-            let start = *cursor;
-            *cursor += scaled;
-            Some((start, scaled))
-        })
-        .collect()
+fn rgb(color: (f32, f32, f32)) -> Color {
+    Color::Rgb(Rgb::new(color.0, color.1, color.2, None))
 }
 
 fn fit(text: &str, max_chars: usize) -> String {

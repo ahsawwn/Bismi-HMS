@@ -6,7 +6,10 @@ use std::process::Command;
 
 use crate::errors::AppError;
 use crate::models::user::SessionUser;
-use crate::services::{print_request_service, report_service};
+use crate::services::{
+    print_request_service, report_service,
+    reports::pdf::{invoice_receipt, token_slip},
+};
 
 fn require_clinical_pdf(kind: &str) -> Result<(), AppError> {
     if matches!(kind, "prescription" | "lab_report") {
@@ -62,6 +65,41 @@ pub fn print_clinical_pdf(
         print_request_service::mark_printed(db_path, request_id, actor)?;
     }
     Ok(())
+}
+
+/// Generate and physically print an 80mm token slip. Marking happens only after
+/// the spool command succeeds, so a failed print stays available for retry.
+pub fn print_token_slip(
+    db_path: &Path,
+    visit_id: i64,
+    actor: &SessionUser,
+) -> Result<(), AppError> {
+    let path = token_slip::generate(db_path, visit_id)?;
+    spool(&path)?;
+    token_slip::mark_printed(db_path, visit_id, "token", actor)
+}
+
+/// Generate and physically print the 80mm invoice receipt.
+pub fn print_invoice_receipt(
+    db_path: &Path,
+    visit_id: i64,
+    actor: &SessionUser,
+) -> Result<(), AppError> {
+    let path = invoice_receipt::generate(db_path, visit_id)?;
+    spool(&path)?;
+    token_slip::mark_printed(db_path, visit_id, "invoice", actor)
+}
+
+/// Generate and physically print either invoice format on the desktop host.
+pub fn print_invoice_document(
+    db_path: &Path,
+    visit_id: i64,
+    format: Option<&str>,
+    actor: &SessionUser,
+) -> Result<(), AppError> {
+    let path = report_service::invoice_document(db_path, visit_id, format)?;
+    spool(&path)?;
+    token_slip::mark_printed(db_path, visit_id, "invoice", actor)
 }
 
 #[cfg(target_os = "windows")]

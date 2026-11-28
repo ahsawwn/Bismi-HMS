@@ -184,6 +184,12 @@ pub fn call(
             arg_i64(&args, "visitId")?,
         )
         .map(|path| path.to_string_lossy().into_owned())),
+        "generate_invoice_document" => ok(report_service::invoice_document(
+            db,
+            arg_i64(&args, "visitId")?,
+            arg_optional_string(&args, "format")?.as_deref(),
+        )
+        .map(|path| path.to_string_lossy().into_owned())),
         "print_packet" => ok(report_service::print_packet(db, arg_i64(&args, "visitId")?)),
 
         // Lab.

@@ -12,6 +12,7 @@ use crate::db::{
 };
 use crate::errors::AppError;
 use crate::models::report::{DateRange, PayslipInput};
+use crate::models::settings::{normalize_invoice_format, INVOICE_FORMAT_HALF_A4};
 use crate::reports::pdf::{format_pkr, PdfReport};
 use crate::services::{
     consultation_service, daily_record_service, print_request_service, salary_service,
@@ -24,9 +25,22 @@ fn branded(
     document_title: &str,
     report_title: &str,
 ) -> Result<PdfReport, AppError> {
+    branded_sized(db_path, document_title, report_title, false)
+}
+
+fn branded_sized(
+    db_path: &Path,
+    document_title: &str,
+    report_title: &str,
+    half_a4: bool,
+) -> Result<PdfReport, AppError> {
     let settings: HashMap<String, String> = settings_service::all(db_path)?.into_iter().collect();
     let value = |key: &str| settings.get(key).map(String::as_str);
-    let mut pdf = PdfReport::new(document_title)?;
+    let mut pdf = if half_a4 {
+        PdfReport::new_half_a4(document_title)?
+    } else {
+        PdfReport::new(document_title)?
+    };
     pdf.brand(
         value("hospital.name")
             .filter(|name| !name.trim().is_empty())
@@ -144,10 +158,41 @@ fn shift_report_in(
 /// Generates the printed invoice for a completed visit. Invoice numbers are
 /// assigned once at completion, so this never regenerates a number.
 pub fn invoice_pdf(db_path: &Path, visit_id: i64) -> Result<PathBuf, AppError> {
-    finish_in(build_invoice(db_path, visit_id)?, "invoice", None)
+    finish_in(build_invoice(db_path, visit_id, false)?, "invoice", None)
 }
 
-fn build_invoice(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppError> {
+/// Configured invoice paper format. Callers may still pass an explicit format.
+pub fn invoice_format(db_path: &Path) -> Result<String, AppError> {
+    let settings: HashMap<String, String> = settings_service::all(db_path)?.into_iter().collect();
+    Ok(normalize_invoice_format(
+        settings.get("print.invoice_format").map(String::as_str),
+    ))
+}
+
+/// Generates either the 80mm receipt or the half-A4 invoice sheet. Both builders
+/// live in Rust; LAN clients only receive the resulting bytes.
+pub fn invoice_document(
+    db_path: &Path,
+    visit_id: i64,
+    format: Option<&str>,
+) -> Result<PathBuf, AppError> {
+    let format = normalize_invoice_format(format.or(Some(&invoice_format(db_path)?)));
+    let half_a4 = format == INVOICE_FORMAT_HALF_A4;
+    let pdf = build_invoice(db_path, visit_id, half_a4)?;
+    let prefix = if half_a4 { "invoice_a5" } else { "invoice_80mm" };
+    finish_in(pdf, prefix, None)
+}
+
+pub fn invoice_document_bytes(
+    db_path: &Path,
+    visit_id: i64,
+    format: Option<&str>,
+) -> Result<Vec<u8>, AppError> {
+    let format = normalize_invoice_format(format.or(Some(&invoice_format(db_path)?)));
+    build_invoice(db_path, visit_id, format == INVOICE_FORMAT_HALF_A4)?.into_bytes()
+}
+
+fn build_invoice(db_path: &Path, visit_id: i64, half_a4: bool) -> Result<PdfReport, AppError> {
     if visit_id <= 0 {
         return Err(AppError::Validation("visitId must be positive".into()));
     }
@@ -165,18 +210,23 @@ fn build_invoice(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppError> {
             })?;
 
     let title = format!("Invoice {invoice_number}");
-    let mut pdf = branded(db_path, &title, &title)?;
-    pdf.key_value("Invoice No", invoice_number);
-    pdf.key_value(
-        "Issued",
-        detail.visit.invoice_generated_at.as_deref().unwrap_or("—"),
-    );
-    pdf.key_value("Patient", &detail.visit.patient_name);
-    pdf.key_value("Doctor", detail.visit.doctor_name.as_deref().unwrap_or("—"));
-    pdf.key_value(
-        "Visit",
-        &format!("#{} · {}", detail.visit.id, detail.visit.created_at),
-    );
+    let mut pdf = branded_sized(db_path, &title, &title, half_a4)?;
+    pdf.summary_card(&[
+        ("Invoice No", invoice_number.to_owned()),
+        (
+            "Issued",
+            detail.visit.invoice_generated_at.as_deref().unwrap_or("—").to_owned(),
+        ),
+        ("Patient", detail.visit.patient_name.clone()),
+        (
+            "Doctor",
+            detail.visit.doctor_name.as_deref().unwrap_or("—").to_owned(),
+        ),
+        (
+            "Visit",
+            format!("#{} · {}", detail.visit.id, detail.visit.created_at),
+        ),
+    ]);
 
     pdf.section("Charges");
     let rows: Vec<Vec<String>> = detail
@@ -197,6 +247,7 @@ fn build_invoice(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppError> {
         &[2.0, 5.0, 2.0, 2.0],
     );
     pdf.money_row("Total", detail.visit.total_paise);
+    pdf.status_badge("PAID", detail.visit.total_paise >= 0);
     pdf.signature_lines();
     Ok(pdf)
 }
@@ -393,7 +444,7 @@ pub fn print_request_bytes(db_path: &Path, request_id: i64) -> Result<Vec<u8>, A
         "lab_report" => {
             Ok(build_lab_report(db_path, request.visit_id, request.lab_order_id)?.into_bytes()?)
         }
-        "invoice" => Ok(build_invoice(db_path, request.visit_id)?.into_bytes()?),
+        "invoice" => Ok(build_invoice(db_path, request.visit_id, false)?.into_bytes()?),
         "packet" => Ok(build_print_packet(db_path, request.visit_id)?.into_bytes()?),
         other => Err(AppError::Validation(format!("Unknown print kind: {other}"))),
     }
@@ -408,46 +459,54 @@ fn build_prescription(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
         &format!("Prescription - Visit #{visit_id}"),
         "Prescription",
     )?;
-    pdf.key_value("Patient", &visit.patient_name);
-    pdf.key_value("Doctor", visit.doctor_name.as_deref().unwrap_or("—"));
-    pdf.key_value("Visit", &format!("#{} · {}", visit.id, visit.created_at));
+    pdf.summary_card(&[
+        ("Patient", visit.patient_name.clone()),
+        (
+            "Doctor",
+            visit.doctor_name.as_deref().unwrap_or("—").to_owned(),
+        ),
+        (
+            "Visit",
+            format!("#{} · {}", visit.id, visit.created_at),
+        ),
+    ]);
     let prescriptions = prescription_repo::list_for_visit(&connection, visit_id)?;
     if prescriptions.is_empty() {
+        pdf.section("Note");
         pdf.paragraph_wrapped("No prescription recorded.");
     }
     for (index, prescription) in prescriptions.iter().enumerate() {
-        pdf.key_value(
-            &format!("Prescription {}", index + 1),
-            &format!(
-                "{} · {}",
-                prescription
-                    .prescription
-                    .doctor_name
-                    .as_deref()
-                    .unwrap_or("—"),
-                prescription.prescription.created_at
-            ),
-        );
-        pdf.key_value_wrapped(
-            "Complaints",
+        pdf.section(&format!(
+            "Prescription {} · {} · {}",
+            index + 1,
+            prescription
+                .prescription
+                .doctor_name
+                .as_deref()
+                .unwrap_or("—"),
+            prescription.prescription.created_at
+        ));
+        pdf.paragraph_wrapped(&format!(
+            "Complaints: {}",
             prescription
                 .prescription
                 .complaints
                 .as_deref()
-                .unwrap_or("—"),
-        );
-        pdf.key_value_wrapped(
-            "Diagnosis",
+                .unwrap_or("—")
+        ));
+        pdf.paragraph_wrapped(&format!(
+            "Diagnosis: {}",
             prescription
                 .prescription
                 .diagnosis
                 .as_deref()
-                .unwrap_or("—"),
-        );
-        pdf.key_value_wrapped(
-            "Advice",
-            prescription.prescription.advice.as_deref().unwrap_or("—"),
-        );
+                .unwrap_or("—")
+        ));
+        pdf.paragraph_wrapped(&format!(
+            "Advice: {}",
+            prescription.prescription.advice.as_deref().unwrap_or("—")
+        ));
+        pdf.blank(2.0);
         let rows: Vec<Vec<String>> = prescription
             .items
             .iter()
@@ -496,9 +555,9 @@ fn build_lab_report(
         &format!("Lab report - Visit #{visit_id}"),
         "Laboratory report",
     )?;
-    pdf.key_value("Patient", &visit.patient_name);
-    pdf.key_value("Doctor", visit.doctor_name.as_deref().unwrap_or("—"));
-    pdf.key_value("Visit", &format!("#{} · {}", visit.id, visit.created_at));
+    pdf.key_value_wrapped("Patient", &visit.patient_name);
+    pdf.key_value_wrapped("Doctor", visit.doctor_name.as_deref().unwrap_or("—"));
+    pdf.key_value_wrapped("Visit", &format!("#{} · {}", visit.id, visit.created_at));
     for order in orders {
         if order.visit_id != visit_id {
             return Err(AppError::Validation(

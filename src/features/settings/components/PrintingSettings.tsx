@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { Save } from "lucide-react";
 import { toast } from "sonner";
 
@@ -8,6 +8,9 @@ import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/shared/components/ui/select";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { printingFormSchema, type PrintingFormValues } from "../schemas/settingsSchema";
@@ -21,6 +24,7 @@ const FIELDS: ReadonlyArray<{ key: string; field: Field; boolean?: boolean }> = 
   { key: "print.auto_invoice_receipt", field: "autoInvoiceReceipt", boolean: true },
   { key: "print.thermal_printer_name", field: "thermalPrinterName" },
   { key: "print.thermal_footer_message", field: "thermalFooterMessage" },
+  { key: "print.invoice_format", field: "invoiceFormat" },
   { key: "queue.display_show_full_name", field: "displayShowFullName", boolean: true },
   { key: "queue.display_message", field: "displayMessage" },
 ];
@@ -39,6 +43,7 @@ export function PrintingSettings() {
       autoInvoiceReceipt: false,
       thermalPrinterName: "",
       thermalFooterMessage: "Thank you for visiting!",
+      invoiceFormat: "80mm",
       displayShowFullName: false,
       displayMessage: "",
     },
@@ -52,6 +57,7 @@ export function PrintingSettings() {
       thermalPrinterName: settings.data["print.thermal_printer_name"] ?? "",
       thermalFooterMessage:
         settings.data["print.thermal_footer_message"] ?? "Thank you for visiting!",
+      invoiceFormat: settings.data["print.invoice_format"] === "half-a4" ? "half-a4" : "80mm",
       displayShowFullName: asBoolean(settings.data["queue.display_show_full_name"]),
       displayMessage: settings.data["queue.display_message"] ?? "",
     });
@@ -92,7 +98,7 @@ export function PrintingSettings() {
           <SettingToggle
             control={form.control}
             name="autoTokenSlip"
-            label="Open token slip automatically after registration"
+            label="Print token slip automatically after registration"
           />
           <SettingToggle
             control={form.control}
@@ -114,6 +120,27 @@ export function PrintingSettings() {
                 {form.formState.errors.thermalFooterMessage.message}
               </p>
             )}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="invoice-format">Default invoice paper</Label>
+            <Controller
+              control={form.control}
+              name="invoiceFormat"
+              render={({ field }) => (
+                <Select value={field.value} onValueChange={field.onChange}>
+                  <SelectTrigger id="invoice-format">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="80mm">80mm thermal receipt</SelectItem>
+                    <SelectItem value="half-a4">Half A4 invoice sheet</SelectItem>
+                  </SelectContent>
+                </Select>
+              )}
+            />
+            <p className="text-xs text-muted-foreground">
+              Billing staff can override this choice for each invoice.
+            </p>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="display-message">Waiting-screen message</Label>

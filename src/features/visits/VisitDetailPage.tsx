@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from "react-router-dom";
 import { format } from "date-fns";
-import { ArrowLeft, Check, CircleSlash, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, CircleSlash, Printer, Receipt, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
@@ -9,7 +9,11 @@ import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { LabsCard } from "@/features/labs/components/LabsCard";
 import { StockMovementDialog } from "@/features/pharmacy/components/StockMovementDialog";
 import { PrescriptionsCard } from "@/features/prescriptions/components/PrescriptionsList";
-import { openThermalDocument } from "@/features/reception/api/thermalApi";
+import {
+  printInvoiceDocument,
+  printThermalDocument,
+  type InvoiceFormat,
+} from "@/features/reception/api/thermalApi";
 import { PrintPacketButton } from "@/features/reports/components/PrintPacketButton";
 import { usePrintPreferences } from "@/features/settings/hooks/useSettings";
 import { useShifts } from "@/features/shifts/hooks/useShifts";
@@ -58,6 +62,15 @@ export default function VisitDetailPage() {
   const shift = shifts.data?.find((item) => item.id === detail.shiftId);
   const readOnly = Boolean(shift?.closedAt) || detail.status === "cancelled";
 
+  async function printWithFeedback(action: () => Promise<void>, label: string) {
+    try {
+      await action();
+      toast.success(`${label} sent to the printer`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : `Could not print ${label.toLowerCase()}`);
+    }
+  }
+
   function changeStatus(status: VisitStatus) {
     setStatus.mutate(
       { id: visitId, input: { status } },
@@ -68,11 +81,11 @@ export default function VisitDetailPage() {
             return;
           }
           try {
-            await openThermalDocument(visitId, "invoice");
-            toast.success("Invoice receipt opened for printing");
+            await printThermalDocument(visitId, "invoice");
+            toast.success("Invoice receipt sent to the printer");
           } catch (error) {
             toast.error(
-              error instanceof Error ? error.message : "Could not open the invoice receipt"
+              error instanceof Error ? error.message : "Could not print the invoice receipt"
             );
           }
         },
@@ -126,6 +139,32 @@ export default function VisitDetailPage() {
             <Button size="sm" variant="outline" onClick={() => changeStatus("open")} loading={setStatus.isPending}>
               <RotateCcw /> Reopen
             </Button>
+          )}
+          {canPrintReceipt && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => void printWithFeedback(() => printThermalDocument(visitId, "token"), "Token slip")}
+            >
+              <Printer /> Print token slip
+            </Button>
+          )}
+          {canViewBilling && detail.invoiceNumber && (
+            <>
+              {(["80mm", "half-a4"] as const).map((format: InvoiceFormat) => (
+                <Button
+                  key={format}
+                  size="sm"
+                  variant="outline"
+                  onClick={() => void printWithFeedback(
+                    () => printInvoiceDocument(visitId, format),
+                    `${format} invoice`
+                  )}
+                >
+                  <Receipt /> Print {format === "80mm" ? "80mm" : "half-A4"} invoice
+                </Button>
+              ))}
+            </>
           )}
           {!readOnly && (
             <AlertDialog>
