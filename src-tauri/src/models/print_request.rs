@@ -1,6 +1,12 @@
 use serde::{Deserialize, Serialize};
 
-pub const PRINT_KINDS: [&str; 4] = ["lab_report", "prescription", "invoice", "packet"];
+pub const PRINT_KINDS: [&str; 5] = [
+    "lab_report",
+    "prescription",
+    "invoice",
+    "packet",
+    "billing_handoff",
+];
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]

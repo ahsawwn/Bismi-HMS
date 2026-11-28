@@ -12,7 +12,7 @@ use crate::models::user::SessionUser;
 use crate::services::{
     audit_service, backup_service, consultation_service, daily_record_service, dashboard_service,
     doctor_service, expense_service, income_service, invoice_service, ipd_service, iv_service,
-    lab_service, notification_service, owner_service, patient_service, pharmacy_service,
+    lab_intake_service, lab_service, notification_service, owner_service, patient_service, pharmacy_service,
     prescription_service,
     print_request_service, queue_service, reception_service, report_service,
     reports::pdf::{invoice_receipt as invoice_receipt_service, token_slip as token_slip_service},
@@ -240,6 +240,7 @@ pub fn call(
         )),
         "get_lab_order" => ok(lab_service::get_order_for(db, arg_i64(&args, "id")?, user)),
         "create_lab_order" => ok(lab_service::create_order_for(db, parse(&args)?, user)),
+        "create_lab_intake" => ok(lab_intake_service::create(db, user, parse(&args)?)),
         "set_lab_order_status" => ok(lab_service::set_order_status_for(
             db,
             arg_i64(&args, "id")?,

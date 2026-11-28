@@ -1,4 +1,5 @@
-import { CheckCircle2, Download, Printer, RotateCw } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowUpRight, CheckCircle2, Download, Printer, RotateCw } from "lucide-react";
 
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
@@ -28,7 +29,7 @@ export default function PrintInboxPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Print inbox"
-        description="Prescriptions and approved lab reports sent here by doctors and the lab."
+        description="Prescriptions, approved lab reports, and lab billing handoffs sent here by clinical staff."
         action={
           <Button size="sm" variant="outline" onClick={() => inbox.refetch()} disabled={inbox.isFetching}>
             <RotateCw /> Refresh
@@ -87,6 +88,7 @@ function PrintInboxRow({
   busy,
 }: PrintInboxRowProps) {
   const clinicalPdf = request.kind === "lab_report" || request.kind === "prescription";
+  const billingHandoff = request.kind === "billing_handoff";
 
   return (
     <Card>
@@ -103,25 +105,35 @@ function PrintInboxRow({
             <CheckCircle2 className="size-3" /> Printed
           </Badge>
         ) : null}
-        {clinicalPdf ? (
+        {billingHandoff ? (
+          <Button asChild size="sm">
+            <Link to={`/visits/${request.visitId}`}>
+              Open for billing <ArrowUpRight />
+            </Link>
+          </Button>
+        ) : (
           <>
-            <Button size="sm" variant="outline" onClick={onSave} disabled={busy}>
-              <Download /> Save PDF
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={onDirectPrint}
-              disabled={busy || !canDirectPrint}
-              title={canDirectPrint ? "Send to the desktop printer" : "Direct printing is desktop-only"}
-            >
-              <Printer /> Print A4
+            {clinicalPdf && (
+              <>
+                <Button size="sm" variant="outline" onClick={onSave} disabled={busy}>
+                  <Download /> Save PDF
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={onDirectPrint}
+                  disabled={busy || !canDirectPrint}
+                  title={canDirectPrint ? "Send to the desktop printer" : "Direct printing is desktop-only"}
+                >
+                  <Printer /> Print A4
+                </Button>
+              </>
+            )}
+            <Button size="sm" onClick={onOpen} disabled={busy}>
+              <Printer /> {request.printedAt ? "Reprint" : "Print"}
             </Button>
           </>
-        ) : null}
-        <Button size="sm" onClick={onOpen} disabled={busy}>
-          <Printer /> {request.printedAt ? "Reprint" : "Print"}
-        </Button>
+        )}
       </CardContent>
     </Card>
   );

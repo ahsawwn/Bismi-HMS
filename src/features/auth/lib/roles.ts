@@ -29,7 +29,12 @@ const FINANCE_PATHS = [
 ];
 const CLINICAL_PATHS = ["/", "/visits", "/patients"];
 const LAB_PATHS = ["/labs"];
-const LAB_ADMIN_PATHS = ["/lab/print-approvals", "/labs/tests", "/labs/profiles"];
+const LAB_ADMIN_PATHS = [
+  "/lab/print-approvals",
+  "/labs/intake",
+  "/labs/tests",
+  "/labs/profiles",
+];
 const DESK_PATHS = ["/print-inbox"];
 const IPD_PATHS = ["/ipd"];
 const PHARMACY_PATHS = ["/pharmacy"];

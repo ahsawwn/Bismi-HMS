@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { createLabIntake } from "../api/labIntakeApi";
 import {
   createLabOrder,
   createLabProfile,
@@ -16,6 +17,7 @@ import {
   updateLabProfile,
   updateLabTest,
 } from "../api/labApi";
+import type { LabIntakeInput, LabIntakeResult } from "../schemas/labIntakeSchema";
 import type {
   RecordLabResultInput,
   RefuseLabItemInput,
@@ -25,6 +27,8 @@ import type {
   UpdateLabTestInput,
 } from "../schemas/labSchema";
 import { consultationKeys } from "@/features/consultations/hooks/useConsultations";
+import { patientKeys } from "@/features/patients/hooks/usePatients";
+import { printRequestKeys } from "@/features/print-requests/hooks/usePrintRequests";
 import { searchKeys } from "@/features/search/hooks/useGlobalSearch";
 import { invalidateFinancialViews } from "@/shared/lib/query-invalidation";
 
@@ -156,6 +160,22 @@ export function useCreateLabOrder() {
       void Promise.all([
         queryClient.invalidateQueries({ queryKey: labKeys.all }),
         // Ordering a test adds an unpaid charge, so billing views must refresh too.
+        invalidateFinancialViews(queryClient),
+      ]);
+    },
+  });
+}
+
+/** Lab intake writes an unpaid charge and a reception handoff; refresh both views. */
+export function useCreateLabIntake() {
+  const queryClient = useQueryClient();
+  return useMutation<LabIntakeResult, Error, LabIntakeInput>({
+    mutationFn: createLabIntake,
+    onSuccess: () => {
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: labKeys.all }),
+        queryClient.invalidateQueries({ queryKey: patientKeys.all }),
+        queryClient.invalidateQueries({ queryKey: printRequestKeys.inbox() }),
         invalidateFinancialViews(queryClient),
       ]);
     },

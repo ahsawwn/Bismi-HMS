@@ -40,7 +40,7 @@ use crate::commands::iv::{
     list_visit_iv_recordings,
 };
 use crate::commands::labs::{
-    create_lab_order, create_lab_profile, create_lab_test, get_lab_order, get_lab_profile,
+    create_lab_intake, create_lab_order, create_lab_profile, create_lab_test, get_lab_order, get_lab_profile,
     list_lab_orders, list_lab_profiles, list_lab_tests, list_patient_lab_orders,
     list_visit_lab_orders, record_lab_result, refuse_lab_item, set_lab_order_status,
     set_lab_test_price, update_lab_profile, update_lab_test,
@@ -197,6 +197,7 @@ pub fn run() {
             list_patient_lab_orders,
             get_lab_order,
             create_lab_order,
+            create_lab_intake,
             set_lab_order_status,
             record_lab_result,
             refuse_lab_item,

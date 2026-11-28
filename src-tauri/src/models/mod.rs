@@ -5,6 +5,7 @@ pub mod owner;
 pub mod doctor;
 pub mod consultation;
 pub mod lab;
+pub mod lab_intake;
 pub mod notification;
 pub mod print_request;
 pub mod patient;

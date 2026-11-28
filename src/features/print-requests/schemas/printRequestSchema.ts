@@ -1,6 +1,12 @@
 import { z } from "zod";
 
-export const printKindSchema = z.enum(["lab_report", "prescription", "invoice", "packet"]);
+export const printKindSchema = z.enum([
+  "lab_report",
+  "prescription",
+  "invoice",
+  "packet",
+  "billing_handoff",
+]);
 export const printStatusSchema = z.enum(["pending", "approved", "rejected", "printed"]);
 
 export const printRequestSchema = z.object({
@@ -38,4 +44,5 @@ export const PRINT_KIND_LABELS: Record<PrintKind, string> = {
   prescription: "Prescription",
   invoice: "Invoice",
   packet: "Print packet",
+  billing_handoff: "Billing handoff",
 };
