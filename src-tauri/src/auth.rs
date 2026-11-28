@@ -26,8 +26,15 @@ pub const PRINT_REQUEST_ROLES: [Capability; 1] = [Capability::PrintRequest];
 /// access to everyone.
 pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
     let capabilities: &'static [Capability] = match command {
-        "list_audit_log" | "search_audit_log" | "list_settings" | "set_setting" | "backup_database"
-        | "restore_database" | "finalize_daily_record" | "reopen_daily_record"
+        // Payroll and generated reports are administrative only; finance staff
+        // still handle invoices, income, expenses and the day book.
+        "list_payroll" | "create_salary_payment" | "delete_salary_payment"
+        | "generate_shift_report" | "generate_daily_report" | "generate_monthly_report"
+        | "generate_doctor_performance_report" | "generate_expense_report"
+        | "generate_day_book_report" | "generate_payslip_report"
+        | "generate_payroll_summary_report" | "list_audit_log" | "search_audit_log"
+        | "list_settings" | "set_setting" | "backup_database" | "restore_database"
+        | "finalize_daily_record" | "reopen_daily_record"
         | "update_daily_record_notes" | "create_doctor" | "update_doctor"
         | "deactivate_doctor" | "set_lab_test_price" | "list_staff"
         | "create_staff" | "update_staff" | "deactivate_staff" | "reactivate_staff"
@@ -39,28 +46,26 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         "create_patient" | "update_patient" | "create_visit" | "set_visit_status"
         | "add_visit_charge" | "delete_visit_charge" | "delete_visit" | "open_shift"
         | "create_ward" | "update_ward" | "create_bed" | "update_bed" | "admit_patient"
-        | "discharge_patient" | "transfer_patient" | "get_print_preferences" => &DESK_ROLES,
+        | "discharge_patient" | "transfer_patient" | "get_print_preferences"
+        | "list_pending_iv_recordings" | "convert_iv_to_ipd" => &DESK_ROLES,
 
         "list_daily_records" | "get_daily_record" | "get_dashboard_summary" | "list_expenses"
         | "create_expense" | "delete_expense" | "list_incomes" | "create_income"
         | "delete_income" | "list_invoices" | "get_invoice" | "generate_invoice_pdf"
         | "generate_invoice_receipt" | "generate_invoice_document"
         // Desktop-only print commands have no HTTP dispatcher arm.
-        | "print_invoice_receipt" | "print_invoice_document" | "list_payroll" | "create_salary_payment"
-        | "delete_salary_payment" | "generate_shift_report" | "generate_daily_report"
-        | "generate_monthly_report" | "generate_doctor_performance_report"
-        | "generate_expense_report" | "generate_day_book_report" | "generate_payslip_report"
-        | "generate_payroll_summary_report" | "global_search" | "get_active_shift"
-        | "list_shifts" => &FINANCE_ROLES,
+        | "print_invoice_receipt" | "print_invoice_document" | "global_search"
+        | "get_active_shift" | "list_shifts" => &FINANCE_ROLES,
         "get_current_shift" | "list_shift_definitions" => &ALL_ROLES,
 
         "list_patients" | "search_patients" | "get_patient" | "list_visits" | "get_visit"
         | "get_consultation" | "get_print_readiness" | "list_wards" | "list_beds"
-        | "list_admissions" | "list_bed_transfers" | "get_ipd_summary" => &CLINICAL_READ_ROLES,
+        | "list_admissions" | "list_bed_transfers" | "get_ipd_summary"
+        | "list_visit_iv_recordings" => &CLINICAL_READ_ROLES,
 
         "create_lab_order" | "list_prescriptions" | "list_patient_prescriptions"
         | "get_prescription" | "create_prescription" | "update_prescription"
-        | "delete_prescription" => &PRESCRIBER_ROLES,
+        | "delete_prescription" | "create_iv_recording" => &PRESCRIBER_ROLES,
 
         "create_lab_test" | "update_lab_test" | "create_lab_profile" | "update_lab_profile"
         | "set_lab_order_status" | "record_lab_result" | "refuse_lab_item" => &LAB_ROLES,
@@ -128,6 +133,12 @@ mod tests {
         );
         assert_eq!(capabilities_for("create_visit"), Some(&DESK_ROLES[..]));
         assert_eq!(capabilities_for("list_expenses"), Some(&FINANCE_ROLES[..]));
+        assert_eq!(capabilities_for("list_invoices"), Some(&FINANCE_ROLES[..]));
+        assert_eq!(capabilities_for("list_payroll"), Some(&ADMIN_ONLY[..]));
+        assert_eq!(
+            capabilities_for("generate_day_book_report"),
+            Some(&ADMIN_ONLY[..])
+        );
         assert_eq!(
             capabilities_for("print_print_request_pdf"),
             Some(&DESK_ROLES[..])

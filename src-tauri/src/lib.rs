@@ -35,6 +35,10 @@ use crate::commands::ipd::{
     admit_patient, create_bed, create_ward, discharge_patient, get_ipd_summary, list_admissions,
     list_bed_transfers, list_beds, list_wards, transfer_patient, update_bed, update_ward,
 };
+use crate::commands::iv::{
+    convert_iv_to_ipd, create_iv_recording, list_pending_iv_recordings,
+    list_visit_iv_recordings,
+};
 use crate::commands::labs::{
     create_lab_order, create_lab_profile, create_lab_test, get_lab_order, get_lab_profile,
     list_lab_orders, list_lab_profiles, list_lab_tests, list_patient_lab_orders,
@@ -156,6 +160,10 @@ pub fn run() {
             admit_patient,
             discharge_patient,
             transfer_patient,
+            create_iv_recording,
+            list_pending_iv_recordings,
+            list_visit_iv_recordings,
+            convert_iv_to_ipd,
             list_daily_records,
             get_daily_record,
             finalize_daily_record,

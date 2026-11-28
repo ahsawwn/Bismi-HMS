@@ -357,8 +357,13 @@ export default function DailyRecordDetailPage() {
 
       <p className="text-xs text-muted-foreground">
         <Link to="/income" className="underline">Record misc income</Link> ·{" "}
-        <Link to="/expenses" className="underline">Record an expense</Link> ·{" "}
-        <Link to="/payroll" className="underline">Record payroll</Link>
+        <Link to="/expenses" className="underline">Record an expense</Link>
+        {canFinalize && (
+          <>
+            {" · "}
+            <Link to="/payroll" className="underline">Record payroll</Link>
+          </>
+        )}
       </p>
     </div>
   );

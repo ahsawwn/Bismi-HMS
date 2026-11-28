@@ -1,0 +1,59 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+
+import { dashboardKeys } from "@/features/dashboard/hooks/useDashboard";
+import { ipdKeys } from "@/features/ipd/hooks/useIpd";
+import { visitKeys } from "@/features/visits/hooks/useVisits";
+import {
+  convertIvToIpd,
+  createIvRecording,
+  listPendingIvRecordings,
+  listVisitIvRecordings,
+} from "../api/ivApi";
+
+export const ivKeys = {
+  all: ["iv"] as const,
+  pending: () => [...ivKeys.all, "pending"] as const,
+  visit: (visitId: number) => [...ivKeys.all, "visit", visitId] as const,
+};
+
+export function usePendingIvRecordings(enabled = true) {
+  return useQuery({
+    queryKey: ivKeys.pending(),
+    queryFn: listPendingIvRecordings,
+    enabled,
+  });
+}
+
+export function useVisitIvRecordings(visitId: number, enabled = true) {
+  return useQuery({
+    queryKey: ivKeys.visit(visitId),
+    queryFn: () => listVisitIvRecordings(visitId),
+    enabled: enabled && Number.isInteger(visitId) && visitId > 0,
+  });
+}
+
+function useInvalidateIv() {
+  const queryClient = useQueryClient();
+  return () => {
+    void Promise.all([
+      queryClient.invalidateQueries({ queryKey: ivKeys.all }),
+      queryClient.invalidateQueries({ queryKey: ipdKeys.all }),
+      queryClient.invalidateQueries({ queryKey: visitKeys.all }),
+      queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),
+    ]);
+  };
+}
+
+export function useCreateIvRecording() {
+  return useMutation({
+    mutationFn: createIvRecording,
+    onSuccess: useInvalidateIv(),
+  });
+}
+
+export function useConvertIvToIpd() {
+  return useMutation({
+    mutationFn: convertIvToIpd,
+    onSuccess: useInvalidateIv(),
+  });
+}

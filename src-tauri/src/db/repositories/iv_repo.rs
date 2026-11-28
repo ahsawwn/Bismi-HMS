@@ -1,0 +1,73 @@
+use rusqlite::{params, Connection};
+
+use crate::errors::AppError;
+use crate::models::iv::{CreateIvRecording, IvRecording};
+
+const SELECT: &str = "SELECT i.id, i.visit_id, v.patient_id, v.patient_name,
+        i.doctor_id, d.name, i.medicine_name, i.dosage, i.frequency, i.reason,
+        (SELECT a.id FROM admissions a
+          WHERE a.visit_id = i.visit_id AND a.discharged_on IS NULL
+          ORDER BY a.id DESC LIMIT 1),
+        i.created_by, i.created_at
+     FROM iv_recordings i
+     JOIN visits v ON v.id = i.visit_id
+     JOIN doctors d ON d.id = i.doctor_id";
+
+fn map(row: &rusqlite::Row<'_>) -> rusqlite::Result<IvRecording> {
+    Ok(IvRecording {
+        id: row.get(0)?,
+        visit_id: row.get(1)?,
+        patient_id: row.get(2)?,
+        patient_name: row.get(3)?,
+        doctor_id: row.get(4)?,
+        doctor_name: row.get(5)?,
+        medicine_name: row.get(6)?,
+        dosage: row.get(7)?,
+        frequency: row.get(8)?,
+        reason: row.get(9)?,
+        admission_id: row.get(10)?,
+        created_by: row.get(11)?,
+        created_at: row.get(12)?,
+    })
+}
+
+pub fn create(
+    connection: &Connection,
+    input: &CreateIvRecording,
+    doctor_id: i64,
+    actor: &str,
+) -> Result<i64, AppError> {
+    connection.execute(
+        "INSERT INTO iv_recordings
+           (visit_id, doctor_id, medicine_name, dosage, frequency, reason, created_by)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        params![
+            input.visit_id,
+            doctor_id,
+            input.medicine_name.trim(),
+            input.dosage.as_deref(),
+            input.frequency.as_deref(),
+            input.reason.as_deref(),
+            actor
+        ],
+    )?;
+    Ok(connection.last_insert_rowid())
+}
+
+pub fn find_by_visit(connection: &Connection, visit_id: i64) -> Result<Vec<IvRecording>, AppError> {
+    let mut statement = connection.prepare(&format!("{SELECT} WHERE i.visit_id = ?1 ORDER BY i.id"))?;
+    let rows = statement.query_map(params![visit_id], map)?;
+    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+}
+
+pub fn list_pending(connection: &Connection) -> Result<Vec<IvRecording>, AppError> {
+    let mut statement = connection.prepare(&format!(
+        "{SELECT} WHERE i.requires_ipd = 1 AND v.status != 'cancelled'
+          AND (SELECT a.id FROM admissions a
+                WHERE a.visit_id = i.visit_id AND a.discharged_on IS NULL
+                LIMIT 1) IS NULL
+         ORDER BY i.created_at, i.id"
+    ))?;
+    let rows = statement.query_map([], map)?;
+    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+}

@@ -10,6 +10,7 @@ pub mod expense_service;
 pub mod income_service;
 pub mod invoice_service;
 pub mod ipd_service;
+pub mod iv_service;
 pub mod lab_formula;
 pub mod lab_ranges;
 pub mod lab_results;
