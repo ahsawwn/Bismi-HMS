@@ -1191,6 +1191,7 @@ mod tests {
                 amount_paise: 5_000,
                 spent_on: "2026-11-26".into(),
             },
+            "accountant",
         )
         .expect("expense");
         let staff = staff_service::create(
@@ -1215,6 +1216,7 @@ mod tests {
                 payment_method: "cash".into(),
                 notes: None,
             },
+            "accountant",
         )
         .expect("salary payment");
         shift_service::close(

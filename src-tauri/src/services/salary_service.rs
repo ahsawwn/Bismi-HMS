@@ -8,6 +8,7 @@ use crate::db::{
 };
 use crate::errors::AppError;
 use crate::models::salary_payment::{CreateSalaryPayment, SalaryPayment};
+use crate::services::audit_service;
 
 const METHODS: [&str; 3] = ["cash", "bank", "online"];
 
@@ -16,9 +17,13 @@ pub fn list(db_path: &Path, month: &str) -> Result<Vec<SalaryPayment>, AppError>
     salary_payment_repo::by_month(&db::open(db_path)?, month)
 }
 
-pub fn create(db_path: &Path, input: CreateSalaryPayment) -> Result<SalaryPayment, AppError> {
+pub fn create(
+    db_path: &Path,
+    input: CreateSalaryPayment,
+    actor: &str,
+) -> Result<SalaryPayment, AppError> {
     validate(&input)?;
-    let connection = db::open(db_path)?;
+    let mut connection = db::open(db_path)?;
 
     let staff = staff_repo::find_by_id(&connection, input.staff_id)?
         .ok_or_else(|| AppError::NotFound(format!("staff {} does not exist", input.staff_id)))?;
@@ -39,18 +44,49 @@ pub fn create(db_path: &Path, input: CreateSalaryPayment) -> Result<SalaryPaymen
     }
 
     daily_record_repo::assert_not_finalized(&connection, &input.paid_on)?;
-    salary_payment_repo::create(&connection, &input)
+    let transaction = connection.transaction()?;
+    let payment = salary_payment_repo::create(&transaction, &input)?;
+    audit_service::record_in(
+        &transaction,
+        "salary_payment.create",
+        "salary_payment",
+        Some(&payment.id.to_string()),
+        &format!(
+            "{} payment of {} paisa for {} on {} via {}",
+            input.month, input.amount_paise, staff.name, input.paid_on, input.payment_method
+        ),
+        Some(actor),
+    )?;
+    transaction.commit()?;
+    Ok(payment)
 }
 
-pub fn delete(db_path: &Path, id: i64) -> Result<bool, AppError> {
+pub fn delete(db_path: &Path, id: i64, actor: &str) -> Result<bool, AppError> {
     if id <= 0 {
         return Err(AppError::Validation("id must be positive".into()));
     }
-    let connection = db::open(db_path)?;
-    if let Some(payment) = salary_payment_repo::find_by_id(&connection, id)? {
+    let mut connection = db::open(db_path)?;
+    let payment = salary_payment_repo::find_by_id(&connection, id)?;
+    if let Some(payment) = &payment {
         daily_record_repo::assert_not_finalized(&connection, &payment.paid_on)?;
     }
-    salary_payment_repo::delete(&connection, id)
+    let transaction = connection.transaction()?;
+    let deleted = salary_payment_repo::delete(&transaction, id)?;
+    if let Some(payment) = payment {
+        audit_service::record_in(
+            &transaction,
+            "salary_payment.delete",
+            "salary_payment",
+            Some(&id.to_string()),
+            &format!(
+                "Deleted {} payment of {} paisa on {}",
+                payment.month, payment.amount_paise, payment.paid_on
+            ),
+            Some(actor),
+        )?;
+    }
+    transaction.commit()?;
+    Ok(deleted)
 }
 
 fn validate(input: &CreateSalaryPayment) -> Result<(), AppError> {
@@ -140,11 +176,11 @@ mod tests {
         )
         .expect("create staff");
 
-        let payment = create(&path, sample(staff.id)).expect("first payment");
+        let payment = create(&path, sample(staff.id), "accountant").expect("first payment");
         assert_eq!(payment.staff_name, "Ayesha");
         assert_eq!(list(&path, "2026-11").expect("list").len(), 1);
 
-        let duplicate = create(&path, sample(staff.id)).expect_err("duplicate");
+        let duplicate = create(&path, sample(staff.id), "accountant").expect_err("duplicate");
         match duplicate {
             AppError::Domain { code, .. } => assert_eq!(code, "PAYMENT_ALREADY_EXISTS"),
             other => panic!("unexpected error: {other:?}"),
@@ -158,6 +194,7 @@ mod tests {
                 month: "2026-12".into(),
                 ..sample(staff.id)
             },
+            "accountant",
         )
         .expect_err("inactive");
         match inactive {
@@ -165,6 +202,20 @@ mod tests {
             other => panic!("unexpected error: {other:?}"),
         }
 
+        assert!(delete(&path, payment.id, "accountant").expect("delete payment"));
+        let connection = db::open(&path).expect("open");
+        let count = |event: &str| -> i64 {
+            connection
+                .query_row(
+                    "SELECT COUNT(*) FROM audit_log WHERE event_type = ?1 AND actor = 'accountant'",
+                    [event],
+                    |row| row.get(0),
+                )
+                .expect("audit count")
+        };
+        assert_eq!(count("salary_payment.create"), 1);
+        assert_eq!(count("salary_payment.delete"), 1);
+        drop(connection);
         std::fs::remove_file(path).ok();
     }
 

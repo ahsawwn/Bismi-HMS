@@ -45,8 +45,8 @@ pub fn record_pharmacy_movement(
     input: CreatePharmacyMovement,
     state: State<'_, AppState>,
 ) -> Result<PharmacyMovement, AppError> {
-    auth::require_any(&state, &auth::PHARMACY_ROLES)?;
-    pharmacy_service::record_movement(&state.db_path, input)
+    let actor = auth::require_any(&state, &auth::PHARMACY_ROLES)?;
+    pharmacy_service::record_movement(&state.db_path, input, &actor.username)
 }
 
 #[tauri::command]

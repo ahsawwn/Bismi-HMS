@@ -136,7 +136,7 @@ pub fn set_status(
     )?;
     audit_service::record_in(
         &transaction,
-        "invoice.issue",
+        audit_service::INVOICE_ISSUE,
         "visit",
         Some(&id.to_string()),
         &invoice_number,

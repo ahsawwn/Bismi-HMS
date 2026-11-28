@@ -127,11 +127,19 @@ pub fn call(
 
         // Income and expenses.
         "list_expenses" => ok(expense_service::list(db)),
-        "create_expense" => ok(expense_service::create(db, parse(&args)?)),
-        "delete_expense" => ok(expense_service::delete(db, arg_i64(&args, "id")?)),
+        "create_expense" => ok(expense_service::create(db, parse(&args)?, &user.username)),
+        "delete_expense" => ok(expense_service::delete(
+            db,
+            arg_i64(&args, "id")?,
+            &user.username,
+        )),
         "list_incomes" => ok(income_service::list(db)),
-        "create_income" => ok(income_service::create(db, parse(&args)?)),
-        "delete_income" => ok(income_service::delete(db, arg_i64(&args, "id")?)),
+        "create_income" => ok(income_service::create(db, parse(&args)?, &user.username)),
+        "delete_income" => ok(income_service::delete(
+            db,
+            arg_i64(&args, "id")?,
+            &user.username,
+        )),
 
         // Inpatient wards, beds and admissions.
         "list_wards" => ok(ipd_service::list_wards(db)),
@@ -286,8 +294,12 @@ pub fn call(
 
         // Payroll.
         "list_payroll" => ok(salary_service::list(db, &arg_string(&args, "month")?)),
-        "create_salary_payment" => ok(salary_service::create(db, parse(&args)?)),
-        "delete_salary_payment" => ok(salary_service::delete(db, arg_i64(&args, "id")?)),
+        "create_salary_payment" => ok(salary_service::create(db, parse(&args)?, &user.username)),
+        "delete_salary_payment" => ok(salary_service::delete(
+            db,
+            arg_i64(&args, "id")?,
+            &user.username,
+        )),
 
         // Pharmacy.
         "list_pharmacy_items" => ok(pharmacy_service::list_items(db, true)),
@@ -298,7 +310,11 @@ pub fn call(
             arg_i64(&args, "id")?,
             parse(&args)?,
         )),
-        "record_pharmacy_movement" => ok(pharmacy_service::record_movement(db, parse(&args)?)),
+        "record_pharmacy_movement" => ok(pharmacy_service::record_movement(
+            db,
+            parse(&args)?,
+            &user.username,
+        )),
         "list_pharmacy_movements" => ok(pharmacy_service::list_movements(
             db,
             arg_optional_i64(&args, "itemId")?,

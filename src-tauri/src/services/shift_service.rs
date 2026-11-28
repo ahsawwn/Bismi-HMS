@@ -8,7 +8,7 @@ use crate::db::{
 };
 use crate::errors::AppError;
 use crate::models::shift::{CloseShift, OpenShift, Shift, ShiftContext};
-use crate::services::shift_definition_service;
+use crate::services::{audit_service, shift_definition_service};
 
 pub fn active(db_path: &Path) -> Result<Option<Shift>, AppError> {
     shift_repo::active(&db::open(db_path)?)
@@ -43,6 +43,17 @@ pub fn open(db_path: &Path, input: OpenShift) -> Result<Shift, AppError> {
     }
     daily_record_repo::assert_not_finalized(&transaction, &input.business_date)?;
     let shift = shift_repo::open(&transaction, &input)?;
+    audit_service::record_in(
+        &transaction,
+        "shift.open",
+        "shift",
+        Some(&shift.id.to_string()),
+        &format!(
+            "Opened {} shift for {} with {} paisa",
+            shift.shift_type, shift.business_date, shift.opening_cash_paise
+        ),
+        Some(input.opened_by.as_deref().unwrap_or("unknown")),
+    )?;
     transaction.commit()?;
     Ok(shift)
 }
@@ -76,6 +87,17 @@ pub fn close(db_path: &Path, input: CloseShift, closed_by: &str) -> Result<Shift
         });
     }
     let shift = shift_repo::close(&transaction, &input, closed_by)?;
+    audit_service::record_in(
+        &transaction,
+        "shift.close",
+        "shift",
+        Some(&shift.id.to_string()),
+        &format!(
+            "Closed {} shift for {} with {} paisa counted",
+            shift.shift_type, shift.business_date, input.actual_cash_paise
+        ),
+        Some(closed_by),
+    )?;
     transaction.commit()?;
     Ok(shift)
 }
@@ -117,7 +139,7 @@ mod tests {
             OpenShift {
                 shift_type: "morning".into(),
                 business_date: "2026-11-26".into(),
-                opened_by: None,
+                opened_by: Some("admin".into()),
                 opening_cash_paise: 100_000,
             },
         )
@@ -152,6 +174,19 @@ mod tests {
             "admin",
         )
         .expect("close");
+        let connection = db::open(&path).expect("open");
+        let count = |event: &str, actor: &str| -> i64 {
+            connection
+                .query_row(
+                    "SELECT COUNT(*) FROM audit_log WHERE event_type = ?1 AND actor = ?2",
+                    [event, actor],
+                    |row| row.get(0),
+                )
+                .expect("audit count")
+        };
+        assert_eq!(count("shift.open", "admin"), 1);
+        assert_eq!(count("shift.close", "admin"), 1);
+        drop(connection);
         assert!(open_shift(&path).id > shift.id);
         std::fs::remove_file(path).ok();
     }

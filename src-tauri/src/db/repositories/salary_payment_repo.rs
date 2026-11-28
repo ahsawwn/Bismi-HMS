@@ -86,7 +86,11 @@ pub fn create(
 }
 
 pub fn find_by_id(connection: &Connection, id: i64) -> Result<Option<SalaryPayment>, AppError> {
-    let sql = format!("SELECT {COLUMNS} FROM salary_payments p WHERE p.id = ?1");
+    let sql = format!(
+        "SELECT {COLUMNS} FROM salary_payments p \
+         JOIN staff s ON s.id = p.staff_id \
+         WHERE p.id = ?1"
+    );
     Ok(connection.query_row(&sql, params![id], map_row).optional()?)
 }
 

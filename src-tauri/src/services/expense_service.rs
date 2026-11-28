@@ -6,6 +6,7 @@ use crate::db::{
 };
 use crate::errors::AppError;
 use crate::models::expense::{CreateExpense, Expense};
+use crate::services::audit_service;
 
 const CATEGORIES: [&str; 5] = ["salary", "utilities", "supplies", "maintenance", "other"];
 
@@ -14,9 +15,9 @@ pub fn list(db_path: &Path) -> Result<Vec<Expense>, AppError> {
     expense_repo::list(&connection)
 }
 
-pub fn create(db_path: &Path, input: CreateExpense) -> Result<Expense, AppError> {
+pub fn create(db_path: &Path, input: CreateExpense, actor: &str) -> Result<Expense, AppError> {
     validate(&input)?;
-    let connection = db::open(db_path)?;
+    let mut connection = db::open(db_path)?;
     if let Some(shift_id) = input.shift_id {
         if shift_id <= 0 {
             return Err(AppError::Validation("shiftId must be positive".into()));
@@ -29,18 +30,49 @@ pub fn create(db_path: &Path, input: CreateExpense) -> Result<Expense, AppError>
         }
     }
     daily_record_repo::assert_not_finalized(&connection, &input.spent_on)?;
-    expense_repo::create(&connection, &input)
+    let transaction = connection.transaction()?;
+    let expense = expense_repo::create(&transaction, &input)?;
+    audit_service::record_in(
+        &transaction,
+        "expense.create",
+        "expense",
+        Some(&expense.id.to_string()),
+        &format!(
+            "{} expense of {} paisa on {}: {}",
+            input.category, input.amount_paise, input.spent_on, input.description
+        ),
+        Some(actor),
+    )?;
+    transaction.commit()?;
+    Ok(expense)
 }
 
-pub fn delete(db_path: &Path, id: i64) -> Result<bool, AppError> {
+pub fn delete(db_path: &Path, id: i64, actor: &str) -> Result<bool, AppError> {
     if id <= 0 {
         return Err(AppError::Validation("id must be positive".into()));
     }
-    let connection = db::open(db_path)?;
-    if let Some(expense) = expense_repo::find_by_id(&connection, id)? {
+    let mut connection = db::open(db_path)?;
+    let expense = expense_repo::find_by_id(&connection, id)?;
+    if let Some(expense) = &expense {
         daily_record_repo::assert_not_finalized(&connection, &expense.spent_on)?;
     }
-    expense_repo::delete(&connection, id)
+    let transaction = connection.transaction()?;
+    let deleted = expense_repo::delete(&transaction, id)?;
+    if let Some(expense) = expense {
+        audit_service::record_in(
+            &transaction,
+            "expense.delete",
+            "expense",
+            Some(&id.to_string()),
+            &format!(
+                "Deleted {} expense of {} paisa on {}",
+                expense.category, expense.amount_paise, expense.spent_on
+            ),
+            Some(actor),
+        )?;
+    }
+    transaction.commit()?;
+    Ok(deleted)
 }
 
 fn validate(input: &CreateExpense) -> Result<(), AppError> {
@@ -105,12 +137,25 @@ mod tests {
         let path = test_db_path();
         db::run_migrations(&path).expect("migrations to run");
 
-        let created = create(&path, sample_input()).expect("expense to be created");
+        let created = create(&path, sample_input(), "accountant").expect("expense to be created");
         assert_eq!(created.amount_paise, 12_550);
         assert_eq!(list(&path).expect("list").len(), 1);
 
-        assert!(delete(&path, created.id).expect("expense to be deleted"));
+        assert!(delete(&path, created.id, "accountant").expect("expense to be deleted"));
         assert!(list(&path).expect("list after delete").is_empty());
+        let connection = db::open(&path).expect("open");
+        let count = |event: &str| -> i64 {
+            connection
+                .query_row(
+                    "SELECT COUNT(*) FROM audit_log WHERE event_type = ?1 AND actor = 'accountant'",
+                    [event],
+                    |row| row.get(0),
+                )
+                .expect("audit count")
+        };
+        assert_eq!(count("expense.create"), 1);
+        assert_eq!(count("expense.delete"), 1);
+        drop(connection);
         std::fs::remove_file(path).ok();
     }
 
@@ -119,6 +164,6 @@ mod tests {
         let path = test_db_path();
         let mut input = sample_input();
         input.category = "unknown".into();
-        assert!(create(&path, input).is_err());
+        assert!(create(&path, input, "accountant").is_err());
     }
 }

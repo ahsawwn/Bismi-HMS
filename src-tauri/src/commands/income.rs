@@ -17,12 +17,12 @@ pub fn create_income(
     input: CreateIncome,
     state: State<'_, AppState>,
 ) -> Result<Income, AppError> {
-    auth::require_any(&state, &auth::FINANCE_ROLES)?;
-    income_service::create(&state.db_path, input)
+    let actor = auth::require_any(&state, &auth::FINANCE_ROLES)?;
+    income_service::create(&state.db_path, input, &actor.username)
 }
 
 #[tauri::command]
 pub fn delete_income(id: i64, state: State<'_, AppState>) -> Result<bool, AppError> {
-    auth::require_any(&state, &auth::FINANCE_ROLES)?;
-    income_service::delete(&state.db_path, id)
+    let actor = auth::require_any(&state, &auth::FINANCE_ROLES)?;
+    income_service::delete(&state.db_path, id, &actor.username)
 }
