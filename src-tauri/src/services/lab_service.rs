@@ -610,6 +610,7 @@ pub fn refuse_item(
     let visit_id = lab_repo::visit_id_for(&connection, order_id)?
         .ok_or_else(|| AppError::NotFound(format!("lab order {order_id}")))?;
     visit_service::assert_not_cancelled_on(&connection, visit_id)?;
+    visit_service::assert_invoice_free(&connection, visit_id)?;
     let item = lab_repo::find_item(&connection, item_id)?
         .ok_or_else(|| AppError::NotFound(format!("lab order item {item_id}")))?;
     if item.refused_at.is_some() {
@@ -641,13 +642,26 @@ pub fn refuse_item(
             Some(charge) if charge.paid_method.as_deref() != Some("unpaid") => {
                 paid_charge_retained = true;
             }
-            Some(_) if !visit_repo::void_unpaid_charge(&transaction, charge_id, &input.reason)? => {
-                return Err(AppError::Domain {
-                    code: "CHARGE_ALREADY_CHANGED",
-                    message: "The linked charge was changed by someone else".into(),
-                });
+            Some(charge) => {
+                if !visit_repo::void_unpaid_charge(&transaction, charge_id, &input.reason)? {
+                    return Err(AppError::Domain {
+                        code: "CHARGE_ALREADY_CHANGED",
+                        message: "The linked charge was changed by someone else".into(),
+                    });
+                }
+                audit_service::record_in(
+                    &transaction,
+                    "visit_charge.void",
+                    "visit_charge",
+                    Some(&charge_id.to_string()),
+                    &format!(
+                        "Voided {} charge of {} paisa for refused {}: {}",
+                        charge.category, charge.amount_paise, item.test_name, input.reason
+                    ),
+                    Some(actor),
+                )?;
             }
-            Some(_) | None => {}
+            None => {}
         }
     }
     audit_service::record_in(
@@ -1107,6 +1121,74 @@ mod tests {
             .map(|error| error.code()),
             Some("LAB_ITEM_REFUSED")
         );
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn refusing_a_test_on_an_invoiced_visit_is_rejected() {
+        let path = test_db_path();
+        let visit_id = seed_visit(&path);
+        let test = create_test(
+            &path,
+            CreateLabTest {
+                name: "Glucose".into(),
+                category: None,
+                sample_type: None,
+                price_paise: 15_000,
+                reference_range: None,
+                unit: None,
+                ..Default::default()
+            },
+        )
+        .expect("test");
+        let order = create_order(
+            &path,
+            CreateLabOrder {
+                visit_id,
+                test_ids: vec![test.id],
+                profile_ids: Vec::new(),
+                notes: None,
+            },
+        )
+        .expect("order");
+        visit_service::set_status(
+            &path,
+            visit_id,
+            crate::models::visit::SetVisitStatus {
+                status: "completed".into(),
+            },
+            Some("cashier"),
+        )
+        .expect("invoice");
+
+        let error = refuse_item(
+            &path,
+            order.items[0].id,
+            RefuseLabItem {
+                reason: "Patient declined the test".into(),
+            },
+            "lab-tech",
+        )
+        .expect_err("invoiced visit is frozen");
+        assert_eq!(error.code(), "INVOICE_ALREADY_ISSUED");
+        let connection = db::open(&path).expect("connection");
+        let item: Option<String> = connection
+            .query_row(
+                "SELECT refused_at FROM lab_order_items WHERE id = ?1",
+                params![order.items[0].id],
+                |row| row.get(0),
+            )
+            .expect("item");
+        assert_eq!(item, None);
+        let voided: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM visit_charges WHERE voided_at IS NOT NULL",
+                [],
+                |row| row.get(0),
+            )
+            .expect("void count");
+        assert_eq!(voided, 0);
+        drop(connection);
         std::fs::remove_file(path).ok();
     }
 

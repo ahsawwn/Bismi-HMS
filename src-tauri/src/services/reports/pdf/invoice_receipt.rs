@@ -327,6 +327,7 @@ mod tests {
                 amount_paise: 50_000,
                 paid_method: Some("cash".into()),
             },
+            "tester",
         )
         .expect("cash charge");
         visit_service::add_charge(
@@ -338,6 +339,7 @@ mod tests {
                 amount_paise: 30_000,
                 paid_method: Some("card".into()),
             },
+            "tester",
         )
         .expect("card charge");
         visit_service::add_charge(
@@ -349,6 +351,7 @@ mod tests {
                 amount_paise: 15_000,
                 paid_method: None,
             },
+            "tester",
         )
         .expect("unpaid charge");
         visit_service::set_status(
