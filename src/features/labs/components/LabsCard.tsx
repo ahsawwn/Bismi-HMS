@@ -1,5 +1,6 @@
 import { FlaskConical } from "lucide-react";
 
+import { Badge } from "@/shared/components/ui/badge";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import {
   usePatientLabOrders,
@@ -27,6 +28,7 @@ export function LabsCard({
         <div className="flex items-center gap-2">
           <FlaskConical className="h-5 w-5 text-muted-foreground" />
           <h3 className="text-sm font-medium">Lab orders</h3>
+          {visitId && query.data && <LabProgressPill orders={query.data} />}
         </div>
         {visitId && <NewLabOrderDialog visitId={visitId} readOnly={readOnly} />}
       </div>
@@ -46,5 +48,17 @@ export function LabsCard({
         </div>
       )}
     </div>
+  );
+}
+
+/** "Lab: 2/5 done" — cancelled orders are left out of the total. No amounts. */
+function LabProgressPill({ orders }: { orders: { status: string }[] }) {
+  const live = orders.filter((order) => order.status !== "cancelled");
+  if (live.length === 0) return null;
+  const done = live.filter((order) => order.status === "completed").length;
+  return (
+    <Badge variant={done === live.length ? "default" : "secondary"} className="tabular">
+      Lab: {done}/{live.length} done
+    </Badge>
   );
 }
