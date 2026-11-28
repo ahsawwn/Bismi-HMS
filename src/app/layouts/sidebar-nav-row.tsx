@@ -1,0 +1,83 @@
+import { NavLink } from "react-router-dom";
+
+import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
+import { cn } from "@/shared/lib/utils";
+import type { NavItem } from "./sidebar-nav";
+
+export function isPathActive(pathname: string, to: string): boolean {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  if (to === "/") return path === "/";
+  return path === to || path.startsWith(`${to}/`);
+}
+
+export function NavItemRow({
+  item,
+  child,
+  onNavigate,
+  lowStock,
+}: {
+  item: NavItem;
+  child: boolean;
+  onNavigate?: () => void;
+  lowStock: number | undefined;
+}) {
+  const Icon = item.icon;
+  const rowClass = cn(
+    "flex items-center gap-3 rounded-md text-sm text-sidebar-foreground transition-colors duration-150 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+    child ? "h-8 pl-10 pr-3" : "h-9 px-3 font-medium",
+  );
+  const trailing = (
+    <>
+      {item.to === "/pharmacy" && Boolean(lowStock) && (
+        <Badge variant="destructive" className="ml-auto px-1.5 py-0 tabular">
+          {lowStock}
+        </Badge>
+      )}
+      {item.comingSoon && (
+        <Badge variant="secondary" className="ml-auto px-1.5 py-0 text-[10px]">
+          Soon
+        </Badge>
+      )}
+    </>
+  );
+
+  if (item.comingSoon) {
+    return (
+      <Button
+        variant="ghost"
+        size="sm"
+        disabled
+        className={cn(rowClass, "w-full justify-start opacity-60")}
+        title="Available in a later release"
+      >
+        <Icon className="size-4 shrink-0" aria-hidden="true" />
+        <span className="truncate">{item.label}</span>
+        {trailing}
+      </Button>
+    );
+  }
+
+  return (
+    <NavLink
+      to={item.to}
+      end={item.to === "/"}
+      onClick={onNavigate}
+      className={({ isActive }) =>
+        cn(
+          rowClass,
+          isActive && "bg-primary/10 font-medium text-primary hover:bg-primary/10 hover:text-primary",
+        )
+      }
+    >
+      {({ isActive }) => (
+        <>
+          <Icon className="size-4 shrink-0" aria-hidden="true" />
+          <span className="truncate">{item.label}</span>
+          {isActive && <span className="ml-auto size-1 rounded-full bg-primary" aria-hidden="true" />}
+          {!isActive && trailing}
+        </>
+      )}
+    </NavLink>
+  );
+}
