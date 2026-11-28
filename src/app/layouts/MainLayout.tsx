@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Outlet } from "react-router-dom";
 import { Clock4, RefreshCw } from "lucide-react";
 
@@ -6,6 +7,7 @@ import { canAccess, DESK_ROLES } from "@/features/auth/lib/roles";
 import { OpenShiftGate, OpenShiftGateSkeleton } from "@/features/shifts/components/OpenShiftGate";
 import { ShiftBar } from "@/features/shifts/components/ShiftBar";
 import { useCurrentShift } from "@/features/shifts/hooks/useShifts";
+import { RouteSkeleton } from "@/shared/components/layout/RouteSkeleton";
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
 import { BottomNav, hasBottomNav } from "./BottomNav";
@@ -65,7 +67,9 @@ export function MainLayout() {
         <MobileHeader />
         <div className="mx-auto max-w-6xl p-4 md:p-6 lg:p-8">
           <ShiftBar shift={shift.data} />
-          <Outlet />
+          <Suspense fallback={<RouteSkeleton />}>
+            <Outlet />
+          </Suspense>
         </div>
       </main>
       <BottomNav />

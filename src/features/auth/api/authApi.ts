@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { apiCall } from "@/shared/lib/api";
 import { restorePersistedSession, writeToken } from "@/shared/lib/session";
+import { writeCachedAuthStatus, writeCachedUser } from "../lib/cachedSession";
 import {
   authStatusSchema,
   changePasswordSchema,
@@ -20,7 +21,9 @@ export async function getAuthStatus() {
     restoreStarted = true;
     await restorePersistedSession();
   }
-  return apiCall("GET", "/auth/status", undefined, authStatusSchema);
+  const status = await apiCall("GET", "/auth/status", undefined, authStatusSchema);
+  writeCachedAuthStatus(status);
+  return status;
 }
 
 export async function setupAdmin(input: SetupAdminInput) {
@@ -31,6 +34,7 @@ export async function setupAdmin(input: SetupAdminInput) {
     loginResponseSchema,
   );
   await writeToken(response.token);
+  writeCachedUser(response.user);
   return response.user;
 }
 
@@ -42,12 +46,14 @@ export async function login(input: LoginInput) {
     loginResponseSchema,
   );
   await writeToken(response.token);
+  writeCachedUser(response.user);
   return response.user;
 }
 
 export async function logout(): Promise<boolean> {
   const result = await apiCall("POST", "/auth/logout", {}, z.boolean());
   await writeToken(null);
+  writeCachedUser(null);
   return result;
 }
 
@@ -59,5 +65,6 @@ export async function changePassword(input: ChangePasswordInput): Promise<boolea
     z.boolean(),
   );
   await writeToken(null);
+  writeCachedUser(null);
   return result;
 }

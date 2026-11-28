@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { changePassword, getAuthStatus, login, logout, setupAdmin } from "../api/authApi";
+import { readCachedAuthStatus } from "../lib/cachedSession";
 
 export const authKeys = {
   all: ["auth"] as const,
@@ -11,6 +12,7 @@ export function useAuthStatus() {
   return useQuery({
     queryKey: authKeys.status(),
     queryFn: getAuthStatus,
+    placeholderData: readCachedAuthStatus,
     retry: false,
     refetchOnWindowFocus: false,
   });

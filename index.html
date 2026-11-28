@@ -24,10 +24,43 @@
         }
       })();
     </script>
+    <style>
+      #boot-splash {
+        position: fixed; inset: 0;
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        background: #fafaf9;
+        font-family: system-ui, -apple-system, sans-serif;
+        gap: 20px; z-index: 9999;
+        transition: opacity 200ms ease-out;
+      }
+      #boot-splash.hidden { opacity: 0; pointer-events: none; }
+      #boot-splash .logo {
+        font-size: 22px; font-weight: 600;
+        letter-spacing: -0.02em; color: #1c1917;
+      }
+      #boot-splash .spinner {
+        width: 24px; height: 24px;
+        border: 2px solid #e7e5e4;
+        border-top-color: #0d9488;
+        border-radius: 50%;
+        animation: spin 0.7s linear infinite;
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      @media (prefers-color-scheme: dark) {
+        #boot-splash { background: #0c0a09; }
+        #boot-splash .logo { color: #fafaf9; }
+        #boot-splash .spinner { border-color: #292524; border-top-color: #14b8a6; }
+      }
+    </style>
   </head>
 
   <body>
     <div id="root"></div>
+    <div id="boot-splash">
+      <div class="logo">Bismi Complex Hospital</div>
+      <div class="spinner"></div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
