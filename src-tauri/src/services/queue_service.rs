@@ -483,7 +483,10 @@ pub fn grouped(
 pub fn display(db_path: &Path, query: QueueQuery) -> Result<QueueDisplay, AppError> {
     validate_date(&query.business_date)?;
     let connection = db::open(db_path)?;
-    let show_full_name = settings_repo::get(&connection, "queue.show_full_name")?
+    // The dedicated display setting wins; `queue.show_full_name` remains the
+    // fallback for older databases that only seeded the desk-level key.
+    let show_full_name = settings_repo::get(&connection, "queue.display_show_full_name")?
+        .or_else(|| settings_repo::get(&connection, "queue.show_full_name").ok().flatten())
         .as_deref()
         .is_some_and(|value| value.eq_ignore_ascii_case("true"));
     let message = settings_repo::get(&connection, "queue.display_message")?
@@ -1048,6 +1051,38 @@ mod tests {
         assert!(!public.show_full_name);
         assert_eq!(public.items[0].patient_name, "Ayesha");
         assert!(public.items[0].token_label.starts_with("T-"));
+        std::fs::remove_file(db_path).ok();
+    }
+
+    #[test]
+    fn public_display_honours_the_display_name_setting() {
+        let db_path = path();
+        let (doctor_id, visit_id) = seed(&db_path);
+        issue(
+            &db_path,
+            &actor(Role::Reception, None),
+            IssueToken {
+                visit_id,
+                doctor_id,
+                business_date: "2026-11-27".into(),
+            },
+        )
+        .expect("token");
+        {
+            let connection = db::open(&db_path).expect("open");
+            settings_repo::set(&connection, "queue.display_show_full_name", "true")
+                .expect("display setting");
+        }
+        let public = display(
+            &db_path,
+            QueueQuery {
+                business_date: "2026-11-27".into(),
+                doctor_id: None,
+            },
+        )
+        .expect("display");
+        assert!(public.show_full_name);
+        assert_eq!(public.items[0].patient_name, "Ayesha Khan");
         std::fs::remove_file(db_path).ok();
     }
 }

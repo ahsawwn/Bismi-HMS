@@ -163,7 +163,8 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
                 ));
             }
         }
-        "server.enabled" | "queue.show_full_name" => {
+        "server.enabled" | "queue.show_full_name" | "queue.display_show_full_name"
+        | "print.auto_token_slip" | "print.auto_invoice_receipt" => {
             if trimmed != "true" && trimmed != "false" {
                 return Err(AppError::Validation(format!("{key} must be true or false")));
             }
@@ -172,6 +173,20 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
             if trimmed.len() > 200 {
                 return Err(AppError::Validation(
                     "queue.display_message must be at most 200 characters".into(),
+                ));
+            }
+        }
+        "print.thermal_printer_name" => {
+            if trimmed.len() > 200 {
+                return Err(AppError::Validation(
+                    "print.thermal_printer_name must be at most 200 characters".into(),
+                ));
+            }
+        }
+        "print.thermal_footer_message" => {
+            if trimmed.is_empty() || trimmed.len() > 100 {
+                return Err(AppError::Validation(
+                    "print.thermal_footer_message must be 1-100 characters".into(),
                 ));
             }
         }

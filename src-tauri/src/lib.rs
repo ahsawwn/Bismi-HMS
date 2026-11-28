@@ -73,7 +73,7 @@ use crate::commands::reports::{
     generate_payroll_summary_report, generate_shift_report,
 };
 use crate::commands::search::global_search;
-use crate::commands::settings::{list_settings, set_setting};
+use crate::commands::settings::{get_print_preferences, list_settings, set_setting};
 use crate::commands::shifts::{
     close_shift, get_active_shift, get_current_shift, list_shifts, open_shift,
 };
@@ -114,6 +114,7 @@ pub fn run() {
             get_auth_status,
             restore_session,
             list_settings,
+            get_print_preferences,
             set_setting,
             list_audit_log,
             search_audit_log,

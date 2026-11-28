@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   backupDatabase,
+  getPrintPreferences,
   listAuditLog,
   listSettings,
   restoreDatabase,
@@ -13,12 +14,21 @@ import type { AuditFilter } from "../schemas/settingsSchema";
 export const settingsKeys = {
   all: ["settings"] as const,
   values: () => [...settingsKeys.all, "values"] as const,
+  printPreferences: () => [...settingsKeys.all, "print-preferences"] as const,
   audit: (filter?: AuditFilter) =>
     [...settingsKeys.all, "audit", filter ?? {}] as const,
 };
 
 export function useSettings() {
   return useQuery({ queryKey: settingsKeys.values(), queryFn: listSettings });
+}
+
+export function usePrintPreferences(enabled = true) {
+  return useQuery({
+    queryKey: settingsKeys.printPreferences(),
+    queryFn: getPrintPreferences,
+    enabled,
+  });
 }
 
 export function useAuditLog(filter?: AuditFilter) {
@@ -38,6 +48,7 @@ export function useUpdateSettings() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: settingsKeys.values() });
+      void queryClient.invalidateQueries({ queryKey: settingsKeys.printPreferences() });
       void queryClient.invalidateQueries({ queryKey: settingsKeys.audit() });
     },
   });

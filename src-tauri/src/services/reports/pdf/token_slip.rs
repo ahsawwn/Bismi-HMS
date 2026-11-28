@@ -139,7 +139,16 @@ fn build(connection: &Connection, visit_id: i64) -> Result<ThermalDoc, AppError>
     doc.draw_double_divider();
     doc.blank(2.0);
     doc.draw_paragraph("Please wait until called.", FONT_BODY);
-    doc.draw_centered("Kindly keep this slip safe.", FONT_SMALL, false);
+    let footer = setting("print.thermal_footer_message")?;
+    doc.draw_centered(
+        if footer.trim().is_empty() {
+            "Kindly keep this slip safe."
+        } else {
+            &footer
+        },
+        FONT_SMALL,
+        false,
+    );
     doc.draw_double_divider();
 
     Ok(doc)

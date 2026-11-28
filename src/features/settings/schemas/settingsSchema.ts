@@ -23,6 +23,27 @@ export const settingsFormSchema = z.object({
 });
 export type SettingsFormValues = z.infer<typeof settingsFormSchema>;
 
+export const printPreferencesSchema = z.object({
+  autoTokenSlip: z.boolean(),
+  autoInvoiceReceipt: z.boolean(),
+  displayShowFullName: z.boolean(),
+});
+export type PrintPreferences = z.infer<typeof printPreferencesSchema>;
+
+export const printingFormSchema = z.object({
+  autoTokenSlip: z.boolean(),
+  autoInvoiceReceipt: z.boolean(),
+  thermalPrinterName: z.string().trim().max(200),
+  thermalFooterMessage: z
+    .string()
+    .trim()
+    .min(1, "Footer message is required")
+    .max(100, "Footer must be 100 characters or fewer"),
+  displayShowFullName: z.boolean(),
+  displayMessage: z.string().trim().max(200),
+});
+export type PrintingFormValues = z.infer<typeof printingFormSchema>;
+
 export const auditLogSchema = z.object({
   id: z.number().int(),
   eventType: z.string(),

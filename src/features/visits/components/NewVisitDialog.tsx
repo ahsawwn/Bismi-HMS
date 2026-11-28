@@ -6,6 +6,7 @@ import { PatientEntryForm } from "@/features/reception/components/PatientEntryFo
 import { TokenSuccess } from "@/features/reception/components/TokenSuccess";
 import { openThermalDocument } from "@/features/reception/api/thermalApi";
 import type { ReceptionVisitResult } from "@/features/reception/schemas/receptionSchema";
+import { usePrintPreferences } from "@/features/settings/hooks/useSettings";
 import { useActiveShift } from "@/features/shifts/hooks/useShifts";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -22,6 +23,7 @@ export function NewVisitDialog() {
   const [result, setResult] = useState<ReceptionVisitResult | null>(null);
   const [printing, setPrinting] = useState(false);
   const activeShift = useActiveShift();
+  const preferences = usePrintPreferences();
 
   function handleOpenChange(next: boolean) {
     setOpen(next);
@@ -31,11 +33,12 @@ export function NewVisitDialog() {
     }
   }
 
-  async function printTokenSlip() {
-    if (!result) return;
+  async function printTokenSlip(target?: ReceptionVisitResult) {
+    const visitId = (target ?? result)?.visit.id;
+    if (visitId === undefined) return;
     setPrinting(true);
     try {
-      await openThermalDocument(result.visit.id, "token");
+      await openThermalDocument(visitId, "token");
       toast.success("Token slip opened for printing");
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not open the token slip");
@@ -70,7 +73,12 @@ export function NewVisitDialog() {
           />
         ) : (
           <PatientEntryForm
-            onSuccess={setResult}
+            onSuccess={(created) => {
+              setResult(created);
+              if (preferences.data?.autoTokenSlip) {
+                void printTokenSlip(created);
+              }
+            }}
             onCancel={() => handleOpenChange(false)}
           />
         )}
