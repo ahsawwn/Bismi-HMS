@@ -159,3 +159,22 @@ pub struct RecordLabResult {
 pub struct RefuseLabItem {
     pub reason: String,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct LabReferenceRange {
+    #[serde(default)]
+    pub id: i64,
+    #[serde(default)]
+    pub lab_test_id: i64,
+    pub gender: Option<String>,
+    pub age_min_months: Option<i64>,
+    pub age_max_months: Option<i64>,
+    pub min_value: Option<f64>,
+    pub max_value: Option<f64>,
+    pub text_range: Option<String>,
+    pub unit: Option<String>,
+    pub notes: Option<String>,
+    #[serde(default)]
+    pub sort_order: i64,
+}
