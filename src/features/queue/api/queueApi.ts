@@ -4,18 +4,23 @@ import { apiCall } from "@/shared/lib/api";
 import {
   callNextTokenBodySchema,
   callNextTokenInputSchema,
+  cancelTokenBodySchema,
+  cancelTokenInputSchema,
   issueTokenBodySchema,
   issueTokenInputSchema,
   queueDisplaySchema,
   queueFilterSchema,
+  queueGroupSchema,
   queueQueryBodySchema,
   setTokenStatusBodySchema,
   setTokenStatusInputSchema,
   visitTokenSchema,
+  type CancelTokenInput,
   type CallNextTokenInput,
   type IssueTokenInput,
   type QueueDisplay,
   type QueueFilter,
+  type QueueGroup,
   type SetTokenStatusInput,
   type VisitToken,
 } from "../schemas/queueSchema";
@@ -41,6 +46,33 @@ export function listQueue(filter: QueueFilter): Promise<VisitToken[]> {
     doctor_id: values.doctorId,
   });
   return apiCall("GET", "/list_queue", body, z.array(visitTokenSchema));
+}
+
+export function listQueueGroups(businessDate: string): Promise<QueueGroup[]> {
+  const body = queueQueryBodySchema.parse({ business_date: businessDate });
+  return apiCall("GET", "/get_queue_for_date", body, z.array(queueGroupSchema));
+}
+
+export function recallToken(id: number): Promise<VisitToken> {
+  return apiCall("POST", "/recall_token", { id }, visitTokenSchema);
+}
+
+export function markTokenDone(id: number): Promise<VisitToken> {
+  return apiCall("POST", "/mark_token_done", { id }, visitTokenSchema);
+}
+
+export function skipToken(id: number): Promise<VisitToken> {
+  return apiCall("POST", "/skip_token", { id }, visitTokenSchema);
+}
+
+export function unskipToken(id: number): Promise<VisitToken> {
+  return apiCall("POST", "/unskip_token", { id }, visitTokenSchema);
+}
+
+export function cancelToken(input: CancelTokenInput): Promise<VisitToken> {
+  const values = cancelTokenInputSchema.parse(input);
+  const body = cancelTokenBodySchema.parse(values);
+  return apiCall("POST", "/cancel_token", body, visitTokenSchema);
 }
 
 export function callNextToken(input: CallNextTokenInput): Promise<VisitToken | null> {

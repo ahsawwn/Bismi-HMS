@@ -30,6 +30,17 @@ export const visitTokenSchema = z.object({
 
 export type VisitToken = z.infer<typeof visitTokenSchema>;
 
+export const queueGroupSchema = z.object({
+  doctorId: idSchema,
+  doctorName: z.string(),
+  specialty: z.string().nullable(),
+  waiting: z.array(visitTokenSchema),
+  inConsult: visitTokenSchema.nullable(),
+  recentlyDone: z.array(visitTokenSchema),
+  skipped: z.array(visitTokenSchema),
+});
+export type QueueGroup = z.infer<typeof queueGroupSchema>;
+
 /** UI-facing inputs; the API layer converts them to the wire contract. */
 export const queueFilterSchema = z.object({
   businessDate: businessDateSchema,
@@ -79,6 +90,14 @@ export const setTokenStatusBodySchema = z.object({
   id: idSchema,
   status: tokenStatusSchema,
 });
+
+export const cancelTokenInputSchema = z.object({
+  id: idSchema,
+  reason: z.string().trim().min(1, "Cancellation reason is required").max(200),
+});
+export type CancelTokenInput = z.infer<typeof cancelTokenInputSchema>;
+
+export const cancelTokenBodySchema = z.object({ id: idSchema, reason: z.string().min(1) });
 
 export const queueDisplaySchema = z.object({
   businessDate: businessDateSchema,

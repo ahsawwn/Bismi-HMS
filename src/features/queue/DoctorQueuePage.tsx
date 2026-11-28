@@ -17,7 +17,12 @@ import { Card, CardContent } from "@/shared/components/ui/card";
 import { DoctorQueueCards } from "./components/DoctorQueueCards";
 import { DoctorQueueTable } from "./components/DoctorQueueTable";
 import { QueueFilters } from "./components/QueueFilters";
-import { useCallNextToken, useQueue, useSetTokenStatus } from "./hooks/useQueue";
+import {
+  useCallNextToken,
+  useMarkTokenDone,
+  useQueue,
+  useRecallToken,
+} from "./hooks/useQueue";
 import type { VisitToken } from "./schemas/queueSchema";
 
 export default function DoctorQueuePage() {
@@ -31,7 +36,8 @@ export default function DoctorQueuePage() {
   const [prescribing, setPrescribing] = useState<VisitToken | null>(null);
   const isDoctor = user?.role === "doctor";
   const callNext = useCallNextToken();
-  const setStatus = useSetTokenStatus();
+  const recallToken = useRecallToken();
+  const markDone = useMarkTokenDone();
   const sendPrescription = useRequestPrint();
   const notificationsEnabled = isDoctor && user?.doctorId != null;
   useDoctorHandoffNotifications(notificationsEnabled);
@@ -70,16 +76,22 @@ export default function DoctorQueuePage() {
     );
   }
 
+  function handleRecall(token: VisitToken) {
+    setBusyId(token.id);
+    recallToken.mutate(token.id, {
+      onSuccess: (updated) => toast.success(`Recalled ${updated.tokenLabel}`),
+      onError: (error) => toast.error(error.message),
+      onSettled: () => setBusyId(null),
+    });
+  }
+
   function handleMarkDone(token: VisitToken) {
     setBusyId(token.id);
-    setStatus.mutate(
-      { id: token.id, status: "done" },
-      {
-        onSuccess: (updated) => toast.success(`${updated.tokenLabel} marked done`),
-        onError: (error) => toast.error(error.message),
-        onSettled: () => setBusyId(null),
-      },
-    );
+    markDone.mutate(token.id, {
+      onSuccess: (updated) => toast.success(`${updated.tokenLabel} marked done`),
+      onError: (error) => toast.error(error.message),
+      onSettled: () => setBusyId(null),
+    });
   }
 
   return (
@@ -148,7 +160,9 @@ export default function DoctorQueuePage() {
             <div className="hidden md:block">
               <DoctorQueueTable
                 tokens={queue.data ?? []}
+                role={user?.role}
                 busyId={busyId}
+                onRecall={handleRecall}
                 onMarkDone={handleMarkDone}
                 onRecordConsultation={setConsulting}
                 onPrescribe={setPrescribing}
@@ -158,7 +172,9 @@ export default function DoctorQueuePage() {
             <div className="md:hidden">
               <DoctorQueueCards
                 tokens={queue.data ?? []}
+                role={user?.role}
                 busyId={busyId}
+                onRecall={handleRecall}
                 onMarkDone={handleMarkDone}
                 onRecordConsultation={setConsulting}
                 onPrescribe={setPrescribing}

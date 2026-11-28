@@ -76,7 +76,6 @@ pub struct QueueGroup {
     pub doctor_id: i64,
     pub doctor_name: String,
     pub specialty: Option<String>,
-    pub fee_paise: i64,
     pub waiting: Vec<VisitToken>,
     pub in_consult: Option<VisitToken>,
     pub recently_done: Vec<VisitToken>,

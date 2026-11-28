@@ -438,7 +438,6 @@ pub fn grouped(
             doctor_id: doctor.id,
             doctor_name: doctor.name,
             specialty: doctor.specialty,
-            fee_paise: doctor.default_fee_paise,
             waiting: Vec::new(),
             in_consult: None,
             recently_done: Vec::new(),
@@ -886,6 +885,28 @@ mod tests {
 
         let desk = list_for(&db_path, &actor(Role::Reception, None), query(None)).expect("desk queue");
         assert_eq!(desk.len(), 1);
+        std::fs::remove_file(db_path).ok();
+    }
+
+    #[test]
+    fn grouped_board_never_serializes_billing_fields() {
+        let db_path = path();
+        let (doctor_id, visit_id) = seed(&db_path);
+        issue(
+            &db_path,
+            &actor(Role::Reception, None),
+            IssueToken {
+                visit_id,
+                doctor_id,
+                business_date: "2026-11-27".into(),
+            },
+        )
+        .expect("token");
+        let groups = grouped(&db_path, &actor(Role::Doctor, Some(doctor_id)), "2026-11-27")
+            .expect("grouped board");
+        let payload = serde_json::to_string(&groups).expect("serialize");
+        assert!(!payload.to_lowercase().contains("paise"));
+        assert!(!payload.to_lowercase().contains("fee"));
         std::fs::remove_file(db_path).ok();
     }
 
