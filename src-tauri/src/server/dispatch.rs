@@ -12,7 +12,8 @@ use crate::services::{
     audit_service, backup_service, consultation_service, daily_record_service, dashboard_service, owner_service,
     doctor_service, expense_service, income_service, invoice_service, ipd_service, lab_service,
     notification_service, patient_service, print_request_service,
-    pharmacy_service, prescription_service, queue_service, report_service, salary_service,
+    pharmacy_service, prescription_service, queue_service, reception_service, report_service,
+    salary_service,
     reports::pdf::{invoice_receipt as invoice_receipt_service, token_slip as token_slip_service},
     search_service, settings_service, shift_service, staff_service, user_service, visit_service,
 };
@@ -286,6 +287,7 @@ pub fn call(
         // Queue / tokens. The same role bridge and service functions are used
         // by the Tauri commands; only transport differs.
         "issue_token" => ok(queue_service::issue(db, user, parse(&args)?)),
+        "create_reception_visit" => ok(reception_service::create(db, user, parse(&args)?)),
         "list_queue" => ok(queue_service::list_for(db, user, parse(&args)?)),
         "call_next_token" => ok(queue_service::call_next(
             db,
@@ -416,7 +418,7 @@ pub fn call(
         "delete_visit_charge" => ok(visit_service::delete_charge(db, arg_i64(&args, "id")?)),
         "delete_visit" => ok(visit_service::delete_visit(db, arg_i64(&args, "id")?)),
 
-        _ => return Err(ApiError::not_found()),
+        _ => Err(ApiError::not_found()),
     }
 }
 

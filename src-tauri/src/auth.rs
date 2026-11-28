@@ -86,7 +86,7 @@ pub fn roles_for(command: &str) -> Option<&'static [Role]> {
 
         "save_consultation" => &CONSULT_ROLES,
         "print_packet" => &DESK_ROLES,
-        "issue_token" => &DESK_ROLES,
+        "issue_token" | "create_reception_visit" => &DESK_ROLES,
         "list_queue" | "set_token_status" => &QUEUE_ROLES,
         "call_next_token" | "recall_token" | "mark_token_done" => &CONSULT_ROLES,
         "skip_token" | "unskip_token" | "cancel_token" | "generate_token_slip"

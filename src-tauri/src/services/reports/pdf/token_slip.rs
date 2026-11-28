@@ -4,6 +4,7 @@
 use std::path::{Path, PathBuf};
 
 use chrono::{DateTime, NaiveDate, NaiveDateTime, Utc};
+use rusqlite::Connection;
 
 use crate::db::{
     self,
@@ -13,6 +14,7 @@ use crate::errors::AppError;
 use crate::reports::pdf::format_pkr;
 use crate::services::reports::pdf::pdf_thermal::{
     receipt_path, ThermalDoc, FONT_BODY, FONT_SMALL, FONT_SUBTITLE, FONT_TITLE,
+    THERMAL_WIDTH_MM,
 };
 use crate::services::{audit_service, doctor_scope};
 
@@ -40,25 +42,37 @@ pub fn mark_printed(
 
 pub fn generate(db_path: &Path, visit_id: i64) -> Result<PathBuf, AppError> {
     let connection = db::open(db_path)?;
-    let visit = visit_repo::find_summary(&connection, visit_id)?
+    let document = build(&connection, visit_id)?;
+    let path = receipt_path(db_path, "token", visit_id)?;
+    document.save(&path)?;
+    Ok(path)
+}
+
+/// Bytes for authenticated LAN clients; no server-local path is exposed.
+pub fn bytes(db_path: &Path, visit_id: i64) -> Result<Vec<u8>, AppError> {
+    build(&db::open(db_path)?, visit_id)?.into_bytes()
+}
+
+fn build(connection: &Connection, visit_id: i64) -> Result<ThermalDoc, AppError> {
+    let visit = visit_repo::find_summary(connection, visit_id)?
         .ok_or_else(|| AppError::NotFound(format!("visit {visit_id}")))?;
-    let token = token_repo::find_by_visit(&connection, visit_id)?
+    let token = token_repo::find_by_visit(connection, visit_id)?
         .ok_or_else(|| AppError::Domain {
             code: "TOKEN_NOT_ISSUED",
             message: "Generate a token before printing its slip".into(),
         })?;
     let patient = visit
         .patient_id
-        .and_then(|id| patient_repo::find_by_id(&connection, id).transpose())
+        .and_then(|id| patient_repo::find_by_id(connection, id).transpose())
         .transpose()?;
-    let doctor = doctor_repo::find_by_id(&connection, token.doctor_id)?
+    let doctor = doctor_repo::find_by_id(connection, token.doctor_id)?
         .ok_or_else(|| AppError::NotFound(format!("doctor {}", token.doctor_id)))?;
-    let shift = shift_repo::find_by_id(&connection, visit.shift_id)?;
+    let shift = shift_repo::find_by_id(connection, visit.shift_id)?;
     let setting = |key: &str| -> Result<String, AppError> {
-        Ok(settings_repo::get(&connection, key)?.unwrap_or_default())
+        Ok(settings_repo::get(connection, key)?.unwrap_or_default())
     };
 
-    let mut doc = ThermalDoc::new(80.0);
+    let mut doc = ThermalDoc::new(THERMAL_WIDTH_MM);
     doc.draw_double_divider();
     let hospital = setting("hospital.name")?;
     doc.draw_centered(
@@ -124,13 +138,11 @@ pub fn generate(db_path: &Path, visit_id: i64) -> Result<PathBuf, AppError> {
     doc.draw_row("Fee", &format_pkr(doctor.default_fee_paise), FONT_BODY, true);
     doc.draw_double_divider();
     doc.blank(2.0);
-    doc.draw_centered("Please wait until called.", FONT_BODY, false);
+    doc.draw_paragraph("Please wait until called.", FONT_BODY);
     doc.draw_centered("Kindly keep this slip safe.", FONT_SMALL, false);
     doc.draw_double_divider();
 
-    let path = receipt_path(db_path, "token", visit_id)?;
-    doc.save(&path)?;
-    Ok(path)
+    Ok(doc)
 }
 
 fn display_date(value: &str) -> String {
