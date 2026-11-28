@@ -7,7 +7,8 @@ import { OpenShiftGate, OpenShiftGateSkeleton } from "@/features/shifts/componen
 import { ShiftBar } from "@/features/shifts/components/ShiftBar";
 import { useCurrentShift } from "@/features/shifts/hooks/useShifts";
 import { Button } from "@/shared/components/ui/button";
-import { BottomNav } from "./BottomNav";
+import { cn } from "@/shared/lib/utils";
+import { BottomNav, hasBottomNav } from "./BottomNav";
 import { MobileHeader } from "./MobileHeader";
 import { Sidebar } from "./Sidebar";
 
@@ -55,9 +56,14 @@ export function MainLayout() {
       <div className="hidden md:flex">
         <Sidebar />
       </div>
-      <main className="sidebar-scroll flex-1 overflow-y-auto pb-16 md:pb-0">
+      <main
+        className={cn(
+          "sidebar-scroll flex-1 overflow-y-auto",
+          hasBottomNav(user?.role) && "pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0",
+        )}
+      >
+        <MobileHeader />
         <div className="mx-auto max-w-6xl p-4 md:p-6 lg:p-8">
-          <MobileHeader />
           <ShiftBar shift={shift.data} />
           <Outlet />
         </div>
