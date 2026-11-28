@@ -7,10 +7,10 @@ use crate::errors::AppError;
 // 003_users.sql was already applied in earlier builds. Likewise
 // 005_currency_pkr.sql runs as version 6, 005_auth_queue_ui.sql as version 7,
 // 006_clinical_links.sql as version 8, 007_ipd_invariants.sql as version 9,
-// 008_lab_profiles.sql as version 10 and 009_lab_overhaul.sql as version 11;
+// 008_lab_profiles.sql as version 10 and 009_lab_overhaul.sql as version 11, 010_lab_seed.sql as version 12;
 // the duplicate 005 label is
 // intentional and documented here.
-const MIGRATIONS: [&str; 11] = [
+const MIGRATIONS: [&str; 12] = [
     include_str!("migrations/001_init.sql"),
     include_str!("migrations/002_visits_shifts.sql"),
     include_str!("migrations/003_users.sql"),
@@ -22,6 +22,7 @@ const MIGRATIONS: [&str; 11] = [
     include_str!("migrations/007_ipd_invariants.sql"),
     include_str!("migrations/008_lab_profiles.sql"),
     include_str!("migrations/009_lab_overhaul.sql"),
+    include_str!("migrations/010_lab_seed.sql"),
 ];
 const CURRENT_VERSION: u32 = MIGRATIONS.len() as u32;
 
@@ -95,6 +96,26 @@ mod tests {
             .query_row("PRAGMA journal_mode", [], |row| row.get(0))
             .expect("journal mode");
         assert_eq!(journal, "wal");
+        drop(connection);
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn lab_seed_creates_profiles_with_members() {
+        let path = test_db_path();
+        db::run_migrations(&path).expect("migrations to run");
+        let connection = db::open(&path).expect("open");
+        let count = |code: &str| -> i64 {
+            connection
+                .query_row(
+                    "SELECT COUNT(*) FROM lab_profile_items i JOIN lab_profiles p                      ON p.id = i.profile_id WHERE p.code = ?1",
+                    [code],
+                    |row| row.get(0),
+                )
+                .expect("count")
+        };
+        assert_eq!(count("CBC"), 8);
+        assert_eq!(count("FEVER"), 11);
         drop(connection);
         std::fs::remove_file(path).ok();
     }
