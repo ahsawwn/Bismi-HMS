@@ -1,0 +1,95 @@
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use super::*;
+use crate::db::repositories::patient_repo;
+use crate::models::patient::CreatePatient;
+use crate::models::shift::OpenShift;
+use crate::models::user::Role;
+use crate::models::visit::CreateVisit;
+use crate::services::{shift_service, visit_service};
+
+fn test_db_path() -> PathBuf {
+    let nanos = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos();
+    std::env::temp_dir().join(format!("bismi-print-test-{nanos}.db"))
+}
+
+fn actor(role: Role) -> SessionUser {
+    SessionUser { id: 1, username: "tester".into(), full_name: "Tester".into(), role, staff_id: None, doctor_id: None }
+}
+
+fn seed_visit(path: &Path) -> i64 {
+    db::run_migrations(path).expect("migrations");
+    let patient = patient_repo::create(
+        &db::open(path).expect("connection"),
+        &CreatePatient {
+            name: "Ayesha".into(),
+            phone: None,
+            alt_phone: None,
+            cnic: None,
+            cnic_reason: None,
+            gender: None,
+            date_of_birth: None,
+            age_years: None,
+            address: None,
+            blood_group: None,
+            allergies: None,
+            chronic_conditions: None,
+            notes: None,
+        },
+    )
+    .expect("patient");
+    let shift = shift_service::open(
+        path,
+        OpenShift { shift_type: "morning".into(), business_date: "2026-11-26".into(), opened_by: None, opening_cash_paise: 0 },
+    )
+    .expect("shift");
+    visit_service::create(path, CreateVisit { shift_id: shift.id, patient_id: patient.id, doctor_id: None, notes: None })
+        .expect("visit")
+        .id
+}
+
+fn ask(path: &Path, visit_id: i64, kind: &str) -> PrintRequest {
+    request(path, RequestPrint { visit_id, lab_order_id: None, kind: kind.into() }, &actor(Role::Reception)).expect("request")
+}
+
+#[test]
+fn prescriptions_auto_approve_and_lab_reports_wait_with_dedup() {
+    let path = test_db_path();
+    let visit = seed_visit(&path);
+    let rx = ask(&path, visit, "prescription");
+    assert_eq!(rx.status, "approved");
+    assert_eq!(rx.patient_name, "Ayesha");
+
+    let first = ask(&path, visit, "lab_report");
+    let again = ask(&path, visit, "lab_report");
+    assert_eq!(first.status, "pending");
+    assert_eq!(first.id, again.id);
+    assert_eq!(list_pending(&path).expect("list").len(), 1);
+
+    let bad = request(&path, RequestPrint { visit_id: visit, lab_order_id: None, kind: "x".into() }, &actor(Role::Admin));
+    assert!(matches!(bad, Err(AppError::Validation(_))));
+}
+
+#[test]
+fn approval_flow_enforces_state_and_reason() {
+    let path = test_db_path();
+    let visit = seed_visit(&path);
+    let lab = actor(Role::Lab);
+    let pending = ask(&path, visit, "packet");
+    assert!(mark_printed(&path, pending.id, &actor(Role::Reception)).is_err());
+
+    let short = reject(&path, pending.id, RejectPrintRequest { reason: "no".into() }, &lab);
+    assert!(matches!(short, Err(AppError::Validation(_))));
+
+    let approved = approve(&path, pending.id, &lab).expect("approve");
+    assert_eq!(approved.status, "approved");
+    assert!(approve(&path, pending.id, &lab).is_err());
+    let printed = mark_printed(&path, pending.id, &actor(Role::Reception)).expect("printed");
+    assert_eq!(printed.status, "printed");
+
+    let other = ask(&path, visit, "lab_report");
+    let rejected = reject(&path, other.id, RejectPrintRequest { reason: "Results not verified".into() }, &lab).expect("reject");
+    assert_eq!(rejected.reason.as_deref(), Some("Results not verified"));
+    assert!(list_pending(&path).expect("list").is_empty());
+}

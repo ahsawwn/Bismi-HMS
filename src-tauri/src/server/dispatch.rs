@@ -11,7 +11,7 @@ use crate::models::user::{Role, SessionUser};
 use crate::services::{
     audit_service, backup_service, consultation_service, daily_record_service, dashboard_service,
     doctor_service, expense_service, income_service, invoice_service, ipd_service, lab_service,
-    patient_service,
+    patient_service, print_request_service,
     pharmacy_service, prescription_service, queue_service, report_service, salary_service,
     search_service, settings_service, shift_service, staff_service, user_service, visit_service,
 };
@@ -196,6 +196,14 @@ pub fn call(
             parse(&args)?,
             user,
         )),
+        "request_print" => ok(print_request_service::request(db, parse(&args)?, user)),
+        "list_pending_print_requests" => ok(print_request_service::list_pending(db)),
+        "approve_print_request" => ok(print_request_service::approve(db, arg_i64(&args, "id")?, user)),
+        "reject_print_request" => {
+            ok(print_request_service::reject(db, arg_i64(&args, "id")?, parse(&args)?, user))
+        }
+        "poll_print_request" => ok(print_request_service::get(db, arg_i64(&args, "id")?)),
+        "mark_printed" => ok(print_request_service::mark_printed(db, arg_i64(&args, "id")?, user)),
 
         // Patients.
         "list_patients" => ok(if matches!(user.role, Role::Doctor | Role::Lab) {
@@ -554,6 +562,10 @@ mod tests {
         assert_eq!(lab_consult.err().map(|error| error.status.as_u16()), Some(403));
         let doctor_refusal = call(&state, &user(Role::Doctor), "refuse_lab_item", Value::Null);
         assert_eq!(doctor_refusal.err().map(|error| error.status.as_u16()), Some(403));
+        for (role, cmd) in [(Role::Doctor, "request_print"), (Role::Lab, "request_print"), (Role::Reception, "approve_print_request"), (Role::Doctor, "reject_print_request")] {
+            let denied = call(&state, &user(role), cmd, Value::Null);
+            assert_eq!(denied.err().map(|error| error.status.as_u16()), Some(403), "{cmd}");
+        }
     }
 
     #[test]
