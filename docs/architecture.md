@@ -94,7 +94,7 @@ Every authorized call re-reads the user and its role permissions, then checks bo
 | Capability group | Intended work |
 | --- | --- |
 | `authenticated` | Sign in and read own account/doctor list |
-| `admin` | Settings, audit, backup, user/doctor/staff CRUD, shift types, roles |
+| `admin` | Settings, audit, backup, user/doctor/staff CRUD, shift lifecycle and shift types, roles, all deletions |
 | `desk` | Patient/visit registration, charges, queue issue/status, print inbox, IPD changes |
 | `finance` | Invoices, income, expenses, daily records and dashboard. Payroll and generated reports require `admin` as well. |
 | `clinical_read` | Patient/visit reads, consultations read, IPD board read |
@@ -110,9 +110,9 @@ Every authorized call re-reads the user and its role permissions, then checks bo
 
 | Area / commands | Capability |
 | --- | --- |
-| Settings, audit log, backup/restore, daily-record finalize/reopen/notes, doctor/staff/user CRUD, lab test create/update, close shift, role definitions, all payroll commands and generated reports | `admin` |
-| Create/update patient, create/delete visit, set visit status, charges, open shift, issue token, `print_packet`, `list_print_inbox`, `poll_print_request`, `mark_printed`, `generate_print_request_pdf`, `save_print_request_pdf`, `print_print_request_pdf`, ward/bed CRUD, admit/discharge/transfer | `desk` |
-| Daily-record reads, dashboard, expenses, incomes, invoices/receipts, global search, shift reads | `finance` |
+| Settings, audit log, backup/restore, daily-record finalize/reopen/notes, doctor/staff/user CRUD, lab test create/update, close/delete shift, shift-type CRUD, delete visit/charge/expense/income, role definitions, all payroll commands and generated reports | `admin` |
+| Create/update patient, create visit, set visit status, add charges, open shift, issue token, `print_packet`, `list_print_inbox`, `poll_print_request`, `mark_printed`, `generate_print_request_pdf`, `save_print_request_pdf`, `print_print_request_pdf`, ward/bed CRUD, admit/discharge/transfer | `desk` |
+| Daily-record reads, dashboard, create expenses/incomes, invoices/receipts, global search, shift reads | `finance` |
 | Patient/visit reads, `get_consultation`, `get_print_readiness`, IPD reads | `clinical_read` |
 | `create_lab_order` and all prescription commands | `prescriber` |
 | `set_lab_order_status`, `record_lab_result`, `refuse_lab_item`, print approvals | `lab` |
@@ -123,7 +123,7 @@ Every authorized call re-reads the user and its role permissions, then checks bo
 | `set_doctor_duty` | `duty` |
 | Doctor notifications | `doctor_read` |
 | `request_print` | `print_request` |
-| `list_doctors`, `change_password`, shift definitions | `authenticated` |
+| `list_doctors`, `change_password`, `list_shift_definitions` | `authenticated` |
 
 Consequences worth stating plainly: **doctor and lab profiles can never receive `finance`, `desk` or `admin`**, even if a client sends those flags. `list_expenses` and `create_visit` return `FORBIDDEN` for those profiles, and clinical DTOs omit invoice numbers, totals and charges entirely. Frontend paths combine the fixed profile with live capabilities: `/queue` needs desk, `/doctor/queue` needs queue, and `/settings` needs admin.
 

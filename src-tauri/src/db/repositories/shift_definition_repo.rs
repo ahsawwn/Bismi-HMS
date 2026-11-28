@@ -93,3 +93,18 @@ pub fn update(
     )?;
     find_by_id(connection, id)?.ok_or_else(|| AppError::NotFound(format!("shift definition {id}")))
 }
+
+pub fn usage_count(connection: &Connection, code: &str) -> Result<i64, AppError> {
+    Ok(connection.query_row(
+        "SELECT COUNT(*) FROM shifts WHERE shift_type = ?1",
+        params![code],
+        |row| row.get(0),
+    )?)
+}
+
+pub fn delete(connection: &Connection, id: i64) -> Result<bool, AppError> {
+    Ok(connection.execute(
+        "DELETE FROM shift_definitions WHERE id = ?1",
+        params![id],
+    )? > 0)
+}

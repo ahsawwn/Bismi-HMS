@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   closeShift,
   createShiftDefinition,
+  deleteShift,
+  deleteShiftDefinition,
   getActiveShift,
   getCurrentShift,
   listShiftDefinitions,
@@ -64,6 +66,11 @@ export function useCloseShift() {
   return useMutation({ mutationFn: closeShift, onSuccess: invalidate });
 }
 
+export function useDeleteShift() {
+  const invalidate = useInvalidateShifts();
+  return useMutation({ mutationFn: deleteShift, onSuccess: invalidate });
+}
+
 export function useCreateShiftDefinition() {
   const invalidate = useInvalidateShifts();
   return useMutation({ mutationFn: createShiftDefinition, onSuccess: invalidate });
@@ -81,4 +88,9 @@ export function useUpdateShiftDefinition() {
     }) => updateShiftDefinition(id, input),
     onSuccess: invalidate,
   });
+}
+
+export function useDeleteShiftDefinition() {
+  const invalidate = useInvalidateShifts();
+  return useMutation({ mutationFn: deleteShiftDefinition, onSuccess: invalidate });
 }

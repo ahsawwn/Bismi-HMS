@@ -40,18 +40,20 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "create_staff" | "update_staff" | "deactivate_staff" | "reactivate_staff"
         | "list_users" | "create_user" | "update_user" | "deactivate_user"
         | "reset_user_password" | "close_shift" | "get_owner_ops"
-        | "create_shift_definition" | "update_shift_definition" | "list_roles"
-        | "list_role_profiles" | "create_role" | "update_role" => &ADMIN_ONLY,
+        | "create_shift_definition" | "update_shift_definition" | "delete_shift_definition"
+        | "delete_shift" | "delete_visit_charge" | "delete_visit" | "delete_expense"
+        | "delete_income" | "list_roles" | "list_role_profiles" | "create_role"
+        | "update_role" => &ADMIN_ONLY,
 
         "create_patient" | "update_patient" | "create_visit" | "set_visit_status"
-        | "add_visit_charge" | "delete_visit_charge" | "delete_visit" | "open_shift"
-        | "create_ward" | "update_ward" | "create_bed" | "update_bed" | "admit_patient"
-        | "discharge_patient" | "transfer_patient" | "get_print_preferences"
-        | "list_pending_iv_recordings" | "convert_iv_to_ipd" => &DESK_ROLES,
+        | "add_visit_charge" | "open_shift" | "create_ward" | "update_ward"
+        | "create_bed" | "update_bed" | "admit_patient" | "discharge_patient"
+        | "transfer_patient" | "get_print_preferences" | "list_pending_iv_recordings"
+        | "convert_iv_to_ipd" => &DESK_ROLES,
 
         "list_daily_records" | "get_daily_record" | "get_dashboard_summary" | "list_expenses"
-        | "create_expense" | "delete_expense" | "list_incomes" | "create_income"
-        | "delete_income" | "list_invoices" | "get_invoice" | "generate_invoice_pdf"
+        | "create_expense" | "list_incomes" | "create_income"
+        | "list_invoices" | "get_invoice" | "generate_invoice_pdf"
         | "generate_invoice_receipt" | "generate_invoice_document"
         // Desktop-only print commands have no HTTP dispatcher arm.
         | "print_invoice_receipt" | "print_invoice_document" | "global_search"
@@ -134,6 +136,15 @@ mod tests {
             Some(&CONSULT_ROLES[..])
         );
         assert_eq!(capabilities_for("create_visit"), Some(&DESK_ROLES[..]));
+        assert_eq!(capabilities_for("delete_visit"), Some(&ADMIN_ONLY[..]));
+        assert_eq!(capabilities_for("delete_visit_charge"), Some(&ADMIN_ONLY[..]));
+        assert_eq!(capabilities_for("delete_shift"), Some(&ADMIN_ONLY[..]));
+        assert_eq!(
+            capabilities_for("delete_shift_definition"),
+            Some(&ADMIN_ONLY[..])
+        );
+        assert_eq!(capabilities_for("delete_expense"), Some(&ADMIN_ONLY[..]));
+        assert_eq!(capabilities_for("delete_income"), Some(&ADMIN_ONLY[..]));
         assert_eq!(capabilities_for("create_lab_intake"), Some(&LAB_ROLES[..]));
         assert_eq!(capabilities_for("list_expenses"), Some(&FINANCE_ROLES[..]));
         assert_eq!(capabilities_for("list_invoices"), Some(&FINANCE_ROLES[..]));

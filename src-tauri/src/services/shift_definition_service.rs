@@ -13,6 +13,8 @@ use crate::models::shift::{
 use crate::services::{audit_service, shift_definition_rules as rules};
 
 #[cfg(test)]
+mod delete_tests;
+#[cfg(test)]
 mod shift_definition_tests;
 #[cfg(test)]
 mod shift_opening_tests;
@@ -114,5 +116,35 @@ pub fn update(
     )?;
     transaction.commit()?;
     Ok(definition)
+}
+/// Hard-deletes an unused type; used types stay as immutable financial history.
+pub fn delete(db_path: &Path, id: i64, actor: &str) -> Result<bool, AppError> {
+    rules::require_id(id)?;
+    let mut connection = db::open(db_path)?;
+    let transaction = connection.transaction()?;
+    let definition = shift_definition_repo::find_by_id(&transaction, id)?.ok_or_else(|| AppError::NotFound(format!("shift definition {id}")))?;
+    if shift_definition_repo::usage_count(&transaction, &definition.code)? > 0 {
+        return Err(AppError::Domain {
+            code: "SHIFT_DEFINITION_IN_USE",
+            message: "This shift type has recorded shifts; deactivate it instead".into(),
+        });
+    }
+    if definition.active && shift_definition_repo::active_count(&transaction)? <= 1 {
+        return Err(AppError::Domain {
+            code: "SHIFT_DEFINITION_LAST_ACTIVE",
+            message: "At least one shift type must stay active".into(),
+        });
+    }
+    let deleted = shift_definition_repo::delete(&transaction, id)?;
+    audit_service::record_in(
+        &transaction,
+        "shift_definition.deleted",
+        "shift_definition",
+        Some(&id.to_string()),
+        &format!("Deleted shift '{}' ({})", definition.label, definition.code),
+        Some(actor),
+    )?;
+    transaction.commit()?;
+    Ok(deleted)
 }
 

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Clock4, Pencil, Plus } from "lucide-react";
 
+import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { useShiftDefinitions } from "@/features/shifts/hooks/useShifts";
 import type { ShiftDefinition } from "@/features/shifts/schemas/shiftSchema";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
@@ -16,10 +17,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/shared/components/ui/table";
+import { DeleteShiftTypeButton } from "./DeleteShiftTypeButton";
 import { ShiftDefinitionDialog } from "./ShiftDefinitionDialog";
 
 export function ShiftDefinitions() {
   const definitions = useShiftDefinitions();
+  const { canDelete } = usePermissions();
   const [editing, setEditing] = useState<ShiftDefinition | null>(null);
   const [open, setOpen] = useState(false);
 
@@ -59,7 +62,7 @@ export function ShiftDefinitions() {
                 <TableHead>Label</TableHead>
                 <TableHead className="w-24">Order</TableHead>
                 <TableHead className="w-28">Status</TableHead>
-                <TableHead className="w-16 text-right">Edit</TableHead>
+                <TableHead className="w-24 text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -74,14 +77,17 @@ export function ShiftDefinitions() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      aria-label={`Edit ${definition.label}`}
-                      onClick={() => openEditor(definition)}
-                    >
-                      <Pencil />
-                    </Button>
+                    <div className="flex justify-end gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Edit ${definition.label}`}
+                        onClick={() => openEditor(definition)}
+                      >
+                        <Pencil />
+                      </Button>
+                      {canDelete && <DeleteShiftTypeButton definition={definition} />}
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}

@@ -69,3 +69,20 @@ pub fn update_shift_definition(
     let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
     shift_definition_service::update(&state.db_path, id, input, &actor.username)
 }
+
+/// Admin-only removal of a mistaken open shift.
+#[tauri::command]
+pub fn delete_shift(id: i64, state: State<'_, AppState>) -> Result<bool, AppError> {
+    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    shift_service::delete(&state.db_path, id, &actor.username)
+}
+
+/// Admin-only removal of an unused shift type.
+#[tauri::command]
+pub fn delete_shift_definition(
+    id: i64,
+    state: State<'_, AppState>,
+) -> Result<bool, AppError> {
+    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    shift_definition_service::delete(&state.db_path, id, &actor.username)
+}

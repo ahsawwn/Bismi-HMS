@@ -10,6 +10,9 @@ use crate::errors::AppError;
 use crate::models::shift::{CloseShift, OpenShift, Shift, ShiftContext};
 use crate::services::{audit_service, shift_definition_service};
 
+#[cfg(test)]
+mod delete_tests;
+
 pub fn active(db_path: &Path) -> Result<Option<Shift>, AppError> {
     shift_repo::active(&db::open(db_path)?)
 }
@@ -100,6 +103,41 @@ pub fn close(db_path: &Path, input: CloseShift, closed_by: &str) -> Result<Shift
     )?;
     transaction.commit()?;
     Ok(shift)
+}
+
+/// Admin-only removal of a mistaken open shift. A closed shift is a financial
+/// record, and shifts with visits or expenses are kept for the day book.
+pub fn delete(db_path: &Path, id: i64, actor: &str) -> Result<bool, AppError> {
+    if id <= 0 {
+        return Err(AppError::Validation("id must be positive".into()));
+    }
+    let mut connection = db::open(db_path)?;
+    let transaction = connection.transaction()?;
+    let shift = shift_repo::find_by_id(&transaction, id)?
+        .ok_or_else(|| AppError::NotFound(format!("shift {id}")))?;
+    if shift.closed_at.is_some() {
+        return Err(AppError::Domain {
+            code: "SHIFT_ALREADY_CLOSED",
+            message: "A closed shift is a financial record and cannot be deleted".into(),
+        });
+    }
+    if shift_repo::linked_count(&transaction, id)? > 0 {
+        return Err(AppError::Domain {
+            code: "SHIFT_HAS_RECORDS",
+            message: "Delete or move this shift's visits and expenses first".into(),
+        });
+    }
+    let deleted = shift_repo::delete(&transaction, id)?;
+    audit_service::record_in(
+        &transaction,
+        "shift.delete",
+        "shift",
+        Some(&id.to_string()),
+        &format!("Deleted {} shift for {}", shift.shift_type, shift.business_date),
+        Some(actor),
+    )?;
+    transaction.commit()?;
+    Ok(deleted)
 }
 
 fn validate_date(value: &str) -> Result<(), AppError> {

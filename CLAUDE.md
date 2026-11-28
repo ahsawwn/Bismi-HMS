@@ -82,6 +82,7 @@ docs/architecture.md   detailed rules + full role/command matrix
 - One SPA, responsive, role-gated — no `/m/*` fork
 - Money formatter: `shared/lib/utils.ts::formatMoney` — no inline `₹`/`Rs.` strings
 - Patient picker: `shared/components/ui/patient-picker.tsx` — no inline pickers
+- Deletes are admin-only; reception may create/edit its own desk records but never delete
 - Never call `invoke()` directly from a component — always through `shared/lib/api.ts`
 
 ## Role matrix (6 roles)
@@ -91,8 +92,8 @@ is in `src/features/auth/lib/roles.ts`. Never change role definitions casually.
 
 | Role | Sees / can do | Lands on |
 | --- | --- | --- |
-| admin | Everything: settings, users, audit, backup, close shift | `/` |
-| reception | Front desk (queue, visits, patients), open shift, charges, IPD admit, finance reads | `/queue` |
+| admin | Everything: settings, users, audit, backup, shift close/delete, all deletions/corrections | `/` |
+| reception | Front desk (queue, visits, patients), open shift, add charges, IPD admit, finance reads. No deletes. | `/queue` |
 | doctor | Clinical only: doctor desk (own tokens), visits/patients read, consultations, prescriptions, lab orders, IPD read. **No money.** | `/doctor/queue` |
 | lab | Lab orders/results/refusals, test catalog, and lab-led patient intake with a billing handoff to reception. **No money.** | `/labs` |
 | pharmacy | Pharmacy items, stock movements, low-stock | `/pharmacy` |

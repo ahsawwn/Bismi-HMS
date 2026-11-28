@@ -116,6 +116,23 @@ pub fn is_open(connection: &Connection, shift_id: i64) -> Result<bool, AppError>
     )?)
 }
 
+/// Records that would be orphaned if an open shift were removed.
+pub fn linked_count(connection: &Connection, shift_id: i64) -> Result<i64, AppError> {
+    Ok(connection.query_row(
+        "SELECT (SELECT COUNT(*) FROM visits WHERE shift_id = ?1) \
+              + (SELECT COUNT(*) FROM expenses WHERE shift_id = ?1)",
+        params![shift_id],
+        |row| row.get(0),
+    )?)
+}
+
+pub fn delete(connection: &Connection, shift_id: i64) -> Result<bool, AppError> {
+    Ok(connection.execute(
+        "DELETE FROM shifts WHERE id = ?1 AND closed_at IS NULL",
+        params![shift_id],
+    )? > 0)
+}
+
 pub fn open_visit_ids(connection: &Connection, shift_id: i64) -> Result<Vec<i64>, AppError> {
     let mut statement = connection.prepare(
         "SELECT id FROM visits WHERE shift_id = ?1 AND status = 'open' ORDER BY id",

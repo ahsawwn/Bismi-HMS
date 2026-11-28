@@ -1,4 +1,9 @@
-import { canManageIpd, canPrintPackets, canViewBilling } from "../lib/permissions";
+import {
+  canDelete,
+  canManageIpd,
+  canPrintPackets,
+  canViewBilling,
+} from "../lib/permissions";
 import { useAuth } from "../providers/AuthProvider";
 
 export function usePermissions() {
@@ -7,5 +12,6 @@ export function usePermissions() {
     canViewBilling: canViewBilling(user),
     canPrintPackets: canPrintPackets(user),
     canManageIpd: canManageIpd(user),
+    canDelete: canDelete(user),
   };
 }

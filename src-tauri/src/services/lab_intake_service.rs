@@ -23,7 +23,7 @@ pub fn create(
 ) -> Result<LabIntakeResult, AppError> {
     if !matches!(actor.role, Role::Admin | Role::Lab) {
         return Err(AppError::Domain {
-            code: "FORBIDDEN".into(),
+            code: "FORBIDDEN",
             message: "Your role cannot register lab patients".into(),
         });
     }
@@ -34,7 +34,7 @@ pub fn create(
     let patient = patient_service::create_or_find(db_path, input.patient)?;
     let mut connection = db::open(db_path)?;
     let shift = shift_repo::active(&connection)?.ok_or_else(|| AppError::Domain {
-        code: "SHIFT_CLOSED".into(),
+        code: "SHIFT_CLOSED",
         message: "Open a shift before registering a lab patient".into(),
     })?;
 
