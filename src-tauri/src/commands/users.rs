@@ -4,7 +4,7 @@ use tauri::State;
 use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
-use crate::models::user::{CreateUser, Role, UpdateUser, User};
+use crate::models::user::{CreateUser, UpdateUser, User};
 use crate::services::user_service;
 
 #[derive(Debug, Deserialize)]
@@ -15,13 +15,13 @@ pub struct ResetUserPassword {
 
 #[tauri::command]
 pub fn list_users(state: State<'_, AppState>) -> Result<Vec<User>, AppError> {
-    auth::require_any(&state, &[Role::Admin])?;
+    auth::require_any(&state, &auth::ADMIN_ONLY)?;
     user_service::list(&state.db_path)
 }
 
 #[tauri::command]
 pub fn create_user(input: CreateUser, state: State<'_, AppState>) -> Result<User, AppError> {
-    let actor = auth::require_any(&state, &[Role::Admin])?;
+    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
     user_service::create(&state.db_path, actor.id, input)
 }
 
@@ -31,13 +31,13 @@ pub fn update_user(
     input: UpdateUser,
     state: State<'_, AppState>,
 ) -> Result<User, AppError> {
-    let actor = auth::require_any(&state, &[Role::Admin])?;
+    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
     user_service::update(&state.db_path, actor.id, id, input)
 }
 
 #[tauri::command]
 pub fn deactivate_user(id: i64, state: State<'_, AppState>) -> Result<User, AppError> {
-    let actor = auth::require_any(&state, &[Role::Admin])?;
+    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
     user_service::deactivate(&state.db_path, actor.id, id)
 }
 
@@ -47,7 +47,7 @@ pub fn reset_user_password(
     input: ResetUserPassword,
     state: State<'_, AppState>,
 ) -> Result<bool, AppError> {
-    let actor = auth::require_any(&state, &[Role::Admin])?;
+    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
     user_service::reset_password(&state.db_path, actor.id, id, input.password)?;
     Ok(true)
 }

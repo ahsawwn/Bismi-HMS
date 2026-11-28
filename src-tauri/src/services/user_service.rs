@@ -6,7 +6,7 @@ use crate::models::user::{CreateUser, Role, UpdateUser, User};
 use crate::services::auth_service::{
     hash_password, validate_full_name, validate_password, validate_username,
 };
-use crate::services::session_service;
+use crate::services::{role_service, session_service};
 
 pub fn list(db_path: &Path) -> Result<Vec<User>, AppError> {
     user_repo::list(&db::open(db_path)?)
@@ -24,7 +24,9 @@ pub fn create(db_path: &Path, actor_id: i64, mut input: CreateUser) -> Result<Us
             message: "That username is already in use".into(),
         });
     }
-    input.doctor_id = normalize_doctor_link(&connection, input.role, input.doctor_id, 0)?;
+    let role = role_service::ensure_active(&connection, &input.role_code)?;
+    input.role_code = role.code;
+    input.doctor_id = normalize_doctor_link(&connection, role.profile, input.doctor_id, 0)?;
     let hash = hash_password(&input.password)?;
     user_repo::create(&connection, &input, &hash)
 }
@@ -39,16 +41,18 @@ pub fn update(
     require_id(id)?;
     validate_full_name(&input.full_name)?;
     let connection = db::open(db_path)?;
-    if id == actor_id && (input.role != Role::Admin || !input.active) {
+    let role = role_service::ensure_active(&connection, &input.role_code)?;
+    input.role_code = role.code;
+    if id == actor_id && (role.profile != Role::Admin || !input.active) {
         return Err(AppError::Domain {
             code: "CANNOT_MODIFY_SELF",
             message: "You cannot demote or deactivate your own account".into(),
         });
     }
-    ensure_admin_remains(&connection, id, input.role, input.active)?;
+    ensure_admin_remains(&connection, id, role.profile, input.active)?;
     if input.active {
-        input.doctor_id = normalize_doctor_link(&connection, input.role, input.doctor_id, id)?;
-    } else if input.role != Role::Doctor {
+        input.doctor_id = normalize_doctor_link(&connection, role.profile, input.doctor_id, id)?;
+    } else if role.profile != Role::Doctor {
         input.doctor_id = None;
     }
     let updated = user_repo::update(&connection, id, &input)?;
@@ -74,7 +78,7 @@ pub fn deactivate(db_path: &Path, actor_id: i64, id: i64) -> Result<User, AppErr
         id,
         &UpdateUser {
             full_name: user.full_name,
-            role: user.role,
+            role_code: user.role_code,
             active: false,
             staff_id: user.staff_id,
             doctor_id: user.doctor_id,
@@ -112,7 +116,8 @@ fn ensure_admin_remains(
         return Ok(());
     }
     let remaining: i64 = connection.query_row(
-        "SELECT COUNT(*) FROM users WHERE role = 'admin' AND active = 1 AND id != ?1",
+        "SELECT COUNT(*) FROM users u JOIN roles r ON r.code = u.role \
+         WHERE r.profile = 'admin' AND u.active = 1 AND u.id != ?1",
         rusqlite::params![id],
         |row| row.get(0),
     )?;

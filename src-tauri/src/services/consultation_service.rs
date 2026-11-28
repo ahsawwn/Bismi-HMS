@@ -2,7 +2,6 @@ use std::path::Path;
 
 use chrono::{Local, NaiveDate};
 
-use crate::auth::CONSULT_ROLES;
 use crate::db::{
     self,
     repositories::{
@@ -38,7 +37,7 @@ pub fn save(
     actor: &SessionUser,
     input: SaveConsultation,
 ) -> Result<Consultation, AppError> {
-    if !CONSULT_ROLES.contains(&actor.role) {
+    if !matches!(actor.role, Role::Admin | Role::Doctor) {
         return Err(AppError::Domain {
             code: "FORBIDDEN",
             message: "Only doctors and administrators can record consultations".into(),
@@ -230,18 +229,12 @@ mod tests {
     }
 
     fn actor(role: Role, doctor_id: Option<i64>) -> SessionUser {
-        SessionUser {
-            id: 1,
-            username: match role {
-                Role::Doctor => "doctor".into(),
-                Role::Lab => "lab".into(),
-                _ => "admin".into(),
-            },
-            full_name: "Test User".into(),
-            role,
-            staff_id: None,
-            doctor_id,
-        }
+        let username = match role {
+            Role::Doctor => "doctor",
+            Role::Lab => "lab",
+            _ => "admin",
+        };
+        SessionUser::test_as(1, username, "Test User", role, doctor_id)
     }
 
     fn seed(path: &Path) -> (i64, i64) {

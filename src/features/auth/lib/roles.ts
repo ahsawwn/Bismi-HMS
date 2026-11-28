@@ -1,4 +1,4 @@
-import type { Role } from "../schemas/authSchema";
+import type { Capability, Role, SessionUser } from "../schemas/authSchema";
 
 export const ALL_ROLES: readonly Role[] = [
   "admin",
@@ -67,6 +67,27 @@ export function rolesForPath(pathname: string): readonly Role[] {
 
 export function canAccess(role: Role | undefined, allowed: readonly Role[]): boolean {
   return role !== undefined && allowed.includes(role);
+}
+
+/** Capability a route needs, mirroring the backend command groups. */
+export function capabilityForPath(pathname: string): Capability | undefined {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  if (matches(path, ADMIN_PATHS)) return "admin";
+  if (matches(path, FINANCE_PATHS)) return "finance";
+  if (matches(path, CLINICAL_PATHS) || matches(path, IPD_PATHS)) return "clinical_read";
+  if (matches(path, LAB_PATHS)) return "lab_read";
+  if (matches(path, LAB_ADMIN_PATHS)) return "lab";
+  if (matches(path, DESK_PATHS)) return "desk";
+  if (matches(path, PHARMACY_PATHS)) return "pharmacy";
+  if (matches(path, QUEUE_PATHS) || matches(path, DOCTOR_QUEUE_PATHS)) return "queue";
+  return undefined;
+}
+
+/** Route guard combining the fixed profile with live, editable permissions. */
+export function canUserAccess(user: SessionUser | null | undefined, pathname: string): boolean {
+  if (!canAccess(user?.role, rolesForPath(pathname))) return false;
+  const capability = capabilityForPath(pathname);
+  return capability === undefined || (user?.permissions.includes(capability) ?? false);
 }
 
 /** The page a role should see first after signing in. */

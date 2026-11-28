@@ -10,10 +10,11 @@ use crate::errors::AppError;
 // 008_lab_profiles.sql as version 10 and 009_lab_overhaul.sql as version 11, 010_lab_seed.sql as version 12,
 // 011_print_requests.sql as version 13, 012_doctor_duty_notifications.sql as version 14,
 // 013_printing_settings.sql as version 15, 014_token_sequences.sql as version 16 and
-// 015_shift_definitions.sql as version 17; the duplicate 005 label is intentional
-// and documented here. Version 17 rebuilds `shifts`, so the runner briefly sets
+// 015_shift_definitions.sql as version 17, and 016_role_permissions.sql as
+// version 18; the duplicate 005 label is intentional and documented here.
+// Versions 17 and 18 rebuild parent tables, so the runner briefly sets
 // foreign_keys=OFF outside its transaction and verifies the schema afterwards.
-const MIGRATIONS: [&str; 17] = [
+const MIGRATIONS: [&str; 18] = [
     include_str!("migrations/001_init.sql"),
     include_str!("migrations/002_visits_shifts.sql"),
     include_str!("migrations/003_users.sql"),
@@ -31,6 +32,7 @@ const MIGRATIONS: [&str; 17] = [
     include_str!("migrations/013_printing_settings.sql"),
     include_str!("migrations/014_token_sequences.sql"),
     include_str!("migrations/015_shift_definitions.sql"),
+    include_str!("migrations/016_role_permissions.sql"),
 ];
 const CURRENT_VERSION: u32 = MIGRATIONS.len() as u32;
 
@@ -109,12 +111,12 @@ mod tests {
                                'consultations', 'wards', 'beds', 'admissions', \
                                'bed_transfers', 'lab_profiles', 'lab_profile_items',
                                'lab_reference_ranges', 'print_requests',
-                               'shift_definitions')",
+                               'shift_definitions', 'roles', 'role_permissions')",
                 [],
                 |row| row.get(0),
             )
             .expect("tables");
-        assert_eq!(tables, 32);
+        assert_eq!(tables, 34);
         drop(connection);
         std::fs::remove_file(path).ok();
     }

@@ -17,7 +17,8 @@ import { RoleSelect } from "./RoleSelect";
 function toValues(user: User): UpdateUserInput {
   return {
     fullName: user.fullName,
-    role: user.role,
+    roleCode: user.roleCode,
+    roleProfile: user.role,
     active: user.active,
     staffId: user.staffId ?? null,
     doctorId: user.doctorId ?? null,
@@ -33,7 +34,7 @@ export function EditUserDialog({ user, onOpenChange }: { user: User; onOpenChang
     defaultValues: toValues(user),
   });
   const { register, control, formState, setValue, watch } = form;
-  const role = watch("role");
+  const roleProfile = watch("roleProfile");
 
   const onSubmit = form.handleSubmit((values) =>
     updateUser.mutate(
@@ -66,13 +67,14 @@ export function EditUserDialog({ user, onOpenChange }: { user: User; onOpenChang
               <Label>Role</Label>
               <Controller
                 control={control}
-                name="role"
+                name="roleCode"
                 render={({ field }) => (
                   <RoleSelect
                     value={field.value}
-                    onChange={(value) => {
-                      field.onChange(value);
-                      if (value !== "doctor") setValue("doctorId", null);
+                    onChange={(role) => {
+                      field.onChange(role.code);
+                      setValue("roleProfile", role.profile);
+                      if (role.profile !== "doctor") setValue("doctorId", null);
                     }}
                   />
                 )}
@@ -95,7 +97,7 @@ export function EditUserDialog({ user, onOpenChange }: { user: User; onOpenChang
               />
             </div>
           </div>
-          {role === "doctor" && (
+          {roleProfile === "doctor" && (
             <LinkedSelect
               label="Doctor account"
               placeholder="Choose doctor"

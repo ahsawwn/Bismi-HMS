@@ -27,4 +27,5 @@ pub mod users;
 pub mod visits;
 pub mod records;
 pub mod reports;
+pub mod roles;
 pub mod search;

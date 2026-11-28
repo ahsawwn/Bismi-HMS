@@ -15,7 +15,7 @@ fn test_db_path() -> PathBuf {
 }
 
 fn actor(role: Role) -> SessionUser {
-    SessionUser { id: 1, username: "tester".into(), full_name: "Tester".into(), role, staff_id: None, doctor_id: None }
+    SessionUser::test(role, None)
 }
 
 fn seed_visit(path: &Path) -> i64 {

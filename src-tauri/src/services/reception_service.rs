@@ -4,12 +4,11 @@
 
 use std::path::Path;
 
-use crate::auth::DESK_ROLES;
 use crate::db::{self, repositories::shift_repo};
 use crate::errors::AppError;
 use crate::models::queue::IssueToken;
 use crate::models::reception::{NewReceptionVisit, ReceptionVisitResult};
-use crate::models::user::SessionUser;
+use crate::models::user::{Role, SessionUser};
 use crate::models::visit::CreateVisit;
 use crate::services::{audit_service, queue_service, visit_service};
 
@@ -18,7 +17,7 @@ pub fn create(
     actor: &SessionUser,
     input: NewReceptionVisit,
 ) -> Result<ReceptionVisitResult, AppError> {
-    if !DESK_ROLES.contains(&actor.role) {
+    if !matches!(actor.role, Role::Admin | Role::Reception) {
         return Err(AppError::Domain {
             code: "FORBIDDEN",
             message: "Your role cannot register patients at the desk".into(),
@@ -76,14 +75,7 @@ mod tests {
     use super::*;
 
     fn actor(role: Role) -> SessionUser {
-        SessionUser {
-            id: 1,
-            username: "tester".into(),
-            full_name: "Tester".into(),
-            role,
-            staff_id: None,
-            doctor_id: None,
-        }
+        SessionUser::test(role, None)
     }
 
     fn patient(db_path: &Path) -> i64 {

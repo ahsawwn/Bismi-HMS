@@ -72,6 +72,7 @@ use crate::commands::reports::{
     generate_expense_report, generate_monthly_report, generate_payslip_report,
     generate_payroll_summary_report, generate_shift_report,
 };
+use crate::commands::roles::{create_role, list_role_profiles, list_roles, update_role};
 use crate::commands::search::global_search;
 use crate::commands::settings::{get_print_preferences, list_settings, set_setting};
 use crate::commands::shifts::{
@@ -133,6 +134,10 @@ pub fn run() {
             update_user,
             deactivate_user,
             reset_user_password,
+            list_roles,
+            list_role_profiles,
+            create_role,
+            update_role,
             list_expenses,
             create_expense,
             delete_expense,

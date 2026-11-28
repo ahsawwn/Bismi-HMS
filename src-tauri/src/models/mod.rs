@@ -23,6 +23,7 @@ pub mod income;
 pub mod ipd;
 pub mod record;
 pub mod report;
+pub mod role;
 pub mod search;
 pub mod session;
 pub mod settings;

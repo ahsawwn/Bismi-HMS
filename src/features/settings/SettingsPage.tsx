@@ -9,6 +9,7 @@ import {
   TabsList,
   TabsTrigger,
 } from "@/shared/components/ui/tabs";
+import { RolesSettings } from "@/features/roles/components/RolesSettings";
 import { AuditLogTable } from "./components/AuditLogTable";
 import { BackupPanel } from "./components/BackupPanel";
 import { GeneralSettings } from "./components/GeneralSettings";
@@ -37,6 +38,7 @@ export default function SettingsPage() {
             <TabsTrigger value="general">General</TabsTrigger>
             <TabsTrigger value="printing">Printing</TabsTrigger>
             <TabsTrigger value="shifts">Shift types</TabsTrigger>
+            <TabsTrigger value="roles">Roles</TabsTrigger>
             <TabsTrigger value="backup">Backup &amp; Restore</TabsTrigger>
             <TabsTrigger value="audit">Audit Log</TabsTrigger>
           </TabsList>
@@ -48,6 +50,9 @@ export default function SettingsPage() {
           </TabsContent>
           <TabsContent value="shifts">
             <ShiftDefinitions />
+          </TabsContent>
+          <TabsContent value="roles">
+            <RolesSettings />
           </TabsContent>
           <TabsContent value="backup">
             <BackupPanel />

@@ -1,38 +1,31 @@
 use crate::db::AppState;
 use crate::errors::AppError;
-use crate::models::user::{Role, SessionUser};
+use crate::models::role::Capability;
+use crate::models::user::SessionUser;
 use crate::services::session_service;
 
-/// The role matrix lives once in docs/architecture.md. These are its Rust
-/// spellings; every command picks the narrowest list that applies.
-pub const ALL_ROLES: [Role; 6] = [
-    Role::Admin,
-    Role::Reception,
-    Role::Doctor,
-    Role::Lab,
-    Role::Pharmacy,
-    Role::Accountant,
-];
-pub const ADMIN_ONLY: [Role; 1] = [Role::Admin];
-pub const DESK_ROLES: [Role; 2] = [Role::Admin, Role::Reception];
-pub const QUEUE_ROLES: [Role; 3] = [Role::Admin, Role::Reception, Role::Doctor];
-pub const CONSULT_ROLES: [Role; 2] = [Role::Admin, Role::Doctor];
-pub const FINANCE_ROLES: [Role; 3] = [Role::Admin, Role::Reception, Role::Accountant];
-pub const CLINICAL_READ_ROLES: [Role; 3] = [Role::Admin, Role::Reception, Role::Doctor];
-pub const PRESCRIBER_ROLES: [Role; 3] = [Role::Admin, Role::Reception, Role::Doctor];
-pub const LAB_ROLES: [Role; 2] = [Role::Admin, Role::Lab];
-pub const LAB_READ_ROLES: [Role; 4] = [Role::Admin, Role::Reception, Role::Doctor, Role::Lab];
-pub const PHARMACY_ROLES: [Role; 2] = [Role::Admin, Role::Pharmacy];
-pub const DUTY_ROLES: [Role; 2] = [Role::Admin, Role::Doctor];
-pub const DOCTOR_READ_ROLES: [Role; 2] = [Role::Admin, Role::Doctor];
-/// Clinical roles submit work to the reception print inbox; the service
-/// restricts which kind each role may submit.
-pub const PRINT_REQUEST_ROLES: [Role; 4] = [Role::Admin, Role::Reception, Role::Doctor, Role::Lab];
+/// Capability groups mirror the editable permission sets in `role_permissions`.
+/// A command maps to one group; a role's stored permissions decide membership.
+pub const ALL_ROLES: [Capability; 1] = [Capability::Authenticated];
+pub const ADMIN_ONLY: [Capability; 1] = [Capability::Admin];
+pub const DESK_ROLES: [Capability; 1] = [Capability::Desk];
+pub const QUEUE_ROLES: [Capability; 1] = [Capability::Queue];
+pub const CONSULT_ROLES: [Capability; 1] = [Capability::Consult];
+pub const FINANCE_ROLES: [Capability; 1] = [Capability::Finance];
+pub const CLINICAL_READ_ROLES: [Capability; 1] = [Capability::ClinicalRead];
+pub const PRESCRIBER_ROLES: [Capability; 1] = [Capability::Prescriber];
+pub const LAB_ROLES: [Capability; 1] = [Capability::Lab];
+pub const LAB_READ_ROLES: [Capability; 1] = [Capability::LabRead];
+pub const PHARMACY_ROLES: [Capability; 1] = [Capability::Pharmacy];
+pub const DUTY_ROLES: [Capability; 1] = [Capability::Duty];
+pub const DOCTOR_READ_ROLES: [Capability; 1] = [Capability::DoctorRead];
+pub const PRINT_REQUEST_ROLES: [Capability; 1] = [Capability::PrintRequest];
 
-/// HTTP command names resolve to the same role lists used by Tauri commands.
-/// Unknown names are rejected by the dispatcher rather than defaulting open.
-pub fn roles_for(command: &str) -> Option<&'static [Role]> {
-    let roles: &'static [Role] = match command {
+/// HTTP command names resolve to the same capability groups used by Tauri
+/// commands. Unknown names are rejected by the dispatcher rather than opening
+/// access to everyone.
+pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
+    let capabilities: &'static [Capability] = match command {
         "list_audit_log" | "search_audit_log" | "list_settings" | "set_setting" | "backup_database"
         | "restore_database" | "finalize_daily_record" | "reopen_daily_record"
         | "update_daily_record_notes" | "create_doctor" | "update_doctor"
@@ -40,7 +33,8 @@ pub fn roles_for(command: &str) -> Option<&'static [Role]> {
         | "create_staff" | "update_staff" | "deactivate_staff" | "reactivate_staff"
         | "list_users" | "create_user" | "update_user" | "deactivate_user"
         | "reset_user_password" | "close_shift" | "get_owner_ops"
-        | "create_shift_definition" | "update_shift_definition" => &ADMIN_ONLY,
+        | "create_shift_definition" | "update_shift_definition" | "list_roles"
+        | "list_role_profiles" | "create_role" | "update_role" => &ADMIN_ONLY,
 
         "create_patient" | "update_patient" | "create_visit" | "set_visit_status"
         | "add_visit_charge" | "delete_visit_charge" | "delete_visit" | "open_shift"
@@ -50,11 +44,10 @@ pub fn roles_for(command: &str) -> Option<&'static [Role]> {
         "list_daily_records" | "get_daily_record" | "get_dashboard_summary" | "list_expenses"
         | "create_expense" | "delete_expense" | "list_incomes" | "create_income"
         | "delete_income" | "list_invoices" | "get_invoice" | "generate_invoice_pdf"
-        | "generate_invoice_receipt"
-        | "list_payroll" | "create_salary_payment" | "delete_salary_payment"
-        | "generate_shift_report" | "generate_daily_report" | "generate_monthly_report"
-        | "generate_doctor_performance_report" | "generate_expense_report"
-        | "generate_day_book_report" | "generate_payslip_report"
+        | "generate_invoice_receipt" | "list_payroll" | "create_salary_payment"
+        | "delete_salary_payment" | "generate_shift_report" | "generate_daily_report"
+        | "generate_monthly_report" | "generate_doctor_performance_report"
+        | "generate_expense_report" | "generate_day_book_report" | "generate_payslip_report"
         | "generate_payroll_summary_report" | "global_search" | "get_active_shift"
         | "list_shifts" => &FINANCE_ROLES,
         "get_current_shift" | "list_shift_definitions" => &ALL_ROLES,
@@ -73,7 +66,9 @@ pub fn roles_for(command: &str) -> Option<&'static [Role]> {
         "poll_print_request" | "mark_printed" | "list_print_inbox" | "generate_print_request_pdf" => {
             &DESK_ROLES
         }
-        "list_pending_print_requests" | "approve_print_request" | "reject_print_request" => &LAB_ROLES,
+        "list_pending_print_requests" | "approve_print_request" | "reject_print_request" => {
+            &LAB_ROLES
+        }
 
         "list_lab_tests" | "list_lab_profiles" | "get_lab_profile" | "list_lab_orders"
         | "list_visit_lab_orders" | "list_patient_lab_orders" | "get_lab_order" => {
@@ -86,13 +81,11 @@ pub fn roles_for(command: &str) -> Option<&'static [Role]> {
         }
 
         "save_consultation" => &CONSULT_ROLES,
-        "print_packet" => &DESK_ROLES,
-        "issue_token" | "create_reception_visit" => &DESK_ROLES,
-        "list_queue" | "set_token_status" => &QUEUE_ROLES,
+        "print_packet" | "issue_token" | "create_reception_visit" => &DESK_ROLES,
+        "list_queue" | "set_token_status" | "get_queue_for_date" => &QUEUE_ROLES,
         "call_next_token" | "recall_token" | "mark_token_done" => &CONSULT_ROLES,
         "skip_token" | "unskip_token" | "cancel_token" | "generate_token_slip"
         | "mark_thermal_printed" => &DESK_ROLES,
-        "get_queue_for_date" => &QUEUE_ROLES,
 
         "list_doctors" | "change_password" => &ALL_ROLES,
         "list_on_duty_doctors" => &DESK_ROLES,
@@ -100,10 +93,10 @@ pub fn roles_for(command: &str) -> Option<&'static [Role]> {
         "list_doctor_notifications" | "mark_doctor_notification_read" => &DOCTOR_READ_ROLES,
         _ => return None,
     };
-    Some(roles)
+    Some(capabilities)
 }
 
-pub fn require_any(state: &AppState, allowed: &[Role]) -> Result<SessionUser, AppError> {
+pub fn require_any(state: &AppState, allowed: &[Capability]) -> Result<SessionUser, AppError> {
     session_service::authenticate(&state.db_path, &state.session, allowed)
 }
 
@@ -117,4 +110,34 @@ pub fn clear_session(state: &AppState) -> Result<(), AppError> {
 
 pub fn current_session(state: &AppState) -> Result<Option<SessionUser>, AppError> {
     session_service::current(&state.db_path, &state.session)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn command_matrix_is_explicit() {
+        assert_eq!(capabilities_for("list_roles"), Some(&ADMIN_ONLY[..]));
+        assert_eq!(capabilities_for("save_consultation"), Some(&CONSULT_ROLES[..]));
+        assert_eq!(capabilities_for("create_visit"), Some(&DESK_ROLES[..]));
+        assert_eq!(capabilities_for("list_expenses"), Some(&FINANCE_ROLES[..]));
+        assert_eq!(capabilities_for("drop_database"), None);
+    }
+
+    #[test]
+    fn capability_ceilings_keep_clinical_roles_out_of_billing() {
+        assert!(!Capability::allowed_for(
+            crate::models::role::RoleProfile::Doctor,
+            Capability::Finance
+        ));
+        assert!(!Capability::allowed_for(
+            crate::models::role::RoleProfile::Lab,
+            Capability::Desk
+        ));
+        assert!(Capability::allowed_for(
+            crate::models::role::RoleProfile::Reception,
+            Capability::Finance
+        ));
+    }
 }

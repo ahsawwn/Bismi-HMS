@@ -197,14 +197,7 @@ mod tests {
     fn builds_a_token_slip_after_issue() {
         let path = test_db();
         db::run_migrations(&path).expect("migrations");
-        let admin = SessionUser {
-            id: 1,
-            username: "tester".into(),
-            full_name: "Tester".into(),
-            role: Role::Admin,
-            staff_id: None,
-            doctor_id: None,
-        };
+        let admin = SessionUser::test(Role::Admin, None);
         let doctor = doctor_service::create(
             &path,
             CreateDoctor {

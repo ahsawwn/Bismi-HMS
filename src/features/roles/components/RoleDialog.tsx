@@ -1,0 +1,150 @@
+import { Controller, useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Save } from "lucide-react";
+import { toast } from "sonner";
+
+import type { Capability } from "@/features/auth/schemas/authSchema";
+import { Button } from "@/shared/components/ui/button";
+import {
+  Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter,
+  DialogHeader, DialogTitle,
+} from "@/shared/components/ui/dialog";
+import { Input } from "@/shared/components/ui/input";
+import { Label } from "@/shared/components/ui/label";
+import {
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from "@/shared/components/ui/select";
+import { useCreateRole, useRoleProfiles, useUpdateRole } from "../hooks/useRoles";
+import { RoleActiveToggle } from "./RoleActiveToggle";
+import { RolePermissionPicker } from "./RolePermissionPicker";
+import {
+  roleFormSchema, type RoleDefinition, type RoleFormValues,
+} from "../schemas/roleSchema";
+
+interface RoleDialogProps {
+  role: RoleDefinition | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+function defaults(role: RoleDefinition | null): RoleFormValues {
+  if (role) {
+    return {
+      code: role.code, label: role.label, profile: role.profile,
+      active: role.active, sortOrder: role.sortOrder, permissions: role.permissions,
+    };
+  }
+  return {
+    code: "", label: "", profile: "reception", active: true,
+    sortOrder: 10, permissions: ["authenticated"],
+  };
+}
+
+export function RoleDialog({ role, open, onOpenChange }: RoleDialogProps) {
+  const profiles = useRoleProfiles();
+  const createRole = useCreateRole();
+  const updateRole = useUpdateRole();
+  const form = useForm<RoleFormValues>({
+    resolver: zodResolver(roleFormSchema),
+    defaultValues: defaults(role),
+  });
+  const { control, formState, handleSubmit, register, setValue, watch } = form;
+  const profile = watch("profile");
+  const selected = watch("permissions");
+  const allowed = profiles.data?.find((item) => item.profile === profile)?.allowedPermissions ?? [];
+  const busy = createRole.isPending || updateRole.isPending;
+
+  function toggle(capability: Capability, checked: boolean) {
+    const next = checked
+      ? [...new Set([...selected, capability])]
+      : selected.filter((item) => item !== capability);
+    setValue("permissions", next, { shouldValidate: true });
+  }
+
+  const onSubmit = handleSubmit((values) => {
+    const onError = (error: Error) => toast.error(error.message);
+    if (role) {
+      updateRole.mutate(
+        {
+          code: role.code,
+          input: {
+            label: values.label, active: values.active,
+            permissions: values.permissions, sortOrder: values.sortOrder,
+          },
+        },
+        { onSuccess: () => onOpenChange(false), onError },
+      );
+    } else {
+      createRole.mutate(
+        {
+          code: values.code, label: values.label, profile: values.profile,
+          permissions: values.permissions, sortOrder: values.sortOrder,
+        },
+        { onSuccess: () => onOpenChange(false), onError },
+      );
+    }
+  });
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{role ? `Edit ${role.label}` : "Add role"}</DialogTitle>
+          <DialogDescription>
+            Permissions are enforced on the server. The safety profile cannot be changed.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={onSubmit} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="role-code">Code</Label>
+              <Input id="role-code" {...register("code")} disabled={role !== null} />
+              {formState.errors.code && <p className="text-sm text-destructive">{formState.errors.code.message}</p>}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="role-label">Label</Label>
+              <Input id="role-label" {...register("label")} />
+              {formState.errors.label && <p className="text-sm text-destructive">{formState.errors.label.message}</p>}
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>Safety profile</Label>
+              <Controller
+                control={control}
+                name="profile"
+                render={({ field }) => (
+                  <Select value={field.value} onValueChange={field.onChange} disabled={role !== null}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {(profiles.data ?? []).map((item) => (
+                        <SelectItem key={item.profile} value={item.profile}>{item.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="role-sort">Sort order</Label>
+              <Input id="role-sort" type="number" {...register("sortOrder", { valueAsNumber: true })} />
+              {formState.errors.sortOrder && <p className="text-sm text-destructive">{formState.errors.sortOrder.message}</p>}
+            </div>
+          </div>
+          {role && <RoleActiveToggle control={control} />}
+          <div className="space-y-2">
+            <Label>Permissions</Label>
+            <RolePermissionPicker allowed={allowed} selected={selected} onChange={toggle} />
+            {formState.errors.permissions && (
+              <p className="text-sm text-destructive">{formState.errors.permissions.message}</p>
+            )}
+          </div>
+          <DialogFooter>
+            <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
+            <Button type="submit" loading={busy}><Save /> Save role</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

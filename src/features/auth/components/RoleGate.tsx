@@ -3,7 +3,7 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { ShieldX } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
-import { canAccess, landingPathForRole, roleLabel, rolesForPath } from "../lib/roles";
+import { canUserAccess, landingPathForRole, roleLabel } from "../lib/roles";
 import { useAuth } from "../providers/AuthProvider";
 
 interface RoleGateProps {
@@ -16,10 +16,10 @@ export function RoleGate({ children, path }: RoleGateProps) {
   const { user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const allowed = rolesForPath(path ?? location.pathname);
+  const requested = path ?? location.pathname;
 
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
-  if (canAccess(user.role, allowed)) return <>{children}</>;
+  if (canUserAccess(user, requested)) return <>{children}</>;
 
   const workspace = landingPathForRole(user.role);
 

@@ -20,7 +20,8 @@ const defaults: CreateUserFormValues = {
   fullName: "",
   password: "",
   confirmPassword: "",
-  role: "reception",
+  roleCode: "reception",
+  roleProfile: "reception",
   doctorId: null,
   staffId: null,
 };
@@ -35,7 +36,7 @@ export function AddUserDialog() {
     defaultValues: defaults,
   });
   const { register, control, formState, setValue, watch } = form;
-  const role = watch("role");
+  const roleProfile = watch("roleProfile");
 
   function handleOpenChange(next: boolean) {
     setOpen(next);
@@ -51,7 +52,7 @@ export function AddUserDialog() {
         username: values.username,
         fullName: values.fullName,
         password: values.password,
-        role: values.role,
+        roleCode: values.roleCode,
         doctorId: values.doctorId ?? null,
         staffId: values.staffId ?? null,
       },
@@ -92,19 +93,20 @@ export function AddUserDialog() {
             <Label>Role</Label>
             <Controller
               control={control}
-              name="role"
+              name="roleCode"
               render={({ field }) => (
                 <RoleSelect
                   value={field.value}
-                  onChange={(value) => {
-                    field.onChange(value);
-                    if (value !== "doctor") setValue("doctorId", null);
+                  onChange={(role) => {
+                    field.onChange(role.code);
+                    setValue("roleProfile", role.profile);
+                    if (role.profile !== "doctor") setValue("doctorId", null);
                   }}
                 />
               )}
             />
           </div>
-          {role === "doctor" && (
+          {roleProfile === "doctor" && (
             <LinkedSelect
               label="Doctor account"
               placeholder="Choose doctor"
