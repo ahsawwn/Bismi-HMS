@@ -5,14 +5,13 @@ import {
   type ColumnDef, type ColumnFiltersState, type FilterFn,
   type SortingState, type VisibilityState,
 } from "@tanstack/react-table";
-import { Search } from "lucide-react";
 
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
-import { Skeleton } from "@/shared/components/ui/skeleton";
-import { EmptyState } from "@/shared/components/layout/EmptyState";
+import { Table, TableHead, TableHeader, TableRow } from "@/shared/components/ui/table";
+import { DataTableBody } from "@/shared/components/data-table/DataTableBody";
 import { DataTablePagination } from "@/shared/components/data-table/DataTablePagination";
 import { DataTableToolbar } from "@/shared/components/data-table/DataTableToolbar";
 import type { FacetedFilterConfig } from "@/shared/components/data-table/DataTableFacetedFilter";
+import type { RowContextAction } from "@/shared/components/ui/row-context-menu";
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -22,6 +21,8 @@ interface DataTableProps<TData, TValue> {
   searchPlaceholder?: string;
   facetedFilters?: FacetedFilterConfig[];
   onRowClick?: (row: TData) => void;
+  rowActions?: (row: TData) => RowContextAction[];
+  rowActionsLabel?: string;
 }
 
 export function DataTable<TData, TValue>({
@@ -32,6 +33,8 @@ export function DataTable<TData, TValue>({
   searchPlaceholder,
   facetedFilters,
   onRowClick,
+  rowActions,
+  rowActionsLabel,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -66,8 +69,6 @@ export function DataTable<TData, TValue>({
     initialState: { pagination: { pageSize: 10 } },
   });
 
-  const rows = table.getRowModel().rows;
-
   return (
     <div className="w-full space-y-3">
       <DataTableToolbar
@@ -84,60 +85,20 @@ export function DataTable<TData, TValue>({
                   <TableHead key={header.id}>
                     {header.isPlaceholder
                       ? null
-                      : flexRender(
-                          header.column.columnDef.header,
-                          header.getContext(),
-                        )}
+                      : flexRender(header.column.columnDef.header, header.getContext())}
                   </TableHead>
                 ))}
               </TableRow>
             ))}
           </TableHeader>
-          <TableBody>
-            {isLoading
-              ? Array.from({ length: 5 }, (_, index) => (
-                  <TableRow key={index}>
-                    {columns.map((_, cellIndex) => (
-                      <TableCell key={cellIndex}>
-                        <Skeleton className="h-4 w-full" />
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              : rows.length > 0
-                ? rows.map((row) => (
-                    <TableRow
-                      key={row.id}
-                      tabIndex={onRowClick ? 0 : undefined}
-                      onClick={() => onRowClick?.(row.original)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.preventDefault();
-                          onRowClick?.(row.original);
-                        }
-                      }}
-                      className={onRowClick ? "cursor-pointer hover:bg-muted/30" : "hover:bg-muted/30"}
-                    >
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell key={cell.id}>
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))
-                : (
-                    <TableRow>
-                      <TableCell colSpan={columns.length} className="p-0">
-                        <EmptyState
-                          icon={Search}
-                          title="No results found."
-                          description="Try a different search or reset the filters."
-                          className="min-h-32 rounded-none border-none"
-                        />
-                      </TableCell>
-                    </TableRow>
-                  )}
-          </TableBody>
+          <DataTableBody
+            rows={table.getRowModel().rows}
+            columns={columns}
+            isLoading={isLoading}
+            onRowClick={onRowClick}
+            rowActions={rowActions}
+            rowActionsLabel={rowActionsLabel}
+          />
         </Table>
       </div>
       <DataTablePagination table={table} />

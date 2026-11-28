@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { Users } from "lucide-react";
+import { Pencil, UserRound, Users } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
+import { useAuth } from "@/features/auth/providers/AuthProvider";
+import { hasCapability } from "@/features/auth/lib/permissions";
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
@@ -15,6 +17,8 @@ export function PatientsTable() {
   const patients = usePatients();
   const navigate = useNavigate();
   const { canViewBilling } = usePermissions();
+  const { user } = useAuth();
+  const canEdit = hasCapability(user, "desk");
   const [editing, setEditing] = useState<Patient | null>(null);
 
   if (patients.isError) {
@@ -48,6 +52,22 @@ export function PatientsTable() {
         searchKey="patient.name"
         searchPlaceholder="Search patients…"
         onRowClick={(row) => navigate(`/patients/${row.patient.id}`)}
+        rowActionsLabel="Patient actions"
+        rowActions={(row) => [
+          {
+            label: "Open patient",
+            icon: <UserRound />,
+            onSelect: () => navigate(`/patients/${row.patient.id}`),
+          },
+          ...(canEdit
+            ? [{
+                label: "Edit patient",
+                icon: <Pencil />,
+                separatorBefore: true,
+                onSelect: () => setEditing(row.patient),
+              }]
+            : []),
+        ]}
       />
       {editing && (
         <EditPatientDialog patient={editing} onOpenChange={() => setEditing(null)} />
