@@ -3,7 +3,6 @@ import { format, parseISO } from "date-fns";
 import { Printer } from "lucide-react";
 import { toast } from "sonner";
 
-import { openReport } from "@/features/reports/api/reportApi";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -14,6 +13,7 @@ import {
   DialogTitle,
 } from "@/shared/components/ui/dialog";
 import { Skeleton } from "@/shared/components/ui/skeleton";
+import { renderPdf } from "@/shared/lib/pdf";
 import { formatMoney } from "@/shared/lib/utils";
 import { generateInvoicePdf } from "../api/invoiceApi";
 import { useInvoice } from "../hooks/useInvoices";
@@ -37,8 +37,9 @@ export function InvoiceDialog({
     if (!invoice) return;
     setPrinting(true);
     try {
-      const path = await generateInvoicePdf(invoice.id);
-      await openReport(path);
+      await renderPdf("invoice_a4", { visitId: invoice.id }, () =>
+        generateInvoicePdf(invoice.id),
+      );
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not open invoice");
     } finally {

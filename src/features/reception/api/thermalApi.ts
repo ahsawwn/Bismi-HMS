@@ -2,6 +2,7 @@ import { openPath } from "@tauri-apps/plugin-opener";
 import { z } from "zod";
 
 import { apiCall, apiDownload } from "@/shared/lib/api";
+import { renderPdf } from "@/shared/lib/pdf";
 import { getServerUrl } from "@/shared/lib/serverConfig";
 import { isTauri } from "@/shared/lib/tauri";
 import { idSchema } from "@/shared/schemas/primitives";
@@ -32,15 +33,17 @@ export async function openThermalDocument(
   kind: ThermalKind,
 ): Promise<void> {
   const id = idSchema.parse(visitId);
-  if (isTauri() && (await getServerUrl()) === null) {
-    const command = kind === "token" ? "/generate_token_slip" : "/generate_invoice_receipt";
-    const path = await apiCall("POST", command, { visitId: id }, pathSchema);
-    await openPath(path);
-    await apiCall("POST", "/mark_thermal_printed", { visitId: id, kind }, z.boolean());
-    return;
-  }
-  const blob = await apiDownload(`/thermal/${kind}/${id}`);
-  openBlob(blob, `${kind}-${id}.pdf`);
+  await renderPdf(kind === "token" ? "token_80mm" : "invoice_80mm", { visitId: id }, async () => {
+    if (isTauri() && (await getServerUrl()) === null) {
+      const command = kind === "token" ? "/generate_token_slip" : "/generate_invoice_receipt";
+      const path = await apiCall("POST", command, { visitId: id }, pathSchema);
+      await openPath(path);
+      await apiCall("POST", "/mark_thermal_printed", { visitId: id, kind }, z.boolean());
+      return;
+    }
+    const blob = await apiDownload(`/thermal/${kind}/${id}`);
+    openBlob(blob, `${kind}-${id}.pdf`);
+  });
 }
 
 /**
@@ -86,16 +89,18 @@ export async function openInvoiceDocument(
 ): Promise<void> {
   const id = idSchema.parse(visitId);
   const paper = invoiceFormatSchema.parse(format ?? "80mm");
-  if (isTauri() && (await getServerUrl()) === null) {
-    const path = await apiCall(
-      "POST",
-      "/generate_invoice_document",
-      { visitId: id, format: paper },
-      pathSchema,
-    );
-    await openPath(path);
-    await apiCall("POST", "/mark_thermal_printed", { visitId: id, kind: "invoice" }, z.boolean());
-    return;
-  }
-  await printInvoiceDocument(id, paper);
+  await renderPdf(paper === "80mm" ? "invoice_80mm" : "invoice_a4_half", { visitId: id }, async () => {
+    if (isTauri() && (await getServerUrl()) === null) {
+      const path = await apiCall(
+        "POST",
+        "/generate_invoice_document",
+        { visitId: id, format: paper },
+        pathSchema,
+      );
+      await openPath(path);
+      await apiCall("POST", "/mark_thermal_printed", { visitId: id, kind: "invoice" }, z.boolean());
+      return;
+    }
+    await printInvoiceDocument(id, paper);
+  });
 }

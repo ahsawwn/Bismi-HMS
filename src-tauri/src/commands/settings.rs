@@ -4,7 +4,7 @@ use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::settings::PrintPreferences;
-use crate::services::{backup_service, settings_service};
+use crate::services::{backup_service, pdf_template_service, settings_service};
 
 #[tauri::command]
 pub fn list_settings(state: State<'_, AppState>) -> Result<Vec<(String, String)>, AppError> {
@@ -13,9 +13,27 @@ pub fn list_settings(state: State<'_, AppState>) -> Result<Vec<(String, String)>
 }
 
 #[tauri::command]
-pub fn get_pdf_engine(state: State<'_, AppState>) -> Result<String, AppError> {
+pub fn get_pdf_engine(kind: Option<String>, state: State<'_, AppState>) -> Result<String, AppError> {
     auth::require_any(&state, &auth::ALL_ROLES)?;
-    settings_service::pdf_engine(&state.db_path)
+    pdf_template_service::engine_for(&state.db_path, kind.as_deref())
+}
+
+#[tauri::command]
+pub fn set_pdf_engine(
+    kind: String,
+    engine: String,
+    state: State<'_, AppState>,
+) -> Result<String, AppError> {
+    let user = auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    pdf_template_service::set_engine(&state.db_path, &kind, &engine, &user.username)
+}
+
+#[tauri::command]
+pub fn list_pdf_engines(
+    state: State<'_, AppState>,
+) -> Result<std::collections::BTreeMap<String, String>, AppError> {
+    auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    pdf_template_service::list_engines(&state.db_path)
 }
 
 #[tauri::command]

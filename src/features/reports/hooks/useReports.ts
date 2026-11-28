@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { generateInvoicePdf } from "@/features/invoices/api/invoiceApi";
+import { renderPdf, type PdfData } from "@/shared/lib/pdf";
 import {
   generateDailyReport,
   generateDayBookReport,
@@ -16,7 +17,8 @@ import {
 } from "../api/reportApi";
 import type { DateRangeInput } from "../schemas/reportSchema";
 
-function useReportMutation<TArgs>(label: string, generate: (args: TArgs) => Promise<string>) {
+/** Reports without a pdfme template keep the Rust path and named web route. */
+function useRustReportMutation<TArgs>(label: string, generate: (args: TArgs) => Promise<string>) {
   return useMutation({
     mutationFn: async (args: TArgs) => {
       const path = await generate(args);
@@ -28,40 +30,82 @@ function useReportMutation<TArgs>(label: string, generate: (args: TArgs) => Prom
   });
 }
 
+/** Templated reports render through renderPdf; Rust stays the default engine. */
+function useTemplateReportMutation<TArgs>(
+  label: string,
+  kind: string,
+  generate: (args: TArgs) => Promise<string>,
+  data: (args: TArgs) => PdfData,
+) {
+  return useMutation({
+    mutationFn: async (args: TArgs) => {
+      await renderPdf(kind, data(args), () => generate(args));
+      return kind;
+    },
+    onSuccess: () => toast.success(`${label} opened`),
+    onError: (error) => toast.error(error.message),
+  });
+}
+
 export function useGenerateShiftReport() {
-  return useReportMutation("Shift report", generateShiftReport);
+  return useTemplateReportMutation(
+    "Shift report",
+    "shift_closing_a4",
+    generateShiftReport,
+    (shiftId) => ({ shiftId }),
+  );
 }
 
 export function useGenerateInvoiceReport() {
-  return useReportMutation("Invoice", generateInvoicePdf);
+  return useTemplateReportMutation(
+    "Invoice",
+    "invoice_a4",
+    generateInvoicePdf,
+    (visitId) => ({ visitId }),
+  );
 }
 
 export function useGenerateDailyReport() {
-  return useReportMutation("Daily report", generateDailyReport);
+  return useRustReportMutation("Daily report", generateDailyReport);
 }
 
 export function useGenerateDayBookReport() {
-  return useReportMutation("Day Book", generateDayBookReport);
+  return useTemplateReportMutation(
+    "Day Book",
+    "day_book_a4",
+    generateDayBookReport,
+    (date) => ({ date }),
+  );
 }
 
 export function useGenerateMonthlyReport() {
-  return useReportMutation("Monthly report", generateMonthlyReport);
+  return useRustReportMutation("Monthly report", generateMonthlyReport);
 }
 
 export function useGeneratePayslipReport() {
-  return useReportMutation("Payslip", generatePayslipReport);
+  return useTemplateReportMutation(
+    "Payslip",
+    "payroll_slip_a4",
+    generatePayslipReport,
+    (input) => ({ input }),
+  );
 }
 
 export function useGeneratePayrollSummaryReport() {
-  return useReportMutation("Payroll summary", generatePayrollSummaryReport);
+  return useTemplateReportMutation(
+    "Payroll summary",
+    "payroll_summary_a4",
+    generatePayrollSummaryReport,
+    (month) => ({ month }),
+  );
 }
 
 export function useGenerateDoctorReport() {
-  return useReportMutation("Doctor performance report", generateDoctorPerformanceReport);
+  return useRustReportMutation("Doctor performance report", generateDoctorPerformanceReport);
 }
 
 export function useGenerateExpenseReport() {
-  return useReportMutation("Expense report", generateExpenseReport);
+  return useRustReportMutation("Expense report", generateExpenseReport);
 }
 
 export function usePrintVisitPacket() {

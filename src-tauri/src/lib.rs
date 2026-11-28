@@ -82,7 +82,8 @@ use crate::commands::reports::{
 use crate::commands::roles::{create_role, list_role_profiles, list_roles, update_role};
 use crate::commands::search::global_search;
 use crate::commands::settings::{
-    get_pdf_engine, get_print_preferences, list_settings, set_setting,
+    get_pdf_engine, get_print_preferences, list_pdf_engines, list_settings, set_pdf_engine,
+    set_setting,
 };
 use crate::commands::shifts::{
     close_shift, create_shift_definition, delete_shift, delete_shift_definition,
@@ -128,6 +129,8 @@ pub fn run() {
             list_settings,
             get_print_preferences,
             get_pdf_engine,
+            set_pdf_engine,
+            list_pdf_engines,
             set_setting,
             list_pdf_templates,
             get_pdf_template,

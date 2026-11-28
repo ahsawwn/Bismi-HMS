@@ -1,6 +1,7 @@
+use std::collections::BTreeMap;
 use std::path::Path;
 
-use crate::db::repositories::{pdf_template_repo, user_repo};
+use crate::db::repositories::{pdf_template_repo, settings_repo, user_repo};
 use crate::db;
 use crate::errors::AppError;
 use crate::models::pdf_template::{PdfTemplate, SavePdfTemplate};
@@ -23,6 +24,84 @@ const KINDS: [(&str, &str, f64, f64); 11] = [
     ("payroll_summary_a4", "Payroll summary A4", 210.0, 297.0),
     ("external_lab_a4", "External lab A4", 210.0, 297.0),
 ];
+
+pub const ENGINE_PDFME: &str = "pdfme";
+pub const ENGINE_PRINTPDF: &str = "printpdf";
+
+fn engine_key(kind: &str) -> String {
+    format!("pdf.engine.{kind}")
+}
+
+fn normalize_engine(value: &str) -> Result<&'static str, AppError> {
+    if value.eq_ignore_ascii_case(ENGINE_PDFME) {
+        Ok(ENGINE_PDFME)
+    } else if value.eq_ignore_ascii_case(ENGINE_PRINTPDF) {
+        Ok(ENGINE_PRINTPDF)
+    } else {
+        Err(AppError::Validation(
+            "pdf engine must be pdfme or printpdf".into(),
+        ))
+    }
+}
+
+/// Effective engine for one kind. The per-kind setting wins; the global
+/// setting is only a legacy override. Missing settings stay on printpdf so a
+/// new install never renders an unverified template.
+pub fn engine_for(db_path: &Path, kind: Option<&str>) -> Result<String, AppError> {
+    let connection = db::open(db_path)?;
+    let value = match kind {
+        Some(kind) => {
+            metadata(kind)?;
+            settings_repo::get(&connection, &engine_key(kind))?
+        }
+        None => settings_repo::get(&connection, "pdf.engine")?,
+    };
+    Ok(value
+        .as_deref()
+        .and_then(|value| normalize_engine(value).ok())
+        .unwrap_or(ENGINE_PRINTPDF)
+        .to_owned())
+}
+
+pub fn list_engines(db_path: &Path) -> Result<BTreeMap<String, String>, AppError> {
+    let connection = db::open(db_path)?;
+    KINDS
+        .iter()
+        .map(|(kind, _, _, _)| {
+            let engine = settings_repo::get(&connection, &engine_key(kind))?
+                .as_deref()
+                .and_then(|value| normalize_engine(value).ok())
+                .unwrap_or(ENGINE_PRINTPDF)
+                .to_owned();
+            Ok(((*kind).to_owned(), engine))
+        })
+        .collect::<Result<_, AppError>>()
+}
+
+/// Admin-only flip. A kind is switched to pdfme only after its side-by-side
+/// comparison has been signed off.
+pub fn set_engine(
+    db_path: &Path,
+    kind: &str,
+    engine: &str,
+    actor: &str,
+) -> Result<String, AppError> {
+    metadata(kind)?;
+    let normalized = normalize_engine(engine)?;
+    let mut connection = db::open(db_path)?;
+    let transaction = connection.transaction()?;
+    settings_repo::set(&transaction, &engine_key(kind), normalized)?;
+    audit_service::record_in(
+        &transaction,
+        "pdf_template.engine_changed",
+        "pdf_template",
+        Some(kind),
+        &format!("{kind} PDF engine changed to {normalized}"),
+        Some(actor),
+    )?;
+    transaction.commit()?;
+    Ok(normalized.to_owned())
+}
 
 fn builtin_json(kind: &str) -> Option<&'static str> {
     Some(match kind {
