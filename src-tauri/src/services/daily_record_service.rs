@@ -11,6 +11,7 @@ use crate::errors::AppError;
 use crate::models::daily_record::{
     DailyRecord, DailyRecordDetail, FinalizeDailyRecord, ReopenDailyRecord,
 };
+use crate::services::audit_service;
 
 #[derive(Debug, Clone, Copy)]
 struct Totals {
@@ -74,6 +75,7 @@ pub fn finalize(
     db_path: &Path,
     date: &str,
     input: FinalizeDailyRecord,
+    actor: &str,
 ) -> Result<DailyRecord, AppError> {
     validate_date(date)?;
     let finalized_by = input.finalized_by.trim();
@@ -126,6 +128,17 @@ pub fn finalize(
         totals.payroll,
         totals.closing,
     )?;
+    audit_service::record_in(
+        &transaction,
+        "daily_record.finalize",
+        "daily_record",
+        Some(&record.id.to_string()),
+        &format!(
+            "Finalized {date} as {finalized_by} with closing balance {} paisa",
+            totals.closing
+        ),
+        Some(actor),
+    )?;
     transaction.commit()?;
     Ok(finalized)
 }
@@ -134,14 +147,16 @@ pub fn reopen(
     db_path: &Path,
     date: &str,
     input: ReopenDailyRecord,
+    actor: &str,
 ) -> Result<DailyRecord, AppError> {
     validate_date(date)?;
     let reason = input.reason.trim();
     if reason.is_empty() || reason.len() > 300 {
         return Err(AppError::Validation("reason must be 1-300 characters".into()));
     }
-    let connection = db::open(db_path)?;
-    let record = daily_record_repo::find_by_date(&connection, date)?
+    let mut connection = db::open(db_path)?;
+    let transaction = connection.transaction()?;
+    let record = daily_record_repo::find_by_date(&transaction, date)?
         .ok_or_else(|| AppError::NotFound(format!("daily record for {date}")))?;
     if record.status != "finalized" {
         return Err(AppError::Domain {
@@ -149,18 +164,30 @@ pub fn reopen(
             message: "Only a finalized day can be reopened".into(),
         });
     }
-    daily_record_repo::reopen(&connection, record.id, reason)
+    let reopened = daily_record_repo::reopen(&transaction, record.id, reason)?;
+    audit_service::record_in(
+        &transaction,
+        "daily_record.reopen",
+        "daily_record",
+        Some(&record.id.to_string()),
+        &format!("Reopened {date}: {reason}"),
+        Some(actor),
+    )?;
+    transaction.commit()?;
+    Ok(reopened)
 }
 
 pub fn update_notes(
     db_path: &Path,
     date: &str,
     notes: Option<String>,
+    actor: &str,
 ) -> Result<DailyRecord, AppError> {
     validate_date(date)?;
     let notes = normalize_notes(notes)?;
-    let connection = db::open(db_path)?;
-    let record = daily_record_repo::find_by_date(&connection, date)?
+    let mut connection = db::open(db_path)?;
+    let transaction = connection.transaction()?;
+    let record = daily_record_repo::find_by_date(&transaction, date)?
         .ok_or_else(|| AppError::NotFound(format!("daily record for {date}")))?;
     if record.status == "finalized" {
         return Err(AppError::Domain {
@@ -168,7 +195,20 @@ pub fn update_notes(
             message: "Reopen this day before editing its notes".into(),
         });
     }
-    daily_record_repo::update_notes(&connection, record.id, notes.as_deref())
+    let updated = daily_record_repo::update_notes(&transaction, record.id, notes.as_deref())?;
+    audit_service::record_in(
+        &transaction,
+        "daily_record.notes_updated",
+        "daily_record",
+        Some(&record.id.to_string()),
+        &format!(
+            "Updated notes for {date}: {}",
+            notes.as_deref().unwrap_or("(cleared)")
+        ),
+        Some(actor),
+    )?;
+    transaction.commit()?;
+    Ok(updated)
 }
 
 fn assemble(
@@ -357,6 +397,7 @@ mod tests {
                 finalized_by: "manager-1".into(),
                 notes: None,
             },
+            "admin",
         )
         .expect_err("open shift should block finalize");
         match blocked {
@@ -387,6 +428,7 @@ mod tests {
                 finalized_by: "manager-1".into(),
                 notes: Some("Verified".into()),
             },
+            "admin",
         )
         .expect("finalize");
         assert_eq!(finalized.status, "finalized");
@@ -424,6 +466,7 @@ mod tests {
                 finalized_by: "manager".into(),
                 notes: None,
             },
+            "admin",
         )
         .expect("finalize empty day");
 
@@ -451,6 +494,7 @@ mod tests {
             ReopenDailyRecord {
                 reason: "Late payroll entry".into(),
             },
+            "admin",
         )
         .expect("reopen");
         let recomputed = detail(&path, "2026-11-25").expect("recomputed detail");
@@ -469,11 +513,65 @@ mod tests {
                 finalized_by: "manager".into(),
                 notes: None,
             },
+            "admin",
         )
         .expect("re-finalize");
         assert_eq!(re_finalized.status, "finalized");
         assert_eq!(re_finalized.total_payroll_paise, 30_000);
 
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn day_lifecycle_writes_are_audited_with_the_authenticated_actor() {
+        let path = test_db_path();
+        db::run_migrations(&path).expect("migrations");
+        finalize(
+            &path,
+            "2026-11-26",
+            FinalizeDailyRecord {
+                finalized_by: "manager".into(),
+                notes: None,
+            },
+            "admin",
+        )
+        .expect("finalize");
+        reopen(
+            &path,
+            "2026-11-26",
+            ReopenDailyRecord {
+                reason: "Late entry".into(),
+            },
+            "admin",
+        )
+        .expect("reopen");
+        update_notes(&path, "2026-11-26", Some("Rechecked".into()), "admin")
+            .expect("notes");
+        finalize(
+            &path,
+            "2026-11-26",
+            FinalizeDailyRecord {
+                finalized_by: "manager".into(),
+                notes: None,
+            },
+            "admin",
+        )
+        .expect("re-finalize");
+
+        let connection = db::open(&path).expect("open");
+        let count = |event: &str| -> i64 {
+            connection
+                .query_row(
+                    "SELECT COUNT(*) FROM audit_log WHERE event_type = ?1 AND actor = 'admin'",
+                    [event],
+                    |row| row.get(0),
+                )
+                .expect("audit count")
+        };
+        assert_eq!(count("daily_record.finalize"), 2);
+        assert_eq!(count("daily_record.reopen"), 1);
+        assert_eq!(count("daily_record.notes_updated"), 1);
+        drop(connection);
         std::fs::remove_file(path).ok();
     }
 
@@ -502,6 +600,7 @@ mod tests {
                 finalized_by: "manager".into(),
                 notes: None,
             },
+            "admin",
         )
         .expect("finalize prior day");
         let next = detail(&path, "2026-11-25").expect("next day detail");

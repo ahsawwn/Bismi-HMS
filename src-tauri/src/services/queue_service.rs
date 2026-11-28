@@ -342,8 +342,8 @@ pub fn cancel(
             message: "Only a waiting token can be cancelled".into(),
         });
     }
-    // An invoiced visit is frozen even if its token is still waiting.
-    visit_service::assert_invoice_free(&transaction, token.visit_id)?;
+    // An invoiced visit or finalized day is frozen even if the token still waits.
+    visit_service::assert_day_mutable(&transaction, token.visit_id)?;
     if !token_repo::set_status(
         &transaction,
         token.id,
@@ -1138,6 +1138,83 @@ mod tests {
             )
             .expect("charge state");
         assert_eq!(voided, 0);
+        drop(connection);
+        std::fs::remove_file(db_path).ok();
+    }
+
+    #[test]
+    fn cancelling_on_a_finalized_day_is_refused_without_mutating_the_visit() {
+        let db_path = path();
+        let (doctor_id, visit_id) = seed(&db_path);
+        let reception = actor(Role::Reception, None);
+        let token = issue(
+            &db_path,
+            &reception,
+            IssueToken {
+                visit_id,
+                doctor_id,
+                business_date: "2026-11-27".into(),
+            },
+        )
+        .expect("token");
+
+        let connection = db::open(&db_path).expect("open");
+        let shift_id: i64 = connection
+            .query_row(
+                "SELECT id FROM shifts WHERE business_date = '2026-11-27'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("shift id");
+        drop(connection);
+        // Close at the repository level so the waiting token remains unchanged.
+        let connection = db::open(&db_path).expect("open for close");
+        connection
+            .execute(
+                "UPDATE shifts SET closed_at = datetime('now') WHERE id = ?1",
+                [shift_id],
+            )
+            .expect("close shift");
+        drop(connection);
+        crate::services::daily_record_service::finalize(
+            &db_path,
+            "2026-11-27",
+            crate::models::daily_record::FinalizeDailyRecord {
+                finalized_by: "manager".into(),
+                notes: None,
+            },
+            "admin",
+        )
+        .expect("finalize day");
+
+        let error = cancel(
+            &db_path,
+            &reception,
+            CancelTokenInput {
+                id: token.id,
+                reason: "Late cancellation".into(),
+            },
+        )
+        .expect_err("finalized day is frozen");
+        assert_eq!(error.code(), "DAY_FINALIZED");
+
+        let connection = db::open(&db_path).expect("open again");
+        let status: String = connection
+            .query_row(
+                "SELECT status FROM visit_tokens WHERE id = ?1",
+                [token.id],
+                |row| row.get(0),
+            )
+            .expect("token status");
+        assert_eq!(status, "waiting");
+        let visit_status: String = connection
+            .query_row(
+                "SELECT status FROM visits WHERE id = ?1",
+                [visit_id],
+                |row| row.get(0),
+            )
+            .expect("visit status");
+        assert_eq!(visit_status, "open");
         drop(connection);
         std::fs::remove_file(db_path).ok();
     }

@@ -610,7 +610,7 @@ pub fn refuse_item(
     let visit_id = lab_repo::visit_id_for(&connection, order_id)?
         .ok_or_else(|| AppError::NotFound(format!("lab order {order_id}")))?;
     visit_service::assert_not_cancelled_on(&connection, visit_id)?;
-    visit_service::assert_invoice_free(&connection, visit_id)?;
+    visit_service::assert_day_mutable(&connection, visit_id)?;
     let item = lab_repo::find_item(&connection, item_id)?
         .ok_or_else(|| AppError::NotFound(format!("lab order item {item_id}")))?;
     if item.refused_at.is_some() {
@@ -1188,6 +1188,86 @@ mod tests {
             )
             .expect("void count");
         assert_eq!(voided, 0);
+        drop(connection);
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn refusing_a_test_on_a_finalized_day_is_rejected() {
+        let path = test_db_path();
+        let visit_id = seed_visit(&path);
+        let test = create_test(
+            &path,
+            CreateLabTest {
+                name: "Glucose".into(),
+                category: None,
+                sample_type: None,
+                price_paise: 15_000,
+                reference_range: None,
+                unit: None,
+                ..Default::default()
+            },
+        )
+        .expect("test");
+        let order = create_order(
+            &path,
+            CreateLabOrder {
+                visit_id,
+                test_ids: vec![test.id],
+                profile_ids: Vec::new(),
+                notes: None,
+            },
+        )
+        .expect("order");
+
+        let connection = db::open(&path).expect("connection");
+        let shift_id: i64 = connection
+            .query_row(
+                "SELECT id FROM shifts WHERE business_date = '2026-11-26'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("shift id");
+        drop(connection);
+        // Close at the repository level so the visit/order stay open for the guard.
+        let connection = db::open(&path).expect("connection for close");
+        connection
+            .execute(
+                "UPDATE shifts SET closed_at = datetime('now') WHERE id = ?1",
+                [shift_id],
+            )
+            .expect("close shift");
+        drop(connection);
+        crate::services::daily_record_service::finalize(
+            &path,
+            "2026-11-26",
+            crate::models::daily_record::FinalizeDailyRecord {
+                finalized_by: "manager".into(),
+                notes: None,
+            },
+            "admin",
+        )
+        .expect("finalize day");
+
+        let error = refuse_item(
+            &path,
+            order.items[0].id,
+            RefuseLabItem {
+                reason: "Patient declined the test".into(),
+            },
+            "lab-tech",
+        )
+        .expect_err("finalized day is frozen");
+        assert_eq!(error.code(), "DAY_FINALIZED");
+        let connection = db::open(&path).expect("connection again");
+        let item: Option<String> = connection
+            .query_row(
+                "SELECT refused_at FROM lab_order_items WHERE id = ?1",
+                params![order.items[0].id],
+                |row| row.get(0),
+            )
+            .expect("item");
+        assert_eq!(item, None);
         drop(connection);
         std::fs::remove_file(path).ok();
     }

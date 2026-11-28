@@ -743,7 +743,12 @@ fn day_book_report_in(
     output_dir: Option<&Path>,
 ) -> Result<PathBuf, AppError> {
     let date = parse_date(date)?.format("%Y-%m-%d").to_string();
-    let day = daily_record_service::snapshot(db_path, &date)?;
+    // Snapshot keeps the day-book read-only for finalized days; drafts must be
+    // recalculated so a late charge or expense is not printed as a stale total.
+    let day = match daily_record_service::snapshot(db_path, &date)? {
+        day if day.record.status == "draft" => daily_record_service::detail(db_path, &date)?,
+        day => day,
+    };
     let record = &day.record;
 
     let mut pdf = branded(db_path, "Bismi Complex - Day Book", "Day Book")?;
@@ -1153,6 +1158,8 @@ mod tests {
         // Reports use the shift's business date, not the creation timestamp.
         let day = shift.business_date.clone();
         let month = day[..7].to_string();
+        // Seed an empty draft first; the Day Book report must refresh it later.
+        daily_record_service::detail(&db_path, &day).expect("draft daily record");
 
         visit_service::add_charge(
             &db_path,
@@ -1225,9 +1232,6 @@ mod tests {
             start_date: day.clone(),
             end_date: day.clone(),
         };
-        // Day Book is read-only, so the daily record must already exist.
-        daily_record_service::detail(&db_path, &day).expect("daily record");
-
         let generated = vec![
             shift_report_in(&db_path, shift.id, Some(&output_dir)).expect("shift report"),
             daily_report_in(&db_path, &day, Some(&output_dir)).expect("daily report"),
@@ -1257,6 +1261,14 @@ mod tests {
                 path.display()
             );
         }
+
+        // The Day Book was generated from a draft seeded before these entries;
+        // generating it must have refreshed the stored totals.
+        let refreshed = daily_record_service::snapshot(&db_path, &day).expect("refreshed day");
+        assert_eq!(refreshed.record.total_income_paise, 30_000);
+        assert_eq!(refreshed.record.total_expense_paise, 5_000);
+        assert_eq!(refreshed.record.total_payroll_paise, 30_000);
+        assert_eq!(refreshed.record.closing_balance_paise, 5_000);
         std::fs::remove_dir_all(&base).ok();
     }
 

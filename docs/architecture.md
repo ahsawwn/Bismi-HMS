@@ -42,6 +42,8 @@ There are **no seeded users**. First launch shows administrator setup; later lau
 
 **Money-row mutations.** A settled charge (`cash`/`card`/`online`) is never hard-deleted; only unpaid charges may be voided or removed. Queue cancellation refuses an invoiced visit with `INVOICE_ALREADY_ISSUED`, keeps paid charges on the ledger, and records `visit.cancel` plus one `visit_charge.void` per voided charge in the same transaction. Lab refusal applies the same invoice guard and audits its unpaid-charge void. Charge creates/deletes and visit deletion record `visit_charge.create`, `visit_charge.delete`, and `visit.delete` with the authenticated actor.
 
+**Finalized days.** `visit_service::assert_day_mutable` checks the invoice marker and the visit's `business_date` before any money row changes; `assert_money_mutable_on` adds visit status/shift checks for desk-side create/delete paths. Charges, invoices, queue cancellations, and lab charge voids all return `DAY_FINALIZED` after finalization until the day is reopened. Finalize/reopen/notes writes record `daily_record.finalize`, `daily_record.reopen`, and `daily_record.notes_updated` with the authenticated actor. The Day Book PDF refreshes draft totals before rendering but never mutates finalized totals.
+
 ### Clinical, pharmacy, and records (29–37)
 
 29. Patients are picked, not typed into visits. Creation de-duplicates by phone when present and by CNIC when present; the same name without either identifier creates a new patient.

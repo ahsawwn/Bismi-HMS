@@ -29,8 +29,8 @@ pub fn finalize_daily_record(
     input: FinalizeDailyRecord,
     state: State<'_, AppState>,
 ) -> Result<DailyRecord, AppError> {
-    auth::require_any(&state, &auth::ADMIN_ONLY)?;
-    daily_record_service::finalize(&state.db_path, &date, input)
+    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    daily_record_service::finalize(&state.db_path, &date, input, &actor.username)
 }
 
 #[tauri::command]
@@ -39,8 +39,8 @@ pub fn reopen_daily_record(
     input: ReopenDailyRecord,
     state: State<'_, AppState>,
 ) -> Result<DailyRecord, AppError> {
-    auth::require_any(&state, &auth::ADMIN_ONLY)?;
-    daily_record_service::reopen(&state.db_path, &date, input)
+    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    daily_record_service::reopen(&state.db_path, &date, input, &actor.username)
 }
 
 #[tauri::command]
@@ -49,6 +49,6 @@ pub fn update_daily_record_notes(
     notes: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<DailyRecord, AppError> {
-    auth::require_any(&state, &auth::ADMIN_ONLY)?;
-    daily_record_service::update_notes(&state.db_path, &date, notes)
+    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    daily_record_service::update_notes(&state.db_path, &date, notes, &actor.username)
 }
