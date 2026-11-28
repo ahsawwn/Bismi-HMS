@@ -15,7 +15,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/components/ui/dialog";
-import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import {
   Select,
@@ -25,13 +24,11 @@ import {
   SelectValue,
 } from "@/shared/components/ui/select";
 import { formatMoney } from "@/shared/lib/utils";
-import { isLabItemRefused, RefuseLabItemControl } from "./RefuseLabItemControl";
+import { ResultEditor } from "./result-entry/ResultEditor";
 import { useRecordLabResult, useSetLabOrderStatus } from "../hooks/useLabs";
 import {
-  recordLabResultSchema,
   setLabOrderStatusSchema,
   type LabOrder,
-  type RecordLabResultInput,
   type SetLabOrderStatusInput,
 } from "../schemas/labSchema";
 
@@ -131,94 +128,5 @@ export function LabOrderDialog({
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function ResultEditor({
-  item,
-  visitId,
-  locked,
-  record,
-  canRefuse,
-  showPrice,
-}: {
-  item: LabOrder["items"][number];
-  visitId: number;
-  locked: boolean;
-  record: ReturnType<typeof useRecordLabResult>;
-  canRefuse: boolean;
-  showPrice: boolean;
-}) {
-  const form = useForm<RecordLabResultInput>({
-    resolver: zodResolver(recordLabResultSchema),
-    defaultValues: {
-      resultValue: item.resultValue ?? "",
-      resultNotes: item.resultNotes ?? "",
-    },
-  });
-  const refused = isLabItemRefused(item);
-  const readOnly = locked || refused;
-
-  useEffect(() => {
-    form.reset({ resultValue: item.resultValue ?? "", resultNotes: item.resultNotes ?? "" });
-  }, [item, form]);
-
-  return (
-    <form
-      onSubmit={form.handleSubmit((values) =>
-        record.mutate(
-          {
-            id: item.id,
-            input: {
-              resultValue: values.resultValue?.trim() || null,
-              resultNotes: values.resultNotes?.trim() || null,
-            },
-          },
-          {
-            onSuccess: () => toast.success("Result saved"),
-            onError: (error) => toast.error(error.message),
-          }
-        )
-      )}
-      className="space-y-2 rounded-md border p-3"
-    >
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-sm font-medium">{item.testName}</span>
-        <div className="flex items-center gap-2">
-          {showPrice && item.pricePaise !== undefined && item.pricePaise !== null && (
-            <span className="text-xs text-muted-foreground">{formatMoney(item.pricePaise)}</span>
-          )}
-        </div>
-      </div>
-      <RefuseLabItemControl
-        item={item}
-        visitId={visitId}
-        locked={locked}
-        canRefuse={canRefuse}
-      />
-      <div className="grid gap-2 sm:grid-cols-2">
-        <div className="space-y-1">
-          <Label htmlFor={`dialog-result-${item.id}`}>Result value</Label>
-          <Input
-            id={`dialog-result-${item.id}`}
-            {...form.register("resultValue")}
-            disabled={readOnly}
-          />
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor={`dialog-notes-${item.id}`}>Notes</Label>
-          <Input
-            id={`dialog-notes-${item.id}`}
-            {...form.register("resultNotes")}
-            disabled={readOnly}
-          />
-        </div>
-      </div>
-      {!readOnly && (
-        <Button type="submit" size="sm" loading={record.isPending}>
-          Save result
-        </Button>
-      )}
-    </form>
   );
 }

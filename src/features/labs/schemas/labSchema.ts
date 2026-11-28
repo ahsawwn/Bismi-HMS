@@ -112,6 +112,11 @@ export const labOrderItemSchema = z.object({
   refusedAt: z.string().nullable(),
   refusedReason: z.string().max(500).nullable(),
   orderedViaProfileId: z.number().nullable().optional(),
+  resultType: z.enum(RESULT_TYPES).default("numeric"),
+  autoComputed: z.boolean().default(false),
+  isCalculated: z.boolean().default(false),
+  referenceRange: labReferenceRangeSchema.nullable().optional(),
+  pendingInputs: z.array(z.string()).default([]),
 });
 
 export const labOrderSchema = z.object({
