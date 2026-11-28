@@ -64,7 +64,7 @@ export const dailyRecordColumns: ColumnDef<DailyRecord>[] = [
     id: "actions",
     header: () => <span className="sr-only">Actions</span>,
     cell: ({ row }) => (
-      <Button asChild variant="ghost" size="icon-sm">
+      <Button asChild variant="ghost" size="icon-sm" aria-label={`Open ${row.original.businessDate}`}>
         <Link
           to={`/daily-records/${row.original.businessDate}`}
           aria-label={`Open ${row.original.businessDate}`}

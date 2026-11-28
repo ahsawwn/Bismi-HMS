@@ -1,111 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { ChevronRight, Search } from "lucide-react";
 
 import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { usePharmacyLowStock } from "@/features/pharmacy/hooks/usePharmacy";
-import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { cn } from "@/shared/lib/utils";
-import { navGroupsForRole, type NavItem } from "./sidebar-nav";
-
-const STORAGE_KEY = "sidebar.expandedGroups";
-
-function readExpanded(): Record<string, boolean> {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return {};
-    const parsed: unknown = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
-    return Object.fromEntries(
-      Object.entries(parsed).filter((entry): entry is [string, boolean] => typeof entry[1] === "boolean"),
-    );
-  } catch {
-    return {};
-  }
-}
-
-function isPathActive(pathname: string, to: string): boolean {
-  const path = pathname.replace(/\/+$/, "") || "/";
-  if (to === "/") return path === "/";
-  return path === to || path.startsWith(`${to}/`);
-}
-
-interface RowProps {
-  item: NavItem;
-  child: boolean;
-  onNavigate?: () => void;
-  lowStock: number | undefined;
-}
-
-function NavItemRow({ item, child, onNavigate, lowStock }: RowProps) {
-  const Icon = item.icon;
-  const rowClass = cn(
-    "flex items-center gap-3 rounded-md text-sm text-sidebar-foreground transition-colors duration-150 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-    child ? "h-8 pl-10 pr-3" : "h-9 px-3 font-medium",
-  );
-  const trailing = (
-    <>
-      {item.to === "/pharmacy" && Boolean(lowStock) && (
-        <Badge variant="destructive" className="ml-auto px-1.5 py-0 tabular">
-          {lowStock}
-        </Badge>
-      )}
-      {item.comingSoon && (
-        <Badge variant="secondary" className="ml-auto px-1.5 py-0 text-[10px]">
-          Soon
-        </Badge>
-      )}
-    </>
-  );
-
-  if (item.comingSoon) {
-    return (
-      <Button
-        variant="ghost"
-        size="sm"
-        disabled
-        className={cn(rowClass, "w-full justify-start opacity-60")}
-        title="Available in a later release"
-      >
-        <Icon className="size-4 shrink-0" aria-hidden="true" />
-        <span className="truncate">{item.label}</span>
-        {trailing}
-      </Button>
-    );
-  }
-
-  return (
-    <NavLink
-      to={item.to}
-      end={item.to === "/"}
-      onClick={onNavigate}
-      className={({ isActive }) =>
-        cn(
-          rowClass,
-          isActive && "bg-primary/10 font-medium text-primary hover:bg-primary/10 hover:text-primary",
-        )
-      }
-    >
-      {({ isActive }) => (
-        <>
-          <Icon className="size-4 shrink-0" aria-hidden="true" />
-          <span className="truncate">{item.label}</span>
-          {isActive && <span className="ml-auto size-1 rounded-full bg-primary" aria-hidden="true" />}
-          {!isActive && trailing}
-        </>
-      )}
-    </NavLink>
-  );
-}
+import { navGroupsForRole } from "./sidebar-nav";
+import { NavItemRow, isPathActive } from "./sidebar-nav-row";
+import { persistExpanded, readExpanded } from "./sidebar-nav-storage";
 
 /** Role-filtered, searchable navigation shared by the desktop sidebar and mobile sheet. */
 export function SidebarNav({ onNavigate, className }: { onNavigate?: () => void; className?: string }) {
   const { user } = useAuth();
   const location = useLocation();
   const [query, setQuery] = useState("");
-  const [expanded, setExpanded] = useState<Record<string, boolean>>(readExpanded);
+  const [expanded, setExpanded] = useState(readExpanded);
   const groups = useMemo(() => navGroupsForRole(user?.role), [user?.role]);
   const showsPharmacy = groups.some((group) => group.items.some((item) => item.to === "/pharmacy"));
   const lowStock = usePharmacyLowStock(showsPharmacy);
@@ -121,13 +32,7 @@ export function SidebarNav({ onNavigate, className }: { onNavigate?: () => void;
     );
   }, [groups, location.pathname]);
 
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(expanded));
-    } catch {
-      // Persisting expansion is cosmetic; ignore unavailable storage.
-    }
-  }, [expanded]);
+  useEffect(() => persistExpanded(expanded), [expanded]);
 
   const visibleGroups = useMemo(() => {
     if (!term) return groups;
