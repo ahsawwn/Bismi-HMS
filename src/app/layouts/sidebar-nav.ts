@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   ListOrdered,
   Pill,
+  Printer,
   Receipt,
   Stethoscope,
   UserRound,
@@ -66,7 +67,16 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     label: "Lab",
     roles: ["admin", "reception", "lab"],
-    items: [{ to: "/labs", label: "Lab orders", shortLabel: "Labs", icon: FlaskConical }],
+    items: [
+      { to: "/labs", label: "Lab orders", shortLabel: "Labs", icon: FlaskConical },
+      {
+        to: "/lab/print-approvals",
+        label: "Print approvals",
+        shortLabel: "Approvals",
+        icon: Printer,
+        roles: ["admin", "lab"],
+      },
+    ],
   },
   {
     label: "Pharmacy",

@@ -30,6 +30,7 @@ const FINANCE_PATHS = [
 ];
 const CLINICAL_PATHS = ["/", "/visits", "/patients"];
 const LAB_PATHS = ["/labs"];
+const LAB_ADMIN_PATHS = ["/lab/print-approvals"];
 const IPD_PATHS = ["/ipd"];
 const PHARMACY_PATHS = ["/pharmacy"];
 const QUEUE_PATHS = ["/queue"];
@@ -52,6 +53,7 @@ export function rolesForPath(pathname: string): readonly Role[] {
   if (matches(path, FINANCE_PATHS)) return FINANCE_ROLES;
   if (matches(path, CLINICAL_PATHS)) return CLINICAL_READ_ROLES;
   if (matches(path, LAB_PATHS)) return LAB_READ_ROLES;
+  if (matches(path, LAB_ADMIN_PATHS)) return LAB_ROLES;
   if (matches(path, IPD_PATHS)) return CLINICAL_READ_ROLES;
   if (matches(path, PHARMACY_PATHS)) return PHARMACY_ROLES;
   if (matches(path, QUEUE_PATHS)) return QUEUE_ROLES;
