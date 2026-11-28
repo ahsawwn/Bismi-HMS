@@ -22,7 +22,8 @@ custom certificate keeps bearer tokens off the wire in plain text.
    | `cert.pem`, `key.pem` | Server certificate and key read by the app |
 
    The certificate covers `bismi.local`, `localhost`, `127.0.0.1`, and the host's
-   LAN IPv4 addresses. To renew, rerun the script; it reuses the CA.
+   LAN IPv4 addresses detected when it runs. If the host IP changes, rerun the
+   script; it reuses the CA and refreshes the IP SANs.
 
 2. Restart the hospital app. The console should say it is listening on
    `https://bismi.local:3777`. If it says plain HTTP, one of `cert.pem`/`key.pem`

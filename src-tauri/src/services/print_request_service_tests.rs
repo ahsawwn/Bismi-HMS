@@ -119,6 +119,45 @@ fn clinical_roles_cannot_request_another_departments_print() {
 }
 
 #[test]
+fn lab_report_request_rejects_an_order_from_another_visit() {
+    let path = test_db_path();
+    let visit = seed_visit(&path);
+    let connection = db::open(&path).expect("connection");
+    let (shift_id, patient_id): (i64, i64) = connection
+        .query_row(
+            "SELECT shift_id, patient_id FROM visits WHERE id = ?1",
+            [visit],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .expect("visit owner");
+    let other_visit = visit_service::create(
+        &path,
+        CreateVisit { shift_id, patient_id, doctor_id: None, notes: None },
+    )
+    .expect("other visit")
+    .id;
+    connection
+        .execute("INSERT INTO lab_orders (visit_id, notes) VALUES (?1, NULL)", [other_visit])
+        .expect("lab order");
+    let order_id = connection.last_insert_rowid();
+
+    let mismatched = request(
+        &path,
+        RequestPrint { visit_id: visit, lab_order_id: Some(order_id), kind: "lab_report".into() },
+        &actor(Role::Lab),
+    );
+    assert!(matches!(mismatched, Err(AppError::Validation(_))));
+
+    let missing = request(
+        &path,
+        RequestPrint { visit_id: visit, lab_order_id: Some(999_999), kind: "lab_report".into() },
+        &actor(Role::Lab),
+    );
+    assert!(matches!(missing, Err(AppError::NotFound(_))));
+    std::fs::remove_file(path).ok();
+}
+
+#[test]
 fn approval_flow_enforces_state_and_reason() {
     let path = test_db_path();
     let visit = seed_visit(&path);

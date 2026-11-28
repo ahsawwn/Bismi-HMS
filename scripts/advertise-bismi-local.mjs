@@ -29,59 +29,93 @@ function lanIp() {
   return address;
 }
 
-function readName(buffer, offset) {
+function readName(buffer, offset, seen = new Set(), depth = 0) {
+  if (offset >= buffer.length || depth > 16 || seen.has(offset)) {
+    throw new Error("Invalid DNS name");
+  }
+  seen.add(offset);
   const labels = [];
   let cursor = offset;
   while (cursor < buffer.length) {
     const length = buffer[cursor];
     if (length === 0) return { name: labels.join(".").toLowerCase(), end: cursor + 1 };
     if ((length & 0xc0) === 0xc0) {
+      if (cursor + 1 >= buffer.length) throw new Error("Truncated DNS pointer");
       const pointer = ((length & 0x3f) << 8) | buffer[cursor + 1];
-      const referenced = readName(buffer, pointer);
+      const referenced = readName(buffer, pointer, seen, depth + 1);
       return {
         name: [...labels, referenced.name].filter(Boolean).join(".").toLowerCase(),
         end: cursor + 2,
       };
     }
+    if ((length & 0xc0) !== 0 || cursor + 1 + length > buffer.length) {
+      throw new Error("Invalid DNS label");
+    }
     labels.push(buffer.toString("ascii", cursor + 1, cursor + 1 + length));
     cursor += 1 + length;
   }
-  return { name: labels.join(".").toLowerCase(), end: cursor };
+  throw new Error("Truncated DNS name");
 }
 
-/** Builds an mDNS A answer for one matching question, reusing the question bytes. */
-export function responseFor(query, ip) {
-  if (query.length < 12 || query.readUInt16BE(4) < 1) return null;
-  const question = readName(query, 12);
-  if (question.end + 4 > query.length) return null;
-  const type = query.readUInt16BE(question.end);
-  if (question.name !== DOMAIN || (type !== 1 && type !== 255)) return null;
+function parseQuestions(query, count) {
+  const questions = [];
+  let offset = 12;
+  for (let index = 0; index < count; index++) {
+    const name = readName(query, offset);
+    if (name.end + 4 > query.length) throw new Error("Truncated DNS question");
+    questions.push({
+      name: name.name,
+      type: query.readUInt16BE(name.end),
+      class: query.readUInt16BE(name.end + 2),
+    });
+    offset = name.end + 4;
+  }
+  return { questions, end: offset };
+}
 
-  const octets = ip.split(".").map(Number);
-  if (octets.length !== 4 || octets.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) {
+/** Builds one mDNS A answer when any question asks for the local name. */
+export function responseFor(query, ip) {
+  try {
+    if (query.length < 12) return null;
+    const count = query.readUInt16BE(4);
+    if (count < 1) return null;
+    const parsed = parseQuestions(query, count);
+    const matches = parsed.questions.some(
+      (question) =>
+        question.name === DOMAIN &&
+        (question.type === 1 || question.type === 255) &&
+        (question.class === 1 || question.class === 255),
+    );
+    if (!matches) return null;
+
+    const octets = ip.split(".").map(Number);
+    if (octets.length !== 4 || octets.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) {
+      return null;
+    }
+
+    const header = Buffer.alloc(12);
+    query.copy(header, 0, 0, 2);
+    header.writeUInt16BE(0x8400, 2); // response, authoritative answer
+    header.writeUInt16BE(parsed.questions.length, 4); // echo every question
+    header.writeUInt16BE(1, 6); // one A answer
+
+    const answerName = Buffer.from([0xc0, 0x0c]); // pointer to first question name
+    const answer = Buffer.alloc(10);
+    answer.writeUInt16BE(1, 0); // A
+    answer.writeUInt16BE(1, 2); // IN
+    answer.writeUInt32BE(120, 4); // two-minute TTL
+    answer.writeUInt16BE(4, 8);
+
+    return Buffer.concat([
+      header,
+      query.subarray(12, parsed.end),
+      answerName,
+      answer,
+      Buffer.from(octets),
+    ]);
+  } catch {
     return null;
   }
-
-  const header = Buffer.alloc(12);
-  query.copy(header, 0, 0, 2);
-  header.writeUInt16BE(0x8400, 2); // response, authoritative answer
-  header.writeUInt16BE(1, 4); // one question echoed
-  header.writeUInt16BE(1, 6); // one answer
-
-  const answerName = Buffer.from([0xc0, 0x0c]); // pointer to first question name
-  const answer = Buffer.alloc(10);
-  answer.writeUInt16BE(1, 0); // A
-  answer.writeUInt16BE(1, 2); // IN
-  answer.writeUInt32BE(120, 4); // two-minute TTL
-  answer.writeUInt16BE(4, 8);
-
-  return Buffer.concat([
-    header,
-    query.subarray(12, question.end + 4),
-    answerName,
-    answer,
-    Buffer.from(octets),
-  ]);
 }
 
 export function start() {
