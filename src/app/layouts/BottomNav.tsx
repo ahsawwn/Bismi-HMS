@@ -3,7 +3,6 @@ import { NavLink, useNavigate } from "react-router-dom";
 import { MoreHorizontal, type LucideIcon } from "lucide-react";
 
 import { useAuth } from "@/features/auth/providers/AuthProvider";
-import { canAccess, rolesForPath } from "@/features/auth/lib/roles";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 import { cn } from "@/shared/lib/utils";
-import { ALL_NAV_ITEMS, MOBILE_PRIMARY_PATHS, type NavItem } from "./navigation";
+import { navItemsForRole, type NavItem } from "./sidebar-nav";
 
 function NavButton({
   item,
@@ -46,13 +45,9 @@ export function BottomNav() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [moreOpen, setMoreOpen] = useState(false);
-  const allowed = (path: string) => canAccess(user?.role, rolesForPath(path));
-  const primary = MOBILE_PRIMARY_PATHS
-    .map((path) => ALL_NAV_ITEMS.find((item) => item.to === path))
-    .filter((item): item is NavItem => item !== undefined && allowed(item.to))
-    .slice(0, 4)
-    .map((item) => ({ item, icon: item.icon, label: item.shortLabel }));
-  const overflow = ALL_NAV_ITEMS.filter((item) => allowed(item.to) && !primary.some((p) => p.item.to === item.to));
+  const items = navItemsForRole(user?.role);
+  const primary = items.slice(0, 4).map((item) => ({ item, icon: item.icon, label: item.shortLabel }));
+  const overflow = items.slice(4);
 
   return (
     <nav

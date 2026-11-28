@@ -30,8 +30,8 @@ export function usePharmacyItems() {
   return useQuery({ queryKey: pharmacyKeys.items(), queryFn: listPharmacyItems });
 }
 
-export function usePharmacyLowStock() {
-  return useQuery({ queryKey: pharmacyKeys.lowStock(), queryFn: pharmacyLowStockCount });
+export function usePharmacyLowStock(enabled = true) {
+  return useQuery({ queryKey: pharmacyKeys.lowStock(), queryFn: pharmacyLowStockCount, enabled });
 }
 
 export function usePharmacyMovements(itemId?: number) {

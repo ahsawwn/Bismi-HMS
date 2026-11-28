@@ -154,3 +154,31 @@
     opacity 200ms ease,
     transform 200ms ease;
 }
+
+/* Thin, quiet scrollbar: invisible at rest, --border on hover, no layout shift. */
+@utility sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  scrollbar-gutter: stable;
+  &:hover {
+    scrollbar-color: var(--border) transparent;
+  }
+  &::-webkit-scrollbar {
+    width: 3px;
+    height: 3px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 9999px;
+  }
+  &:hover::-webkit-scrollbar-thumb {
+    background: var(--border);
+  }
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
