@@ -29,7 +29,7 @@ const FINANCE_PATHS = [
 ];
 const CLINICAL_PATHS = ["/", "/visits", "/patients"];
 const LAB_PATHS = ["/labs"];
-const LAB_ADMIN_PATHS = ["/lab/print-approvals"];
+const LAB_ADMIN_PATHS = ["/lab/print-approvals", "/labs/tests", "/labs/profiles"];
 const DESK_PATHS = ["/print-inbox"];
 const IPD_PATHS = ["/ipd"];
 const PHARMACY_PATHS = ["/pharmacy"];
@@ -55,8 +55,8 @@ export function rolesForPath(pathname: string): readonly Role[] {
   if (matches(path, ADMIN_PATHS)) return ADMIN_ONLY;
   if (matches(path, FINANCE_PATHS)) return FINANCE_ROLES;
   if (matches(path, CLINICAL_PATHS)) return CLINICAL_READ_ROLES;
-  if (matches(path, LAB_PATHS)) return LAB_READ_ROLES;
   if (matches(path, LAB_ADMIN_PATHS)) return LAB_ROLES;
+  if (matches(path, LAB_PATHS)) return LAB_READ_ROLES;
   if (matches(path, DESK_PATHS)) return DESK_ROLES;
   if (matches(path, IPD_PATHS)) return CLINICAL_READ_ROLES;
   if (matches(path, PHARMACY_PATHS)) return PHARMACY_ROLES;
@@ -75,8 +75,8 @@ export function capabilityForPath(pathname: string): Capability | undefined {
   if (matches(path, ADMIN_PATHS)) return "admin";
   if (matches(path, FINANCE_PATHS)) return "finance";
   if (matches(path, CLINICAL_PATHS) || matches(path, IPD_PATHS)) return "clinical_read";
-  if (matches(path, LAB_PATHS)) return "lab_read";
   if (matches(path, LAB_ADMIN_PATHS)) return "lab";
+  if (matches(path, LAB_PATHS)) return "lab_read";
   if (matches(path, DESK_PATHS)) return "desk";
   if (matches(path, PHARMACY_PATHS)) return "pharmacy";
   if (matches(path, QUEUE_PATHS) || matches(path, DOCTOR_QUEUE_PATHS)) return "queue";

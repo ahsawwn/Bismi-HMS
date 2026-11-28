@@ -1,27 +1,17 @@
 import { Card, CardContent } from "@/shared/components/ui/card";
-import type { LabOrderSummary, LabProfile, LabTest } from "../schemas/labSchema";
+import type { LabOrderSummary } from "../schemas/labSchema";
 
-export function LabsSummaryCards({
-  tests,
-  profiles,
-  orders,
-}: {
-  tests: LabTest[];
-  profiles: LabProfile[];
-  orders: LabOrderSummary[];
-}) {
-  const activeOrders = orders.filter(
+export function LabsSummaryCards({ orders }: { orders: LabOrderSummary[] }) {
+  const pending = orders.filter(
     (order) => order.status === "ordered" || order.status === "in_progress",
-  );
+  ).length;
   const cards = [
-    ["Active tests", tests.filter((test) => test.active).length],
-    ["Active profiles", profiles.filter((profile) => profile.active).length],
-    ["Pending orders", activeOrders.length],
+    ["Pending orders", pending],
     ["Total orders", orders.length],
   ] as const;
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-4 sm:grid-cols-2">
       {cards.map(([label, value]) => (
         <Card key={label}>
           <CardContent className="pt-6">

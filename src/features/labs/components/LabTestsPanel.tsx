@@ -12,10 +12,12 @@ export function LabTestsPanel({
   tests,
   canManage,
   canViewBilling,
+  showAddButton = true,
 }: {
   tests: ReturnType<typeof useLabTests>;
   canManage: boolean;
   canViewBilling: boolean;
+  showAddButton?: boolean;
 }) {
   const [editingTest, setEditingTest] = useState<LabTest | null>(null);
 
@@ -32,7 +34,7 @@ export function LabTestsPanel({
 
   return (
     <>
-      {canManage && (
+      {canManage && showAddButton && (
         <div className="flex justify-end">
           <LabTestDialog />
         </div>

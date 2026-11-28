@@ -12,10 +12,12 @@ export function LabProfilesPanel({
   profiles,
   canManage,
   canViewBilling,
+  showAddButton = true,
 }: {
   profiles: ReturnType<typeof useLabProfiles>;
   canManage: boolean;
   canViewBilling: boolean;
+  showAddButton?: boolean;
 }) {
   const [editingProfile, setEditingProfile] = useState<LabProfile | null>(null);
 
@@ -32,7 +34,7 @@ export function LabProfilesPanel({
 
   return (
     <>
-      {canManage && (
+      {canManage && showAddButton && (
         <div className="flex justify-end">
           <LabProfileDialog />
         </div>
