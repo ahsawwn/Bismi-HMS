@@ -8,10 +8,10 @@ use crate::errors::AppError;
 // 005_currency_pkr.sql runs as version 6, 005_auth_queue_ui.sql as version 7,
 // 006_clinical_links.sql as version 8, 007_ipd_invariants.sql as version 9,
 // 008_lab_profiles.sql as version 10 and 009_lab_overhaul.sql as version 11, 010_lab_seed.sql as version 12,
-// 011_print_requests.sql as version 13;
+// 011_print_requests.sql as version 13 and 012_doctor_duty_notifications.sql as version 14;
 // the duplicate 005 label is
 // intentional and documented here.
-const MIGRATIONS: [&str; 13] = [
+const MIGRATIONS: [&str; 14] = [
     include_str!("migrations/001_init.sql"),
     include_str!("migrations/002_visits_shifts.sql"),
     include_str!("migrations/003_users.sql"),
@@ -25,6 +25,7 @@ const MIGRATIONS: [&str; 13] = [
     include_str!("migrations/009_lab_overhaul.sql"),
     include_str!("migrations/010_lab_seed.sql"),
     include_str!("migrations/011_print_requests.sql"),
+    include_str!("migrations/012_doctor_duty_notifications.sql"),
 ];
 const CURRENT_VERSION: u32 = MIGRATIONS.len() as u32;
 

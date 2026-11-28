@@ -5,9 +5,10 @@ use chrono::NaiveDate;
 use crate::auth::{DESK_ROLES, CONSULT_ROLES, QUEUE_ROLES};
 use crate::db::{
     self,
-    repositories::{doctor_repo, settings_repo, token_repo, visit_repo},
+    repositories::{doctor_repo, notification_repo, settings_repo, shift_repo, token_repo, visit_repo},
 };
 use crate::errors::AppError;
+use crate::models::notification::CreateDoctorNotification;
 use crate::models::queue::{
     IssueToken, QueueDisplay, QueueDisplayItem, QueueQuery, SetTokenStatus, TokenStatus, VisitToken,
 };
@@ -35,6 +36,25 @@ pub fn issue(db_path: &Path, actor: &SessionUser, input: IssueToken) -> Result<V
     if !doctor.active {
         return Err(AppError::Validation("doctor is inactive".into()));
     }
+    if !doctor.on_duty {
+        return Err(AppError::Domain {
+            code: "DOCTOR_NOT_ON_DUTY",
+            message: "That doctor is not on duty right now".into(),
+        });
+    }
+    let shift = shift_repo::active(&transaction)?.ok_or_else(|| AppError::Domain {
+        code: "SHIFT_CLOSED",
+        message: "Open today's shift before assigning a token".into(),
+    })?;
+    if shift.business_date != input.business_date {
+        return Err(AppError::Domain {
+            code: "SHIFT_CLOSED",
+            message: "The open shift belongs to a different date".into(),
+        });
+    }
+    if visit.shift_id != shift.id {
+        return Err(AppError::Validation("visit does not belong to the open shift".into()));
+    }
     if token_repo::find_by_visit(&transaction, input.visit_id)?.is_some() {
         return Err(AppError::Domain {
             code: "TOKEN_ALREADY_ISSUED",
@@ -42,8 +62,21 @@ pub fn issue(db_path: &Path, actor: &SessionUser, input: IssueToken) -> Result<V
         });
     }
 
+    if visit.doctor_id != Some(input.doctor_id) {
+        visit_repo::assign_doctor(&transaction, input.visit_id, input.doctor_id)?;
+    }
     let number = token_repo::next_number(&transaction, &input.business_date)?;
     let token = token_repo::issue(&transaction, &input, number)?;
+    notification_repo::create(
+        &transaction,
+        &CreateDoctorNotification {
+            doctor_id: input.doctor_id,
+            token_id: Some(token.id),
+            kind: "token_issued".into(),
+            title: "New patient assigned".into(),
+            body: format!("{} · {}", token.token_label, token.patient_name),
+        },
+    )?;
     audit_service::record_in(
         &transaction,
         "QUEUE_TOKEN_ISSUED",
@@ -318,6 +351,8 @@ mod tests {
             },
         )
         .expect("doctor");
+        doctor_service::set_duty(path, &actor(Role::Admin, None), doctor.id, true)
+            .expect("duty");
         let shift = shift_service::open(
             path,
             OpenShift {
@@ -376,6 +411,15 @@ mod tests {
         )
         .expect("first token");
         assert_eq!(first.token_label, "T-001");
+        let assigned = visit_service::get(&db_path, visit_id).expect("visit");
+        assert_eq!(assigned.visit.doctor_id, Some(doctor_id));
+        let notifications = notification_repo::list_for_doctor(
+            &db::open(&db_path).expect("open"),
+            doctor_id,
+        )
+        .expect("notifications");
+        assert_eq!(notifications.len(), 1);
+        assert_eq!(notifications[0].kind, "token_issued");
 
         let cancelled = set_status(
             &db_path,
@@ -429,6 +473,26 @@ mod tests {
         )
         .expect("second token");
         assert_eq!(second.token_label, "T-002");
+        std::fs::remove_file(db_path).ok();
+    }
+
+    #[test]
+    fn tokens_require_an_on_duty_doctor_and_the_open_shift() {
+        let db_path = path();
+        let (doctor_id, visit_id) = seed(&db_path);
+        doctor_service::set_duty(&db_path, &actor(Role::Admin, None), doctor_id, false)
+            .expect("off duty");
+        let error = issue(
+            &db_path,
+            &actor(Role::Reception, None),
+            IssueToken {
+                visit_id,
+                doctor_id,
+                business_date: "2026-11-27".into(),
+            },
+        )
+        .expect_err("off duty doctor cannot be assigned");
+        assert_eq!(error.code(), "DOCTOR_NOT_ON_DUTY");
         std::fs::remove_file(db_path).ok();
     }
 

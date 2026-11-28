@@ -23,6 +23,8 @@ pub const PRESCRIBER_ROLES: [Role; 3] = [Role::Admin, Role::Reception, Role::Doc
 pub const LAB_ROLES: [Role; 2] = [Role::Admin, Role::Lab];
 pub const LAB_READ_ROLES: [Role; 4] = [Role::Admin, Role::Reception, Role::Doctor, Role::Lab];
 pub const PHARMACY_ROLES: [Role; 2] = [Role::Admin, Role::Pharmacy];
+pub const DUTY_ROLES: [Role; 2] = [Role::Admin, Role::Doctor];
+pub const DOCTOR_READ_ROLES: [Role; 2] = [Role::Admin, Role::Doctor];
 
 /// HTTP command names resolve to the same role lists used by Tauri commands.
 /// Unknown names are rejected by the dispatcher rather than defaulting open.
@@ -82,6 +84,9 @@ pub fn roles_for(command: &str) -> Option<&'static [Role]> {
         "call_next_token" => &CONSULT_ROLES,
 
         "list_doctors" | "change_password" => &ALL_ROLES,
+        "list_on_duty_doctors" => &DESK_ROLES,
+        "set_doctor_duty" => &DUTY_ROLES,
+        "list_doctor_notifications" | "mark_doctor_notification_read" => &DOCTOR_READ_ROLES,
         _ => return None,
     };
     Some(roles)

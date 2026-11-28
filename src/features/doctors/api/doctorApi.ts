@@ -12,6 +12,14 @@ export function listDoctors(): Promise<Doctor[]> {
   return apiCall("GET", "/list_doctors", undefined, z.array(doctorSchema));
 }
 
+export function listOnDutyDoctors(): Promise<Doctor[]> {
+  return apiCall("GET", "/list_on_duty_doctors", undefined, z.array(doctorSchema));
+}
+
+export function setDoctorDuty(id: number, onDuty: boolean): Promise<Doctor> {
+  return apiCall("POST", "/set_doctor_duty", { id, onDuty }, doctorSchema);
+}
+
 export function createDoctor(input: CreateDoctorInput): Promise<Doctor> {
   return apiCall("POST", "/create_doctor", { input }, doctorSchema);
 }

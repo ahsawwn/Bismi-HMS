@@ -5,7 +5,9 @@ import { toast } from "sonner";
 
 import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { ConsultationDialog } from "@/features/consultations/components/ConsultationDialog";
+import { DoctorDutyToggle } from "@/features/doctors/components/DoctorDutyToggle";
 import { useDoctors } from "@/features/doctors/hooks/useDoctors";
+import { useDoctorHandoffNotifications } from "@/features/notifications/hooks/useDoctorHandoffNotifications";
 import { PrescriptionDialog } from "@/features/prescriptions/components/PrescriptionDialog";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
@@ -29,6 +31,9 @@ export default function DoctorQueuePage() {
   const isDoctor = user?.role === "doctor";
   const callNext = useCallNextToken();
   const setStatus = useSetTokenStatus();
+  const notificationsEnabled = isDoctor && user?.doctorId != null;
+  useDoctorHandoffNotifications(notificationsEnabled);
+  const ownDoctor = isDoctor ? doctors.data?.find((doctor) => doctor.id === user?.doctorId) : undefined;
 
   useEffect(() => {
     if (isDoctor && user?.doctorId != null) setDoctorId(user.doctorId);
@@ -92,14 +97,19 @@ export default function DoctorQueuePage() {
           />
           <div className="flex items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">{queue.data?.length ?? 0} tokens</p>
-            <Button
-              size="sm"
-              className="sm:hidden"
-              onClick={handleCallNext}
-              disabled={doctorId === null || calling}
-            >
-              <PhoneCall /> {calling ? "Calling…" : "Call next"}
-            </Button>
+            <div className="flex items-center gap-2">
+              {ownDoctor && (
+                <DoctorDutyToggle doctorId={ownDoctor.id} onDuty={ownDoctor.onDuty} />
+              )}
+              <Button
+                size="sm"
+                className="sm:hidden"
+                onClick={handleCallNext}
+                disabled={doctorId === null || calling}
+              >
+                <PhoneCall /> {calling ? "Calling…" : "Call next"}
+              </Button>
+            </div>
           </div>
         </CardContent>
       </Card>

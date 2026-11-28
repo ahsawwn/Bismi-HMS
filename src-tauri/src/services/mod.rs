@@ -23,6 +23,7 @@ pub mod lab_formula;
 pub mod lab_ranges;
 pub mod lab_results;
 pub mod lab_service;
+pub mod notification_service;
 pub mod print_request_service;
 pub mod lab_test_rules;
 pub mod patient_service;

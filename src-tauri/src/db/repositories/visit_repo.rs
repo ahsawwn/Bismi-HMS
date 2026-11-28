@@ -199,6 +199,18 @@ pub fn shift_closed(connection: &Connection, visit_id: i64) -> Result<Option<boo
         .optional()?)
 }
 
+pub fn assign_doctor(
+    connection: &Connection,
+    id: i64,
+    doctor_id: i64,
+) -> Result<Visit, AppError> {
+    connection.execute(
+        "UPDATE visits SET doctor_id = ?2 WHERE id = ?1",
+        params![id, doctor_id],
+    )?;
+    find_summary(connection, id)?.ok_or_else(|| AppError::NotFound(format!("visit {id}")))
+}
+
 pub fn shift_is_open(connection: &Connection, shift_id: i64) -> Result<bool, AppError> {
     Ok(connection.query_row(
         "SELECT closed_at IS NULL FROM shifts WHERE id = ?1",

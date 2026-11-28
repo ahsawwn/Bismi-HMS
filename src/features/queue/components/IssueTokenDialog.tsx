@@ -3,7 +3,7 @@ import { format } from "date-fns";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
-import { useDoctors } from "@/features/doctors/hooks/useDoctors";
+import { useOnDutyDoctors } from "@/features/doctors/hooks/useDoctors";
 import { useVisits } from "@/features/visits/hooks/useVisits";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -29,11 +29,11 @@ export function IssueTokenDialog({ businessDate, defaultDoctorId = null }: Issue
   const [visitId, setVisitId] = useState<number | null>(null);
   const [doctorId, setDoctorId] = useState<number | null>(defaultDoctorId);
   const visits = useVisits();
-  const doctors = useDoctors();
+  const doctors = useOnDutyDoctors();
   const issue = useIssueToken();
 
   const openVisits = (visits.data ?? []).filter((visit) => visit.status === "open");
-  const activeDoctors = (doctors.data ?? []).filter((doctor) => doctor.active);
+  const assignableDoctors = doctors.data ?? [];
 
   function handleOpenChange(next: boolean) {
     setOpen(next);
@@ -65,14 +65,14 @@ export function IssueTokenDialog({ businessDate, defaultDoctorId = null }: Issue
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger asChild>
         <Button size="sm" disabled={!visits.isPending && openVisits.length === 0}>
-          <Plus /> Issue token
+          <Plus /> Assign doctor &amp; token
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Issue a queue token</DialogTitle>
           <DialogDescription>
-            Token for {businessDate}. Choose the visit and doctor for this consultation.
+            Token for {businessDate}. Assign a visit to a doctor who is on duty now.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
@@ -111,13 +111,18 @@ export function IssueTokenDialog({ businessDate, defaultDoctorId = null }: Issue
                 <SelectValue placeholder="Select a doctor" />
               </SelectTrigger>
               <SelectContent>
-                {activeDoctors.map((doctor) => (
+                {assignableDoctors.map((doctor) => (
                   <SelectItem key={doctor.id} value={String(doctor.id)}>
                     {doctor.name}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
+            {!doctors.isPending && assignableDoctors.length === 0 && (
+              <p className="text-xs text-muted-foreground">
+                No doctor is on duty. Ask a doctor to switch on duty in the app.
+              </p>
+            )}
           </div>
         </div>
         <DialogFooter>
