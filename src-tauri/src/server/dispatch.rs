@@ -75,6 +75,7 @@ pub fn call(
             &arg_string(&args, "defaultName")?,
         )),
         "get_print_preferences" => ok(settings_service::print_preferences(db)),
+        "get_pdf_engine" => ok(settings_service::pdf_engine(db)),
         "set_setting" => {
             let key = arg_string(&args, "key")?;
             let value = arg_string(&args, "value")?;

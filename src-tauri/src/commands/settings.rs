@@ -13,6 +13,12 @@ pub fn list_settings(state: State<'_, AppState>) -> Result<Vec<(String, String)>
 }
 
 #[tauri::command]
+pub fn get_pdf_engine(state: State<'_, AppState>) -> Result<String, AppError> {
+    auth::require_any(&state, &auth::ALL_ROLES)?;
+    settings_service::pdf_engine(&state.db_path)
+}
+
+#[tauri::command]
 pub fn get_print_preferences(
     state: State<'_, AppState>,
 ) -> Result<PrintPreferences, AppError> {

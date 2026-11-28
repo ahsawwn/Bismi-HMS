@@ -60,7 +60,7 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "print_invoice_receipt" | "print_invoice_document" | "global_search"
         | "get_active_shift" | "list_shifts" => &FINANCE_ROLES,
         "get_current_shift" | "list_shift_definitions" | "get_pdf_template"
-        | "save_pdf_bytes" => &ALL_ROLES,
+        | "get_pdf_engine" | "save_pdf_bytes" => &ALL_ROLES,
 
         "list_patients" | "search_patients" | "get_patient" | "list_visits" | "get_visit"
         | "get_consultation" | "get_print_readiness" | "list_wards" | "list_beds"
