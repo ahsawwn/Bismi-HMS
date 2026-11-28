@@ -7,6 +7,7 @@ import {
   ClipboardList,
   FileText,
   FlaskConical,
+  Gauge,
   LayoutDashboard,
   ListOrdered,
   Pill,
@@ -100,6 +101,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     label: "Settings",
     roles: ["admin"],
     items: [
+      { to: "/owner", label: "Owner ops", shortLabel: "Ops", icon: Gauge },
       { to: "/settings", label: "Hospital", shortLabel: "Hospital", icon: Building2 },
       { to: "/settings/doctors", label: "Doctors", shortLabel: "Doctors", icon: Stethoscope },
       { to: "/settings/staff", label: "Staff", shortLabel: "Staff", icon: UsersRound },

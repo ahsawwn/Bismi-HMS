@@ -1,0 +1,45 @@
+import { Clock, Droplets, FlaskConical, Printer } from "lucide-react";
+
+import { PageHeader } from "@/shared/components/layout/PageHeader";
+import { Skeleton } from "@/shared/components/ui/skeleton";
+import { DoctorTokensCard } from "./components/DoctorTokensCard";
+import { StatTile } from "./components/StatTile";
+import { useOwnerOps } from "./hooks/useOwnerOps";
+
+export default function OwnerPage() {
+  const ops = useOwnerOps();
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader title="Owner ops" description="Live view of the hospital floor. Refreshes every 15 seconds." />
+      {ops.isPending ? (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-24" />
+          ))}
+        </div>
+      ) : ops.isError ? (
+        <p className="text-sm text-destructive">Could not load the ops board: {ops.error.message}</p>
+      ) : (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <StatTile
+              icon={Clock}
+              label="Shift"
+              value={ops.data.shift ? ops.data.shift.shiftType : "Closed"}
+              hint={
+                ops.data.shift
+                  ? `Opened ${ops.data.shift.openedAt}${ops.data.shift.openedBy ? ` by ${ops.data.shift.openedBy}` : ""}`
+                  : `Business date ${ops.data.businessDate}`
+              }
+            />
+            <StatTile icon={FlaskConical} label="Lab orders pending" value={ops.data.labPending} />
+            <StatTile icon={Printer} label="Prints awaiting approval" value={ops.data.printPending} />
+            <StatTile icon={Droplets} label="IV drips running" value={ops.data.ivRunning} hint="Tracking arrives with IV module" />
+          </div>
+          <DoctorTokensCard doctors={ops.data.doctors} />
+        </>
+      )}
+    </div>
+  );
+}

@@ -15,6 +15,7 @@ import InvoicesPage from "@/features/invoices/InvoicesPage";
 import IpdPage from "@/features/ipd/IpdPage";
 import LabsPage from "@/features/labs/LabsPage";
 import PrintApprovalsPage from "@/features/print-requests/PrintApprovalsPage";
+import OwnerPage from "@/features/owner/OwnerPage";
 import PatientDetailPage from "@/features/patients/PatientDetailPage";
 import PatientsPage from "@/features/patients/PatientsPage";
 import PayrollPage from "@/features/payroll/PayrollPage";
@@ -51,6 +52,7 @@ export const router = createBrowserRouter([
           { path: "patients/:id", element: <PatientDetailPage /> },
           { path: "labs", element: <LabsPage /> },
           { path: "lab/print-approvals", element: <PrintApprovalsPage /> },
+          { path: "owner", element: <OwnerPage /> },
           { path: "ipd", element: <IpdPage /> },
           { path: "pharmacy", element: <PharmacyPage /> },
           { path: "invoices", element: <InvoicesPage /> },

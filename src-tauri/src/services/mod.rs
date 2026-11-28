@@ -2,6 +2,7 @@ pub mod audit_service;
 pub mod backup_service;
 pub mod consultation_service;
 pub mod dashboard_service;
+pub mod owner_service;
 pub mod doctor_service;
 pub mod expense_service;
 pub mod income_service;

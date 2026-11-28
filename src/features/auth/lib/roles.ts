@@ -36,6 +36,7 @@ const PHARMACY_PATHS = ["/pharmacy"];
 const QUEUE_PATHS = ["/queue"];
 const DOCTOR_QUEUE_PATHS = ["/doctor/queue"];
 const ADMIN_PATHS = [
+  "/owner",
   "/settings",
   "/settings/doctors",
   "/settings/staff",

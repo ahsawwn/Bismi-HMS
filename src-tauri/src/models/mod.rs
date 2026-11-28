@@ -1,6 +1,7 @@
 pub mod audit_log;
 pub mod backup;
 pub mod dashboard;
+pub mod owner;
 pub mod doctor;
 pub mod consultation;
 pub mod lab;
