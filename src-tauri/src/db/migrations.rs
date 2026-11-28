@@ -8,10 +8,10 @@ use crate::errors::AppError;
 // 005_currency_pkr.sql runs as version 6, 005_auth_queue_ui.sql as version 7,
 // 006_clinical_links.sql as version 8, 007_ipd_invariants.sql as version 9,
 // 008_lab_profiles.sql as version 10 and 009_lab_overhaul.sql as version 11, 010_lab_seed.sql as version 12,
-// 011_print_requests.sql as version 13, 012_doctor_duty_notifications.sql as version 14
-// and 013_printing_settings.sql as version 15; the duplicate 005 label is
-// intentional and documented here.
-const MIGRATIONS: [&str; 15] = [
+// 011_print_requests.sql as version 13, 012_doctor_duty_notifications.sql as version 14,
+// 013_printing_settings.sql as version 15 and 014_token_sequences.sql as version 16;
+// the duplicate 005 label is intentional and documented here.
+const MIGRATIONS: [&str; 16] = [
     include_str!("migrations/001_init.sql"),
     include_str!("migrations/002_visits_shifts.sql"),
     include_str!("migrations/003_users.sql"),
@@ -27,6 +27,7 @@ const MIGRATIONS: [&str; 15] = [
     include_str!("migrations/011_print_requests.sql"),
     include_str!("migrations/012_doctor_duty_notifications.sql"),
     include_str!("migrations/013_printing_settings.sql"),
+    include_str!("migrations/014_token_sequences.sql"),
 ];
 const CURRENT_VERSION: u32 = MIGRATIONS.len() as u32;
 
@@ -138,6 +139,79 @@ mod tests {
         assert_eq!(value("print.auto_invoice_receipt"), "false");
         assert_eq!(value("print.thermal_footer_message"), "Thank you for visiting!");
         assert_eq!(value("queue.display_show_full_name"), "false");
+        drop(connection);
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn token_numbers_are_scoped_to_a_doctor() {
+        let path = test_db_path();
+        db::run_migrations(&path).expect("migrations to run");
+        let connection = Connection::open(&path).expect("open");
+        let definition: String = connection
+            .query_row(
+                "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'visit_tokens'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("token table");
+        assert!(definition.contains("UNIQUE (business_date, doctor_id, token_number)"));
+        drop(connection);
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn token_sequence_upgrade_preserves_existing_queue_data() {
+        let path = test_db_path();
+        {
+            let connection = Connection::open(&path).expect("open");
+            for sql in MIGRATIONS.iter().take(15) {
+                connection.execute_batch(sql).expect("v15 migration");
+            }
+            connection.execute_batch(
+                "INSERT INTO doctors (id, name) VALUES (1, 'Dr One'), (2, 'Dr Two'); \
+                 INSERT INTO shifts (id, shift_type, business_date) \
+                   VALUES (1, 'morning', '2026-11-28'); \
+                 INSERT INTO visits (id, shift_id, patient_name, doctor_id) \
+                   VALUES (1, 1, 'Ayesha', 1); \
+                 INSERT INTO visit_tokens (id, visit_id, doctor_id, token_number, business_date) \
+                   VALUES (1, 1, 1, 1, '2026-11-28'); \
+                 INSERT INTO doctor_notifications (id, doctor_id, token_id, kind, title, body) \
+                   VALUES (1, 1, 1, 'token_issued', 'New patient', 'T-001');",
+            )
+            .expect("v15 queue data");
+            connection
+                .pragma_update(None, "user_version", 15_u32)
+                .expect("version");
+        }
+
+        db::run_migrations(&path).expect("upgrade to v16");
+        let connection = Connection::open(&path).expect("open");
+        let (visit_id, status): (i64, String) = connection
+            .query_row(
+                "SELECT visit_id, status FROM visit_tokens WHERE id = 1",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .expect("preserved token");
+        assert_eq!(visit_id, 1);
+        assert_eq!(status, "waiting");
+        let notification_token: i64 = connection
+            .query_row(
+                "SELECT token_id FROM doctor_notifications WHERE id = 1",
+                [],
+                |row| row.get(0),
+            )
+            .expect("preserved notification");
+        assert_eq!(notification_token, 1);
+        connection
+            .execute_batch(
+                "INSERT INTO visits (id, shift_id, patient_name, doctor_id) \
+                   VALUES (2, 1, 'Sana', 2); \
+                 INSERT INTO visit_tokens (visit_id, doctor_id, token_number, business_date) \
+                   VALUES (2, 2, 1, '2026-11-28');",
+            )
+            .expect("another doctor can start at T-001");
         drop(connection);
         std::fs::remove_file(path).ok();
     }
