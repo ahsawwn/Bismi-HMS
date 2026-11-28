@@ -32,6 +32,8 @@ export interface NavItem {
   roles?: readonly Role[];
   /** Placeholder for a later session; rendered as a disabled row, never a link. */
   comingSoon?: boolean;
+  /** Detail routes that keep this row selected without highlighting its siblings. */
+  detailPaths?: readonly string[];
 }
 
 export interface NavGroup {
@@ -60,7 +62,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     icon: Users,
     roles: ["admin", "reception", "doctor"],
     items: [
-      { to: "/patients", label: "Patients", shortLabel: "Patients", icon: Users },
+      {
+        to: "/patients",
+        label: "Patients",
+        shortLabel: "Patients",
+        icon: Users,
+        detailPaths: ["/patients"],
+      },
     ],
   },
   {
@@ -68,7 +76,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     icon: ListOrdered,
     roles: ["admin", "reception", "doctor"],
     items: [
-      { to: "/", label: "Visits", shortLabel: "Visits", icon: ClipboardList },
+      {
+        to: "/",
+        label: "Visits",
+        shortLabel: "Visits",
+        icon: ClipboardList,
+        detailPaths: ["/visits"],
+      },
       { to: "/queue", label: "Token Queue", shortLabel: "Queue", icon: ListOrdered, roles: ["admin", "reception"] },
       { to: "/print-inbox", label: "Ready to Print", shortLabel: "Print", icon: Printer, roles: ["admin", "reception"] },
     ],
@@ -139,7 +153,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     icon: Wallet,
     roles: ["admin", "reception", "accountant"],
     items: [
-      { to: "/daily-records", label: "Daily Records", shortLabel: "Records", icon: BookOpen },
+      {
+        to: "/daily-records",
+        label: "Daily Records",
+        shortLabel: "Records",
+        icon: BookOpen,
+        detailPaths: ["/daily-records"],
+      },
       { to: "/expenses", label: "Expenses", shortLabel: "Expenses", icon: Receipt },
       { to: "/income", label: "Income", shortLabel: "Income", icon: Wallet },
       { to: "/payroll", label: "Payroll", shortLabel: "Payroll", icon: Banknote, roles: ["admin"] },
@@ -152,7 +172,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     roles: ["admin"],
     items: [
       { to: "/owner", label: "Owner Dashboard", shortLabel: "Owner", icon: LayoutDashboard },
-      { to: "/settings", label: "Settings", shortLabel: "Settings", icon: UserRound },
+      {
+        to: "/settings",
+        label: "Settings",
+        shortLabel: "Settings",
+        icon: UserRound,
+        detailPaths: ["/settings"],
+      },
     ],
   },
 ];

@@ -27,9 +27,7 @@ export function SidebarNav({ onNavigate, className }: { onNavigate?: () => void;
       group.items.some((item) => isPathActive(location.pathname, item.to)),
     );
     if (!activeGroup) return;
-    setExpanded((current) =>
-      current[activeGroup.label] ? current : { ...current, [activeGroup.label]: true },
-    );
+    setExpanded({ [activeGroup.label]: true });
   }, [groups, location.pathname]);
 
   useEffect(() => persistExpanded(expanded), [expanded]);
@@ -51,7 +49,7 @@ export function SidebarNav({ onNavigate, className }: { onNavigate?: () => void;
   }, [groups, term]);
 
   function toggle(label: string) {
-    setExpanded((current) => ({ ...current, [label]: !current[label] }));
+    setExpanded((current) => (current[label] ? {} : { [label]: true }));
   }
 
   return (
