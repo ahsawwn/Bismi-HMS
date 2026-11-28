@@ -117,7 +117,7 @@ pub fn set_price(
 }
 
 const PROFILE_COLUMNS: &str =
-    "id, name, description, category, sample_type, active, created_at";
+    "id, name, description, category, sample_type, active, created_at, code, price_paise";
 
 fn profile_test_ids(connection: &Connection, profile_id: i64) -> Result<Vec<i64>, AppError> {
     let mut statement = connection.prepare(
@@ -129,14 +129,27 @@ fn profile_test_ids(connection: &Connection, profile_id: i64) -> Result<Vec<i64>
     Ok(ids)
 }
 
-fn profile_price(connection: &Connection, profile_id: i64) -> Result<i64, AppError> {
-    Ok(connection.query_row(
-        "SELECT COALESCE(SUM(t.price_paise), 0) FROM lab_profile_items i \
-         JOIN lab_tests t ON t.id = i.lab_test_id \
-         WHERE i.profile_id = ?1 AND t.active = 1",
-        params![profile_id],
-        |row| row.get(0),
-    )?)
+/// Maps a `PROFILE_COLUMNS` row; member test ids are filled in afterwards.
+fn profile_from_row(row: &Row<'_>) -> rusqlite::Result<LabProfile> {
+    Ok(LabProfile {
+        id: row.get(0)?,
+        name: row.get(1)?,
+        description: row.get(2)?,
+        category: row.get(3)?,
+        sample_type: row.get(4)?,
+        active: row.get::<_, i64>(5)? != 0,
+        created_at: row.get(6)?,
+        code: row.get(7)?,
+        price_paise: Some(row.get(8)?),
+        test_ids: Vec::new(),
+        test_count: 0,
+    })
+}
+
+fn with_tests(connection: &Connection, mut profile: LabProfile) -> Result<LabProfile, AppError> {
+    profile.test_ids = profile_test_ids(connection, profile.id)?;
+    profile.test_count = profile.test_ids.len();
+    Ok(profile)
 }
 
 pub fn list_profiles(
@@ -148,68 +161,16 @@ pub fn list_profiles(
         WHERE = if active_only { "WHERE active = 1" } else { "" }
     );
     let mut statement = connection.prepare(&sql)?;
-    let rows = statement.query_map([], |row| {
-        Ok((
-            row.get::<_, i64>(0)?,
-            row.get::<_, String>(1)?,
-            row.get::<_, Option<String>>(2)?,
-            row.get::<_, Option<String>>(3)?,
-            row.get::<_, Option<String>>(4)?,
-            row.get::<_, i64>(5)? != 0,
-            row.get::<_, String>(6)?,
-        ))
-    })?;
-    let mut profiles = Vec::new();
-    for row in rows {
-        let (id, name, description, category, sample_type, active, created_at) = row?;
-        let test_ids = profile_test_ids(connection, id)?;
-        profiles.push(LabProfile {
-            id,
-            name,
-            description,
-            category,
-            sample_type,
-            active,
-            created_at,
-            test_count: test_ids.len(),
-            test_ids,
-            price_paise: Some(profile_price(connection, id)?),
-        });
-    }
-    Ok(profiles)
+    let rows = statement
+        .query_map([], profile_from_row)?
+        .collect::<Result<Vec<_>, _>>()?;
+    rows.into_iter().map(|p| with_tests(connection, p)).collect()
 }
 
 pub fn find_profile(connection: &Connection, id: i64) -> Result<Option<LabProfile>, AppError> {
     let sql = format!("SELECT {PROFILE_COLUMNS} FROM lab_profiles WHERE id = ?1");
-    let raw = connection
-        .query_row(&sql, params![id], |row| {
-            Ok((
-                row.get::<_, i64>(0)?,
-                row.get::<_, String>(1)?,
-                row.get::<_, Option<String>>(2)?,
-                row.get::<_, Option<String>>(3)?,
-                row.get::<_, Option<String>>(4)?,
-                row.get::<_, i64>(5)? != 0,
-                row.get::<_, String>(6)?,
-            ))
-        })
-        .optional()?;
-    let Some((id, name, description, category, sample_type, active, created_at)) = raw else {
-        return Ok(None);
-    };
-    let test_ids = profile_test_ids(connection, id)?;
-    Ok(Some(LabProfile {
-        id,
-        name,
-        description,
-        category,
-        sample_type,
-        active,
-        created_at,
-        test_count: test_ids.len(),
-        test_ids,
-        price_paise: Some(profile_price(connection, id)?),
-    }))
+    let raw = connection.query_row(&sql, params![id], profile_from_row).optional()?;
+    raw.map(|p| with_tests(connection, p)).transpose()
 }
 
 fn set_profile_items(
@@ -235,13 +196,14 @@ pub fn create_profile(
     input: &CreateLabProfile,
 ) -> Result<LabProfile, AppError> {
     connection.execute(
-        "INSERT INTO lab_profiles (name, description, category, sample_type) \
-         VALUES (?1, ?2, ?3, ?4)",
+        "INSERT INTO lab_profiles (name, description, category, sample_type, code, price_paise)          VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
         params![
             input.name.trim(),
             normalized(input.description.as_deref()),
             normalized(input.category.as_deref()),
             normalized(input.sample_type.as_deref()),
+            normalized_code(input.code.as_deref()),
+            input.price_paise,
         ],
     )?;
     let id = connection.last_insert_rowid();
@@ -255,8 +217,7 @@ pub fn update_profile(
     input: &UpdateLabProfile,
 ) -> Result<LabProfile, AppError> {
     connection.execute(
-        "UPDATE lab_profiles SET name = ?2, description = ?3, category = ?4, \
-         sample_type = ?5, active = ?6 WHERE id = ?1",
+        "UPDATE lab_profiles SET name = ?2, description = ?3, category = ?4,          sample_type = ?5, active = ?6, code = ?7, price_paise = ?8 WHERE id = ?1",
         params![
             id,
             input.name.trim(),
@@ -264,6 +225,8 @@ pub fn update_profile(
             normalized(input.category.as_deref()),
             normalized(input.sample_type.as_deref()),
             i64::from(input.active),
+            normalized_code(input.code.as_deref()),
+            input.price_paise,
         ],
     )?;
     set_profile_items(connection, id, &input.test_ids)?;
