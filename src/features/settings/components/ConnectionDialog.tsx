@@ -60,7 +60,7 @@ export function ConnectionDialog({
   async function test() {
     const url = normalizeServerUrl(value);
     if (!url) {
-      toast.error("Enter a full address such as http://192.168.1.50:3777");
+      toast.error("Enter a full address such as https://bismi.local:3777");
       return;
     }
     setTesting(true);
@@ -78,7 +78,7 @@ export function ConnectionDialog({
   async function save() {
     const url = normalizeServerUrl(value);
     if (value.trim() && !url) {
-      toast.error("Enter a full address such as http://192.168.1.50:3777");
+      toast.error("Enter a full address such as https://bismi.local:3777");
       return;
     }
     await setServerUrl(url);
@@ -102,7 +102,8 @@ export function ConnectionDialog({
           <DialogTitle>LAN connection</DialogTitle>
           <DialogDescription>
             Point this device at the computer running the hospital server. All
-            desktops and phones then share one database. Leave blank for a
+            desktops and phones then share one database. Use the LAN name and
+            install the hospital CA certificate first; leave blank for a
             standalone local database.
           </DialogDescription>
         </DialogHeader>
@@ -124,11 +125,12 @@ export function ConnectionDialog({
               id="server-url"
               value={value}
               onChange={(event) => setValue(event.target.value)}
-              placeholder="http://192.168.1.50:3777"
+              placeholder="https://bismi.local:3777"
               inputMode="url"
             />
             <p className="text-xs text-muted-foreground">
-              Start with http:// or https://. Port 3777 is the default.
+              https://bismi.local:3777 on the LAN once the CA is installed.
+              Port 3777 is the default; plain http:// is a fallback only.
             </p>
           </div>
         </div>
