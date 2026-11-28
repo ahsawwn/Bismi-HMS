@@ -17,31 +17,23 @@ use crate::commands::auth::{
 };
 use crate::commands::backup::{backup_database, restore_database};
 use crate::commands::consultations::{get_consultation, get_print_readiness, save_consultation};
-use crate::commands::dashboard::get_dashboard_summary;
-use crate::commands::owner::get_owner_ops;
 use crate::commands::daily_records::{
     finalize_daily_record, get_daily_record, list_daily_records, reopen_daily_record,
     update_daily_record_notes,
 };
+use crate::commands::dashboard::get_dashboard_summary;
 use crate::commands::doctors::{
     create_doctor, deactivate_doctor, list_doctors, list_on_duty_doctors, set_doctor_duty,
     update_doctor,
 };
 use crate::commands::expenses::{create_expense, delete_expense, list_expenses};
 use crate::commands::income::{create_income, delete_income, list_incomes};
-use crate::commands::ipd::{
-    admit_patient, create_bed, create_ward, discharge_patient, get_ipd_summary, list_admissions,
-    list_bed_transfers, list_beds, list_wards, transfer_patient, update_bed, update_ward,
-};
 use crate::commands::invoices::{
     generate_invoice_pdf, generate_invoice_receipt, get_invoice, list_invoices, print_packet,
 };
-use crate::commands::notifications::{
-    list_doctor_notifications, mark_doctor_notification_read,
-};
-use crate::commands::print_requests::{
-    approve_print_request, generate_print_request_pdf, list_pending_print_requests,
-    list_print_inbox, mark_printed, poll_print_request, reject_print_request, request_print,
+use crate::commands::ipd::{
+    admit_patient, create_bed, create_ward, discharge_patient, get_ipd_summary, list_admissions,
+    list_bed_transfers, list_beds, list_wards, transfer_patient, update_bed, update_ward,
 };
 use crate::commands::labs::{
     create_lab_order, create_lab_profile, create_lab_test, get_lab_order, get_lab_profile,
@@ -49,28 +41,33 @@ use crate::commands::labs::{
     list_visit_lab_orders, record_lab_result, refuse_lab_item, set_lab_order_status,
     set_lab_test_price, update_lab_profile, update_lab_test,
 };
+use crate::commands::notifications::{list_doctor_notifications, mark_doctor_notification_read};
+use crate::commands::owner::get_owner_ops;
 use crate::commands::patients::{
     create_patient, get_patient, list_patients, search_patients, update_patient,
 };
-use crate::commands::queue::{
-    call_next_token, get_queue_display, issue_token, list_queue, set_token_status,
-};
-use crate::commands::reception::create_reception_visit;
+use crate::commands::payroll::{create_salary_payment, delete_salary_payment, list_payroll};
 use crate::commands::pharmacy::{
-    create_pharmacy_item, list_pharmacy_items, list_pharmacy_movements,
-    pharmacy_low_stock_count, record_pharmacy_movement, update_pharmacy_item,
+    create_pharmacy_item, list_pharmacy_items, list_pharmacy_movements, pharmacy_low_stock_count,
+    record_pharmacy_movement, update_pharmacy_item,
 };
 use crate::commands::prescriptions::{
     create_prescription, delete_prescription, get_prescription, list_patient_prescriptions,
     list_prescriptions, update_prescription,
 };
-use crate::commands::payroll::{
-    create_salary_payment, delete_salary_payment, list_payroll,
+use crate::commands::print_requests::{
+    approve_print_request, generate_print_request_pdf, list_pending_print_requests,
+    list_print_inbox, mark_printed, poll_print_request, print_print_request_pdf,
+    reject_print_request, request_print, save_print_request_pdf,
 };
+use crate::commands::queue::{
+    call_next_token, get_queue_display, issue_token, list_queue, set_token_status,
+};
+use crate::commands::reception::create_reception_visit;
 use crate::commands::reports::{
     generate_daily_report, generate_day_book_report, generate_doctor_performance_report,
-    generate_expense_report, generate_monthly_report, generate_payslip_report,
-    generate_payroll_summary_report, generate_shift_report,
+    generate_expense_report, generate_monthly_report, generate_payroll_summary_report,
+    generate_payslip_report, generate_shift_report,
 };
 use crate::commands::roles::{create_role, list_role_profiles, list_roles, update_role};
 use crate::commands::search::global_search;
@@ -83,15 +80,15 @@ use crate::commands::staff::{
     create_staff, deactivate_staff, list_staff, reactivate_staff, update_staff,
 };
 use crate::commands::tokens::{
-    cancel_token, generate_token_slip, get_queue_for_date, mark_token_done, mark_thermal_printed,
+    cancel_token, generate_token_slip, get_queue_for_date, mark_thermal_printed, mark_token_done,
     recall_token, skip_token, unskip_token,
 };
 use crate::commands::users::{
     create_user, deactivate_user, list_users, reset_user_password, update_user,
 };
 use crate::commands::visits::{
-    add_visit_charge, create_visit, delete_visit, delete_visit_charge, get_visit,
-    list_visits, set_visit_status,
+    add_visit_charge, create_visit, delete_visit, delete_visit_charge, get_visit, list_visits,
+    set_visit_status,
 };
 use crate::db::AppState;
 
@@ -196,6 +193,8 @@ pub fn run() {
             mark_printed,
             list_print_inbox,
             generate_print_request_pdf,
+            save_print_request_pdf,
+            print_print_request_pdf,
             get_consultation,
             save_consultation,
             get_print_readiness,

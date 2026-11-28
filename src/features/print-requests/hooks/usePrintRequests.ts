@@ -3,13 +3,16 @@ import { toast } from "sonner";
 
 import {
   approvePrintRequest,
+  isDesktopPrintAvailable,
   listPendingPrintRequests,
   listPrintInbox,
   markPrinted,
   openPrintRequest,
   pollPrintRequest,
+  printPrintRequest,
   rejectPrintRequest,
   requestPrint,
+  savePrintRequest,
 } from "../api/printRequestApi";
 import type { PrintRequest, RejectPrintRequestInput } from "../schemas/printRequestSchema";
 
@@ -18,6 +21,7 @@ export const printRequestKeys = {
   pending: () => [...printRequestKeys.all, "pending"] as const,
   inbox: () => [...printRequestKeys.all, "inbox"] as const,
   detail: (id: number) => [...printRequestKeys.all, "detail", id] as const,
+  desktopPrint: () => [...printRequestKeys.all, "desktop-print"] as const,
 };
 
 export function useRequestPrint() {
@@ -44,6 +48,33 @@ export function useOpenPrintRequest() {
       }
       return request;
     },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: printRequestKeys.inbox() }),
+    onError: (error) => toast.error(error.message),
+  });
+}
+
+/** True only for the local desktop; phones must not spool on the host. */
+export function useDesktopPrintAvailable() {
+  return useQuery({
+    queryKey: printRequestKeys.desktopPrint(),
+    queryFn: isDesktopPrintAvailable,
+    staleTime: Number.POSITIVE_INFINITY,
+  });
+}
+
+/** Save to the user's machine (or download on LAN); does not change job status. */
+export function useSavePrintRequest() {
+  return useMutation({
+    mutationFn: savePrintRequest,
+    onError: (error) => toast.error(error.message),
+  });
+}
+
+/** Spools on the desktop and marks the job printed only after success. */
+export function useDirectPrintRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: printPrintRequest,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: printRequestKeys.inbox() }),
     onError: (error) => toast.error(error.message),
   });

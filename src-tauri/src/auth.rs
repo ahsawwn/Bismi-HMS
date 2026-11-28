@@ -63,9 +63,10 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         "create_lab_test" | "update_lab_test" | "create_lab_profile" | "update_lab_profile"
         | "set_lab_order_status" | "record_lab_result" | "refuse_lab_item" => &LAB_ROLES,
         "request_print" => &PRINT_REQUEST_ROLES,
-        "poll_print_request" | "mark_printed" | "list_print_inbox" | "generate_print_request_pdf" => {
-            &DESK_ROLES
-        }
+        "poll_print_request" | "mark_printed" | "list_print_inbox" | "generate_print_request_pdf"
+        // These two are desktop-only Tauri commands. They have no HTTP dispatcher
+        // arm, so a LAN phone can download a PDF but cannot drive the host printer.
+        | "save_print_request_pdf" | "print_print_request_pdf" => &DESK_ROLES,
         "list_pending_print_requests" | "approve_print_request" | "reject_print_request" => {
             &LAB_ROLES
         }
@@ -119,9 +120,16 @@ mod tests {
     #[test]
     fn command_matrix_is_explicit() {
         assert_eq!(capabilities_for("list_roles"), Some(&ADMIN_ONLY[..]));
-        assert_eq!(capabilities_for("save_consultation"), Some(&CONSULT_ROLES[..]));
+        assert_eq!(
+            capabilities_for("save_consultation"),
+            Some(&CONSULT_ROLES[..])
+        );
         assert_eq!(capabilities_for("create_visit"), Some(&DESK_ROLES[..]));
         assert_eq!(capabilities_for("list_expenses"), Some(&FINANCE_ROLES[..]));
+        assert_eq!(
+            capabilities_for("print_print_request_pdf"),
+            Some(&DESK_ROLES[..])
+        );
         assert_eq!(capabilities_for("drop_database"), None);
     }
 

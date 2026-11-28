@@ -4,22 +4,30 @@ use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::print_request::{PrintRequest, RejectPrintRequest, RequestPrint};
-use crate::services::{print_request_service, report_service};
+use crate::services::{print_delivery, print_request_service, report_service};
 
 #[tauri::command]
-pub fn request_print(input: RequestPrint, state: State<'_, AppState>) -> Result<PrintRequest, AppError> {
+pub fn request_print(
+    input: RequestPrint,
+    state: State<'_, AppState>,
+) -> Result<PrintRequest, AppError> {
     let actor = auth::require_any(&state, &auth::PRINT_REQUEST_ROLES)?;
     print_request_service::request(&state.db_path, input, &actor)
 }
 
 #[tauri::command]
-pub fn list_pending_print_requests(state: State<'_, AppState>) -> Result<Vec<PrintRequest>, AppError> {
+pub fn list_pending_print_requests(
+    state: State<'_, AppState>,
+) -> Result<Vec<PrintRequest>, AppError> {
     auth::require_any(&state, &auth::LAB_ROLES)?;
     print_request_service::list_pending(&state.db_path)
 }
 
 #[tauri::command]
-pub fn approve_print_request(id: i64, state: State<'_, AppState>) -> Result<PrintRequest, AppError> {
+pub fn approve_print_request(
+    id: i64,
+    state: State<'_, AppState>,
+) -> Result<PrintRequest, AppError> {
     let actor = auth::require_any(&state, &auth::LAB_ROLES)?;
     print_request_service::approve(&state.db_path, id, &actor)
 }
@@ -58,4 +66,24 @@ pub fn generate_print_request_pdf(id: i64, state: State<'_, AppState>) -> Result
     Ok(report_service::print_request_pdf(&state.db_path, id)?
         .to_string_lossy()
         .into_owned())
+}
+
+/// Desktop-only: write a released A4 clinical PDF to a user-chosen path.
+#[tauri::command]
+pub fn save_print_request_pdf(
+    id: i64,
+    path: String,
+    state: State<'_, AppState>,
+) -> Result<bool, AppError> {
+    auth::require_any(&state, &auth::DESK_ROLES)?;
+    print_delivery::save_clinical_pdf(&state.db_path, id, std::path::Path::new(&path))?;
+    Ok(true)
+}
+
+/// Desktop-only: send a released A4 clinical PDF to the OS print spooler.
+#[tauri::command]
+pub fn print_print_request_pdf(id: i64, state: State<'_, AppState>) -> Result<bool, AppError> {
+    let actor = auth::require_any(&state, &auth::DESK_ROLES)?;
+    print_delivery::print_clinical_pdf(&state.db_path, id, &actor)?;
+    Ok(true)
 }
