@@ -5,7 +5,6 @@ import {
   BookOpen,
   Building2,
   ClipboardList,
-  FileText,
   FlaskConical,
   Gauge,
   LayoutDashboard,
@@ -16,7 +15,6 @@ import {
   Stethoscope,
   UserRound,
   Users,
-  UsersRound,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -31,49 +29,75 @@ export interface NavItem {
   icon: LucideIcon;
   /** Narrows the group's roles, e.g. to avoid showing an item twice for admin. */
   roles?: readonly Role[];
+  /** Placeholder for a later session; rendered as a disabled row, never a link. */
+  comingSoon?: boolean;
 }
 
 export interface NavGroup {
   label: string;
+  icon: LucideIcon;
   roles: readonly Role[];
   items: NavItem[];
 }
 
 /**
  * Single source for the sidebar, mobile sheet and bottom bar. Group roles decide
- * which sections a role sees; `rolesForPath` still gates every item, so nothing
- * here can widen access. Doctors see only Clinical; lab users only Lab.
+ * which sections a role sees; `rolesForPath` still gates every real route, so
+ * nothing here can widen access.
  */
 export const NAV_GROUPS: readonly NavGroup[] = [
   {
-    label: "Front Desk",
+    label: "Today",
+    icon: Gauge,
     roles: ["admin", "reception"],
     items: [
-      { to: "/queue", label: "Queue", shortLabel: "Queue", icon: ListOrdered },
-      { to: "/", label: "Visits", shortLabel: "Visits", icon: ClipboardList },
+      { to: "/queue", label: "Today", shortLabel: "Today", icon: Gauge },
+    ],
+  },
+  {
+    label: "Patients",
+    icon: Users,
+    roles: ["admin", "reception", "doctor"],
+    items: [
       { to: "/patients", label: "Patients", shortLabel: "Patients", icon: Users },
-      { to: "/print-inbox", label: "Print inbox", shortLabel: "Print", icon: Printer },
+    ],
+  },
+  {
+    label: "Visits & Tokens",
+    icon: ListOrdered,
+    roles: ["admin", "reception", "doctor"],
+    items: [
+      { to: "/", label: "Visits", shortLabel: "Visits", icon: ClipboardList },
+      { to: "/queue", label: "Token Queue", shortLabel: "Queue", icon: ListOrdered, roles: ["admin", "reception"] },
+      { to: "/print-inbox", label: "Ready to Print", shortLabel: "Print", icon: Printer, roles: ["admin", "reception"] },
     ],
   },
   {
     label: "Clinical",
+    icon: Stethoscope,
     roles: ["admin", "reception", "doctor"],
     items: [
-      { to: "/doctor/queue", label: "Doctor desk", shortLabel: "Desk", icon: Stethoscope },
-      { to: "/", label: "Visits", shortLabel: "Visits", icon: ClipboardList, roles: ["doctor"] },
-      { to: "/patients", label: "Patients", shortLabel: "Patients", icon: Users, roles: ["doctor"] },
-      { to: "/ipd", label: "Inpatient", shortLabel: "IPD", icon: BedDouble },
-      { to: "/labs", label: "Labs", shortLabel: "Labs", icon: FlaskConical, roles: ["doctor"] },
+      { to: "/doctor/queue", label: "Doctor Queue", shortLabel: "Desk", icon: Stethoscope, roles: ["admin", "doctor"] },
+      { to: "/ipd", label: "IV Board", shortLabel: "IV", icon: BedDouble, roles: ["admin", "reception", "doctor"] },
     ],
   },
   {
     label: "Lab",
-    roles: ["admin", "reception", "lab"],
+    icon: FlaskConical,
+    roles: ["admin", "reception", "doctor", "lab"],
     items: [
-      { to: "/labs", label: "Lab orders", shortLabel: "Labs", icon: FlaskConical },
+      { to: "/labs", label: "Lab Queue", shortLabel: "Labs", icon: FlaskConical },
+      {
+        to: "/lab/external",
+        label: "External Labs",
+        shortLabel: "External",
+        icon: FlaskConical,
+        roles: ["admin", "lab"],
+        comingSoon: true,
+      },
       {
         to: "/lab/print-approvals",
-        label: "Print approvals",
+        label: "Print Approvals",
         shortLabel: "Approvals",
         icon: Printer,
         roles: ["admin", "lab"],
@@ -82,31 +106,38 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   },
   {
     label: "Pharmacy",
+    icon: Pill,
     roles: ["admin", "pharmacy"],
-    items: [{ to: "/pharmacy", label: "Pharmacy", shortLabel: "Pharmacy", icon: Pill }],
+    items: [
+      { to: "/pharmacy", label: "Main Pharmacy", shortLabel: "Pharmacy", icon: Pill },
+      {
+        to: "/pharmacy/night",
+        label: "Night Pharmacy",
+        shortLabel: "Night",
+        icon: Pill,
+        comingSoon: true,
+      },
+    ],
   },
   {
     label: "Finance",
+    icon: Wallet,
     roles: ["admin", "reception", "accountant"],
     items: [
-      { to: "/dashboard", label: "Dashboard", shortLabel: "Home", icon: LayoutDashboard },
-      { to: "/invoices", label: "Invoices", shortLabel: "Bills", icon: FileText },
-      { to: "/income", label: "Income", shortLabel: "Income", icon: Wallet },
+      { to: "/daily-records", label: "Daily Records", shortLabel: "Records", icon: BookOpen },
       { to: "/expenses", label: "Expenses", shortLabel: "Expenses", icon: Receipt },
+      { to: "/income", label: "Income", shortLabel: "Income", icon: Wallet },
       { to: "/payroll", label: "Payroll", shortLabel: "Payroll", icon: Banknote, roles: ["admin"] },
-      { to: "/daily-records", label: "Daily records", shortLabel: "Records", icon: BookOpen },
       { to: "/reports", label: "Reports", shortLabel: "Reports", icon: BarChart3, roles: ["admin"] },
     ],
   },
   {
-    label: "Settings",
+    label: "Admin",
+    icon: Building2,
     roles: ["admin"],
     items: [
-      { to: "/owner", label: "Owner ops", shortLabel: "Ops", icon: Gauge },
-      { to: "/settings", label: "Hospital", shortLabel: "Hospital", icon: Building2 },
-      { to: "/settings/doctors", label: "Doctors", shortLabel: "Doctors", icon: Stethoscope },
-      { to: "/settings/staff", label: "Staff", shortLabel: "Staff", icon: UsersRound },
-      { to: "/settings/users", label: "Users", shortLabel: "Users", icon: UserRound },
+      { to: "/owner", label: "Owner Dashboard", shortLabel: "Owner", icon: LayoutDashboard },
+      { to: "/settings", label: "Settings", shortLabel: "Settings", icon: UserRound },
     ],
   },
 ];
@@ -124,10 +155,11 @@ export function navGroupsForRole(role: Role | undefined): NavGroup[] {
     .filter((group) => group.items.length > 0);
 }
 
-/** Flat, de-duplicated item list for compact navigation. */
+/** Flat, de-duplicated list for compact navigation; placeholders are excluded. */
 export function navItemsForRole(role: Role | undefined): NavItem[] {
   const seen = new Set<string>();
   return navGroupsForRole(role)
     .flatMap((group) => group.items)
+    .filter((item) => !item.comingSoon)
     .filter((item) => !seen.has(item.to) && Boolean(seen.add(item.to)));
 }
