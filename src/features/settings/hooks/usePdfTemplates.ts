@@ -2,9 +2,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   getPdfTemplate,
+  listPdfEngines,
   listPdfTemplates,
   resetPdfTemplate,
   savePdfTemplate,
+  setPdfEngine,
 } from "../api/pdfTemplateApi";
 import type { SavePdfTemplateInput } from "../schemas/pdfTemplateSchema";
 
@@ -25,6 +27,21 @@ export function usePdfTemplate(kind: string | undefined) {
 function useInvalidate() {
   const client = useQueryClient();
   return () => client.invalidateQueries({ queryKey: KEY });
+}
+
+const ENGINE_KEY = ["pdf-engines"] as const;
+
+export function usePdfEngines() {
+  return useQuery({ queryKey: ENGINE_KEY, queryFn: listPdfEngines });
+}
+
+export function useSetPdfEngine() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ kind, engine }: { kind: string; engine: string }) =>
+      setPdfEngine(kind, engine),
+    onSuccess: () => client.invalidateQueries({ queryKey: ENGINE_KEY }),
+  });
 }
 
 export function useSavePdfTemplate(kind: string) {

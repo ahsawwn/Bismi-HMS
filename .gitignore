@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local side-by-side PDF comparison output
+artifacts/pdf-verification/
