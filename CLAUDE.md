@@ -77,7 +77,7 @@ docs/architecture.md   detailed rules + full role/command matrix
 - TanStack Query in hooks — no `useEffect` fetching
 - shadcn primitives only
 - Money in integer paise
-- PDFs generated in Rust (`printpdf`)
+- PDFs generated in Rust (`printpdf`) by default; pdfme templates may be opted into per kind only after side-by-side verification (Group 0 relaxation)
 - Feature-first folders (`src/features/<domain>/{components,hooks,api,schemas}`)
 - One SPA, responsive, role-gated — no `/m/*` fork
 - Money formatter: `shared/lib/utils.ts::formatMoney` — no inline `₹`/`Rs.` strings
@@ -145,6 +145,10 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 | Page header / empty state | `src/shared/components/layout/` |
 | API bridge (`apiCall`, `apiDownload`) | `src/shared/lib/api.ts` |
 | PDF builders | `src-tauri/src/reports/pdf.rs` |
+| PDF templates / engine | `src-tauri/src/services/pdf_template_service.rs` |
+| PDF renderer entry point | `src/shared/lib/pdf.ts` (`renderPdf`) |
+| Template designer | `src/features/settings/PdfTemplateEditorPage.tsx` |
+| Engine verification procedure | `docs/pdf-template-verification.md` |
 | Auth guard (backend) | `src-tauri/src/auth.rs` → `require_any`, `require_authenticated` |
 | Auth guard (frontend) | `src/features/auth/components/RequireAuth.tsx`, `RoleGate.tsx` |
 | Route → roles | `src/features/auth/lib/roles.ts` → `rolesForPath` |
@@ -171,4 +175,43 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 
 ## Session handoff
 
-Last completed: Session 1 (Groups A+B). Next: Session 2 (Groups C+D).
+Last completed: **Session 1, Group 0** — commits `1aedb71`, `e0bdb57`, `dba42d0`,
+`8fb11e0`, `a6516e7` on `feat/role-panels-pwa` (nothing pushed). Next: **Session 1,
+Group 1**, only if explicitly requested — this session stops at the Group 0 boundary.
+
+### Group 0 delivered
+
+- `pdf_templates` table (migration v22) with the full requested columns; per-kind
+  `pdf.engine.<kind>` settings (migration v23), all seeded to `printpdf`.
+- `pdf_template_service` (`list/get/save/reset_to_builtin`, `engine_for`,
+  `list_engines`, `set_engine`) and byte-only `pdf_save_service`. Tauri commands and
+  Axum dispatch call the same services; template edits and engine flips are admin-only.
+- 11 embedded pdfme built-ins in `src-tauri/src/pdf_builtins/`, regenerable with
+  `scripts/generate-pdf-builtins.mjs`.
+- Settings → Templates tab with a lazy-loaded pdfme designer, JSON duplicate/reset,
+  and a per-kind engine selector.
+- `shared/lib/pdf.ts::renderPdf(kind, data, legacy)` now fronts all feature opens.
+  While a kind is on `printpdf`, the original opener runs unchanged; a flipped kind
+  renders with pdfme (blob on LAN/web, saved host file on desktop IPC).
+
+### Defaults and traps
+
+- pdfme is **opt-in per kind**. A new install keeps every kind on `printpdf` until
+  staff compare the two outputs and flip that one kind in Settings → Templates.
+  Procedure and checklist: `docs/pdf-template-verification.md`.
+- `httpCall()` prefixes `/api`, so TS paths omit it: `/pdf/save` reaches
+  `POST /api/pdf/save`.
+- pdfme v6: templates use `schemas: [[...]]`; register `text/image/line/rectangle`
+  from `@pdfme/schemas`; `Designer` takes `domContainer` and exposes
+  `onChangeTemplate(fn)` as a method, not a prop.
+- The pdfme image plugin rejects SVG data URIs (`SOI not found in JPEG`) — rasterise
+  any trend chart to PNG before embedding it.
+- Physical print spooling, print-request documents (clinical redaction), and reports
+  with no template stay on the Rust engine.
+- Features currently pass IDs into `renderPdf`; a flipped kind still needs a real
+  data provider instead of the template's sample data.
+
+### Checks
+
+`pnpm tsc --noEmit`, `pnpm build`, `cargo test --lib` (148 passed), and
+`cargo clippy --all-targets -- -D warnings` all pass at `a6516e7`.
