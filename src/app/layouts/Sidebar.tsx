@@ -29,13 +29,12 @@ export function Sidebar() {
         <p className="mt-1 text-xs text-muted-foreground">Daily operations</p>
       </div>
 
-      <div className="border-b p-3">
-        <CommandPalette />
-      </div>
-
       <SidebarNav />
 
       <div className="border-t p-2">
+        <div className="px-1 pb-1">
+          <CommandPalette />
+        </div>
         <ConnectionDialog />
         <div className="flex items-center gap-2 px-2 pb-2">
           <div className="min-w-0 flex-1">
