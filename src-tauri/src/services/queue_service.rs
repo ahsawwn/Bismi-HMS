@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use chrono::NaiveDate;
+use rusqlite::Connection;
 
 use crate::auth::{DESK_ROLES, CONSULT_ROLES, QUEUE_ROLES};
 use crate::db::{
@@ -17,14 +18,25 @@ use crate::models::user::{Role, SessionUser};
 use crate::services::audit_service;
 
 pub fn issue(db_path: &Path, actor: &SessionUser, input: IssueToken) -> Result<VisitToken, AppError> {
+    let mut connection = db::open(db_path)?;
+    let transaction = connection.transaction()?;
+    let token = issue_in(&transaction, actor, &input)?;
+    transaction.commit()?;
+    Ok(token)
+}
+
+/// Transaction-safe primitive shared with the combined reception flow.
+pub fn issue_in(
+    connection: &Connection,
+    actor: &SessionUser,
+    input: &IssueToken,
+) -> Result<VisitToken, AppError> {
     require_role(actor, &DESK_ROLES)?;
     validate_id(input.visit_id, "visitId")?;
     validate_id(input.doctor_id, "doctorId")?;
     validate_date(&input.business_date)?;
 
-    let mut connection = db::open(db_path)?;
-    let transaction = connection.transaction()?;
-    let visit = visit_repo::find_summary(&transaction, input.visit_id)?
+    let visit = visit_repo::find_summary(connection, input.visit_id)?
         .ok_or_else(|| AppError::NotFound(format!("visit {}", input.visit_id)))?;
     if visit.status == "cancelled" {
         return Err(AppError::Domain {
@@ -32,7 +44,7 @@ pub fn issue(db_path: &Path, actor: &SessionUser, input: IssueToken) -> Result<V
             message: "A cancelled visit cannot receive a token".into(),
         });
     }
-    let doctor = doctor_repo::find_by_id(&transaction, input.doctor_id)?
+    let doctor = doctor_repo::find_by_id(connection, input.doctor_id)?
         .ok_or_else(|| AppError::NotFound(format!("doctor {}", input.doctor_id)))?;
     if !doctor.active {
         return Err(AppError::Validation("doctor is inactive".into()));
@@ -43,7 +55,7 @@ pub fn issue(db_path: &Path, actor: &SessionUser, input: IssueToken) -> Result<V
             message: "That doctor is not on duty right now".into(),
         });
     }
-    let shift = shift_repo::active(&transaction)?.ok_or_else(|| AppError::Domain {
+    let shift = shift_repo::active(connection)?.ok_or_else(|| AppError::Domain {
         code: "SHIFT_CLOSED",
         message: "Open today's shift before assigning a token".into(),
     })?;
@@ -56,7 +68,7 @@ pub fn issue(db_path: &Path, actor: &SessionUser, input: IssueToken) -> Result<V
     if visit.shift_id != shift.id {
         return Err(AppError::Validation("visit does not belong to the open shift".into()));
     }
-    if token_repo::find_by_visit(&transaction, input.visit_id)?.is_some() {
+    if token_repo::find_by_visit(connection, input.visit_id)?.is_some() {
         return Err(AppError::Domain {
             code: "TOKEN_ALREADY_ISSUED",
             message: "This visit already has a queue token".into(),
@@ -64,12 +76,12 @@ pub fn issue(db_path: &Path, actor: &SessionUser, input: IssueToken) -> Result<V
     }
 
     if visit.doctor_id != Some(input.doctor_id) {
-        visit_repo::assign_doctor(&transaction, input.visit_id, input.doctor_id)?;
+        visit_repo::assign_doctor(connection, input.visit_id, input.doctor_id)?;
     }
-    let number = token_repo::next_number(&transaction, &input.business_date)?;
-    let token = token_repo::issue(&transaction, &input, number)?;
+    let number = token_repo::next_number(connection, &input.business_date)?;
+    let token = token_repo::issue(connection, input, number)?;
     notification_repo::create(
-        &transaction,
+        connection,
         &CreateDoctorNotification {
             doctor_id: input.doctor_id,
             token_id: Some(token.id),
@@ -79,14 +91,13 @@ pub fn issue(db_path: &Path, actor: &SessionUser, input: IssueToken) -> Result<V
         },
     )?;
     audit_service::record_in(
-        &transaction,
+        connection,
         "QUEUE_TOKEN_ISSUED",
         "visit_token",
         Some(&token.id.to_string()),
         &format!("Issued {} for {}", token.token_label, token.patient_name),
         Some(&actor.username),
     )?;
-    transaction.commit()?;
     Ok(token)
 }
 

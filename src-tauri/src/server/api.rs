@@ -15,6 +15,7 @@ use crate::db::AppState;
 use crate::models::queue::{QueueDisplay, QueueQuery};
 use crate::models::session::LoginResponse;
 use crate::models::user::{AuthStatus, ChangePassword, LoginInput, SessionUser, SetupAdmin};
+use crate::services::reports::pdf::{invoice_receipt, token_slip};
 use crate::services::{auth_service, queue_service, report_service, session_service};
 
 use super::auth::{bearer, require_auth, AuthUser};
@@ -71,6 +72,8 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/queue/display", get(queue_display))
         .route("/print-packet/{visit_id}", get(print_packet_download))
         .route("/print-request/{id}/pdf", get(print_request_download))
+        .route("/thermal/token/{visit_id}", get(token_slip_download))
+        .route("/thermal/invoice/{visit_id}", get(invoice_receipt_download))
         .merge(commands)
         .fallback(api_not_found)
 }
@@ -160,17 +163,7 @@ async fn print_packet_download(
     let token = bearer(&headers)?.to_owned();
     session_service::authorize(&state.db_path, &token, &auth::DESK_ROLES)?;
     let bytes = report_service::print_packet_bytes(&state.db_path, visit_id)?;
-    Ok(Response::builder()
-        .status(StatusCode::OK)
-        .header(header::CONTENT_TYPE, "application/pdf")
-        .header(
-            header::CONTENT_DISPOSITION,
-            format!("inline; filename=\"packet-{visit_id}.pdf\""),
-        )
-        .body(Body::from(bytes))
-        .map_err(|_| {
-            ApiError::bad_request("PDF_RESPONSE_FAILED", "Could not build the PDF response")
-        })?)
+    pdf_response(bytes, &format!("packet-{visit_id}.pdf"))
 }
 
 /// The reception print inbox downloads one released job by request id.
@@ -183,17 +176,45 @@ async fn print_request_download(
     let token = bearer(&headers)?.to_owned();
     session_service::authorize(&state.db_path, &token, &auth::DESK_ROLES)?;
     let bytes = report_service::print_request_bytes(&state.db_path, id)?;
-    Ok(Response::builder()
+    pdf_response(bytes, &format!("print-request-{id}.pdf"))
+}
+
+/// Desk clients download the exact 80mm token slip generated on the host.
+async fn token_slip_download(
+    State(state): State<AppState>,
+    Path(visit_id): Path<i64>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    let token = bearer(&headers)?.to_owned();
+    let user = session_service::authorize(&state.db_path, &token, &auth::DESK_ROLES)?;
+    let bytes = token_slip::bytes(&state.db_path, visit_id)?;
+    token_slip::mark_printed(&state.db_path, visit_id, "token", &user)?;
+    pdf_response(bytes, &format!("token-{visit_id}.pdf"))
+}
+
+/// Finance/desk clients download the exact 80mm invoice receipt generated on the host.
+async fn invoice_receipt_download(
+    State(state): State<AppState>,
+    Path(visit_id): Path<i64>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    let token = bearer(&headers)?.to_owned();
+    let user = session_service::authorize(&state.db_path, &token, &auth::FINANCE_ROLES)?;
+    let bytes = invoice_receipt::bytes(&state.db_path, visit_id)?;
+    token_slip::mark_printed(&state.db_path, visit_id, "invoice", &user)?;
+    pdf_response(bytes, &format!("invoice-{visit_id}.pdf"))
+}
+
+fn pdf_response(bytes: Vec<u8>, filename: &str) -> Result<Response, ApiError> {
+    Response::builder()
         .status(StatusCode::OK)
         .header(header::CONTENT_TYPE, "application/pdf")
         .header(
             header::CONTENT_DISPOSITION,
-            format!("inline; filename=\"print-request-{id}.pdf\""),
+            format!("inline; filename=\"{filename}\""),
         )
         .body(Body::from(bytes))
-        .map_err(|_| {
-            ApiError::bad_request("PDF_RESPONSE_FAILED", "Could not build the PDF response")
-        })?)
+        .map_err(|_| ApiError::bad_request("PDF_RESPONSE_FAILED", "Could not build the PDF response"))
 }
 
 async fn dispatch_handler(
@@ -229,8 +250,8 @@ fn query_value(raw: String) -> Value {
         "null" => Value::Null,
         _ => raw
             .parse::<i64>()
-            .map(|value| Value::from(value))
-            .or_else(|_| raw.parse::<f64>().map(|value| Value::from(value)))
+            .map(Value::from)
+            .or_else(|_| raw.parse::<f64>().map(Value::from))
             .unwrap_or(Value::String(raw)),
     }
 }

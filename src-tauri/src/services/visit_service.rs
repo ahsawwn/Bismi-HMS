@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use chrono::Local;
+use rusqlite::Connection;
 
 use crate::db::{
     self,
@@ -76,14 +77,18 @@ fn is_clinical(role: Role) -> bool {
 }
 
 pub fn create(db_path: &Path, input: CreateVisit) -> Result<Visit, AppError> {
+    create_in(&db::open(db_path)?, &input)
+}
+
+/// Transaction-safe primitive shared with the combined reception flow.
+pub fn create_in(connection: &Connection, input: &CreateVisit) -> Result<Visit, AppError> {
     require_id(input.shift_id)?;
     require_id(input.patient_id)?;
     validate_optional(&input.notes, 500, "notes")?;
 
-    let connection = db::open(db_path)?;
-    let patient = patient_repo::find_by_id(&connection, input.patient_id)?
+    let patient = patient_repo::find_by_id(connection, input.patient_id)?
         .ok_or_else(|| AppError::NotFound(format!("patient {} does not exist", input.patient_id)))?;
-    if !visit_repo::shift_is_open(&connection, input.shift_id)? {
+    if !visit_repo::shift_is_open(connection, input.shift_id)? {
         return Err(AppError::Domain {
             code: "SHIFT_CLOSED",
             message: "Visits can only be added to an open shift".into(),
@@ -91,11 +96,11 @@ pub fn create(db_path: &Path, input: CreateVisit) -> Result<Visit, AppError> {
     }
     if let Some(doctor_id) = input.doctor_id {
         require_id(doctor_id)?;
-        if !visit_repo::doctor_active(&connection, doctor_id)? {
+        if !visit_repo::doctor_active(connection, doctor_id)? {
             return Err(AppError::Validation("doctor is not active".into()));
         }
     }
-    visit_repo::create(&connection, &input, &patient)
+    visit_repo::create(connection, input, &patient)
 }
 
 pub fn set_status(

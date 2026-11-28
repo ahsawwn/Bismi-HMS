@@ -10,6 +10,7 @@ pub mod print_request;
 pub mod patient;
 pub mod pharmacy;
 pub mod queue;
+pub mod reception;
 pub mod prescription;
 pub mod expense;
 pub mod daily_record;

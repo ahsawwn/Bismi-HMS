@@ -3,6 +3,8 @@
 
 use std::path::{Path, PathBuf};
 
+use rusqlite::Connection;
+
 use crate::db::{
     self,
     repositories::{doctor_repo, lab_repo, patient_repo, settings_repo, shift_repo, visit_repo},
@@ -12,11 +14,24 @@ use crate::models::visit::VisitCharge;
 use crate::reports::pdf::format_pkr;
 use crate::services::reports::pdf::pdf_thermal::{
     receipt_path, ThermalDoc, FONT_BODY, FONT_SMALL, FONT_SUBTITLE, FONT_TITLE,
+    THERMAL_WIDTH_MM,
 };
 
 pub fn generate(db_path: &Path, visit_id: i64) -> Result<PathBuf, AppError> {
     let connection = db::open(db_path)?;
-    let detail = visit_repo::find_detail(&connection, visit_id)?
+    let document = build(&connection, visit_id)?;
+    let path = receipt_path(db_path, "invoice", visit_id)?;
+    document.save(&path)?;
+    Ok(path)
+}
+
+/// Bytes for authenticated LAN clients; no server-local path is exposed.
+pub fn bytes(db_path: &Path, visit_id: i64) -> Result<Vec<u8>, AppError> {
+    build(&db::open(db_path)?, visit_id)?.into_bytes()
+}
+
+fn build(connection: &Connection, visit_id: i64) -> Result<ThermalDoc, AppError> {
+    let detail = visit_repo::find_detail(connection, visit_id)?
         .ok_or_else(|| AppError::NotFound(format!("visit {visit_id}")))?;
     let Some(invoice_number) = detail.visit.invoice_number.as_deref() else {
         return Err(AppError::Domain {
@@ -27,16 +42,16 @@ pub fn generate(db_path: &Path, visit_id: i64) -> Result<PathBuf, AppError> {
     let patient = detail
         .visit
         .patient_id
-        .and_then(|id| patient_repo::find_by_id(&connection, id).transpose())
+        .and_then(|id| patient_repo::find_by_id(connection, id).transpose())
         .transpose()?;
     let doctor = detail
         .visit
         .doctor_id
-        .and_then(|id| doctor_repo::find_by_id(&connection, id).transpose())
+        .and_then(|id| doctor_repo::find_by_id(connection, id).transpose())
         .transpose()?;
-    let shift = shift_repo::find_by_id(&connection, detail.visit.shift_id)?;
+    let shift = shift_repo::find_by_id(connection, detail.visit.shift_id)?;
     let setting = |key: &str, fallback: &str| -> Result<String, AppError> {
-        Ok(settings_repo::get(&connection, key)?.unwrap_or_else(|| fallback.to_owned()))
+        Ok(settings_repo::get(connection, key)?.unwrap_or_else(|| fallback.to_owned()))
     };
     let hospital = setting("hospital.name", "BISMI COMPLEX HOSPITAL")?;
     let address = setting("hospital.address", "")?;
@@ -51,9 +66,9 @@ pub fn generate(db_path: &Path, visit_id: i64) -> Result<PathBuf, AppError> {
         .filter(|charge| charge.voided_at.is_none())
         .collect();
     let subtotal: i64 = charges.iter().map(|charge| charge.amount_paise).sum();
-    let profiles = profile_lines(&connection, visit_id)?;
+    let profiles = profile_lines(connection, visit_id)?;
 
-    let mut doc = ThermalDoc::new(120.0);
+    let mut doc = ThermalDoc::new(THERMAL_WIDTH_MM);
     doc.draw_double_divider();
     doc.draw_centered(&hospital, FONT_TITLE, true);
     if !address.trim().is_empty() {
@@ -94,19 +109,16 @@ pub fn generate(db_path: &Path, visit_id: i64) -> Result<PathBuf, AppError> {
     doc.draw_row("ITEM", "AMOUNT", FONT_BODY, true);
     doc.draw_divider();
 
-    let mut listed_profiles = Vec::new();
     for charge in &charges {
         if let Some(profile) = profiles.iter().find(|line| line.name == charge.description) {
             doc.draw_item_row(&profile.name, "1", &format_pkr(charge.amount_paise));
             for test in &profile.tests {
                 doc.draw_indented(&format!("- {test}"), FONT_SMALL, 3.0);
             }
-            listed_profiles.push(profile.name.as_str());
         } else {
             doc.draw_item_row(&charge.description, "1", &format_pkr(charge.amount_paise));
         }
     }
-    let _ = listed_profiles;
 
     doc.draw_divider();
     doc.draw_row("SUBTOTAL", &format_pkr(subtotal), FONT_BODY, true);
@@ -151,9 +163,7 @@ pub fn generate(db_path: &Path, visit_id: i64) -> Result<PathBuf, AppError> {
     }
     doc.draw_double_divider();
 
-    let path = receipt_path(db_path, "invoice", visit_id)?;
-    doc.save(&path)?;
-    Ok(path)
+    Ok(doc)
 }
 
 struct ProfileLine {

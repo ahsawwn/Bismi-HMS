@@ -16,6 +16,7 @@ pub mod print_requests;
 pub mod patients;
 pub mod pharmacy;
 pub mod queue;
+pub mod reception;
 pub mod prescriptions;
 pub mod payroll;
 pub mod settings;
