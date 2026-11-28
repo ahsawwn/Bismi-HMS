@@ -144,8 +144,9 @@ pub struct LabOrderSummary {
     pub test_count: i64,
 }
 
-/// A named panel of tests. Price is derived from member tests and is omitted
-/// for clinical roles, so no billing amount is ever sent to lab or doctor.
+/// A named panel of tests sold at a bundle price (`lab_profiles.price_paise`).
+/// The price is omitted for clinical roles, so no billing amount is ever sent
+/// to lab or doctor.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LabProfile {
@@ -158,6 +159,7 @@ pub struct LabProfile {
     pub created_at: String,
     pub test_ids: Vec<i64>,
     pub test_count: usize,
+    pub code: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub price_paise: Option<i64>,
 }
@@ -170,6 +172,10 @@ pub struct CreateLabProfile {
     pub category: Option<String>,
     pub sample_type: Option<String>,
     pub test_ids: Vec<i64>,
+    #[serde(default)]
+    pub code: Option<String>,
+    #[serde(default)]
+    pub price_paise: i64,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -181,6 +187,10 @@ pub struct UpdateLabProfile {
     pub sample_type: Option<String>,
     pub active: bool,
     pub test_ids: Vec<i64>,
+    #[serde(default)]
+    pub code: Option<String>,
+    #[serde(default)]
+    pub price_paise: i64,
 }
 
 #[derive(Debug, Clone, Deserialize)]

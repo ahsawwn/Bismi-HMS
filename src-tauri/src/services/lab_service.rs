@@ -219,7 +219,31 @@ pub fn get_profile_for(db_path: &Path, id: i64, actor: &SessionUser) -> Result<L
     Ok(redact_profile(profile, actor))
 }
 
-fn validate_profile(name: &str, test_ids: &[i64]) -> Result<(), AppError> {
+fn audit_profile(
+    connection: &rusqlite::Connection,
+    event: &str,
+    profile: &LabProfile,
+    actor: &SessionUser,
+) -> Result<(), AppError> {
+    audit_service::record_in(
+        connection,
+        event,
+        "lab_profile",
+        Some(&profile.id.to_string()),
+        &format!(
+            "{} ({} tests, bundle price {} paise)",
+            profile.name,
+            profile.test_count,
+            profile.price_paise.unwrap_or(0)
+        ),
+        Some(&actor.username),
+    )
+}
+
+fn validate_profile(name: &str, test_ids: &[i64], price_paise: i64) -> Result<(), AppError> {
+    if price_paise < 0 {
+        return Err(AppError::Validation("bundle price cannot be negative".into()));
+    }
     let name = name.trim();
     if name.is_empty() || name.len() > 100 {
         return Err(AppError::Validation(
@@ -254,12 +278,16 @@ pub fn create_profile_for(
     mut input: CreateLabProfile,
     actor: &SessionUser,
 ) -> Result<LabProfile, AppError> {
-    validate_profile(&input.name, &input.test_ids)?;
+    validate_profile(&input.name, &input.test_ids, input.price_paise)?;
+    if actor.role != Role::Admin {
+        input.price_paise = 0;
+    }
     let mut connection = db::open(db_path)?;
     assert_profile_tests(&connection, &input.test_ids)?;
     input.test_ids.dedup();
     let transaction = connection.transaction()?;
     let profile = lab_repo::create_profile(&transaction, &input)?;
+    audit_profile(&transaction, "LAB_PROFILE_CREATED", &profile, actor)?;
     transaction.commit()?;
     Ok(redact_profile(profile, actor))
 }
@@ -273,12 +301,18 @@ pub fn update_profile_for(
     if id <= 0 {
         return Err(AppError::Validation("id must be positive".into()));
     }
-    validate_profile(&input.name, &input.test_ids)?;
+    validate_profile(&input.name, &input.test_ids, input.price_paise)?;
     let mut connection = db::open(db_path)?;
+    if actor.role != Role::Admin {
+        let existing = lab_repo::find_profile(&connection, id)?
+            .ok_or_else(|| AppError::NotFound(format!("lab profile {id}")))?;
+        input.price_paise = existing.price_paise.unwrap_or(0);
+    }
     assert_profile_tests(&connection, &input.test_ids)?;
     input.test_ids.dedup();
     let transaction = connection.transaction()?;
     let profile = lab_repo::update_profile(&transaction, id, &input)?;
+    audit_profile(&transaction, "LAB_PROFILE_UPDATED", &profile, actor)?;
     transaction.commit()?;
     Ok(redact_profile(profile, actor))
 }
@@ -977,6 +1011,8 @@ mod tests {
                 category: None,
                 sample_type: Some("Blood".into()),
                 test_ids: vec![cbc.id, hb.id],
+                code: None,
+                price_paise: 40_000,
             },
             &admin,
         )
@@ -1041,6 +1077,8 @@ mod tests {
                 category: None,
                 sample_type: None,
                 test_ids: vec![test.id],
+                code: None,
+                price_paise: 0,
             },
             &admin,
         )
@@ -1178,6 +1216,8 @@ mod tests {
                 category: None,
                 sample_type: None,
                 test_ids: vec![test.id],
+                code: None,
+                price_paise: 0,
             },
             &lab,
         )
@@ -1212,6 +1252,8 @@ mod tests {
                 category: None,
                 sample_type: None,
                 test_ids: vec![test.id],
+                code: None,
+                price_paise: 0,
             },
             &admin,
         )
@@ -1240,6 +1282,8 @@ mod tests {
                 category: None,
                 sample_type: None,
                 test_ids: vec![test.id],
+                code: None,
+                price_paise: 0,
             },
             &admin,
         )
@@ -1254,6 +1298,8 @@ mod tests {
                 category: None,
                 sample_type: None,
                 test_ids: vec![9_999],
+                code: None,
+                price_paise: 0,
             },
             &admin,
         )

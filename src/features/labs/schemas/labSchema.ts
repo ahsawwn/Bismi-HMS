@@ -74,6 +74,7 @@ export type SetLabTestPriceInput = z.infer<typeof setLabTestPriceSchema>;
 export const labProfileSchema = z.object({
   id: idSchema,
   name: z.string().min(1).max(100),
+  code: z.string().max(30).nullable().optional(),
   description: z.string().max(500).nullable(),
   category: z.string().max(100).nullable(),
   sampleType: z.string().max(100).nullable(),
@@ -87,9 +88,11 @@ export type LabProfile = z.infer<typeof labProfileSchema>;
 
 const labProfileFields = {
   name: z.string().trim().min(1).max(100),
+  code: z.string().max(30).nullable(),
   description: z.string().max(500).nullable(),
   category: z.string().max(100).nullable(),
   sampleType: z.string().max(100).nullable(),
+  pricePaise: moneyPaiseSchema,
   testIds: z.array(idSchema).min(1).max(100),
 };
 export const createLabProfileSchema = z.object(labProfileFields);
