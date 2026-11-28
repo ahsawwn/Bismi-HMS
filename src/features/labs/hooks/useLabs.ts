@@ -70,7 +70,7 @@ export function useVisitLabOrders(visitId: number) {
     queryKey: labKeys.visitOrders(visitId),
     queryFn: () => listVisitLabOrders(visitId),
     enabled: Number.isFinite(visitId) && visitId > 0,
-    refetchInterval: 15_000,
+    refetchInterval: 10_000,
   });
 }
 
