@@ -209,6 +209,7 @@ fn pdf_response(bytes: Vec<u8>, filename: &str) -> Result<Response, ApiError> {
     Response::builder()
         .status(StatusCode::OK)
         .header(header::CONTENT_TYPE, "application/pdf")
+        .header(header::CACHE_CONTROL, "no-store")
         .header(
             header::CONTENT_DISPOSITION,
             format!("inline; filename=\"{filename}\""),
