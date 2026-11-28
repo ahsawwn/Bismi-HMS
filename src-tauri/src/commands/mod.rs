@@ -11,6 +11,7 @@ pub mod ipd;
 pub mod daily_records;
 pub mod invoices;
 pub mod labs;
+pub mod notifications;
 pub mod print_requests;
 pub mod patients;
 pub mod pharmacy;

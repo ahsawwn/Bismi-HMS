@@ -86,6 +86,8 @@ The backend constants in `src-tauri/src/auth.rs` are authoritative; `src/feature
 | `PHARMACY_ROLES` | admin, pharmacy |
 | `QUEUE_ROLES` | admin, reception, doctor |
 | `CONSULT_ROLES` | admin, doctor |
+| `DUTY_ROLES` | admin, doctor |
+| `DOCTOR_READ_ROLES` | admin, doctor |
 
 | Area / commands | Allowed roles | Constant |
 | --- | --- | --- |
@@ -100,6 +102,9 @@ The backend constants in `src-tauri/src/auth.rs` are authoritative; `src/feature
 | `list_queue`, `set_token_status` | admin, reception, doctor | `QUEUE_ROLES`; doctors are scoped server-side to their own `doctorId` |
 | `call_next_token`, `save_consultation` | admin, doctor | `CONSULT_ROLES` |
 | `list_doctors`, `change_password` | all six roles | `ALL_ROLES` |
+| `list_on_duty_doctors` | admin, reception | `DESK_ROLES` |
+| `set_doctor_duty` | admin, doctor (a doctor may only change their own flag) | `DUTY_ROLES` |
+| `list_doctor_notifications`, `mark_doctor_notification_read` | admin, doctor (a doctor only reads their own feed) | `DOCTOR_READ_ROLES` |
 
 Consequences worth stating plainly: **`list_expenses` returns `FORBIDDEN` for doctor and lab**, **`create_visit` returns `FORBIDDEN` for lab**, and doctor/lab never see billing amounts, charges, or revenues. `visit_service::list_for`/`get_for` replace invoice numbers, totals, and charges with a clinical DTO for those roles; the fields are absent from the JSON, not merely hidden by CSS. Frontend paths mirror the matrix approximately: `/queue` is admin+reception and `/doctor/queue` is admin+doctor, while backend `list_queue` remains admin+reception+doctor.
 
@@ -121,7 +126,7 @@ Phone keys keep digits only, so `0300-1234567` and `03001234567` match. CNIC key
 
 ## Queue and waiting-room display
 
-`issue_token` allocates the next number for the business date inside a transaction; numbers are never reused after cancel or skip. `call_next_token` atomically takes the oldest `waiting` token for a doctor. `set_token_status` enforces both the role gate and the state machine, writing a conditional `UPDATE` so two clerks cannot both win the same transition.
+`issue_token` allocates the next number for the business date inside a transaction; numbers are never reused after cancel or skip. It also assigns the doctor to the visit and writes a `token_issued` handoff notification to that doctor's feed. A doctor must be active **and** explicitly on duty (migration `012_doctor_duty_notifications.sql`); the open shift's business date must match the requested date, and the visit must belong to that shift. `call_next_token` atomically takes the oldest `waiting` token for a doctor. `set_token_status` enforces both the role gate and the state machine, writing a conditional `UPDATE` so two clerks cannot both win the same transition.
 
 The public screen lives at `/queue-display` and can be opened as a second Tauri window (`queue-display` label) or a browser tab. It uses `get_queue_display` (`/api/queue/display` over HTTP), which is deliberately outside bearer auth and the generic dispatcher. TanStack Query polls it every 5 seconds in the background. Names default to first name only; `queue.show_full_name = true` switches to full names. The payload contains token, first/full name, doctor, and status only.
 

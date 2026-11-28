@@ -8,6 +8,7 @@ pub struct Doctor {
     pub specialty: Option<String>,
     pub default_fee_paise: i64,
     pub active: bool,
+    pub on_duty: bool,
     pub created_at: String,
 }
 

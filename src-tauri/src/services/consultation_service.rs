@@ -255,6 +255,8 @@ mod tests {
             },
         )
         .expect("doctor");
+        doctor_service::set_duty(path, &actor(Role::Admin, None), doctor.id, true)
+            .expect("duty");
         let patient = patient_service::create_or_find(
             path,
             CreatePatient {

@@ -1,5 +1,5 @@
 import type { CellContext, ColumnDef } from "@tanstack/react-table";
-import { Pencil, UserX } from "lucide-react";
+import { CircleCheck, CircleSlash, Pencil, UserX } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -11,14 +11,36 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { DataTableColumnHeader } from "@/shared/components/data-table/DataTableColumnHeader";
 import { formatMoney } from "@/shared/lib/utils";
-import { useDeactivateDoctor } from "../hooks/useDoctors";
+import { useDeactivateDoctor, useSetDoctorDuty } from "../hooks/useDoctors";
 import type { Doctor } from "../schemas/doctorSchema";
 
 function DoctorRowActions({ doctor, onEdit }: { doctor: Doctor; onEdit: (doctor: Doctor) => void }) {
   const deactivate = useDeactivateDoctor();
+  const setDuty = useSetDoctorDuty();
 
   return (
     <div className="flex justify-end gap-1">
+      {doctor.active && (
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={setDuty.isPending}
+          aria-label={`Toggle duty for ${doctor.name}`}
+          onClick={() =>
+            setDuty.mutate(
+              { id: doctor.id, onDuty: !doctor.onDuty },
+              {
+                onSuccess: () =>
+                  toast.success(doctor.onDuty ? `${doctor.name} is off duty` : `${doctor.name} is on duty`),
+                onError: (error) => toast.error(error.message),
+              }
+            )
+          }
+        >
+          {doctor.onDuty ? <CircleSlash /> : <CircleCheck />}
+          {doctor.onDuty ? "Off duty" : "On duty"}
+        </Button>
+      )}
       <Button variant="ghost" size="icon-sm" aria-label={`Edit ${doctor.name}`} onClick={() => onEdit(doctor)}>
         <Pencil />
       </Button>
@@ -76,6 +98,16 @@ export function createDoctorColumns(
       accessorKey: "defaultFeePaise",
       header: "Default fee",
       cell: ({ row }) => formatMoney(row.getValue<number>("defaultFeePaise")),
+    },
+    {
+      accessorKey: "onDuty",
+      header: "Duty",
+      filterFn: "equalsString",
+      cell: ({ row }) => (
+        <Badge variant={row.getValue<boolean>("onDuty") ? "default" : "secondary"}>
+          {row.getValue<boolean>("onDuty") ? "On duty" : "Off duty"}
+        </Badge>
+      ),
     },
     {
       accessorKey: "active",

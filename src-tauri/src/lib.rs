@@ -24,7 +24,8 @@ use crate::commands::daily_records::{
     update_daily_record_notes,
 };
 use crate::commands::doctors::{
-    create_doctor, deactivate_doctor, list_doctors, update_doctor,
+    create_doctor, deactivate_doctor, list_doctors, list_on_duty_doctors, set_doctor_duty,
+    update_doctor,
 };
 use crate::commands::expenses::{create_expense, delete_expense, list_expenses};
 use crate::commands::income::{create_income, delete_income, list_incomes};
@@ -34,6 +35,9 @@ use crate::commands::ipd::{
 };
 use crate::commands::invoices::{
     generate_invoice_pdf, get_invoice, list_invoices, print_packet,
+};
+use crate::commands::notifications::{
+    list_doctor_notifications, mark_doctor_notification_read,
 };
 use crate::commands::print_requests::{
     approve_print_request, list_pending_print_requests, mark_printed, poll_print_request,
@@ -199,6 +203,10 @@ pub fn run() {
             create_doctor,
             update_doctor,
             deactivate_doctor,
+            list_on_duty_doctors,
+            set_doctor_duty,
+            list_doctor_notifications,
+            mark_doctor_notification_read,
             get_current_shift,
             get_active_shift,
             open_shift,

@@ -3,6 +3,7 @@ use std::path::Path;
 use crate::db::{self, repositories::doctor_repo};
 use crate::errors::AppError;
 use crate::models::doctor::{CreateDoctor, Doctor, UpdateDoctor};
+use crate::models::user::{Role, SessionUser};
 
 pub fn list(db_path: &Path) -> Result<Vec<Doctor>, AppError> {
     doctor_repo::list(&db::open(db_path)?)
@@ -30,6 +31,42 @@ pub fn update(db_path: &Path, id: i64, input: UpdateDoctor) -> Result<Doctor, Ap
 pub fn deactivate(db_path: &Path, id: i64) -> Result<Doctor, AppError> {
     require_id(id)?;
     doctor_repo::deactivate(&db::open(db_path)?, id)
+}
+
+pub fn list_on_duty(db_path: &Path) -> Result<Vec<Doctor>, AppError> {
+    doctor_repo::list_on_duty(&db::open(db_path)?)
+}
+
+/// Administrators manage any doctor; doctors manage their own duty flag.
+pub fn set_duty(
+    db_path: &Path,
+    actor: &SessionUser,
+    id: i64,
+    on_duty: bool,
+) -> Result<Doctor, AppError> {
+    require_id(id)?;
+    if !matches!(actor.role, Role::Admin | Role::Doctor) {
+        return Err(AppError::Domain {
+            code: "FORBIDDEN",
+            message: "Your role cannot change doctor duty".into(),
+        });
+    }
+    let connection = db::open(db_path)?;
+    let doctor = doctor_repo::find_by_id(&connection, id)?
+        .ok_or_else(|| AppError::NotFound(format!("doctor {id}")))?;
+    if actor.role == Role::Doctor && actor.doctor_id != Some(id) {
+        return Err(AppError::Domain {
+            code: "FORBIDDEN",
+            message: "A doctor can only change their own duty status".into(),
+        });
+    }
+    if on_duty && !doctor.active {
+        return Err(AppError::Domain {
+            code: "DOCTOR_INACTIVE",
+            message: "An inactive doctor cannot go on duty".into(),
+        });
+    }
+    doctor_repo::set_duty(&connection, id, on_duty)
 }
 
 fn require_id(id: i64) -> Result<(), AppError> {

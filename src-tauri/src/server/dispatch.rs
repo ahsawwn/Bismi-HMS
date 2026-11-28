@@ -11,7 +11,7 @@ use crate::models::user::SessionUser;
 use crate::services::{
     audit_service, backup_service, consultation_service, daily_record_service, dashboard_service, owner_service,
     doctor_service, expense_service, income_service, invoice_service, ipd_service, lab_service,
-    patient_service, print_request_service,
+    notification_service, patient_service, print_request_service,
     pharmacy_service, prescription_service, queue_service, report_service, salary_service,
     search_service, settings_service, shift_service, staff_service, user_service, visit_service,
 };
@@ -94,6 +94,13 @@ pub fn call(
             parse(&args)?,
         )),
         "deactivate_doctor" => ok(doctor_service::deactivate(db, arg_i64(&args, "id")?)),
+        "list_on_duty_doctors" => ok(doctor_service::list_on_duty(db)),
+        "set_doctor_duty" => ok(doctor_service::set_duty(
+            db,
+            user,
+            arg_i64(&args, "id")?,
+            arg_bool(&args, "onDuty")?,
+        )),
 
         // Income and expenses.
         "list_expenses" => ok(expense_service::list(db)),
@@ -205,6 +212,14 @@ pub fn call(
         }
         "poll_print_request" => ok(print_request_service::get(db, arg_i64(&args, "id")?)),
         "mark_printed" => ok(print_request_service::mark_printed(db, arg_i64(&args, "id")?, user)),
+
+        // Doctor handoff notifications.
+        "list_doctor_notifications" => ok(notification_service::list_for(db, user)),
+        "mark_doctor_notification_read" => ok(notification_service::mark_read(
+            db,
+            user,
+            arg_i64(&args, "id")?,
+        )),
 
         // Patients.
         "list_patients" => ok(patient_service::list_for(db, user)),
@@ -424,6 +439,26 @@ fn arg_i64(args: &Value, name: &str) -> Result<i64, ApiError> {
     as_i64(arg(args, name)?, name)
 }
 
+fn arg_bool(args: &Value, name: &str) -> Result<bool, ApiError> {
+    match arg(args, name)? {
+        Value::Bool(value) => Ok(value),
+        Value::Number(value) => match value.as_i64() {
+            Some(0) => Ok(false),
+            Some(1) => Ok(true),
+            _ => Err(ApiError::bad_request(
+                "INVALID_ARGUMENT",
+                format!("{name} must be a boolean"),
+            )),
+        },
+        Value::String(value) if value.eq_ignore_ascii_case("true") => Ok(true),
+        Value::String(value) if value.eq_ignore_ascii_case("false") => Ok(false),
+        _ => Err(ApiError::bad_request(
+            "INVALID_ARGUMENT",
+            format!("{name} must be a boolean"),
+        )),
+    }
+}
+
 fn arg_string(args: &Value, name: &str) -> Result<String, ApiError> {
     as_string(arg(args, name)?, name)
 }
@@ -561,6 +596,29 @@ mod tests {
         for (role, cmd) in [(Role::Doctor, "request_print"), (Role::Lab, "request_print"), (Role::Reception, "approve_print_request"), (Role::Doctor, "reject_print_request")] {
             let denied = call(&state, &user(role), cmd, Value::Null);
             assert_eq!(denied.err().map(|error| error.status.as_u16()), Some(403), "{cmd}");
+        }
+    }
+
+    #[test]
+    fn duty_and_notification_commands_are_role_gated() {
+        let state = state();
+        for command in ["list_on_duty_doctors"] {
+            for role in [Role::Doctor, Role::Lab, Role::Pharmacy, Role::Accountant] {
+                let denied = call(&state, &user(role), command, Value::Null);
+                assert_eq!(denied.err().map(|error| error.status.as_u16()), Some(403), "{command}");
+            }
+            let desk = call(&state, &user(Role::Reception), command, Value::Null);
+            assert_ne!(desk.err().map(|error| error.status.as_u16()), Some(403));
+        }
+        for command in ["list_doctor_notifications", "mark_doctor_notification_read"] {
+            for role in [Role::Reception, Role::Lab, Role::Pharmacy, Role::Accountant] {
+                let denied = call(&state, &user(role), command, Value::Null);
+                assert_eq!(denied.err().map(|error| error.status.as_u16()), Some(403), "{command}");
+            }
+        }
+        for role in [Role::Reception, Role::Lab, Role::Pharmacy, Role::Accountant] {
+            let denied = call(&state, &user(role), "set_doctor_duty", Value::Null);
+            assert_eq!(denied.err().map(|error| error.status.as_u16()), Some(403));
         }
     }
 

@@ -8,6 +8,7 @@ export const doctorSchema = z.object({
   specialty: z.string().nullable(),
   defaultFeePaise: moneyPaiseSchema,
   active: z.boolean(),
+  onDuty: z.boolean(),
   createdAt: z.string(),
 });
 

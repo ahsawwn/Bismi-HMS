@@ -36,3 +36,19 @@ pub fn deactivate_doctor(id: i64, state: State<'_, AppState>) -> Result<Doctor, 
     auth::require_any(&state, &auth::ADMIN_ONLY)?;
     doctor_service::deactivate(&state.db_path, id)
 }
+
+#[tauri::command]
+pub fn list_on_duty_doctors(state: State<'_, AppState>) -> Result<Vec<Doctor>, AppError> {
+    auth::require_any(&state, &auth::DESK_ROLES)?;
+    doctor_service::list_on_duty(&state.db_path)
+}
+
+#[tauri::command]
+pub fn set_doctor_duty(
+    id: i64,
+    on_duty: bool,
+    state: State<'_, AppState>,
+) -> Result<Doctor, AppError> {
+    let actor = auth::require_any(&state, &auth::DUTY_ROLES)?;
+    doctor_service::set_duty(&state.db_path, &actor, id, on_duty)
+}

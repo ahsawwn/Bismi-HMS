@@ -17,6 +17,7 @@ pub mod token_repo;
 pub mod user_repo;
 pub mod visit_repo;
 pub mod lab_repo;
+pub mod notification_repo;
 pub mod owner_repo;
 pub mod print_request_repo;
 pub mod patient_repo;

@@ -69,7 +69,7 @@ impl From<AppError> for ApiError {
             | "PRINT_NOT_READY" | "LAB_ITEM_REFUSED" | "LAB_RESULT_RECORDED"
             | "CANNOT_MODIFY_SELF" | "STAFF_INACTIVE" | "SESSION_ERROR"
             | "WARD_INACTIVE" | "ADMISSION_NOT_ACTIVE" | "SAME_BED" | "DOCTOR_INACTIVE"
-            | "VISIT_PATIENT_MISMATCH" => {
+            | "DOCTOR_NOT_ON_DUTY" | "VISIT_PATIENT_MISMATCH" => {
                 StatusCode::BAD_REQUEST
             }
             _ => StatusCode::INTERNAL_SERVER_ERROR,
