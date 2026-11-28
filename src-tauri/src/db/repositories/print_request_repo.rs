@@ -72,6 +72,19 @@ pub fn list_pending(conn: &Connection) -> Result<Vec<PrintRequest>, AppError> {
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 
+/// Everything released to reception: auto-approved prescriptions/invoices and
+/// lab reports/packets after a lab approval. Already-printed jobs stay visible
+/// so a lost sheet can be reprinted.
+pub fn list_for_inbox(conn: &Connection) -> Result<Vec<PrintRequest>, AppError> {
+    let sql = format!(
+        "{SELECT} WHERE pr.status IN ('approved', 'printed') \
+         ORDER BY pr.printed_at IS NOT NULL, pr.created_at DESC, pr.id DESC LIMIT 200"
+    );
+    let mut stmt = conn.prepare(&sql)?;
+    let rows = stmt.query_map([], map)?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+
 pub fn resolve(conn: &Connection, id: i64, status: &str, by: &str, reason: Option<&str>) -> Result<(), AppError> {
     conn.execute(
         "UPDATE print_requests SET status = ?2, resolved_by = ?3, reason = ?4, resolved_at = datetime('now')

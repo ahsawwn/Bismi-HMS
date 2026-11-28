@@ -7,8 +7,8 @@ use crate::db;
 use crate::db::repositories::print_request_repo as repo;
 use crate::errors::AppError;
 use crate::models::print_request::{PrintRequest, RejectPrintRequest, RequestPrint, PRINT_KINDS};
-use crate::models::user::SessionUser;
-use crate::services::audit_service;
+use crate::models::user::{Role, SessionUser};
+use crate::services::{audit_service, doctor_scope};
 
 const ENTITY: &str = "print_request";
 
@@ -25,15 +25,30 @@ fn audit(conn: &rusqlite::Connection, event: &str, request: &PrintRequest, actor
     audit_service::record_in(conn, event, ENTITY, Some(&request.id.to_string()), &summary, Some(&actor.username))
 }
 
+fn kind_allowed(actor: &SessionUser, kind: &str) -> bool {
+    match actor.role {
+        Role::Doctor => kind == "prescription",
+        Role::Lab => kind == "lab_report",
+        _ => true,
+    }
+}
+
 pub fn request(db_path: &Path, input: RequestPrint, actor: &SessionUser) -> Result<PrintRequest, AppError> {
     if !PRINT_KINDS.contains(&input.kind.as_str()) {
         return Err(AppError::Validation(format!("Unknown print kind: {}", input.kind)));
+    }
+    if !kind_allowed(actor, &input.kind) {
+        return Err(AppError::Domain {
+            code: "FORBIDDEN",
+            message: format!("Your role cannot request a {} print", input.kind),
+        });
     }
     let mut conn = db::open(db_path)?;
     let tx = conn.transaction()?;
     if !repo::visit_exists(&tx, input.visit_id)? {
         return Err(AppError::NotFound(format!("Visit {}", input.visit_id)));
     }
+    doctor_scope::ensure_visit_access(&tx, actor, input.visit_id)?;
     let approval = needs_approval(&input.kind);
     if approval {
         if let Some(id) = repo::find_recent_pending(&tx, input.visit_id, &input.kind, input.lab_order_id)? {
@@ -50,6 +65,22 @@ pub fn request(db_path: &Path, input: RequestPrint, actor: &SessionUser) -> Resu
 
 pub fn list_pending(db_path: &Path) -> Result<Vec<PrintRequest>, AppError> {
     repo::list_pending(&db::open(db_path)?)
+}
+
+pub fn list_inbox(db_path: &Path) -> Result<Vec<PrintRequest>, AppError> {
+    repo::list_for_inbox(&db::open(db_path)?)
+}
+
+/// Shared guard for PDF generation: only released work may be printed.
+pub fn ensure_printable(request: &PrintRequest) -> Result<(), AppError> {
+    if matches!(request.status.as_str(), "approved" | "printed") {
+        Ok(())
+    } else {
+        Err(AppError::Domain {
+            code: "PRINT_REQUEST_NOT_APPROVED",
+            message: "This print request is not ready for reception".into(),
+        })
+    }
 }
 
 pub fn get(db_path: &Path, id: i64) -> Result<PrintRequest, AppError> {

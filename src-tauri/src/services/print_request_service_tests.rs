@@ -72,6 +72,53 @@ fn prescriptions_auto_approve_and_lab_reports_wait_with_dedup() {
 }
 
 #[test]
+fn reception_inbox_only_contains_released_work() {
+    let path = test_db_path();
+    let visit = seed_visit(&path);
+    let rx = ask(&path, visit, "prescription");
+    let report = ask(&path, visit, "lab_report");
+    assert_eq!(list_inbox(&path).expect("inbox").len(), 1);
+    assert!(ensure_printable(&report).is_err());
+
+    let released = approve(&path, report.id, &actor(Role::Lab)).expect("approve");
+    assert!(ensure_printable(&released).is_ok());
+    mark_printed(&path, rx.id, &actor(Role::Reception)).expect("printed");
+    let inbox = list_inbox(&path).expect("inbox");
+    assert_eq!(inbox.len(), 2);
+    assert!(inbox.iter().any(|item| item.id == rx.id && item.printed_at.is_some()));
+    std::fs::remove_file(path).ok();
+}
+
+#[test]
+fn released_prescription_pdf_is_generated_for_the_inbox() {
+    let path = test_db_path();
+    let visit = seed_visit(&path);
+    let rx = ask(&path, visit, "prescription");
+    let bytes = crate::services::report_service::print_request_bytes(&path, rx.id).expect("pdf");
+    assert!(bytes.starts_with(b"%PDF"));
+    std::fs::remove_file(path).ok();
+}
+
+#[test]
+fn clinical_roles_cannot_request_another_departments_print() {
+    let path = test_db_path();
+    let visit = seed_visit(&path);
+    let doctor_packet = request(
+        &path,
+        RequestPrint { visit_id: visit, lab_order_id: None, kind: "packet".into() },
+        &actor(Role::Doctor),
+    );
+    assert!(matches!(doctor_packet, Err(AppError::Domain { .. })));
+    let lab_prescription = request(
+        &path,
+        RequestPrint { visit_id: visit, lab_order_id: None, kind: "prescription".into() },
+        &actor(Role::Lab),
+    );
+    assert!(matches!(lab_prescription, Err(AppError::Domain { .. })));
+    std::fs::remove_file(path).ok();
+}
+
+#[test]
 fn approval_flow_enforces_state_and_reason() {
     let path = test_db_path();
     let visit = seed_visit(&path);

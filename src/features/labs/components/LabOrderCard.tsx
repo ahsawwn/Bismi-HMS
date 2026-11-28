@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { format, parseISO } from "date-fns";
-import { CheckCircle2, CircleDot } from "lucide-react";
+import { CheckCircle2, CircleDot, Printer } from "lucide-react";
 import { toast } from "sonner";
 
 import { canAccess, LAB_ROLES } from "@/features/auth/lib/roles";
+import { useRequestPrint } from "@/features/print-requests/hooks/usePrintRequests";
 import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
@@ -15,8 +16,10 @@ export function LabOrderCard({ order }: { order: LabOrder }) {
   const [expanded, setExpanded] = useState(false);
   const setStatus = useSetLabOrderStatus();
   const record = useRecordLabResult();
+  const sendReport = useRequestPrint();
   const { user } = useAuth();
   const canRefuse = canAccess(user?.role, LAB_ROLES);
+  const canSendReport = canAccess(user?.role, ["lab", "admin"]);
 
   function changeStatus(status: "in_progress" | "completed" | "cancelled") {
     setStatus.mutate(
@@ -67,6 +70,24 @@ export function LabOrderCard({ order }: { order: LabOrder }) {
         {(order.status === "ordered" || order.status === "in_progress") && (
           <Button size="sm" variant="ghost" onClick={() => changeStatus("cancelled")}>
             Cancel order
+          </Button>
+        )}
+        {order.status === "completed" && canSendReport && (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={sendReport.isPending}
+            onClick={() =>
+              sendReport.mutate(
+                { visitId: order.visitId, labOrderId: order.id, kind: "lab_report" },
+                {
+                  onSuccess: () => toast.success("Report sent to reception for printing"),
+                  onError: (error) => toast.error(error.message),
+                },
+              )
+            }
+          >
+            <Printer /> Send report to reception
           </Button>
         )}
       </div>
