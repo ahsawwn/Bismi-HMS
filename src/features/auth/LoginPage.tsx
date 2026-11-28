@@ -47,7 +47,7 @@ export default function LoginPage() {
       <form onSubmit={onSubmit} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="login-username">Username</Label>
-          <Input id="login-username" autoComplete="username" {...register("username")} />
+          <Input id="login-username" autoComplete="username" autoFocus {...register("username")} />
           {formState.errors.username && (
             <p role="alert" className="mt-1.5 text-sm text-destructive">{formState.errors.username.message}</p>
           )}
