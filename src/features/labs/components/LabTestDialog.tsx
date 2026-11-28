@@ -16,27 +16,14 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/shared/components/ui/dialog";
-import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
-import { ControlledMoneyInput } from "@/shared/components/ui/money-input";
 import { useCreateLabTest, useUpdateLabTest } from "../hooks/useLabs";
-import {
-  updateLabTestSchema,
-  type CreateLabTestInput,
-  type LabTest,
-  type UpdateLabTestInput,
-} from "../schemas/labSchema";
-
-const defaults: CreateLabTestInput = {
-  name: "",
-  category: null,
-  sampleType: null,
-  pricePaise: 0,
-  referenceRange: null,
-  unit: null,
-};
-
-const emptyToNull = (value: unknown) => (value === "" ? null : String(value));
+import { emptyTestForm, formToPayload, testToForm } from "../lib/lab-test-form";
+import { updateLabTestSchema, type LabTest, type UpdateLabTestInput } from "../schemas/labSchema";
+import { BasicTestFields } from "./test-editor/BasicTestFields";
+import { FormulaField } from "./test-editor/FormulaField";
+import { RangesEditor } from "./test-editor/RangesEditor";
+import { ResultTypeField } from "./test-editor/ResultTypeField";
 
 export function LabTestDialog({
   test,
@@ -49,30 +36,20 @@ export function LabTestDialog({
 }) {
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlledOpen ?? internalOpen;
+  const [calculated, setCalculated] = useState(false);
   const { user } = useAuth();
   const canSetPrice = user?.role === "admin";
   const create = useCreateLabTest();
   const update = useUpdateLabTest();
   const form = useForm<UpdateLabTestInput>({
     resolver: zodResolver(updateLabTestSchema),
-    defaultValues: { ...defaults, active: true },
+    defaultValues: emptyTestForm,
   });
 
   useEffect(() => {
     if (!open) return;
-    form.reset(
-      test
-        ? {
-            name: test.name,
-            category: test.category,
-            sampleType: test.sampleType,
-            pricePaise: test.pricePaise ?? 0,
-            referenceRange: test.referenceRange,
-            unit: test.unit,
-            active: test.active,
-          }
-        : { ...defaults, active: true }
-    );
+    form.reset(test ? testToForm(test) : emptyTestForm);
+    setCalculated(Boolean(test?.formula));
   }, [open, test, form]);
 
   function handleOpenChange(next: boolean) {
@@ -84,36 +61,28 @@ export function LabTestDialog({
     }
   }
 
+  const callbacks = (message: string) => ({
+    onSuccess: () => {
+      toast.success(message);
+      handleOpenChange(false);
+    },
+    onError: (error: Error) => toast.error(error.message),
+  });
+
   const onSubmit = form.handleSubmit((values) => {
-    const fields: CreateLabTestInput = {
-      name: values.name.trim(),
-      category: values.category?.trim() || null,
-      sampleType: values.sampleType?.trim() || null,
-      pricePaise: canSetPrice ? values.pricePaise : 0,
-      referenceRange: values.referenceRange?.trim() || null,
-      unit: values.unit?.trim() || null,
-    };
+    const fields = formToPayload(values, calculated, canSetPrice);
     if (test) {
       update.mutate(
         { id: test.id, input: { ...fields, active: values.active } },
-        {
-          onSuccess: () => {
-            toast.success("Lab test updated");
-            handleOpenChange(false);
-          },
-          onError: (error) => toast.error(error.message),
-        }
+        callbacks("Lab test updated"),
       );
     } else {
-      create.mutate(fields, {
-        onSuccess: () => {
-          toast.success("Lab test added");
-          handleOpenChange(false);
-        },
-        onError: (error) => toast.error(error.message),
-      });
+      create.mutate(fields, callbacks("Lab test added"));
     }
   });
+
+  const saving = create.isPending || update.isPending;
+  const resultType = form.watch("resultType");
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -124,7 +93,7 @@ export function LabTestDialog({
           </Button>
         </DialogTrigger>
       )}
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{test ? "Edit lab test" : "Add lab test"}</DialogTitle>
           <DialogDescription>
@@ -133,67 +102,23 @@ export function LabTestDialog({
               : "Test details used when an order is placed. Prices are set by an administrator."}
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={onSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="lab-name">Name</Label>
-            <Input id="lab-name" {...form.register("name")} />
-            {form.formState.errors.name && (
-              <p role="alert" className="mt-1.5 text-sm text-destructive">
-                {form.formState.errors.name.message}
-              </p>
-            )}
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="lab-category">Category</Label>
-              <Input
-                id="lab-category"
-                placeholder="Hematology"
-                {...form.register("category", { setValueAs: emptyToNull })}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="lab-sample">Sample type</Label>
-              <Input
-                id="lab-sample"
-                placeholder="Blood"
-                {...form.register("sampleType", { setValueAs: emptyToNull })}
-              />
-            </div>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {canSetPrice && (
-              <div className="space-y-2">
-                <Label>Price</Label>
-                <Controller
-                  control={form.control}
-                  name="pricePaise"
-                  render={({ field }) => (
-                    <ControlledMoneyInput
-                      value={field.value ?? 0}
-                      onChange={field.onChange}
-                    />
-                  )}
-                />
-              </div>
-            )}
-            <div className="space-y-2">
-              <Label htmlFor="lab-unit">Unit</Label>
-              <Input
-                id="lab-unit"
-                placeholder="g/dL"
-                {...form.register("unit", { setValueAs: emptyToNull })}
-              />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="lab-range">Reference range</Label>
-            <Input
-              id="lab-range"
-              placeholder="12-16"
-              {...form.register("referenceRange", { setValueAs: emptyToNull })}
+        <form onSubmit={onSubmit} className="space-y-5">
+          <BasicTestFields form={form} canSetPrice={canSetPrice} />
+          <Controller
+            control={form.control}
+            name="resultType"
+            render={({ field }) => <ResultTypeField value={field.value} onChange={field.onChange} />}
+          />
+          {resultType === "numeric" && (
+            <FormulaField
+              calculated={calculated}
+              onCalculatedChange={setCalculated}
+              formula={form.watch("formula")}
+              onFormulaChange={(value) => form.setValue("formula", value || null)}
+              ownCode={form.watch("code")}
             />
-          </div>
+          )}
+          <RangesEditor control={form.control} numeric={resultType === "numeric"} />
           {test && (
             <div className="flex items-center gap-2">
               <Checkbox
@@ -208,8 +133,8 @@ export function LabTestDialog({
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" loading={create.isPending || update.isPending}>
-              {create.isPending || update.isPending ? "Saving…" : "Save test"}
+            <Button type="submit" loading={saving}>
+              {saving ? "Saving…" : "Save test"}
             </Button>
           </DialogFooter>
         </form>

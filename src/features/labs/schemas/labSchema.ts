@@ -7,6 +7,24 @@ import {
 } from "@/shared/schemas/primitives";
 
 export const LAB_STATUSES = ["ordered", "in_progress", "completed", "cancelled"] as const;
+export const RESULT_TYPES = ["numeric", "text", "positive_negative"] as const;
+export const RANGE_GENDERS = ["male", "female", "other"] as const;
+
+/** Structured reference range; ages are stored in months. */
+export const labReferenceRangeSchema = z.object({
+  id: z.number().int().optional(),
+  labTestId: z.number().int().optional(),
+  gender: z.enum(RANGE_GENDERS).nullable(),
+  ageMinMonths: z.number().int().min(0).nullable(),
+  ageMaxMonths: z.number().int().min(0).nullable(),
+  minValue: z.number().nullable(),
+  maxValue: z.number().nullable(),
+  textRange: z.string().max(200).nullable(),
+  unit: z.string().max(100).nullable(),
+  notes: z.string().max(200).nullable(),
+  sortOrder: z.number().int().optional(),
+});
+export type LabReferenceRange = z.infer<typeof labReferenceRangeSchema>;
 
 export const labTestSchema = z.object({
   id: idSchema,
@@ -19,6 +37,10 @@ export const labTestSchema = z.object({
   unit: z.string().max(100).nullable(),
   active: z.boolean(),
   createdAt: z.string(),
+  code: z.string().nullable(),
+  formula: z.string().nullable(),
+  resultType: z.enum(RESULT_TYPES),
+  ranges: z.array(labReferenceRangeSchema).default([]),
 });
 
 export type LabTest = z.infer<typeof labTestSchema>;
@@ -30,6 +52,14 @@ const labTestFields = {
   pricePaise: moneyPaiseSchema,
   referenceRange: z.string().max(200).nullable(),
   unit: z.string().max(100).nullable(),
+  code: z
+    .string()
+    .max(20)
+    .regex(/^[A-Za-z0-9_-]*$/, "Letters, digits, - and _ only")
+    .nullable(),
+  formula: z.string().max(500).nullable(),
+  resultType: z.enum(RESULT_TYPES),
+  ranges: z.array(labReferenceRangeSchema).max(30),
 };
 
 export const createLabTestSchema = z.object(labTestFields);

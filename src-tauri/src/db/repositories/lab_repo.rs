@@ -6,8 +6,8 @@ use crate::models::lab::{
     LabProfile, LabTest, RecordLabResult, RefuseLabItem, UpdateLabProfile, UpdateLabTest,
 };
 
-const TEST_COLUMNS: &str =
-    "id, name, category, sample_type, price_paise, reference_range, unit, active, created_at";
+const TEST_COLUMNS: &str = "id, name, category, sample_type, price_paise, reference_range, \
+     unit, active, created_at, code, formula, result_type";
 
 fn map_test(row: &Row<'_>) -> rusqlite::Result<LabTest> {
     Ok(LabTest {
@@ -20,6 +20,10 @@ fn map_test(row: &Row<'_>) -> rusqlite::Result<LabTest> {
         unit: row.get(6)?,
         active: row.get::<_, i64>(7)? != 0,
         created_at: row.get(8)?,
+        code: row.get(9)?,
+        formula: row.get(10)?,
+        result_type: row.get(11)?,
+        ranges: Vec::new(),
     })
 }
 
@@ -40,8 +44,8 @@ pub fn find_test(connection: &Connection, id: i64) -> Result<Option<LabTest>, Ap
 
 pub fn create_test(connection: &Connection, input: &CreateLabTest) -> Result<LabTest, AppError> {
     connection.execute(
-        "INSERT INTO lab_tests (name, category, sample_type, price_paise, reference_range, unit) \
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        "INSERT INTO lab_tests (name, category, sample_type, price_paise, reference_range, unit, \
+         code, formula, result_type) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
         params![
             input.name.trim(),
             normalized(input.category.as_deref()),
@@ -49,6 +53,9 @@ pub fn create_test(connection: &Connection, input: &CreateLabTest) -> Result<Lab
             input.price_paise,
             normalized(input.reference_range.as_deref()),
             normalized(input.unit.as_deref()),
+            normalized_code(input.code.as_deref()),
+            normalized(input.formula.as_deref()),
+            input.result_type,
         ],
     )?;
     find_test(connection, connection.last_insert_rowid())?
@@ -62,7 +69,8 @@ pub fn update_test(
 ) -> Result<LabTest, AppError> {
     connection.execute(
         "UPDATE lab_tests SET name = ?2, category = ?3, sample_type = ?4, price_paise = ?5, \
-         reference_range = ?6, unit = ?7, active = ?8 WHERE id = ?1",
+         reference_range = ?6, unit = ?7, active = ?8, code = ?9, formula = ?10, \
+         result_type = ?11 WHERE id = ?1",
         params![
             id,
             input.name.trim(),
@@ -72,9 +80,28 @@ pub fn update_test(
             normalized(input.reference_range.as_deref()),
             normalized(input.unit.as_deref()),
             i64::from(input.active),
+            normalized_code(input.code.as_deref()),
+            normalized(input.formula.as_deref()),
+            input.result_type,
         ],
     )?;
     find_test(connection, id)?.ok_or_else(|| AppError::NotFound(format!("lab test {id}")))
+}
+
+/// Formulas reference codes case-insensitively; store them upper-case.
+fn normalized_code(value: Option<&str>) -> Option<String> {
+    normalized(value).map(|code| code.to_uppercase())
+}
+
+/// Returns the id of the test owning `code`, if any.
+pub fn find_test_id_by_code(connection: &Connection, code: &str) -> Result<Option<i64>, AppError> {
+    Ok(connection
+        .query_row(
+            "SELECT id FROM lab_tests WHERE code = ?1 COLLATE NOCASE",
+            params![code],
+            |row| row.get(0),
+        )
+        .optional()?)
 }
 
 pub fn set_price(

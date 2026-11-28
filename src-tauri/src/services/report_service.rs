@@ -1135,6 +1135,7 @@ mod tests {
                 price_paise: 5_000,
                 reference_range: None,
                 unit: None,
+                ..Default::default()
             },
         )
         .expect("lab test");

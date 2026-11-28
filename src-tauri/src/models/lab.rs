@@ -14,6 +14,15 @@ pub struct LabTest {
     pub unit: Option<String>,
     pub active: bool,
     pub created_at: String,
+    pub code: Option<String>,
+    pub formula: Option<String>,
+    pub result_type: String,
+    #[serde(default)]
+    pub ranges: Vec<LabReferenceRange>,
+}
+
+pub fn default_result_type() -> String {
+    "numeric".into()
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -25,6 +34,14 @@ pub struct CreateLabTest {
     pub price_paise: i64,
     pub reference_range: Option<String>,
     pub unit: Option<String>,
+    #[serde(default)]
+    pub code: Option<String>,
+    #[serde(default)]
+    pub formula: Option<String>,
+    #[serde(default = "default_result_type")]
+    pub result_type: String,
+    #[serde(default)]
+    pub ranges: Vec<LabReferenceRange>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -36,7 +53,51 @@ pub struct UpdateLabTest {
     pub price_paise: i64,
     pub reference_range: Option<String>,
     pub unit: Option<String>,
+    #[serde(default)]
+    pub code: Option<String>,
+    #[serde(default)]
+    pub formula: Option<String>,
+    #[serde(default = "default_result_type")]
+    pub result_type: String,
+    #[serde(default)]
+    pub ranges: Vec<LabReferenceRange>,
     pub active: bool,
+}
+
+impl Default for CreateLabTest {
+    fn default() -> Self {
+        Self {
+            name: String::new(),
+            category: None,
+            sample_type: None,
+            price_paise: 0,
+            reference_range: None,
+            unit: None,
+            code: None,
+            formula: None,
+            result_type: default_result_type(),
+            ranges: Vec::new(),
+        }
+    }
+}
+
+impl Default for UpdateLabTest {
+    fn default() -> Self {
+        let c = CreateLabTest::default();
+        Self {
+            name: c.name,
+            category: c.category,
+            sample_type: c.sample_type,
+            price_paise: c.price_paise,
+            reference_range: c.reference_range,
+            unit: c.unit,
+            code: c.code,
+            formula: c.formula,
+            result_type: c.result_type,
+            ranges: c.ranges,
+            active: true,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
