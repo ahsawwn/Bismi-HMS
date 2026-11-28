@@ -5,12 +5,12 @@ use crate::db::{
     repositories::{lab_repo, visit_repo},
 };
 use crate::errors::AppError;
-use crate::models::user::{Role, SessionUser};
 use crate::models::lab::{
     CreateLabOrder, CreateLabProfile, CreateLabTest, LabOrder, LabOrderItem, LabOrderSummary,
     LabProfile, LabTest, RecordLabResult, RefuseLabItem, SetLabOrderStatus, SetLabTestPrice,
     UpdateLabProfile, UpdateLabTest,
 };
+use crate::models::user::{Role, SessionUser};
 use crate::models::visit::CreateVisitCharge;
 use crate::services::lab_test_rules::{self, TestDefinition};
 use crate::services::{audit_service, doctor_scope, lab_ranges, visit_service};
@@ -86,7 +86,11 @@ pub fn list_patient_orders_for(
     };
     Ok(list_patient_orders(db_path, patient_id)?
         .into_iter()
-        .filter(|order| visits.as_ref().is_none_or(|ids| ids.contains(&order.visit_id)))
+        .filter(|order| {
+            visits
+                .as_ref()
+                .is_none_or(|ids| ids.contains(&order.visit_id))
+        })
         .map(|order| redact_order(order, actor))
         .collect())
 }
@@ -97,12 +101,20 @@ pub fn get_order_for(db_path: &Path, id: i64, actor: &SessionUser) -> Result<Lab
     Ok(redact_order(order, actor))
 }
 
-pub fn list_orders_for(db_path: &Path, actor: &SessionUser) -> Result<Vec<LabOrderSummary>, AppError> {
+pub fn list_orders_for(
+    db_path: &Path,
+    actor: &SessionUser,
+) -> Result<Vec<LabOrderSummary>, AppError> {
     let conn = db::open(db_path)?;
     let orders = lab_repo::list_orders(&conn, 500)?;
-    let Some(doctor_id) = doctor_scope::scope(actor) else { return Ok(orders) };
+    let Some(doctor_id) = doctor_scope::scope(actor) else {
+        return Ok(orders);
+    };
     let visits = doctor_scope::doctor_visit_ids(&conn, doctor_id)?;
-    Ok(orders.into_iter().filter(|o| visits.contains(&o.visit_id)).collect())
+    Ok(orders
+        .into_iter()
+        .filter(|o| visits.contains(&o.visit_id))
+        .collect())
 }
 
 pub fn create_order_for(
@@ -110,6 +122,7 @@ pub fn create_order_for(
     input: CreateLabOrder,
     actor: &SessionUser,
 ) -> Result<LabOrder, AppError> {
+    doctor_scope::ensure_visit_access(&db::open(db_path)?, actor, input.visit_id)?;
     Ok(redact_order(create_order(db_path, input)?, actor))
 }
 
@@ -147,7 +160,15 @@ pub fn create_test(db_path: &Path, input: CreateLabTest) -> Result<LabTest, AppE
     validate_test(&input.name, input.price_paise, input.category.as_deref())?;
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction()?;
-    lab_test_rules::validate(&transaction, &definition_of(&input.code, &input.formula, &input.result_type, &input.ranges))?;
+    lab_test_rules::validate(
+        &transaction,
+        &definition_of(
+            &input.code,
+            &input.formula,
+            &input.result_type,
+            &input.ranges,
+        ),
+    )?;
     let test = lab_repo::create_test(&transaction, &input)?;
     lab_ranges::replace_ranges(&transaction, test.id, &input.ranges)?;
     let test = lab_test_rules::with_ranges(&transaction, test)?;
@@ -162,7 +183,15 @@ pub fn update_test(db_path: &Path, id: i64, input: UpdateLabTest) -> Result<LabT
     validate_test(&input.name, input.price_paise, input.category.as_deref())?;
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction()?;
-    lab_test_rules::validate(&transaction, &definition_of(&input.code, &input.formula, &input.result_type, &input.ranges))?;
+    lab_test_rules::validate(
+        &transaction,
+        &definition_of(
+            &input.code,
+            &input.formula,
+            &input.result_type,
+            &input.ranges,
+        ),
+    )?;
     let test = lab_repo::update_test(&transaction, id, &input)?;
     lab_ranges::replace_ranges(&transaction, test.id, &input.ranges)?;
     let test = lab_test_rules::with_ranges(&transaction, test)?;
@@ -218,17 +247,18 @@ fn redact_profile(mut profile: LabProfile, actor: &SessionUser) -> LabProfile {
     profile
 }
 
-pub fn list_profiles_for(
-    db_path: &Path,
-    actor: &SessionUser,
-) -> Result<Vec<LabProfile>, AppError> {
+pub fn list_profiles_for(db_path: &Path, actor: &SessionUser) -> Result<Vec<LabProfile>, AppError> {
     Ok(lab_repo::list_profiles(&db::open(db_path)?, false)?
         .into_iter()
         .map(|profile| redact_profile(profile, actor))
         .collect())
 }
 
-pub fn get_profile_for(db_path: &Path, id: i64, actor: &SessionUser) -> Result<LabProfile, AppError> {
+pub fn get_profile_for(
+    db_path: &Path,
+    id: i64,
+    actor: &SessionUser,
+) -> Result<LabProfile, AppError> {
     if id <= 0 {
         return Err(AppError::Validation("id must be positive".into()));
     }
@@ -260,7 +290,9 @@ fn audit_profile(
 
 fn validate_profile(name: &str, test_ids: &[i64], price_paise: i64) -> Result<(), AppError> {
     if price_paise < 0 {
-        return Err(AppError::Validation("bundle price cannot be negative".into()));
+        return Err(AppError::Validation(
+            "bundle price cannot be negative".into(),
+        ));
     }
     let name = name.trim();
     if name.is_empty() || name.len() > 100 {
@@ -277,7 +309,10 @@ fn validate_profile(name: &str, test_ids: &[i64], price_paise: i64) -> Result<()
     Ok(())
 }
 
-fn assert_profile_tests(connection: &rusqlite::Connection, test_ids: &[i64]) -> Result<(), AppError> {
+fn assert_profile_tests(
+    connection: &rusqlite::Connection,
+    test_ids: &[i64],
+) -> Result<(), AppError> {
     for test_id in test_ids {
         if *test_id <= 0 {
             return Err(AppError::Validation("testId must be positive".into()));
@@ -285,7 +320,10 @@ fn assert_profile_tests(connection: &rusqlite::Connection, test_ids: &[i64]) -> 
         let test = lab_repo::find_test(connection, *test_id)?
             .ok_or_else(|| AppError::NotFound(format!("lab test {test_id}")))?;
         if !test.active {
-            return Err(AppError::Validation(format!("lab test {} is inactive", test.name)));
+            return Err(AppError::Validation(format!(
+                "lab test {} is inactive",
+                test.name
+            )));
         }
     }
     Ok(())
@@ -411,7 +449,11 @@ pub fn create_order(db_path: &Path, input: CreateLabOrder) -> Result<LabOrder, A
             } else {
                 Some(charge_for_test(&transaction, input.visit_id, test_id)?)
             };
-            items.push(lab_repo::NewOrderItem { test_id, charge_id, profile_id: Some(*profile_id) });
+            items.push(lab_repo::NewOrderItem {
+                test_id,
+                charge_id,
+                profile_id: Some(*profile_id),
+            });
         }
     }
     for test_id in &input.test_ids {
@@ -422,7 +464,11 @@ pub fn create_order(db_path: &Path, input: CreateLabOrder) -> Result<LabOrder, A
             continue;
         }
         let charge_id = Some(charge_for_test(&transaction, input.visit_id, *test_id)?);
-        items.push(lab_repo::NewOrderItem { test_id: *test_id, charge_id, profile_id: None });
+        items.push(lab_repo::NewOrderItem {
+            test_id: *test_id,
+            charge_id,
+            profile_id: None,
+        });
     }
     if items.is_empty() {
         return Err(AppError::Validation("select at least one lab test".into()));
@@ -455,13 +501,25 @@ fn add_lab_charge(
 }
 
 /// Validates an active test and books its own unpaid charge.
-fn charge_for_test(connection: &rusqlite::Connection, visit_id: i64, test_id: i64) -> Result<i64, AppError> {
+fn charge_for_test(
+    connection: &rusqlite::Connection,
+    visit_id: i64,
+    test_id: i64,
+) -> Result<i64, AppError> {
     let test = lab_repo::find_test(connection, test_id)?
         .ok_or_else(|| AppError::NotFound(format!("lab test {test_id}")))?;
     if !test.active {
-        return Err(AppError::Validation(format!("lab test {} is inactive", test.name)));
+        return Err(AppError::Validation(format!(
+            "lab test {} is inactive",
+            test.name
+        )));
     }
-    add_lab_charge(connection, visit_id, test.name, test.price_paise.unwrap_or(0))
+    add_lab_charge(
+        connection,
+        visit_id,
+        test.name,
+        test.price_paise.unwrap_or(0),
+    )
 }
 
 pub fn set_order_status(
@@ -509,7 +567,10 @@ pub fn record_result(
             message: format!(
                 "Test {} was refused: {}",
                 existing.test_name,
-                existing.refused_reason.as_deref().unwrap_or("no reason recorded")
+                existing
+                    .refused_reason
+                    .as_deref()
+                    .unwrap_or("no reason recorded")
             ),
         });
     }
@@ -617,7 +678,12 @@ fn definition_of<'a>(
     result_type: &'a str,
     ranges: &'a [crate::models::lab::LabReferenceRange],
 ) -> TestDefinition<'a> {
-    TestDefinition { code: code.as_deref(), formula: formula.as_deref(), result_type, ranges }
+    TestDefinition {
+        code: code.as_deref(),
+        formula: formula.as_deref(),
+        result_type,
+        ranges,
+    }
 }
 
 fn validate_test(name: &str, price_paise: i64, category: Option<&str>) -> Result<(), AppError> {
@@ -632,7 +698,10 @@ fn validate_test(name: &str, price_paise: i64, category: Option<&str>) -> Result
 }
 
 fn validate_optional(value: &Option<String>, max: usize, label: &str) -> Result<(), AppError> {
-    if value.as_deref().is_some_and(|value| value.trim().len() > max) {
+    if value
+        .as_deref()
+        .is_some_and(|value| value.trim().len() > max)
+    {
         Err(AppError::Validation(format!(
             "{label} must be at most {max} characters"
         )))
@@ -710,6 +779,71 @@ mod tests {
         )
         .expect("visit")
         .id
+    }
+
+    #[test]
+    fn create_order_for_rejects_another_doctors_visit() {
+        let path = test_db_path();
+        let visit_id = seed_visit(&path);
+        let owner = doctor_scope::linked_doctor_for_visit(&path, visit_id);
+        let other = SessionUser::test_as(
+            2,
+            "other",
+            "Other",
+            Role::Doctor,
+            Some(owner.doctor_id.unwrap_or(1) + 1),
+        );
+        let cbc = create_test(
+            &path,
+            CreateLabTest {
+                name: "CBC".into(),
+                category: None,
+                sample_type: None,
+                price_paise: 25_000,
+                reference_range: None,
+                unit: None,
+                ..Default::default()
+            },
+        )
+        .expect("test");
+        let input = || CreateLabOrder {
+            visit_id,
+            test_ids: vec![cbc.id],
+            profile_ids: Vec::new(),
+            notes: None,
+        };
+
+        assert_eq!(
+            create_order_for(&path, input(), &other)
+                .err()
+                .map(|error| error.code()),
+            Some("FORBIDDEN")
+        );
+        assert_eq!(
+            create_order_for(&path, input(), &SessionUser::test(Role::Doctor, None))
+                .err()
+                .map(|error| error.code()),
+            Some("FORBIDDEN")
+        );
+
+        let connection = db::open(&path).expect("connection");
+        assert!(lab_repo::list_visit_orders(&connection, visit_id)
+            .expect("orders")
+            .is_empty());
+        let charges: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM visit_charges WHERE visit_id = ?1",
+                params![visit_id],
+                |row| row.get(0),
+            )
+            .expect("charge count");
+        assert_eq!(charges, 0);
+        drop(connection);
+
+        let allowed = create_order_for(&path, input(), &owner).expect("owner order");
+        assert_eq!(allowed.items.len(), 1);
+        assert!(allowed.items.iter().all(|item| item.price_paise.is_none()));
+        std::fs::remove_file(path).ok();
     }
 
     #[test]
@@ -894,7 +1028,10 @@ mod tests {
         )
         .expect("refuse paid item");
         assert!(refused.refused_at.is_some());
-        assert_eq!(refused.refused_reason.as_deref(), Some("Patient declined the test"));
+        assert_eq!(
+            refused.refused_reason.as_deref(),
+            Some("Patient declined the test")
+        );
 
         let connection = db::open(&path).expect("connection");
         let paid: (Option<String>, Option<String>) = connection
@@ -946,8 +1083,7 @@ mod tests {
         assert_eq!(visit_total, 15_000);
         assert_eq!(cash_total, 15_000);
         assert_eq!(
-            daily_record_repo::charge_income_total(&connection, "2026-11-26")
-                .expect("day income"),
+            daily_record_repo::charge_income_total(&connection, "2026-11-26").expect("day income"),
             15_000
         );
         let patients = patient_repo::list(&connection).expect("patients");
@@ -1092,7 +1228,11 @@ mod tests {
         )
         .expect("order");
         assert_eq!(
-            order.items.iter().map(|item| item.lab_test_id).collect::<Vec<_>>(),
+            order
+                .items
+                .iter()
+                .map(|item| item.lab_test_id)
+                .collect::<Vec<_>>(),
             vec![cbc.id, hb.id]
         );
 
@@ -1108,7 +1248,10 @@ mod tests {
                 .expect("charge amounts")
         };
         assert_eq!(amounts, vec![40_000]);
-        assert!(order.items.iter().all(|item| item.ordered_via_profile_id == Some(profile.id)));
+        assert!(order
+            .items
+            .iter()
+            .all(|item| item.ordered_via_profile_id == Some(profile.id)));
         drop(connection);
         std::fs::remove_file(path).ok();
     }

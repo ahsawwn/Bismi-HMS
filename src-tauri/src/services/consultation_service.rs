@@ -4,14 +4,10 @@ use chrono::{Local, NaiveDate};
 
 use crate::db::{
     self,
-    repositories::{
-        consultation_repo, doctor_repo, lab_repo, token_repo, visit_repo,
-    },
+    repositories::{consultation_repo, doctor_repo, lab_repo, token_repo, visit_repo},
 };
 use crate::errors::AppError;
-use crate::models::consultation::{
-    Consultation, LabReadiness, PrintReadiness, SaveConsultation,
-};
+use crate::models::consultation::{Consultation, LabReadiness, PrintReadiness, SaveConsultation};
 use crate::models::queue::TokenStatus;
 use crate::models::user::{Role, SessionUser};
 use crate::services::{audit_service, doctor_scope, visit_service};
@@ -44,7 +40,9 @@ pub fn save(
         });
     }
     if input.visit_id <= 0 || input.doctor_id <= 0 {
-        return Err(AppError::Validation("visitId and doctorId must be positive".into()));
+        return Err(AppError::Validation(
+            "visitId and doctorId must be positive".into(),
+        ));
     }
     if actor.role == Role::Doctor && actor.doctor_id != Some(input.doctor_id) {
         return Err(AppError::Domain {
@@ -59,6 +57,7 @@ pub fn save(
     validate_date(input.follow_up_on.as_deref())?;
 
     let mut connection = db::open(db_path)?;
+    doctor_scope::ensure_visit_access(&connection, actor, input.visit_id)?;
     if visit_repo::find_summary(&connection, input.visit_id)?.is_none() {
         return Err(AppError::NotFound(format!("visit {}", input.visit_id)));
     }
@@ -173,6 +172,16 @@ pub fn readiness(db_path: &Path, visit_id: i64) -> Result<PrintReadiness, AppErr
     })
 }
 
+/// Scoped variant for clinical clients; desk/report callers use `readiness`.
+pub fn readiness_for(
+    db_path: &Path,
+    visit_id: i64,
+    actor: &SessionUser,
+) -> Result<PrintReadiness, AppError> {
+    doctor_scope::ensure_visit_access(&db::open(db_path)?, actor, visit_id)?;
+    readiness(db_path, visit_id)
+}
+
 pub fn assert_ready(db_path: &Path, visit_id: i64) -> Result<(), AppError> {
     let state = readiness(db_path, visit_id)?;
     if state.ready {
@@ -248,8 +257,7 @@ mod tests {
             },
         )
         .expect("doctor");
-        doctor_service::set_duty(path, &actor(Role::Admin, None), doctor.id, true)
-            .expect("duty");
+        doctor_service::set_duty(path, &actor(Role::Admin, None), doctor.id, true).expect("duty");
         let patient = patient_service::create_or_find(
             path,
             CreatePatient {
@@ -343,6 +351,53 @@ mod tests {
                 .err()
                 .map(|error| error.code()),
             Some("CONSULTATION_COMPLETED")
+        );
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn doctors_cannot_save_consultation_on_another_visit() {
+        let path = test_db_path();
+        let (doctor_id, visit_id) = seed(&path);
+        let other = doctor_service::create(
+            &path,
+            CreateDoctor {
+                name: "Dr. Other".into(),
+                specialty: None,
+                default_fee_paise: 0,
+            },
+        )
+        .expect("other doctor");
+        let other_actor = actor(Role::Doctor, Some(other.id));
+        assert_eq!(
+            save(&path, &other_actor, new_input(visit_id, other.id, false))
+                .err()
+                .map(|error| error.code()),
+            Some("FORBIDDEN")
+        );
+        assert!(get(&path, visit_id).expect("consultation").is_none());
+        let unlinked = actor(Role::Doctor, None);
+        assert_eq!(
+            save(&path, &unlinked, new_input(visit_id, doctor_id, false))
+                .err()
+                .map(|error| error.code()),
+            Some("FORBIDDEN")
+        );
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn print_readiness_is_scoped_to_the_visit_owner() {
+        let path = test_db_path();
+        let (doctor_id, visit_id) = seed(&path);
+        let owner = actor(Role::Doctor, Some(doctor_id));
+        assert!(readiness_for(&path, visit_id, &owner).is_ok());
+        let other = actor(Role::Doctor, Some(doctor_id + 1));
+        assert_eq!(
+            readiness_for(&path, visit_id, &other)
+                .err()
+                .map(|error| error.code()),
+            Some("FORBIDDEN")
         );
         std::fs::remove_file(path).ok();
     }

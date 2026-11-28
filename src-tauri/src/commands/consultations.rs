@@ -29,6 +29,6 @@ pub fn get_print_readiness(
     visit_id: i64,
     state: State<'_, AppState>,
 ) -> Result<PrintReadiness, AppError> {
-    auth::require_any(&state, &auth::CLINICAL_READ_ROLES)?;
-    consultation_service::readiness(&state.db_path, visit_id)
+    let actor = auth::require_any(&state, &auth::CLINICAL_READ_ROLES)?;
+    consultation_service::readiness_for(&state.db_path, visit_id, &actor)
 }
