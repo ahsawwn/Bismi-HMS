@@ -14,10 +14,9 @@ import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import { useCreateVisit } from "../hooks/useVisits";
-import { createVisitSchema, type CreateVisitInput } from "../schemas/visitSchema";
+import { createVisitFormSchema, type CreateVisitFormValues } from "../schemas/visitSchema";
 
-const defaults: CreateVisitInput = {
-  shiftId: 0,
+const defaults: CreateVisitFormValues = {
   patientId: 0,
   doctorId: null,
   notes: null,
@@ -29,8 +28,8 @@ export function NewVisitDialog() {
   const activeShift = useActiveShift();
   const doctors = useDoctors();
   const createVisit = useCreateVisit();
-  const form = useForm<CreateVisitInput>({
-    resolver: zodResolver(createVisitSchema),
+  const form = useForm<CreateVisitFormValues>({
+    resolver: zodResolver(createVisitFormSchema),
     defaultValues: defaults,
   });
   const { control, formState } = form;

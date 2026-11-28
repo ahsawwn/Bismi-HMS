@@ -59,6 +59,15 @@ export const createVisitSchema = z.object({
 
 export type CreateVisitInput = z.infer<typeof createVisitSchema>;
 
+/**
+ * The form does not own the shift: the shell resolves the open shift at submit
+ * time. Keeping `shiftId` out of the form schema prevents the resolver from
+ * rejecting the placeholder value before that override happens.
+ */
+export const createVisitFormSchema = createVisitSchema.omit({ shiftId: true });
+
+export type CreateVisitFormValues = z.infer<typeof createVisitFormSchema>;
+
 export const setVisitStatusSchema = z.object({ status: visitStatusSchema });
 export type SetVisitStatusInput = z.infer<typeof setVisitStatusSchema>;
 

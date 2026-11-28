@@ -1,6 +1,8 @@
 import { useNavigate } from "react-router-dom";
 import { Stethoscope } from "lucide-react";
 
+import { useAuth } from "@/features/auth/providers/AuthProvider";
+import { canAccess, DESK_ROLES } from "@/features/auth/lib/roles";
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { DataTable } from "@/shared/components/data-table/DataTable";
@@ -12,7 +14,9 @@ import { useVisits } from "./hooks/useVisits";
 export default function VisitsPage() {
   const visits = useVisits();
   const navigate = useNavigate();
+  const { user } = useAuth();
   const { canViewBilling } = usePermissions();
+  const canRegisterVisit = canAccess(user?.role, DESK_ROLES);
 
   if (visits.isError) {
     return <EmptyState icon={Stethoscope} title="Could not load visits" description={visits.error.message} />;
@@ -23,7 +27,7 @@ export default function VisitsPage() {
       <PageHeader
         title="Visits"
         description="Patients seen during the current and previous shifts."
-        action={<NewVisitDialog />}
+        action={canRegisterVisit ? <NewVisitDialog /> : undefined}
       />
       <DataTable
         columns={createVisitColumns(canViewBilling)}
