@@ -1,0 +1,173 @@
+# CLAUDE.md — Bismi Complex Hospital
+
+## What this is
+
+A desktop hospital-management app for Bismi Complex Hospital (Pakistan). It covers the
+front desk (patients, visits, token queue), clinical work (doctor desk, consultations,
+prescriptions, IPD wards/beds), the lab, pharmacy stock, and finance (invoices, income,
+expenses, payroll, daily day-book, reports).
+
+It is one Tauri v2 app with an embedded Axum server on `0.0.0.0:3777`, so other machines
+on the LAN (phones, reception PCs) can use the same React SPA over HTTP. Data lives in
+SQLite at `%APPDATA%/bismi-complex-hospital/bismi.db`.
+
+## Quick start
+
+```bash
+pnpm install
+pnpm tauri dev                     # desktop app + embedded LAN server
+pnpm tsc --noEmit                  # type-check the frontend
+(cd src-tauri && cargo check)      # type-check the backend
+pnpm build                         # tsc + vite build into dist/ (served by Axum too)
+```
+
+The first run shows `SetupPage`, which creates the admin account. After that, `LoginPage`.
+
+## Architecture
+
+```
+React SPA ──apiCall()──┬─ Tauri IPC  → commands/*.rs ─┐
+ (src/shared/lib/api)  └─ HTTP /api  → server/*.rs  ──┴→ services/*.rs → db/ (repositories, SQL)
+```
+
+- `src/shared/lib/api.ts` decides between `invokeCommand` (tauri.ts) and `httpCall` (http.ts).
+- Tauri commands and Axum handlers are thin. Both call the **same** service function.
+- Services hold the business rules. Repositories in `src-tauri/src/db/` hold the SQL.
+- Migrations live in `src-tauri/src/db/migrations.rs`. Their order is authoritative (v1…v9+).
+- PDFs (invoices, receipts, print packets, reports) are built in Rust: `src-tauri/src/reports/pdf.rs`.
+- Frontend stack:
+  - React 18, TanStack Query v5, TanStack Table v8, Zod v4, react-hook-form
+  - shadcn (new-york/neutral) on `radix-ui`, Tailwind v4 (CSS-first, `src/styles/globals.css`)
+  - next-themes (`.dark` class), sonner, lucide-react
+- Long-form rules: `docs/architecture.md`.
+
+## Folder map
+
+```
+src/
+  app/                 App, providers, router
+    layouts/           MainLayout (shift gate), Sidebar, sidebar-nav.ts, MobileHeader, BottomNav
+  features/<domain>/   components/ hooks/ api/ schemas/ (+ lib/ where needed)
+  shared/
+    components/ui/     shadcn primitives + money-input, patient-picker, status-badge
+    components/layout/ PageHeader, EmptyState
+    components/data-table/ DataTable + toolbar/pagination/column header/faceted filter
+    lib/               api.ts, http.ts, tauri.ts, session.ts, utils.ts (cn, formatMoney)
+  styles/globals.css   theme tokens, utilities (.tabular, .sidebar-scroll)
+src-tauri/src/
+  auth.rs              Role enum + role constants + require_any / require_authenticated
+  commands/            Tauri commands (thin)
+  server/              Axum router + handlers (thin)
+  services/            business logic, one file per domain
+  db/                  connection, migrations, repositories
+  models/              serde structs shared by commands/handlers
+  reports/pdf.rs       printpdf builders
+docs/architecture.md   detailed rules + full role/command matrix
+```
+
+## Invariants (verbatim)
+
+- Shift gate (`no shift open ⇒ only OpenShiftGate renders`)
+- Day book math `opening + income − expense − payroll == closing`
+- Invoice numbering (`{prefix}-{YYYYMMDD}-{seq}`, issued once at visit completion)
+- Auth + session + role matrix (bearer tokens, 12h expiry)
+- `command → service → repository` — no SQL in commands, no logic in Axum handlers
+- Tauri commands and Axum handlers call the **same service functions**
+- Zod at the API layer — every response parsed
+- TanStack Query in hooks — no `useEffect` fetching
+- shadcn primitives only
+- Money in integer paise
+- PDFs generated in Rust (`printpdf`)
+- Feature-first folders (`src/features/<domain>/{components,hooks,api,schemas}`)
+- One SPA, responsive, role-gated — no `/m/*` fork
+- Money formatter: `shared/lib/utils.ts::formatMoney` — no inline `₹`/`Rs.` strings
+- Patient picker: `shared/components/ui/patient-picker.tsx` — no inline pickers
+- Never call `invoke()` directly from a component — always through `shared/lib/api.ts`
+
+## Role matrix (6 roles)
+
+The canonical roles are in `src-tauri/src/auth.rs`. The frontend mirror (route gating only)
+is in `src/features/auth/lib/roles.ts`. Never change role definitions casually.
+
+| Role | Sees / can do | Lands on |
+| --- | --- | --- |
+| admin | Everything: settings, users, audit, backup, close shift | `/` |
+| reception | Front desk (queue, visits, patients), open shift, charges, IPD admit, finance reads | `/queue` |
+| doctor | Clinical only: doctor desk (own tokens), visits/patients read, consultations, prescriptions, lab orders, IPD read. **No money.** | `/doctor/queue` |
+| lab | Lab orders/results/refusals, lab test reads. **No money.** | `/labs` |
+| pharmacy | Pharmacy items, stock movements, low-stock | `/pharmacy` |
+| accountant | Dashboard, invoices, income, expenses, payroll, daily records, reports | `/dashboard` |
+
+The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL_READ_ROLES`,
+`PRESCRIBER_ROLES`, `LAB_ROLES`, `LAB_READ_ROLES`, `PHARMACY_ROLES`, `QUEUE_ROLES`, `CONSULT_ROLES`
+and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
+
+## Code conventions
+
+- **150-line file cap.** Split components or hooks before they pass it. Some older files
+  exceed it; split them when you touch them substantially.
+- **Money:**
+  - Integer paise everywhere: DB, Rust, Zod, form state.
+  - Display only through `formatMoney(paise)`, which gives `Rs 1,234.56`.
+  - Input only through `MoneyInput` / `ControlledMoneyInput` / `moneyInputOptions()`.
+  - Add `.tabular` to numeric columns.
+- **Errors:**
+  - Rust returns `AppError` (`src-tauri/src/errors.rs`) with a stable `code` string.
+  - The frontend shows `toast.error(error.message)` in mutation `onError`.
+  - Never swallow an error silently.
+- **Data fetching:** `features/<d>/api/*.ts` calls `apiCall(cmd, args, zodSchema)`, and
+  `hooks/*.ts` wraps it in `useQuery`/`useMutation`. Mutations invalidate query keys.
+- **Forms:**
+  - react-hook-form + zodResolver.
+  - Label above the field, `gap-1.5`, error `text-sm text-destructive mt-1.5`.
+- **UI:**
+  - Use shadcn primitives from `shared/components/ui`.
+  - Page title via `PageHeader`.
+  - Empty states via `EmptyState`.
+  - Tables via `DataTable`.
+  - Loading via `Skeleton`.
+- **Styling:**
+  - Tailwind v4 tokens (`bg-card`, `text-muted-foreground`, `border`).
+  - No hard-coded colours.
+  - CSS-only motion (no framer-motion/gsap).
+- **Commits:** conventional (`feat(scope):`, `fix(scope):`, `refactor(scope):`, `chore:`),
+  one per milestone, on a feature branch.
+
+## Where to find …
+
+| Thing | Path |
+| --- | --- |
+| `formatMoney`, `formatMonth`, `cn` | `src/shared/lib/utils.ts` |
+| Patient picker | `src/shared/components/ui/patient-picker.tsx` |
+| Money input | `src/shared/components/ui/money-input.tsx` |
+| DataTable | `src/shared/components/data-table/DataTable.tsx` |
+| Page header / empty state | `src/shared/components/layout/` |
+| API bridge (`apiCall`, `apiDownload`) | `src/shared/lib/api.ts` |
+| PDF builders | `src-tauri/src/reports/pdf.rs` |
+| Auth guard (backend) | `src-tauri/src/auth.rs` → `require_any`, `require_authenticated` |
+| Auth guard (frontend) | `src/features/auth/components/RequireAuth.tsx`, `RoleGate.tsx` |
+| Route → roles | `src/features/auth/lib/roles.ts` → `rolesForPath` |
+| Sidebar groups | `src/app/layouts/sidebar-nav.ts` |
+| Shift gate | `src/app/layouts/MainLayout.tsx` |
+| Theme tokens / utilities | `src/styles/globals.css` |
+
+## Common pitfalls
+
+1. **Leaking money to doctor/lab.** Services must redact billing fields for these roles.
+   Never add amounts to clinical or lab screens or DTOs.
+2. **Floats for money.** `Number(rupees)` must go through `paiseFromRupees` → `Math.round`.
+   Never store rupees.
+3. **Adding a route without gating it.** Every new path needs a `rolesForPath` entry, a
+   `sidebar-nav.ts` item with the matching roles, and a `require_any` check in the service.
+4. **Logic in a handler.** If an Axum handler or Tauri command does more than parse
+   args → call service → map result, move the logic into the service.
+5. **Skipping Zod.** Every `apiCall` passes a response schema. `z.infer` types only.
+6. **Issuing invoice numbers early.** Numbers are assigned once, at visit completion.
+   Never on draft, and never re-issued.
+7. **Bypassing the shift gate.** No feature may render or mutate cash data when no shift is open.
+8. **New migrations out of order.** Append a new version to `migrations.rs`. Never
+   edit a shipped migration.
+
+## Session handoff
+
+Last completed: (in progress) Session 1.
