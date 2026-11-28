@@ -409,6 +409,7 @@ pub fn record_result(
     }
     let transaction = connection.transaction()?;
     let item = lab_repo::record_result(&transaction, item_id, &input)?;
+    crate::services::lab_formula::compute_calculated_results(order_id, &transaction)?;
     transaction.commit()?;
     Ok(item)
 }

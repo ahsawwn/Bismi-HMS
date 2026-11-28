@@ -17,6 +17,7 @@ pub mod auth_service;
 pub mod user_service;
 pub mod visit_service;
 pub mod invoice_service;
+pub mod lab_formula;
 pub mod lab_service;
 pub mod patient_service;
 pub mod pharmacy_service;
