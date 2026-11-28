@@ -9,6 +9,7 @@ import {
   Globe2,
   History,
   Info,
+  LayoutTemplate,
   Pill,
   Printer,
   ShieldCheck,
@@ -29,6 +30,7 @@ import { HospitalSettingsTab } from "./components/HospitalSettingsTab";
 import { IvCatalogSettingsTab } from "./components/IvCatalogSettingsTab";
 import { LabSettingsTab } from "./components/LabSettingsTab";
 import { PharmacySettingsTab } from "./components/PharmacySettingsTab";
+import { PrintTemplatesTab } from "./components/PrintTemplatesTab";
 import { PrintingSettings } from "./components/PrintingSettings";
 import { ServerSettingsTab } from "./components/ServerSettingsTab";
 import { ShiftDefinitions } from "./components/ShiftDefinitions";
@@ -68,6 +70,11 @@ export const SETTINGS_TABS: SettingsTab[] = [
     value: "printing", label: "Printing", icon: Printer,
     title: "Printing & display", description: "Paper formats, receipt footer and waiting-screen text.",
     content: <PrintingSettings />,
+  },
+  {
+    value: "templates", label: "Templates", icon: LayoutTemplate,
+    title: "Print templates", description: "Design every PDF with pdfme, then reset back to the built-in layout.",
+    content: <PrintTemplatesTab />,
   },
   {
     value: "lab", label: "Lab", icon: FlaskConical,

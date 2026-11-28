@@ -28,6 +28,9 @@ const PayrollPage = lazy(() => import("@/features/payroll/PayrollPage"));
 const PharmacyPage = lazy(() => import("@/features/pharmacy/PharmacyPage"));
 const PrintApprovalsPage = lazy(() => import("@/features/print-requests/PrintApprovalsPage"));
 const PrintInboxPage = lazy(() => import("@/features/print-requests/PrintInboxPage"));
+const PdfTemplateEditorPage = lazy(
+  () => import("@/features/settings/PdfTemplateEditorPage"),
+);
 const QueueDisplayPage = lazy(() => import("@/features/queue/QueueDisplayPage"));
 const QueuePage = lazy(() => import("@/features/queue/QueuePage"));
 const ReportsPage = lazy(() => import("@/features/reports/ReportsPage"));
@@ -86,6 +89,10 @@ export const router = createBrowserRouter([
           { path: "settings/doctors", element: <DoctorsPage /> },
           { path: "settings/staff", element: <StaffPage /> },
           { path: "settings/users", element: <UsersPage /> },
+          {
+            path: "settings/templates/:kind/edit",
+            element: withSuspense(<PdfTemplateEditorPage />),
+          },
         ],
       },
     ],
