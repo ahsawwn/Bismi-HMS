@@ -4,12 +4,15 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
+import { useDoctors } from "@/features/doctors/hooks/useDoctors";
+import { useStaff } from "@/features/staff/hooks/useStaff";
 import { Button } from "@/shared/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/components/ui/dialog";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { useCreateUser } from "../hooks/useUsers";
 import { createUserFormSchema, type CreateUserFormValues } from "../schemas/userSchema";
+import { LinkedSelect } from "./LinkedSelect";
 import { RoleSelect } from "./RoleSelect";
 
 const defaults: CreateUserFormValues = {
@@ -18,16 +21,21 @@ const defaults: CreateUserFormValues = {
   password: "",
   confirmPassword: "",
   role: "reception",
+  doctorId: null,
+  staffId: null,
 };
 
 export function AddUserDialog() {
   const [open, setOpen] = useState(false);
   const createUser = useCreateUser();
+  const doctors = useDoctors();
+  const staff = useStaff();
   const form = useForm<CreateUserFormValues>({
     resolver: zodResolver(createUserFormSchema),
     defaultValues: defaults,
   });
-  const { register, control, formState } = form;
+  const { register, control, formState, setValue, watch } = form;
+  const role = watch("role");
 
   function handleOpenChange(next: boolean) {
     setOpen(next);
@@ -44,6 +52,8 @@ export function AddUserDialog() {
         fullName: values.fullName,
         password: values.password,
         role: values.role,
+        doctorId: values.doctorId ?? null,
+        staffId: values.staffId ?? null,
       },
       {
         onSuccess: () => {
@@ -83,9 +93,35 @@ export function AddUserDialog() {
             <Controller
               control={control}
               name="role"
-              render={({ field }) => <RoleSelect value={field.value} onChange={field.onChange} />}
+              render={({ field }) => (
+                <RoleSelect
+                  value={field.value}
+                  onChange={(value) => {
+                    field.onChange(value);
+                    if (value !== "doctor") setValue("doctorId", null);
+                  }}
+                />
+              )}
             />
           </div>
+          {role === "doctor" && (
+            <LinkedSelect
+              label="Doctor account"
+              placeholder="Choose doctor"
+              value={watch("doctorId")}
+              items={(doctors.data ?? []).filter((doctor) => doctor.active).map((doctor) => ({ id: doctor.id, label: doctor.name }))}
+              onChange={(value) => setValue("doctorId", value, { shouldValidate: true })}
+              error={formState.errors.doctorId?.message}
+            />
+          )}
+          <LinkedSelect
+            label="Linked staff (optional)"
+            placeholder="No staff link"
+            value={watch("staffId")}
+            items={(staff.data ?? []).filter((member) => member.active).map((member) => ({ id: member.id, label: `${member.name} · ${member.role}` }))}
+            onChange={(value) => setValue("staffId", value)}
+            allowNone
+          />
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="new-user-password">Password (min. 8)</Label>

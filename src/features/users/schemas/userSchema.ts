@@ -34,22 +34,33 @@ export const createUserSchema = z.object({
 
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 
-export const createUserFormSchema = createUserSchema.extend({
-  confirmPassword: z.string().min(8),
-}).refine((values) => values.password === values.confirmPassword, {
-  message: "Passwords do not match",
-  path: ["confirmPassword"],
-});
+export const createUserFormSchema = createUserSchema
+  .extend({
+    confirmPassword: z.string().min(8),
+  })
+  .refine((values) => values.password === values.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  })
+  .refine((values) => values.role !== "doctor" || (values.doctorId ?? 0) > 0, {
+    message: "Pick the doctor this account belongs to",
+    path: ["doctorId"],
+  });
 
 export type CreateUserFormValues = z.infer<typeof createUserFormSchema>;
 
-export const updateUserSchema = z.object({
-  fullName: z.string().min(2).max(100),
-  role: roleSchema,
-  active: z.boolean(),
-  staffId: idSchema.nullable().optional(),
-  doctorId: idSchema.nullable().optional(),
-});
+export const updateUserSchema = z
+  .object({
+    fullName: z.string().min(2).max(100),
+    role: roleSchema,
+    active: z.boolean(),
+    staffId: idSchema.nullable().optional(),
+    doctorId: idSchema.nullable().optional(),
+  })
+  .refine((values) => values.role !== "doctor" || (values.doctorId ?? 0) > 0, {
+    message: "Pick the doctor this account belongs to",
+    path: ["doctorId"],
+  });
 
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
 
