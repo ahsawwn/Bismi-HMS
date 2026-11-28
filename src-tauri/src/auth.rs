@@ -33,7 +33,7 @@ pub const PRINT_REQUEST_ROLES: [Role; 4] = [Role::Admin, Role::Reception, Role::
 /// Unknown names are rejected by the dispatcher rather than defaulting open.
 pub fn roles_for(command: &str) -> Option<&'static [Role]> {
     let roles: &'static [Role] = match command {
-        "list_audit_log" | "list_settings" | "set_setting" | "backup_database"
+        "list_audit_log" | "search_audit_log" | "list_settings" | "set_setting" | "backup_database"
         | "restore_database" | "finalize_daily_record" | "reopen_daily_record"
         | "update_daily_record_notes" | "create_doctor" | "update_doctor"
         | "deactivate_doctor" | "set_lab_test_price" | "list_staff"

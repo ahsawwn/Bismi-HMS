@@ -1,7 +1,7 @@
-use rusqlite::{params, Connection, Row};
+use rusqlite::{params, params_from_iter, types::Value, Connection, Row};
 
 use crate::errors::AppError;
-use crate::models::audit_log::AuditLog;
+use crate::models::audit_log::{AuditFilter, AuditLog};
 
 const COLUMNS: &str =
     "id, event_type, entity, entity_id, summary, actor, created_at";
@@ -41,5 +41,48 @@ pub fn list(connection: &Connection) -> Result<Vec<AuditLog>, AppError> {
     let sql = format!("SELECT {COLUMNS} FROM audit_log ORDER BY id DESC LIMIT 500");
     let mut statement = connection.prepare(&sql)?;
     let rows = statement.query_map([], map_row)?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+
+/// Every predicate is a fixed SQL fragment with a bound value; no caller text
+/// is concatenated into the statement.
+pub fn search(
+    connection: &Connection,
+    filter: &AuditFilter,
+) -> Result<Vec<AuditLog>, AppError> {
+    let mut sql = format!("SELECT {COLUMNS} FROM audit_log WHERE 1 = 1");
+    let mut values: Vec<Value> = Vec::new();
+
+    if let Some(actor) = filter.actor.as_deref() {
+        sql.push_str(" AND actor = ?");
+        values.push(Value::Text(actor.to_owned()));
+    }
+    if let Some(event_type) = filter.event_type.as_deref() {
+        sql.push_str(" AND event_type = ?");
+        values.push(Value::Text(event_type.to_owned()));
+    }
+    if let Some(entity) = filter.entity.as_deref() {
+        sql.push_str(" AND entity = ?");
+        values.push(Value::Text(entity.to_owned()));
+    }
+    if let Some(query) = filter.query.as_deref() {
+        sql.push_str(" AND (summary LIKE ? OR entity_id LIKE ?)");
+        let pattern = format!("%{query}%");
+        values.push(Value::Text(pattern.clone()));
+        values.push(Value::Text(pattern));
+    }
+    if let Some(date_from) = filter.date_from.as_deref() {
+        sql.push_str(" AND substr(created_at, 1, 10) >= ?");
+        values.push(Value::Text(date_from.to_owned()));
+    }
+    if let Some(date_to) = filter.date_to.as_deref() {
+        sql.push_str(" AND substr(created_at, 1, 10) <= ?");
+        values.push(Value::Text(date_to.to_owned()));
+    }
+    sql.push_str(" ORDER BY id DESC LIMIT ?");
+    values.push(Value::Integer(filter.limit.unwrap_or(500)));
+
+    let mut statement = connection.prepare(&sql)?;
+    let rows = statement.query_map(params_from_iter(values), map_row)?;
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }

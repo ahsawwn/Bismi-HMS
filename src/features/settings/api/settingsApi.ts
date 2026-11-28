@@ -2,9 +2,11 @@ import { z } from "zod";
 
 import { apiCall } from "@/shared/lib/api";
 import {
+  auditFilterSchema,
   auditLogSchema,
   restoreResultSchema,
   settingsMapSchema,
+  type AuditFilter,
   type AuditLog,
   type RestoreResult,
   type SettingsMap,
@@ -22,6 +24,11 @@ export function updateSetting(key: string, value: string): Promise<void> {
 
 export function listAuditLog(): Promise<AuditLog[]> {
   return apiCall("GET", "/list_audit_log", undefined, z.array(auditLogSchema));
+}
+
+export function searchAuditLog(filter: AuditFilter): Promise<AuditLog[]> {
+  const input = auditFilterSchema.parse(filter);
+  return apiCall("POST", "/search_audit_log", { input }, z.array(auditLogSchema));
 }
 
 export function backupDatabase(destination: string): Promise<string> {

@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 
 use tauri::Manager;
 
-use crate::commands::audit::list_audit_log;
+use crate::commands::audit::{list_audit_log, search_audit_log};
 use crate::commands::auth::{
     change_password, get_auth_status, login, logout, restore_session, setup_admin,
 };
@@ -116,6 +116,7 @@ pub fn run() {
             list_settings,
             set_setting,
             list_audit_log,
+            search_audit_log,
             backup_database,
             restore_database,
             global_search,
