@@ -47,6 +47,14 @@ export default function VisitsPage() {
           },
         ]}
         onRowClick={(visit) => navigate(`/visits/${visit.id}`)}
+        rowActionsLabel="Visit actions"
+        rowActions={(visit) => [
+          {
+            label: "Open visit",
+            icon: <Stethoscope />,
+            onSelect: () => navigate(`/visits/${visit.id}`),
+          },
+        ]}
       />
     </div>
   );
