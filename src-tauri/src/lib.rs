@@ -34,7 +34,7 @@ use crate::commands::ipd::{
     list_bed_transfers, list_beds, list_wards, transfer_patient, update_bed, update_ward,
 };
 use crate::commands::invoices::{
-    generate_invoice_pdf, get_invoice, list_invoices, print_packet,
+    generate_invoice_pdf, generate_invoice_receipt, get_invoice, list_invoices, print_packet,
 };
 use crate::commands::notifications::{
     list_doctor_notifications, mark_doctor_notification_read,
@@ -152,6 +152,7 @@ pub fn run() {
             list_invoices,
             get_invoice,
             generate_invoice_pdf,
+            generate_invoice_receipt,
             print_packet,
             list_pharmacy_items,
             pharmacy_low_stock_count,

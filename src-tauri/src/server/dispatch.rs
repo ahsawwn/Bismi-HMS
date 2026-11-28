@@ -13,7 +13,7 @@ use crate::services::{
     doctor_service, expense_service, income_service, invoice_service, ipd_service, lab_service,
     notification_service, patient_service, print_request_service,
     pharmacy_service, prescription_service, queue_service, report_service, salary_service,
-    reports::pdf::token_slip as token_slip_service,
+    reports::pdf::{invoice_receipt as invoice_receipt_service, token_slip as token_slip_service},
     search_service, settings_service, shift_service, staff_service, user_service, visit_service,
 };
 
@@ -149,6 +149,11 @@ pub fn call(
         "list_invoices" => ok(invoice_service::list(db)),
         "get_invoice" => ok(invoice_service::get(db, arg_i64(&args, "id")?)),
         "generate_invoice_pdf" => ok(invoice_service::pdf(db, arg_i64(&args, "visitId")?)),
+        "generate_invoice_receipt" => ok(invoice_receipt_service::generate(
+            db,
+            arg_i64(&args, "visitId")?,
+        )
+        .map(|path| path.to_string_lossy().into_owned())),
         "print_packet" => ok(report_service::print_packet(db, arg_i64(&args, "visitId")?)),
 
         // Lab.

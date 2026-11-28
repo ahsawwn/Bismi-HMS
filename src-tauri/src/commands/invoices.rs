@@ -7,6 +7,7 @@ use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::visit::{Visit, VisitDetail};
 use crate::services::{invoice_service, report_service};
+use crate::services::reports::pdf::invoice_receipt;
 
 #[tauri::command]
 pub fn list_invoices(state: State<'_, AppState>) -> Result<Vec<Visit>, AppError> {
@@ -27,6 +28,15 @@ pub fn generate_invoice_pdf(
 ) -> Result<PathBuf, AppError> {
     auth::require_any(&state, &auth::FINANCE_ROLES)?;
     invoice_service::pdf(&state.db_path, visit_id)
+}
+
+#[tauri::command]
+pub fn generate_invoice_receipt(
+    visit_id: i64,
+    state: State<'_, AppState>,
+) -> Result<PathBuf, AppError> {
+    auth::require_any(&state, &auth::FINANCE_ROLES)?;
+    invoice_receipt::generate(&state.db_path, visit_id)
 }
 
 #[tauri::command]
