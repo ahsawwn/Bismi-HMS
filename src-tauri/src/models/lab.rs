@@ -115,6 +115,9 @@ pub struct LabOrderItem {
     pub completed_at: Option<String>,
     pub refused_at: Option<String>,
     pub refused_reason: Option<String>,
+    /// Set when the test came from a profile; bundle-priced members share the
+    /// profile's single charge instead of having their own.
+    pub ordered_via_profile_id: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize)]

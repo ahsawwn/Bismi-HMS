@@ -111,6 +111,7 @@ export const labOrderItemSchema = z.object({
   completedAt: z.string().nullable(),
   refusedAt: z.string().nullable(),
   refusedReason: z.string().max(500).nullable(),
+  orderedViaProfileId: z.number().nullable().optional(),
 });
 
 export const labOrderSchema = z.object({
