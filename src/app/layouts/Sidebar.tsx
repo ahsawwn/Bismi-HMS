@@ -1,25 +1,19 @@
-import { NavLink, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { LogOut } from "lucide-react";
 import { toast } from "sonner";
 
 import { useLogout } from "@/features/auth/hooks/useAuth";
-import { canAccess, rolesForPath } from "@/features/auth/lib/roles";
 import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { ConnectionDialog } from "@/features/settings/components/ConnectionDialog";
-import { usePharmacyLowStock } from "@/features/pharmacy/hooks/usePharmacy";
 import { CommandPalette } from "@/features/search/components/CommandPalette";
-import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { ThemeToggle } from "@/shared/components/ui/theme-toggle";
-import { cn } from "@/shared/lib/utils";
-import { NAV_SECTIONS, SETTINGS_ITEMS, type NavItem } from "./navigation";
+import { SidebarNav } from "./SidebarNav";
 
 export function Sidebar() {
   const { user } = useAuth();
   const logout = useLogout();
-  const lowStock = usePharmacyLowStock();
   const navigate = useNavigate();
-  const visible = (path: string) => canAccess(user?.role, rolesForPath(path));
 
   function handleLogout() {
     logout.mutate(undefined, {
@@ -27,33 +21,6 @@ export function Sidebar() {
       onError: (error) => toast.error(error.message),
     });
   }
-
-  function renderItem(item: NavItem) {
-    const Icon = item.icon;
-    return (
-      <NavLink
-        key={item.to}
-        to={item.to}
-        end={item.to === "/"}
-        className={({ isActive }) =>
-          cn(
-            "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground transition-colors duration-150 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-            isActive && "bg-sidebar-accent text-sidebar-accent-foreground",
-          )
-        }
-      >
-        <Icon className="size-4 shrink-0" aria-hidden="true" />
-        <span className="truncate">{item.label}</span>
-        {item.to === "/pharmacy" && Boolean(lowStock.data) && (
-          <Badge variant="destructive" className="ml-auto px-1.5 py-0">
-            {lowStock.data}
-          </Badge>
-        )}
-      </NavLink>
-    );
-  }
-
-  const settings = SETTINGS_ITEMS.filter((item) => visible(item.to));
 
   return (
     <aside className="flex h-dvh w-60 shrink-0 flex-col border-r bg-sidebar text-sidebar-foreground">
@@ -66,28 +33,7 @@ export function Sidebar() {
         <CommandPalette />
       </div>
 
-      <nav className="flex-1 space-y-4 overflow-y-auto p-3" aria-label="Main navigation">
-        {NAV_SECTIONS.map((section) => {
-          const items = section.items.filter((item) => visible(item.to));
-          if (items.length === 0) return null;
-          return (
-            <div key={section.label} className="space-y-1">
-              <p className="px-3 pb-1 text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-                {section.label}
-              </p>
-              {items.map(renderItem)}
-            </div>
-          );
-        })}
-        {settings.length > 0 && (
-          <div className="space-y-1">
-            <p className="px-3 pb-1 text-[10px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
-              Settings
-            </p>
-            {settings.map(renderItem)}
-          </div>
-        )}
-      </nav>
+      <SidebarNav />
 
       <div className="border-t p-2">
         <ConnectionDialog />
