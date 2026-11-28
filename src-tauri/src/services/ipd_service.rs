@@ -182,7 +182,7 @@ pub fn list_admissions(db_path: &Path, actor: &SessionUser) -> Result<Vec<Admiss
     let scope = crate::services::doctor_scope::scope(actor);
     Ok(admissions
         .into_iter()
-        .filter(|a| scope.map_or(true, |id| a.doctor_id == Some(id)))
+        .filter(|a| scope.is_none_or(|id| a.doctor_id == Some(id)))
         .map(|admission| redact_admission(admission, actor))
         .collect())
 }

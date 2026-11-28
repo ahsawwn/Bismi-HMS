@@ -517,7 +517,7 @@ pub fn display(db_path: &Path, query: QueueQuery) -> Result<QueueDisplay, AppErr
 }
 
 fn first_name(name: &str) -> &str {
-    name.trim().split_whitespace().next().unwrap_or(name)
+    name.split_whitespace().next().unwrap_or(name)
 }
 
 fn require_consult_role(actor: &SessionUser) -> Result<(), AppError> {

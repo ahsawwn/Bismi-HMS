@@ -52,7 +52,7 @@ pub fn assert_not_finalized(connection: &Connection, date: &str) -> Result<(), A
     if let Some(record) = find_by_date(connection, date)? {
         if record.status == "finalized" {
             return Err(AppError::Domain {
-                code: "DAY_FINALIZED".into(),
+                code: "DAY_FINALIZED",
                 message: format!("{date} is finalized. Reopen the daily record first."),
             });
         }
@@ -91,6 +91,7 @@ pub fn update_totals(
     find_by_id(connection, id)?.ok_or_else(|| AppError::NotFound(format!("daily record {id}")))
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn finalize(
     connection: &Connection,
     id: i64,

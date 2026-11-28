@@ -63,7 +63,7 @@ pub fn snapshot(db_path: &Path, date: &str) -> Result<DailyRecordDetail, AppErro
     let connection = db::open(db_path)?;
     let record = daily_record_repo::find_by_date(&connection, date)?.ok_or_else(|| {
         AppError::Domain {
-            code: "DAY_RECORD_NOT_FOUND".into(),
+            code: "DAY_RECORD_NOT_FOUND",
             message: format!("No daily record for {date}. Open Daily Records first."),
         }
     })?;

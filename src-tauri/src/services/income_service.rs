@@ -124,7 +124,7 @@ mod tests {
         let error = create(&path, sample()).expect_err("finalized day must reject income");
         assert!(matches!(
             error,
-            AppError::Domain { ref code, .. } if *code == "DAY_FINALIZED"
+            AppError::Domain { code, .. } if code == "DAY_FINALIZED"
         ));
         std::fs::remove_file(path).ok();
     }

@@ -79,6 +79,30 @@ pub fn close(db_path: &Path, input: CloseShift, closed_by: &str) -> Result<Shift
     Ok(shift)
 }
 
+fn validate_shift_type(value: &str) -> Result<(), AppError> {
+    if matches!(value, "morning" | "evening" | "night") {
+        Ok(())
+    } else {
+        Err(AppError::Validation("invalid shift type".into()))
+    }
+}
+
+fn validate_date(value: &str) -> Result<(), AppError> {
+    if NaiveDate::parse_from_str(value, "%Y-%m-%d").is_ok() {
+        Ok(())
+    } else {
+        Err(AppError::Validation("businessDate must be YYYY-MM-DD".into()))
+    }
+}
+
+fn validate_money(value: i64, label: &str) -> Result<(), AppError> {
+    if value < 0 {
+        Err(AppError::Validation(format!("{label} cannot be negative")))
+    } else {
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::path::PathBuf;
@@ -137,29 +161,5 @@ mod tests {
         .expect("close");
         assert!(open_shift(&path).id > shift.id);
         std::fs::remove_file(path).ok();
-    }
-}
-
-fn validate_shift_type(value: &str) -> Result<(), AppError> {
-    if matches!(value, "morning" | "evening" | "night") {
-        Ok(())
-    } else {
-        Err(AppError::Validation("invalid shift type".into()))
-    }
-}
-
-fn validate_date(value: &str) -> Result<(), AppError> {
-    if NaiveDate::parse_from_str(value, "%Y-%m-%d").is_ok() {
-        Ok(())
-    } else {
-        Err(AppError::Validation("businessDate must be YYYY-MM-DD".into()))
-    }
-}
-
-fn validate_money(value: i64, label: &str) -> Result<(), AppError> {
-    if value < 0 {
-        Err(AppError::Validation(format!("{label} cannot be negative")))
-    } else {
-        Ok(())
     }
 }

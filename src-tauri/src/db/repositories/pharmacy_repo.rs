@@ -118,7 +118,7 @@ pub fn adjust_stock(connection: &Connection, id: i64, change: i64) -> Result<(),
             return Err(AppError::NotFound(format!("pharmacy item {id}")));
         }
         return Err(AppError::Domain {
-            code: "INSUFFICIENT_STOCK".into(),
+            code: "INSUFFICIENT_STOCK",
             message: "Not enough stock for this movement".into(),
         });
     }
