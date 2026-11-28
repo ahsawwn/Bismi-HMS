@@ -27,6 +27,25 @@ pub(crate) struct RestoreBody {
     token: String,
 }
 
+/// Tauri passes named command arguments as an object with an `input` key. The
+/// web client sends the identical envelope so both front doors reach the same
+/// service with the same value. Direct bodies are accepted for older clients.
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+pub(crate) enum InputBody<T> {
+    Wrapped { input: T },
+    Direct(T),
+}
+
+impl<T> InputBody<T> {
+    fn into_inner(self) -> T {
+        match self {
+            Self::Wrapped { input } => input,
+            Self::Direct(input) => input,
+        }
+    }
+}
+
 #[derive(Debug, Deserialize)]
 struct QueueDisplayQuery {
     #[serde(alias = "businessDate")]
@@ -74,16 +93,16 @@ pub async fn auth_status(
 
 pub async fn setup(
     State(state): State<AppState>,
-    Json(input): Json<SetupAdmin>,
+    Json(body): Json<InputBody<SetupAdmin>>,
 ) -> Result<Json<LoginResponse>, ApiError> {
-    Ok(Json(auth_service::setup_admin(&state.db_path, input)?))
+    Ok(Json(auth_service::setup_admin(&state.db_path, body.into_inner())?))
 }
 
 pub async fn login(
     State(state): State<AppState>,
-    Json(input): Json<LoginInput>,
+    Json(body): Json<InputBody<LoginInput>>,
 ) -> Result<Json<LoginResponse>, ApiError> {
-    Ok(Json(auth_service::login(&state.db_path, input)?))
+    Ok(Json(auth_service::login(&state.db_path, body.into_inner())?))
 }
 
 pub async fn restore(
@@ -109,11 +128,11 @@ pub async fn logout(
 pub async fn change_password(
     State(state): State<AppState>,
     headers: HeaderMap,
-    Json(input): Json<ChangePassword>,
+    Json(body): Json<InputBody<ChangePassword>>,
 ) -> Result<Json<bool>, ApiError> {
     let token = bearer(&headers)?.to_owned();
     let user = session_service::authorize(&state.db_path, &token, &auth::ALL_ROLES)?;
-    auth_service::change_password(&state.db_path, user.id, input)?;
+    auth_service::change_password(&state.db_path, user.id, body.into_inner())?;
     Ok(Json(true))
 }
 
@@ -194,4 +213,25 @@ fn query_value(raw: String) -> Value {
 
 pub async fn api_not_found() -> Result<Json<Value>, ApiError> {
     Err(ApiError::not_found())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn login_body_accepts_the_tauri_envelope() {
+        let payload = serde_json::json!({ "input": { "username": "owner", "password": "secret" } });
+        let body: InputBody<LoginInput> = serde_json::from_value(payload).expect("wrapped body");
+        let input = body.into_inner();
+        assert_eq!(input.username, "owner");
+        assert_eq!(input.password, "secret");
+    }
+
+    #[test]
+    fn login_body_still_accepts_a_direct_body() {
+        let payload = serde_json::json!({ "username": "owner", "password": "secret" });
+        let body: InputBody<LoginInput> = serde_json::from_value(payload).expect("direct body");
+        assert_eq!(body.into_inner().username, "owner");
+    }
 }
