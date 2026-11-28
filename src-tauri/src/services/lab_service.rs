@@ -1153,7 +1153,10 @@ mod tests {
 
         assert_eq!(
             list_tests_for(&path, false, &admin)
-                .expect("admin tests")[0]
+                .expect("admin tests")
+                .into_iter()
+                .find(|row| row.id == test.id)
+                .expect("created test")
                 .price_paise,
             Some(25_000)
         );
