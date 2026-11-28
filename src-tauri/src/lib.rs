@@ -18,6 +18,7 @@ use crate::commands::auth::{
 use crate::commands::backup::{backup_database, restore_database};
 use crate::commands::consultations::{get_consultation, get_print_readiness, save_consultation};
 use crate::commands::dashboard::get_dashboard_summary;
+use crate::commands::owner::get_owner_ops;
 use crate::commands::daily_records::{
     finalize_daily_record, get_daily_record, list_daily_records, reopen_daily_record,
     update_daily_record_notes,
@@ -110,6 +111,7 @@ pub fn run() {
             restore_database,
             global_search,
             get_dashboard_summary,
+            get_owner_ops,
             setup_admin,
             login,
             logout,

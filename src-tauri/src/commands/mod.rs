@@ -3,6 +3,7 @@ pub mod auth;
 pub mod backup;
 pub mod consultations;
 pub mod dashboard;
+pub mod owner;
 pub mod doctors;
 pub mod expenses;
 pub mod income;

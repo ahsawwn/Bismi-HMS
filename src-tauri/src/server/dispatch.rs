@@ -9,7 +9,7 @@ use crate::errors::AppError;
 use crate::models::shift::{CloseShift, OpenShift};
 use crate::models::user::{Role, SessionUser};
 use crate::services::{
-    audit_service, backup_service, consultation_service, daily_record_service, dashboard_service,
+    audit_service, backup_service, consultation_service, daily_record_service, dashboard_service, owner_service,
     doctor_service, expense_service, income_service, invoice_service, ipd_service, lab_service,
     patient_service, print_request_service,
     pharmacy_service, prescription_service, queue_service, report_service, salary_service,
@@ -83,6 +83,7 @@ pub fn call(
             ok(daily_record_service::update_notes(db, &date, notes))
         }
         "get_dashboard_summary" => ok(dashboard_service::summary(db)),
+        "get_owner_ops" => ok(owner_service::ops(db)),
 
         // Doctors.
         "list_doctors" => ok(doctor_service::list(db)),

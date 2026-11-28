@@ -34,7 +34,7 @@ pub fn roles_for(command: &str) -> Option<&'static [Role]> {
         | "deactivate_doctor" | "set_lab_test_price" | "list_staff"
         | "create_staff" | "update_staff" | "deactivate_staff" | "reactivate_staff"
         | "list_users" | "create_user" | "update_user" | "deactivate_user"
-        | "reset_user_password" | "close_shift" => &ADMIN_ONLY,
+        | "reset_user_password" | "close_shift" | "get_owner_ops" => &ADMIN_ONLY,
 
         "create_patient" | "update_patient" | "create_visit" | "set_visit_status"
         | "add_visit_charge" | "delete_visit_charge" | "delete_visit" | "open_shift"
