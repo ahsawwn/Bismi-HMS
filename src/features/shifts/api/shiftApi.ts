@@ -3,13 +3,19 @@ import { z } from "zod";
 import { apiCall } from "@/shared/lib/api";
 import {
   closeShiftSchema,
+  createShiftDefinitionSchema,
   openShiftSchema,
   shiftContextSchema,
+  shiftDefinitionSchema,
   shiftSchema,
+  updateShiftDefinitionSchema,
   type CloseShiftInput,
+  type CreateShiftDefinitionInput,
   type OpenShiftInput,
   type Shift,
   type ShiftContext,
+  type ShiftDefinition,
+  type UpdateShiftDefinitionInput,
 } from "../schemas/shiftSchema";
 
 const nullableShiftSchema = shiftSchema.nullable();
@@ -32,4 +38,31 @@ export function closeShift(input: CloseShiftInput): Promise<Shift> {
 
 export function listShifts(): Promise<Shift[]> {
   return apiCall("GET", "/list_shifts", undefined, z.array(shiftSchema));
+}
+
+export function listShiftDefinitions(): Promise<ShiftDefinition[]> {
+  return apiCall("GET", "/list_shift_definitions", undefined, z.array(shiftDefinitionSchema));
+}
+
+export function createShiftDefinition(
+  input: CreateShiftDefinitionInput
+): Promise<ShiftDefinition> {
+  return apiCall(
+    "POST",
+    "/create_shift_definition",
+    { input: createShiftDefinitionSchema.parse(input) },
+    shiftDefinitionSchema
+  );
+}
+
+export function updateShiftDefinition(
+  id: number,
+  input: UpdateShiftDefinitionInput
+): Promise<ShiftDefinition> {
+  return apiCall(
+    "POST",
+    "/update_shift_definition",
+    { id, input: updateShiftDefinitionSchema.parse(input) },
+    shiftDefinitionSchema
+  );
 }

@@ -14,6 +14,8 @@ pub mod salary_service;
 pub mod search_service;
 pub mod settings_service;
 pub mod session_service;
+pub mod shift_definition_rules;
+pub mod shift_definition_service;
 pub mod shift_service;
 pub mod staff_service;
 pub mod auth_service;

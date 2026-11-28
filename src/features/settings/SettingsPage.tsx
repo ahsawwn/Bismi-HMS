@@ -13,6 +13,7 @@ import { AuditLogTable } from "./components/AuditLogTable";
 import { BackupPanel } from "./components/BackupPanel";
 import { GeneralSettings } from "./components/GeneralSettings";
 import { PrintingSettings } from "./components/PrintingSettings";
+import { ShiftDefinitions } from "./components/ShiftDefinitions";
 
 export default function SettingsPage() {
   const auth = useAuthStatus();
@@ -22,7 +23,7 @@ export default function SettingsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Settings"
-        description="Hospital details, invoice numbering, backups and the audit log."
+        description="Hospital details, printing, shift types, backups and the audit log."
       />
       {!isAdmin ? (
         <EmptyState
@@ -35,6 +36,7 @@ export default function SettingsPage() {
           <TabsList>
             <TabsTrigger value="general">General</TabsTrigger>
             <TabsTrigger value="printing">Printing</TabsTrigger>
+            <TabsTrigger value="shifts">Shift types</TabsTrigger>
             <TabsTrigger value="backup">Backup &amp; Restore</TabsTrigger>
             <TabsTrigger value="audit">Audit Log</TabsTrigger>
           </TabsList>
@@ -43,6 +45,9 @@ export default function SettingsPage() {
           </TabsContent>
           <TabsContent value="printing">
             <PrintingSettings />
+          </TabsContent>
+          <TabsContent value="shifts">
+            <ShiftDefinitions />
           </TabsContent>
           <TabsContent value="backup">
             <BackupPanel />

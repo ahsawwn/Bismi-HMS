@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { useEffect, useMemo, useState } from "react";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { format } from "date-fns";
 import { Clock4 } from "lucide-react";
@@ -10,32 +10,41 @@ import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { MoneyInput, moneyInputOptions } from "@/shared/components/ui/money-input";
-import { RadioGroup, RadioGroupItem } from "@/shared/components/ui/radio-group";
 import { Skeleton } from "@/shared/components/ui/skeleton";
-import { useOpenShift } from "../hooks/useShifts";
+import { useOpenShift, useShiftDefinitions } from "../hooks/useShifts";
 import { openShiftSchema, type OpenShiftInput } from "../schemas/shiftSchema";
+import { ShiftTypePicker } from "./ShiftTypePicker";
 
 const defaults: OpenShiftInput = {
-  shiftType: "morning",
+  shiftType: "",
   businessDate: format(new Date(), "yyyy-MM-dd"),
   openedBy: null,
   openingCashPaise: 0,
 };
 
-const shiftOptions = [
-  { value: "morning", label: "Morning" },
-  { value: "evening", label: "Evening" },
-  { value: "night", label: "Night" },
-] as const;
-
 export function OpenShiftGate() {
   const openShift = useOpenShift();
+  const definitions = useShiftDefinitions();
   const { canViewBilling } = usePermissions();
   const [submitted, setSubmitted] = useState(false);
-  const form = useForm<OpenShiftInput>({ resolver: zodResolver(openShiftSchema), defaultValues: defaults });
+  const activeDefinitions = useMemo(
+    () => definitions.data?.filter((item) => item.active) ?? [],
+    [definitions.data]
+  );
+  const form = useForm<OpenShiftInput>({
+    resolver: zodResolver(openShiftSchema),
+    defaultValues: defaults,
+  });
   const { control, register, formState } = form;
 
+  useEffect(() => {
+    if (!form.getValues("shiftType") && activeDefinitions.length > 0) {
+      form.setValue("shiftType", activeDefinitions[0]?.code ?? "", { shouldDirty: false });
+    }
+  }, [activeDefinitions, form]);
+
   const onSubmit = form.handleSubmit((values) => {
+    if (activeDefinitions.length === 0) return;
     setSubmitted(true);
     openShift.mutate(values, {
       onSuccess: () => toast.success("Shift opened"),
@@ -64,27 +73,12 @@ export function OpenShiftGate() {
         <form onSubmit={onSubmit} className="space-y-5">
           <div className="space-y-2">
             <Label>Shift type</Label>
-            <Controller
+            <ShiftTypePicker
               control={control}
-              name="shiftType"
-              render={({ field }) => (
-                <RadioGroup
-                  value={field.value}
-                  onValueChange={(value) => field.onChange(value)}
-                  className="grid grid-cols-3 gap-2"
-                >
-                  {shiftOptions.map((option) => (
-                    <Label
-                      key={option.value}
-                      htmlFor={`shift-${option.value}`}
-                      className="flex cursor-pointer items-center gap-2 rounded-md border p-3 text-sm font-normal has-[:checked]:border-primary has-[:checked]:bg-primary/5"
-                    >
-                      <RadioGroupItem value={option.value} id={`shift-${option.value}`} />
-                      {option.label}
-                    </Label>
-                  ))}
-                </RadioGroup>
-              )}
+              definitions={activeDefinitions}
+              isPending={definitions.isPending}
+              isError={definitions.isError}
+              errorMessage={definitions.error?.message}
             />
           </div>
 
@@ -115,7 +109,11 @@ export function OpenShiftGate() {
             <input type="hidden" {...register("openingCashPaise")} />
           )}
 
-          <Button type="submit" className="w-full" disabled={submitted || openShift.isPending}>
+          <Button
+            type="submit"
+            className="w-full"
+            disabled={submitted || openShift.isPending || activeDefinitions.length === 0}
+          >
             {submitted || openShift.isPending ? "Opening…" : "Open shift"}
           </Button>
         </form>

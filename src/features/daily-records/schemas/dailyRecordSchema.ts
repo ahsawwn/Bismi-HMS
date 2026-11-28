@@ -7,6 +7,7 @@ import {
   signedMoneyPaiseSchema,
 } from "@/shared/schemas/primitives";
 import { expenseSchema } from "@/features/expenses/schemas/expenseSchema";
+import { shiftCodeSchema } from "@/features/shifts/schemas/shiftSchema";
 import { incomeSchema } from "@/features/income/schemas/incomeSchema";
 import { salaryPaymentSchema } from "@/features/payroll/schemas/payrollSchema";
 
@@ -31,7 +32,7 @@ export type DailyRecord = z.infer<typeof dailyRecordSchema>;
 
 export const dailyShiftSchema = z.object({
   id: idSchema,
-  shiftType: z.enum(["morning", "evening", "night"]),
+  shiftType: shiftCodeSchema,
   openedBy: z.string().nullable(),
   openingCashPaise: moneyPaiseSchema,
   closed: z.boolean(),

@@ -42,3 +42,31 @@ pub struct CloseShift {
     pub actual_cash_paise: i64,
     pub notes: Option<String>,
 }
+
+/// Admin-managed label shown in the shift picker. `code` is the stable key
+/// stored on historical shifts, so it is immutable after creation.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShiftDefinition {
+    pub id: i64,
+    pub code: String,
+    pub label: String,
+    pub active: bool,
+    pub sort_order: i64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreateShiftDefinition {
+    pub code: String,
+    pub label: String,
+    pub sort_order: i64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateShiftDefinition {
+    pub label: String,
+    pub active: bool,
+    pub sort_order: i64,
+}
