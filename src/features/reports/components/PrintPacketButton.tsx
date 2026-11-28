@@ -1,12 +1,13 @@
+import { useState } from "react";
 import { Printer } from "lucide-react";
 
 import { usePrintReadiness } from "@/features/consultations/hooks/useConsultations";
 import { Button } from "@/shared/components/ui/button";
-import { usePrintVisitPacket } from "../hooks/useReports";
+import { PrintRequestDialog } from "@/features/print-requests/components/PrintRequestDialog";
 
 export function PrintPacketButton({ visitId }: { visitId: number }) {
   const readiness = usePrintReadiness(visitId);
-  const print = usePrintVisitPacket();
+  const [open, setOpen] = useState(false);
 
   if (readiness.isError) {
     return (
@@ -29,13 +30,14 @@ export function PrintPacketButton({ visitId }: { visitId: number }) {
       <Button
         size="sm"
         variant="outline"
-        disabled={!ready || print.isPending}
-        title={ready ? "Open the combined print packet" : detail}
-        onClick={() => print.mutate(visitId)}
+        disabled={!ready}
+        title={ready ? "Ask the lab to approve, then print" : detail}
+        onClick={() => setOpen(true)}
       >
-        <Printer /> {print.isPending ? "Opening…" : "Print packet"}
+        <Printer /> Print packet
       </Button>
       <span className="max-w-xs truncate text-xs text-muted-foreground">{detail}</span>
+      <PrintRequestDialog visitId={visitId} open={open} onOpenChange={setOpen} />
     </div>
   );
 }
