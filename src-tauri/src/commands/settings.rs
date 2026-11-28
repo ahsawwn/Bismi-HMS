@@ -3,12 +3,21 @@ use tauri::State;
 use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
+use crate::models::settings::PrintPreferences;
 use crate::services::{backup_service, settings_service};
 
 #[tauri::command]
 pub fn list_settings(state: State<'_, AppState>) -> Result<Vec<(String, String)>, AppError> {
     auth::require_any(&state, &auth::ADMIN_ONLY)?;
     settings_service::all(&state.db_path)
+}
+
+#[tauri::command]
+pub fn get_print_preferences(
+    state: State<'_, AppState>,
+) -> Result<PrintPreferences, AppError> {
+    auth::require_any(&state, &auth::DESK_ROLES)?;
+    settings_service::print_preferences(&state.db_path)
 }
 
 #[tauri::command]

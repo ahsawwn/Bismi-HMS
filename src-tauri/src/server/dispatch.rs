@@ -40,6 +40,7 @@ pub fn call(
         "list_audit_log" => ok(audit_service::list(db)),
         "search_audit_log" => ok(audit_service::search(db, parse(&args)?)),
         "list_settings" => ok(settings_service::all(db)),
+        "get_print_preferences" => ok(settings_service::print_preferences(db)),
         "set_setting" => {
             let key = arg_string(&args, "key")?;
             let value = arg_string(&args, "value")?;

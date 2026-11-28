@@ -44,7 +44,7 @@ pub fn roles_for(command: &str) -> Option<&'static [Role]> {
         "create_patient" | "update_patient" | "create_visit" | "set_visit_status"
         | "add_visit_charge" | "delete_visit_charge" | "delete_visit" | "open_shift"
         | "create_ward" | "update_ward" | "create_bed" | "update_bed" | "admit_patient"
-        | "discharge_patient" | "transfer_patient" => &DESK_ROLES,
+        | "discharge_patient" | "transfer_patient" | "get_print_preferences" => &DESK_ROLES,
 
         "list_daily_records" | "get_daily_record" | "get_dashboard_summary" | "list_expenses"
         | "create_expense" | "delete_expense" | "list_incomes" | "create_income"

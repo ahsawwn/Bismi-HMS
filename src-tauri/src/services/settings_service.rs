@@ -4,9 +4,26 @@ use rusqlite::Connection;
 
 use crate::db::{self, repositories::settings_repo};
 use crate::errors::AppError;
+use crate::models::settings::PrintPreferences;
 
 pub fn all(db_path: &Path) -> Result<Vec<(String, String)>, AppError> {
     settings_repo::all(&db::open(db_path)?)
+}
+
+/// Safe subset of settings needed by the front desk; no paths, ports or money.
+pub fn print_preferences(db_path: &Path) -> Result<PrintPreferences, AppError> {
+    let connection = db::open(db_path)?;
+    let flag = |key: &str, fallback: bool| -> Result<bool, AppError> {
+        Ok(settings_repo::get(&connection, key)?
+            .as_deref()
+            .map(|value| value.eq_ignore_ascii_case("true"))
+            .unwrap_or(fallback))
+    };
+    Ok(PrintPreferences {
+        auto_token_slip: flag("print.auto_token_slip", false)?,
+        auto_invoice_receipt: flag("print.auto_invoice_receipt", false)?,
+        display_show_full_name: flag("queue.display_show_full_name", false)?,
+    })
 }
 
 pub fn prefix_from(connection: &Connection) -> Result<String, AppError> {
@@ -25,4 +42,38 @@ pub fn prefix_from(connection: &Connection) -> Result<String, AppError> {
         ));
     }
     Ok(value)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    use super::*;
+    use crate::db;
+
+    #[test]
+    fn print_preferences_default_to_false_and_read_saved_flags() {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let path = std::env::temp_dir().join(format!("bch-prefs-{nanos}.db"));
+        db::run_migrations(&path).expect("migrations");
+
+        let defaults = print_preferences(&path).expect("defaults");
+        assert!(!defaults.auto_token_slip);
+        assert!(!defaults.auto_invoice_receipt);
+        assert!(!defaults.display_show_full_name);
+
+        let connection = db::open(&path).expect("open");
+        settings_repo::set(&connection, "print.auto_token_slip", "true").expect("token flag");
+        settings_repo::set(&connection, "queue.display_show_full_name", "TRUE").expect("name flag");
+        drop(connection);
+
+        let updated = print_preferences(&path).expect("updated");
+        assert!(updated.auto_token_slip);
+        assert!(!updated.auto_invoice_receipt);
+        assert!(updated.display_show_full_name);
+        std::fs::remove_file(path).ok();
+    }
 }

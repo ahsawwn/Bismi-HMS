@@ -4,10 +4,14 @@ import { ArrowLeft, Check, CircleSlash, RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
+import { canAccess, DESK_ROLES } from "@/features/auth/lib/roles";
+import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { LabsCard } from "@/features/labs/components/LabsCard";
 import { StockMovementDialog } from "@/features/pharmacy/components/StockMovementDialog";
 import { PrescriptionsCard } from "@/features/prescriptions/components/PrescriptionsList";
+import { openThermalDocument } from "@/features/reception/api/thermalApi";
 import { PrintPacketButton } from "@/features/reports/components/PrintPacketButton";
+import { usePrintPreferences } from "@/features/settings/hooks/useSettings";
 import { useShifts } from "@/features/shifts/hooks/useShifts";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -29,7 +33,10 @@ export default function VisitDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const visitId = Number(id);
+  const { user } = useAuth();
   const { canViewBilling, canPrintPackets } = usePermissions();
+  const canPrintReceipt = canAccess(user?.role, DESK_ROLES);
+  const preferences = usePrintPreferences(canPrintReceipt);
   const visit = useVisit(visitId);
   const shifts = useShifts();
   const setStatus = useSetVisitStatus();
@@ -55,7 +62,20 @@ export default function VisitDetailPage() {
     setStatus.mutate(
       { id: visitId, input: { status } },
       {
-        onSuccess: () => toast.success(`Visit marked ${status}`),
+        onSuccess: async () => {
+          toast.success(`Visit marked ${status}`);
+          if (status !== "completed" || !canPrintReceipt || !preferences.data?.autoInvoiceReceipt) {
+            return;
+          }
+          try {
+            await openThermalDocument(visitId, "invoice");
+            toast.success("Invoice receipt opened for printing");
+          } catch (error) {
+            toast.error(
+              error instanceof Error ? error.message : "Could not open the invoice receipt"
+            );
+          }
+        },
         onError: (error) => toast.error(error.message),
       }
     );

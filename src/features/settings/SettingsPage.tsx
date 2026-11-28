@@ -12,6 +12,7 @@ import {
 import { AuditLogTable } from "./components/AuditLogTable";
 import { BackupPanel } from "./components/BackupPanel";
 import { GeneralSettings } from "./components/GeneralSettings";
+import { PrintingSettings } from "./components/PrintingSettings";
 
 export default function SettingsPage() {
   const auth = useAuthStatus();
@@ -33,11 +34,15 @@ export default function SettingsPage() {
         <Tabs defaultValue="general">
           <TabsList>
             <TabsTrigger value="general">General</TabsTrigger>
+            <TabsTrigger value="printing">Printing</TabsTrigger>
             <TabsTrigger value="backup">Backup &amp; Restore</TabsTrigger>
             <TabsTrigger value="audit">Audit Log</TabsTrigger>
           </TabsList>
           <TabsContent value="general">
             <GeneralSettings />
+          </TabsContent>
+          <TabsContent value="printing">
+            <PrintingSettings />
           </TabsContent>
           <TabsContent value="backup">
             <BackupPanel />
