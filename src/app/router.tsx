@@ -1,45 +1,52 @@
+import { lazy, Suspense, type ReactNode } from "react";
 import { createBrowserRouter } from "react-router-dom";
 
-import ChangePasswordPage from "@/features/auth/ChangePasswordPage";
-import LoginPage from "@/features/auth/LoginPage";
 import { RequireAuth } from "@/features/auth/components/RequireAuth";
 import { RoleGate } from "@/features/auth/components/RoleGate";
-import SetupPage from "@/features/auth/SetupPage";
-import DailyRecordDetailPage from "@/features/daily-records/DailyRecordDetailPage";
-import DailyRecordsPage from "@/features/daily-records/DailyRecordsPage";
-import DashboardPage from "@/features/dashboard/DashboardPage";
-import DoctorsPage from "@/features/doctors/DoctorsPage";
-import ExpensesPage from "@/features/expenses/ExpensesPage";
-import IncomePage from "@/features/income/IncomePage";
-import InvoicesPage from "@/features/invoices/InvoicesPage";
-import IpdPage from "@/features/ipd/IpdPage";
-import LabsPage from "@/features/labs/LabsPage";
-import PrintApprovalsPage from "@/features/print-requests/PrintApprovalsPage";
-import PrintInboxPage from "@/features/print-requests/PrintInboxPage";
-import OwnerPage from "@/features/owner/OwnerPage";
-import PatientDetailPage from "@/features/patients/PatientDetailPage";
-import PatientsPage from "@/features/patients/PatientsPage";
-import PayrollPage from "@/features/payroll/PayrollPage";
-import PharmacyPage from "@/features/pharmacy/PharmacyPage";
-import DoctorQueuePage from "@/features/queue/DoctorQueuePage";
-import QueueDisplayPage from "@/features/queue/QueueDisplayPage";
-import QueuePage from "@/features/queue/QueuePage";
-import ReportsPage from "@/features/reports/ReportsPage";
-import SettingsPage from "@/features/settings/SettingsPage";
-import StaffPage from "@/features/staff/StaffPage";
-import UsersPage from "@/features/users/UsersPage";
-import VisitDetailPage from "@/features/visits/VisitDetailPage";
-import VisitsPage from "@/features/visits/VisitsPage";
+import { RouteSkeleton } from "@/shared/components/layout/RouteSkeleton";
 import { MainLayout } from "./layouts/MainLayout";
 
+const ChangePasswordPage = lazy(() => import("@/features/auth/ChangePasswordPage"));
+const DailyRecordDetailPage = lazy(() => import("@/features/daily-records/DailyRecordDetailPage"));
+const DailyRecordsPage = lazy(() => import("@/features/daily-records/DailyRecordsPage"));
+const DashboardPage = lazy(() => import("@/features/dashboard/DashboardPage"));
+const DoctorsPage = lazy(() => import("@/features/doctors/DoctorsPage"));
+const DoctorQueuePage = lazy(() => import("@/features/queue/DoctorQueuePage"));
+const ExpensesPage = lazy(() => import("@/features/expenses/ExpensesPage"));
+const IncomePage = lazy(() => import("@/features/income/IncomePage"));
+const InvoicesPage = lazy(() => import("@/features/invoices/InvoicesPage"));
+const IpdPage = lazy(() => import("@/features/ipd/IpdPage"));
+const LabsPage = lazy(() => import("@/features/labs/LabsPage"));
+const LoginPage = lazy(() => import("@/features/auth/LoginPage"));
+const OwnerPage = lazy(() => import("@/features/owner/OwnerPage"));
+const PatientDetailPage = lazy(() => import("@/features/patients/PatientDetailPage"));
+const PatientsPage = lazy(() => import("@/features/patients/PatientsPage"));
+const PayrollPage = lazy(() => import("@/features/payroll/PayrollPage"));
+const PharmacyPage = lazy(() => import("@/features/pharmacy/PharmacyPage"));
+const PrintApprovalsPage = lazy(() => import("@/features/print-requests/PrintApprovalsPage"));
+const PrintInboxPage = lazy(() => import("@/features/print-requests/PrintInboxPage"));
+const QueueDisplayPage = lazy(() => import("@/features/queue/QueueDisplayPage"));
+const QueuePage = lazy(() => import("@/features/queue/QueuePage"));
+const ReportsPage = lazy(() => import("@/features/reports/ReportsPage"));
+const SettingsPage = lazy(() => import("@/features/settings/SettingsPage"));
+const SetupPage = lazy(() => import("@/features/auth/SetupPage"));
+const StaffPage = lazy(() => import("@/features/staff/StaffPage"));
+const UsersPage = lazy(() => import("@/features/users/UsersPage"));
+const VisitDetailPage = lazy(() => import("@/features/visits/VisitDetailPage"));
+const VisitsPage = lazy(() => import("@/features/visits/VisitsPage"));
+
+const withSuspense = (element: ReactNode) => (
+  <Suspense fallback={<RouteSkeleton />}>{element}</Suspense>
+);
+
 export const router = createBrowserRouter([
-  { path: "/setup", element: <SetupPage /> },
-  { path: "/login", element: <LoginPage /> },
-  { path: "/queue-display", element: <QueueDisplayPage /> },
+  { path: "/setup", element: withSuspense(<SetupPage />) },
+  { path: "/login", element: withSuspense(<LoginPage />) },
+  { path: "/queue-display", element: withSuspense(<QueueDisplayPage />) },
   {
     element: <RequireAuth />,
     children: [
-      { path: "/change-password", element: <ChangePasswordPage /> },
+      { path: "/change-password", element: withSuspense(<ChangePasswordPage />) },
       {
         path: "/",
         element: (

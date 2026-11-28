@@ -25,9 +25,6 @@ export default function LoginPage() {
   const { register, formState } = form;
   const requested = (location.state as { from?: string } | null)?.from;
 
-  if (auth.isPending) {
-    return <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Loading…</div>;
-  }
   if (auth.isError) {
     return <div className="flex min-h-screen items-center justify-center text-sm text-destructive">{auth.error?.message ?? "Unable to load session"}</div>;
   }

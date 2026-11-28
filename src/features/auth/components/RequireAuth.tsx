@@ -8,14 +8,6 @@ export function RequireAuth() {
   const auth = useAuth();
   const location = useLocation();
 
-  if (auth.isPending) {
-    return (
-      <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">
-        Checking session…
-      </div>
-    );
-  }
-
   if (auth.isError) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
