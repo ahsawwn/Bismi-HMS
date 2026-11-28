@@ -8,6 +8,10 @@ use printpdf::{
 
 use crate::errors::AppError;
 
+mod text;
+
+use text::{chars_per_line, wrap_text};
+
 const FONT_BYTES: &[u8] = include_bytes!("../../assets/fonts/DejaVuSans.ttf");
 const PAGE_WIDTH: f32 = 210.0;
 const PAGE_HEIGHT: f32 = 297.0;
@@ -24,6 +28,8 @@ pub struct PdfReport {
     layer: PdfLayerIndex,
     font: IndirectFontRef,
     y: Mm,
+    #[cfg(test)]
+    rendered_text: Vec<String>,
 }
 
 impl PdfReport {
@@ -37,6 +43,8 @@ impl PdfReport {
             layer,
             font,
             y: Mm(TOP),
+            #[cfg(test)]
+            rendered_text: Vec::new(),
         })
     }
 
@@ -84,8 +92,40 @@ impl PdfReport {
         self.write(text, 8.5);
     }
 
+    /// Clinical free text: every word is emitted, across as many lines as needed.
+    pub fn paragraph_wrapped(&mut self, text: &str) {
+        let size = 8.5;
+        for line in wrap_text(text, chars_per_line(size, CONTENT_WIDTH)) {
+            self.write(&line, size);
+        }
+    }
+
     pub fn key_value(&mut self, key: &str, value: &str) {
         self.write(&format!("{key}: {value}"), 8.5);
+    }
+
+    /// Wrapped value with a hanging indent so later lines stay associated with the key.
+    pub fn key_value_wrapped(&mut self, key: &str, value: &str) {
+        let size = 8.5;
+        let max = chars_per_line(size, CONTENT_WIDTH);
+        let prefix = format!("{key}: ");
+        let prefix_len = prefix.chars().count();
+        if prefix_len + 4 > max {
+            self.write(&format!("{key}:"), size);
+            for line in wrap_text(value, max) {
+                self.write(&line, size);
+            }
+            return;
+        }
+        for (index, line) in wrap_text(value, max - prefix_len).into_iter().enumerate() {
+            let indent = " ".repeat(prefix_len);
+            let rendered = if index == 0 {
+                format!("{prefix}{line}")
+            } else {
+                format!("{indent}{line}")
+            };
+            self.write(&rendered, size);
+        }
     }
 
     pub fn money_row(&mut self, label: &str, paise: i64) {
@@ -120,21 +160,55 @@ impl PdfReport {
 
     /// Columns are given as relative widths; they are scaled to the content width.
     pub fn table(&mut self, headers: &[&str], rows: &[Vec<String>], widths: &[f32]) {
-        let total_width: f32 = widths.iter().sum();
-        let positions: Vec<(f32, f32)> = widths
-            .iter()
-            .scan(MARGIN, |cursor, width| {
-                let scaled = CONTENT_WIDTH * width / total_width;
-                let start = *cursor;
-                *cursor += scaled;
-                Some((start, scaled))
-            })
-            .collect();
-
-        self.write_row(headers.iter().map(|value| value.to_string()).collect(), &positions, 8.0);
+        let positions = column_positions(widths);
+        self.write_row(
+            headers.iter().map(|value| value.to_string()).collect(),
+            &positions,
+            8.0,
+        );
         self.rule();
         for row in rows {
             self.write_row(row.clone(), &positions, 7.5);
+        }
+    }
+
+    /// Table variant for clinical cells: each cell wraps within its column.
+    pub fn table_wrapped(&mut self, headers: &[&str], rows: &[Vec<String>], widths: &[f32]) {
+        let positions = column_positions(widths);
+        let size = 7.5;
+        self.write_row(
+            headers.iter().map(|value| value.to_string()).collect(),
+            &positions,
+            8.0,
+        );
+        self.rule();
+        for row in rows {
+            let cells: Vec<Vec<String>> = row
+                .iter()
+                .enumerate()
+                .map(|(index, cell)| {
+                    let width = positions
+                        .get(index)
+                        .map(|(_, width)| *width)
+                        .unwrap_or(CONTENT_WIDTH);
+                    wrap_text(cell, chars_per_line(size, (width - 2.0).max(1.0)))
+                })
+                .collect();
+            let height = cells.iter().map(Vec::len).max().unwrap_or(1);
+            for line in 0..height {
+                self.ensure_space(size + 2.0);
+                for (index, cell) in cells.iter().enumerate() {
+                    let Some((x, _)) = positions.get(index) else {
+                        break;
+                    };
+                    let rendered = cell.get(line).cloned().unwrap_or_default();
+                    self.layer()
+                        .use_text(&rendered, size, Mm(*x), Mm(self.y.0), &self.font);
+                    #[cfg(test)]
+                    self.rendered_text.push(rendered);
+                }
+                self.y.0 -= size + 2.0;
+            }
         }
     }
 
@@ -148,13 +222,20 @@ impl PdfReport {
         Ok(self.document.save_to_bytes()?)
     }
 
+    #[cfg(test)]
+    pub fn captured_text(&self) -> &[String] {
+        &self.rendered_text
+    }
+
     fn layer(&self) -> PdfLayerReference {
         self.document.get_page(self.page).get_layer(self.layer)
     }
 
     fn ensure_space(&mut self, needed: f32) {
         if self.y.0 - needed < BOTTOM {
-            let (page, layer) = self.document.add_page(Mm(PAGE_WIDTH), Mm(PAGE_HEIGHT), "Content");
+            let (page, layer) = self
+                .document
+                .add_page(Mm(PAGE_WIDTH), Mm(PAGE_HEIGHT), "Content");
             self.page = page;
             self.layer = layer;
             self.y.0 = TOP;
@@ -163,30 +244,45 @@ impl PdfReport {
 
     fn write(&mut self, text: &str, size: f32) {
         self.ensure_space(size + 2.0);
-        let max_chars = (CONTENT_WIDTH / (size * 0.52)).floor() as usize;
-        let layer = self.layer();
-        layer.use_text(
-            fit(text, max_chars),
-            size,
-            Mm(MARGIN),
-            Mm(self.y.0),
-            &self.font,
-        );
+        let rendered = fit(text, chars_per_line(size, CONTENT_WIDTH));
+        self.layer()
+            .use_text(&rendered, size, Mm(MARGIN), Mm(self.y.0), &self.font);
+        #[cfg(test)]
+        self.rendered_text.push(rendered);
         self.y.0 -= size + 3.0;
     }
 
     fn write_row(&mut self, cells: Vec<String>, positions: &[(f32, f32)], size: f32) {
         self.ensure_space(size + 2.0);
-        let layer = self.layer();
         for (index, cell) in cells.iter().enumerate() {
             let Some((x, width)) = positions.get(index) else {
                 break;
             };
-            let max_chars = ((width - 2.0) / (size * 0.52)).floor().max(4.0) as usize;
-            layer.use_text(fit(cell, max_chars), size, Mm(*x), Mm(self.y.0), &self.font);
+            let max_chars = chars_per_line(size, (width - 2.0).max(1.0)).max(4);
+            let rendered = fit(cell, max_chars);
+            self.layer()
+                .use_text(&rendered, size, Mm(*x), Mm(self.y.0), &self.font);
+            #[cfg(test)]
+            self.rendered_text.push(rendered);
         }
         self.y.0 -= size + 3.0;
     }
+}
+
+fn column_positions(widths: &[f32]) -> Vec<(f32, f32)> {
+    let total_width: f32 = widths.iter().sum();
+    if total_width <= 0.0 {
+        return Vec::new();
+    }
+    widths
+        .iter()
+        .scan(MARGIN, |cursor, width| {
+            let scaled = CONTENT_WIDTH * width / total_width;
+            let start = *cursor;
+            *cursor += scaled;
+            Some((start, scaled))
+        })
+        .collect()
 }
 
 fn fit(text: &str, max_chars: usize) -> String {
@@ -236,14 +332,31 @@ mod tests {
             &[vec!["Consultation".to_string(), format_pkr(30_000)]],
             &[3.0, 2.0],
         );
-        let path = std::env::temp_dir().join(format!(
-            "bismi-pdf-test-{}.pdf",
-            std::process::id()
-        ));
+        let path = std::env::temp_dir().join(format!("bismi-pdf-test-{}.pdf", std::process::id()));
         pdf.save(&path).expect("save");
         let bytes = std::fs::read(&path).expect("read");
         assert!(bytes.starts_with(b"%PDF"));
         assert!(bytes.len() > 1000);
         std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn wrapped_clinical_text_is_not_truncated() {
+        let advice = "Give this medicine after food and continue the full course even if the patient feels better before the course is finished. Review after seven days.";
+        let mut pdf = PdfReport::new("Wrapped test").expect("document");
+        pdf.key_value_wrapped("Advice", advice);
+        pdf.table_wrapped(
+            &["Medicine", "Instructions"],
+            &[vec!["Paracetamol".into(), advice.into()]],
+            &[2.0, 6.0],
+        );
+        let rendered = pdf.captured_text().join("\n");
+        assert!(
+            !rendered.contains('…'),
+            "clinical text was truncated: {rendered}"
+        );
+        for word in advice.split_whitespace() {
+            assert!(rendered.contains(word), "missing word {word}");
+        }
     }
 }

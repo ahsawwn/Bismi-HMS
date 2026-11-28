@@ -1,4 +1,4 @@
-import { CheckCircle2, Printer, RotateCw } from "lucide-react";
+import { CheckCircle2, Download, Printer, RotateCw } from "lucide-react";
 
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
@@ -6,13 +6,23 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { Skeleton } from "@/shared/components/ui/skeleton";
-import { useOpenPrintRequest, usePrintInbox } from "./hooks/usePrintRequests";
+import {
+  useDesktopPrintAvailable,
+  useDirectPrintRequest,
+  useOpenPrintRequest,
+  usePrintInbox,
+  useSavePrintRequest,
+} from "./hooks/usePrintRequests";
 import { PRINT_KIND_LABELS, type PrintRequest } from "./schemas/printRequestSchema";
 
 /** Everything clinical staff released for reception, including reprints. */
 export default function PrintInboxPage() {
   const inbox = usePrintInbox();
   const open = useOpenPrintRequest();
+  const save = useSavePrintRequest();
+  const direct = useDirectPrintRequest();
+  const desktopPrint = useDesktopPrintAvailable();
+  const busy = open.isPending || save.isPending || direct.isPending;
 
   return (
     <div className="flex flex-col gap-6">
@@ -43,7 +53,15 @@ export default function PrintInboxPage() {
       ) : (
         <div className="flex flex-col gap-3">
           {inbox.data.map((request) => (
-            <PrintInboxRow key={request.id} request={request} onPrint={() => open.mutate(request)} busy={open.isPending} />
+            <PrintInboxRow
+              key={request.id}
+              request={request}
+              onOpen={() => open.mutate(request)}
+              onSave={() => save.mutate(request)}
+              onDirectPrint={() => direct.mutate(request.id)}
+              canDirectPrint={desktopPrint.data === true}
+              busy={busy}
+            />
           ))}
         </div>
       )}
@@ -51,15 +69,25 @@ export default function PrintInboxPage() {
   );
 }
 
+interface PrintInboxRowProps {
+  request: PrintRequest;
+  onOpen: () => void;
+  onSave: () => void;
+  onDirectPrint: () => void;
+  canDirectPrint: boolean;
+  busy: boolean;
+}
+
 function PrintInboxRow({
   request,
-  onPrint,
+  onOpen,
+  onSave,
+  onDirectPrint,
+  canDirectPrint,
   busy,
-}: {
-  request: PrintRequest;
-  onPrint: () => void;
-  busy: boolean;
-}) {
+}: PrintInboxRowProps) {
+  const clinicalPdf = request.kind === "lab_report" || request.kind === "prescription";
+
   return (
     <Card>
       <CardContent className="flex flex-wrap items-center gap-3">
@@ -75,7 +103,23 @@ function PrintInboxRow({
             <CheckCircle2 className="size-3" /> Printed
           </Badge>
         ) : null}
-        <Button size="sm" onClick={onPrint} disabled={busy}>
+        {clinicalPdf ? (
+          <>
+            <Button size="sm" variant="outline" onClick={onSave} disabled={busy}>
+              <Download /> Save PDF
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={onDirectPrint}
+              disabled={busy || !canDirectPrint}
+              title={canDirectPrint ? "Send to the desktop printer" : "Direct printing is desktop-only"}
+            >
+              <Printer /> Print A4
+            </Button>
+          </>
+        ) : null}
+        <Button size="sm" onClick={onOpen} disabled={busy}>
           <Printer /> {request.printedAt ? "Reprint" : "Print"}
         </Button>
       </CardContent>

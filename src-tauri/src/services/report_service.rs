@@ -19,7 +19,11 @@ use crate::services::{
 };
 
 /// Builds a PDF with the configured hospital letterhead and report title.
-fn branded(db_path: &Path, document_title: &str, report_title: &str) -> Result<PdfReport, AppError> {
+fn branded(
+    db_path: &Path,
+    document_title: &str,
+    report_title: &str,
+) -> Result<PdfReport, AppError> {
     let settings: HashMap<String, String> = settings_service::all(db_path)?.into_iter().collect();
     let value = |key: &str| settings.get(key).map(String::as_str);
     let mut pdf = PdfReport::new(document_title)?;
@@ -79,14 +83,24 @@ fn shift_report_in(
         })
         .collect();
 
-    let mut pdf = branded(db_path, "Bismi Complex - Shift Report", "Shift close report")?;
+    let mut pdf = branded(
+        db_path,
+        "Bismi Complex - Shift Report",
+        "Shift close report",
+    )?;
     pdf.key_value(
         "Shift",
-        &format!("#{} · {} · {}", shift.id, shift.shift_type, shift.business_date),
+        &format!(
+            "#{} · {} · {}",
+            shift.id, shift.shift_type, shift.business_date
+        ),
     );
     pdf.key_value("Opened at", &shift.opened_at);
     pdf.key_value("Opened by", shift.opened_by.as_deref().unwrap_or("—"));
-    pdf.key_value("Closed at", shift.closed_at.as_deref().unwrap_or("still open"));
+    pdf.key_value(
+        "Closed at",
+        shift.closed_at.as_deref().unwrap_or("still open"),
+    );
     pdf.key_value("Closed by", shift.closed_by.as_deref().unwrap_or("—"));
 
     pdf.section("Cash reconciliation");
@@ -140,20 +154,29 @@ fn build_invoice(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppError> {
     let connection = db::open(db_path)?;
     let detail = visit_repo::find_detail(&connection, visit_id)?
         .ok_or_else(|| AppError::NotFound(format!("visit {visit_id}")))?;
-    let invoice_number = detail.visit.invoice_number.as_deref().ok_or_else(|| {
-        AppError::Domain {
-            code: "INVOICE_NOT_ISSUED",
-            message: "Invoice is assigned when the visit is completed".into(),
-        }
-    })?;
+    let invoice_number =
+        detail
+            .visit
+            .invoice_number
+            .as_deref()
+            .ok_or_else(|| AppError::Domain {
+                code: "INVOICE_NOT_ISSUED",
+                message: "Invoice is assigned when the visit is completed".into(),
+            })?;
 
     let title = format!("Invoice {invoice_number}");
     let mut pdf = branded(db_path, &title, &title)?;
     pdf.key_value("Invoice No", invoice_number);
-    pdf.key_value("Issued", detail.visit.invoice_generated_at.as_deref().unwrap_or("—"));
+    pdf.key_value(
+        "Issued",
+        detail.visit.invoice_generated_at.as_deref().unwrap_or("—"),
+    );
     pdf.key_value("Patient", &detail.visit.patient_name);
     pdf.key_value("Doctor", detail.visit.doctor_name.as_deref().unwrap_or("—"));
-    pdf.key_value("Visit", &format!("#{} · {}", detail.visit.id, detail.visit.created_at));
+    pdf.key_value(
+        "Visit",
+        &format!("#{} · {}", detail.visit.id, detail.visit.created_at),
+    );
 
     pdf.section("Charges");
     let rows: Vec<Vec<String>> = detail
@@ -207,41 +230,59 @@ fn build_print_packet(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
     let connection = db::open(db_path)?;
     let detail = visit_repo::find_detail(&connection, visit_id)?
         .ok_or_else(|| AppError::NotFound(format!("visit {visit_id}")))?;
-    let invoice_number = detail.visit.invoice_number.as_deref().ok_or_else(|| {
-        AppError::Domain {
-            code: "INVOICE_NOT_ISSUED",
-            message: "Invoice is assigned when the visit is completed".into(),
-        }
-    })?;
+    let invoice_number =
+        detail
+            .visit
+            .invoice_number
+            .as_deref()
+            .ok_or_else(|| AppError::Domain {
+                code: "INVOICE_NOT_ISSUED",
+                message: "Invoice is assigned when the visit is completed".into(),
+            })?;
 
     let title = format!("Print packet - Visit #{visit_id}");
     let mut pdf = branded(db_path, &title, "Consultation print packet")?;
     pdf.key_value("Patient", &detail.visit.patient_name);
     pdf.key_value("Doctor", detail.visit.doctor_name.as_deref().unwrap_or("—"));
     pdf.key_value("Invoice No", invoice_number);
-    pdf.key_value("Visit", &format!("#{} · {}", detail.visit.id, detail.visit.created_at));
+    pdf.key_value(
+        "Visit",
+        &format!("#{} · {}", detail.visit.id, detail.visit.created_at),
+    );
 
     pdf.section("Prescription");
     let prescriptions = prescription_repo::list_for_visit(&connection, visit_id)?;
     if prescriptions.is_empty() {
-        pdf.paragraph("No prescription recorded.");
+        pdf.paragraph_wrapped("No prescription recorded.");
     }
     for (index, prescription) in prescriptions.iter().enumerate() {
         pdf.key_value(
             &format!("Prescription {}", index + 1),
             &format!(
                 "{} · {}",
-                prescription.prescription.doctor_name.as_deref().unwrap_or("—"),
+                prescription
+                    .prescription
+                    .doctor_name
+                    .as_deref()
+                    .unwrap_or("—"),
                 prescription.prescription.created_at
             ),
         );
         pdf.key_value(
             "Complaints",
-            prescription.prescription.complaints.as_deref().unwrap_or("—"),
+            prescription
+                .prescription
+                .complaints
+                .as_deref()
+                .unwrap_or("—"),
         );
         pdf.key_value(
             "Diagnosis",
-            prescription.prescription.diagnosis.as_deref().unwrap_or("—"),
+            prescription
+                .prescription
+                .diagnosis
+                .as_deref()
+                .unwrap_or("—"),
         );
         pdf.key_value(
             "Advice",
@@ -306,7 +347,10 @@ fn build_print_packet(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
 
     pdf.section("Invoice");
     pdf.key_value("Invoice No", invoice_number);
-    pdf.key_value("Issued", detail.visit.invoice_generated_at.as_deref().unwrap_or("—"));
+    pdf.key_value(
+        "Issued",
+        detail.visit.invoice_generated_at.as_deref().unwrap_or("—"),
+    );
     let rows: Vec<Vec<String>> = detail
         .charges
         .iter()
@@ -346,7 +390,9 @@ pub fn print_request_bytes(db_path: &Path, request_id: i64) -> Result<Vec<u8>, A
     print_request_service::ensure_printable(&request)?;
     match request.kind.as_str() {
         "prescription" => Ok(build_prescription(db_path, request.visit_id)?.into_bytes()?),
-        "lab_report" => Ok(build_lab_report(db_path, request.visit_id, request.lab_order_id)?.into_bytes()?),
+        "lab_report" => {
+            Ok(build_lab_report(db_path, request.visit_id, request.lab_order_id)?.into_bytes()?)
+        }
         "invoice" => Ok(build_invoice(db_path, request.visit_id)?.into_bytes()?),
         "packet" => Ok(build_print_packet(db_path, request.visit_id)?.into_bytes()?),
         other => Err(AppError::Validation(format!("Unknown print kind: {other}"))),
@@ -367,26 +413,38 @@ fn build_prescription(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
     pdf.key_value("Visit", &format!("#{} · {}", visit.id, visit.created_at));
     let prescriptions = prescription_repo::list_for_visit(&connection, visit_id)?;
     if prescriptions.is_empty() {
-        pdf.paragraph("No prescription recorded.");
+        pdf.paragraph_wrapped("No prescription recorded.");
     }
     for (index, prescription) in prescriptions.iter().enumerate() {
         pdf.key_value(
             &format!("Prescription {}", index + 1),
             &format!(
                 "{} · {}",
-                prescription.prescription.doctor_name.as_deref().unwrap_or("—"),
+                prescription
+                    .prescription
+                    .doctor_name
+                    .as_deref()
+                    .unwrap_or("—"),
                 prescription.prescription.created_at
             ),
         );
-        pdf.key_value(
+        pdf.key_value_wrapped(
             "Complaints",
-            prescription.prescription.complaints.as_deref().unwrap_or("—"),
+            prescription
+                .prescription
+                .complaints
+                .as_deref()
+                .unwrap_or("—"),
         );
-        pdf.key_value(
+        pdf.key_value_wrapped(
             "Diagnosis",
-            prescription.prescription.diagnosis.as_deref().unwrap_or("—"),
+            prescription
+                .prescription
+                .diagnosis
+                .as_deref()
+                .unwrap_or("—"),
         );
-        pdf.key_value(
+        pdf.key_value_wrapped(
             "Advice",
             prescription.prescription.advice.as_deref().unwrap_or("—"),
         );
@@ -398,12 +456,14 @@ fn build_prescription(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
                     item.medicine_name.clone(),
                     item.dosage.clone().unwrap_or_else(|| "—".into()),
                     item.frequency.clone().unwrap_or_else(|| "—".into()),
-                    item.duration_days.map(|d| d.to_string()).unwrap_or_else(|| "—".into()),
+                    item.duration_days
+                        .map(|d| d.to_string())
+                        .unwrap_or_else(|| "—".into()),
                     item.instructions.clone().unwrap_or_else(|| "—".into()),
                 ]
             })
             .collect();
-        pdf.table(
+        pdf.table_wrapped(
             &["Medicine", "Dosage", "Frequency", "Days", "Instructions"],
             &rows,
             &[3.0, 2.0, 2.0, 1.0, 4.0],
@@ -441,7 +501,9 @@ fn build_lab_report(
     pdf.key_value("Visit", &format!("#{} · {}", visit.id, visit.created_at));
     for order in orders {
         if order.visit_id != visit_id {
-            return Err(AppError::Validation("lab order belongs to another visit".into()));
+            return Err(AppError::Validation(
+                "lab order belongs to another visit".into(),
+            ));
         }
         if order.status == "cancelled" {
             return Err(AppError::Domain {
@@ -466,7 +528,7 @@ fn build_lab_report(
                 ]
             })
             .collect();
-        pdf.table(
+        pdf.table_wrapped(
             &["Test", "Result", "Notes", "Completed"],
             &rows,
             &[3.0, 4.0, 5.0, 3.0],
@@ -540,7 +602,8 @@ fn monthly_report_in(
     let (start, end) = month_bounds(month)?;
     let connection = db::open(db_path)?;
 
-    let (visits, completed, revenue, cash) = report_repo::totals_between(&connection, &start, &end)?;
+    let (visits, completed, revenue, cash) =
+        report_repo::totals_between(&connection, &start, &end)?;
     let expenses: i64 = report_repo::expenses_between(&connection, &start, &end)?
         .iter()
         .map(|item| item.amount_paise)
@@ -558,7 +621,11 @@ fn monthly_report_in(
             ]
         })
         .collect();
-    let doctor_rows = doctor_table(&report_repo::doctor_rows_between(&connection, &start, &end)?);
+    let doctor_rows = doctor_table(&report_repo::doctor_rows_between(
+        &connection,
+        &start,
+        &end,
+    )?);
 
     let mut pdf = branded(db_path, "Bismi Complex - Monthly Report", "Monthly report")?;
     pdf.key_value("Period", &format!("{start} to {end}"));
@@ -593,10 +660,7 @@ fn monthly_report_in(
     finish_in(pdf, "monthly", output_dir)
 }
 
-pub fn doctor_performance_report(
-    db_path: &Path,
-    range: DateRange,
-) -> Result<PathBuf, AppError> {
+pub fn doctor_performance_report(db_path: &Path, range: DateRange) -> Result<PathBuf, AppError> {
     doctor_performance_report_in(db_path, range, None)
 }
 
@@ -609,11 +673,17 @@ fn doctor_performance_report_in(
     let connection = db::open(db_path)?;
     let doctor_data = report_repo::doctor_rows_between(&connection, &start, &end)?;
     let rows = doctor_table(&doctor_data);
-    let totals: (i64, i64, i64) = doctor_data.iter().fold((0, 0, 0), |(visits, revenue, cash), row| {
-        (visits + row.1, revenue + row.2, cash + row.3)
-    });
+    let totals: (i64, i64, i64) = doctor_data
+        .iter()
+        .fold((0, 0, 0), |(visits, revenue, cash), row| {
+            (visits + row.1, revenue + row.2, cash + row.3)
+        });
 
-    let mut pdf = branded(db_path, "Bismi Complex - Doctor Performance", "Doctor performance")?;
+    let mut pdf = branded(
+        db_path,
+        "Bismi Complex - Doctor Performance",
+        "Doctor performance",
+    )?;
     pdf.key_value("Period", &format!("{start} to {end}"));
     pdf.section("Totals");
     pdf.key_value("Doctor visits", &totals.0.to_string());
@@ -642,12 +712,11 @@ fn expense_report_in(
     let expenses = report_repo::expenses_between(&connection, &start, &end)?;
     let total: i64 = expenses.iter().map(|item| item.amount_paise).sum();
     let rows = expense_rows(&expenses);
-    let category_rows: Vec<Vec<String>> = report_repo::expense_categories_between(
-        &connection, &start, &end,
-    )?
-    .iter()
-    .map(|(category, amount)| vec![category.clone(), format_pkr(*amount)])
-    .collect();
+    let category_rows: Vec<Vec<String>> =
+        report_repo::expense_categories_between(&connection, &start, &end)?
+            .iter()
+            .map(|(category, amount)| vec![category.clone(), format_pkr(*amount)])
+            .collect();
 
     let mut pdf = branded(db_path, "Bismi Complex - Expense Report", "Expense report")?;
     pdf.key_value("Period", &format!("{start} to {end}"));
@@ -794,10 +863,11 @@ fn payslip_report_in(
     let connection = db::open(db_path)?;
     let staff = staff_repo::find_by_id(&connection, input.staff_id)?
         .ok_or_else(|| AppError::NotFound(format!("staff {}", input.staff_id)))?;
-    let payment = salary_payment_repo::by_staff_and_month(&connection, input.staff_id, &input.month)?
-        .ok_or_else(|| {
-            AppError::NotFound(format!("{} payment for {}", input.month, staff.name))
-        })?;
+    let payment =
+        salary_payment_repo::by_staff_and_month(&connection, input.staff_id, &input.month)?
+            .ok_or_else(|| {
+                AppError::NotFound(format!("{} payment for {}", input.month, staff.name))
+            })?;
 
     let mut pdf = branded(db_path, "Bismi Complex - Payslip", "Payslip")?;
     pdf.key_value("Staff", &staff.name);
@@ -835,7 +905,11 @@ fn payroll_summary_report_in(
             .ok_or_else(|| AppError::InvariantViolated("payroll total overflow".into()))
     })?;
 
-    let mut pdf = branded(db_path, "Bismi Complex - Payroll Summary", "Payroll summary")?;
+    let mut pdf = branded(
+        db_path,
+        "Bismi Complex - Payroll Summary",
+        "Payroll summary",
+    )?;
     pdf.key_value("Month", month);
     pdf.key_value("Period", &format!("{start} to {end}"));
     pdf.key_value("Payments", &payments.len().to_string());
@@ -1329,7 +1403,8 @@ mod tests {
             Some("PRINT_NOT_READY")
         );
 
-        let doctor_actor = SessionUser::test_as(1, "doctor", "Dr. Rao", Role::Doctor, Some(doctor.id));
+        let doctor_actor =
+            SessionUser::test_as(1, "doctor", "Dr. Rao", Role::Doctor, Some(doctor.id));
         consultation_service::save(
             &db_path,
             &doctor_actor,
