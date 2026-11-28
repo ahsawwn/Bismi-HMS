@@ -26,6 +26,31 @@ fn lists_eleven_builtin_templates() {
 }
 
 #[test]
+fn engines_default_to_printpdf_and_flip_explicitly() {
+    let path = test_db_path();
+    db::run_migrations(&path).expect("migrations");
+    let engines = list_engines(&path).expect("engines");
+    assert_eq!(engines.len(), 11);
+    assert!(engines.values().all(|engine| engine == ENGINE_PRINTPDF));
+    assert_eq!(
+        engine_for(&path, Some("token_80mm")).expect("kind engine"),
+        ENGINE_PRINTPDF
+    );
+
+    set_engine(&path, "token_80mm", "pdfme", "admin").expect("flip");
+    assert_eq!(
+        engine_for(&path, Some("token_80mm")).expect("kind engine"),
+        ENGINE_PDFME
+    );
+    assert_eq!(
+        engine_for(&path, Some("invoice_a4")).expect("other kind"),
+        ENGINE_PRINTPDF
+    );
+    assert!(set_engine(&path, "token_80mm", "other", "admin").is_err());
+    std::fs::remove_file(path).ok();
+}
+
+#[test]
 fn save_and_reset_round_trip() {
     let path = test_db_path();
     db::run_migrations(&path).expect("migrations");

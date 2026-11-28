@@ -75,7 +75,17 @@ pub fn call(
             &arg_string(&args, "defaultName")?,
         )),
         "get_print_preferences" => ok(settings_service::print_preferences(db)),
-        "get_pdf_engine" => ok(settings_service::pdf_engine(db)),
+        "get_pdf_engine" => ok(pdf_template_service::engine_for(
+            db,
+            arg_optional_string(&args, "kind")?.as_deref(),
+        )),
+        "set_pdf_engine" => ok(pdf_template_service::set_engine(
+            db,
+            &arg_string(&args, "kind")?,
+            &arg_string(&args, "engine")?,
+            &user.username,
+        )),
+        "list_pdf_engines" => ok(pdf_template_service::list_engines(db)),
         "set_setting" => {
             let key = arg_string(&args, "key")?;
             let value = arg_string(&args, "value")?;

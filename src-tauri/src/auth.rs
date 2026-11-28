@@ -44,7 +44,7 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "delete_shift" | "delete_visit_charge" | "delete_visit" | "delete_expense"
         | "delete_income" | "list_roles" | "list_role_profiles" | "create_role"
         | "update_role" | "list_pdf_templates" | "save_pdf_template"
-        | "reset_pdf_template" => &ADMIN_ONLY,
+        | "reset_pdf_template" | "set_pdf_engine" | "list_pdf_engines" => &ADMIN_ONLY,
 
         "create_patient" | "update_patient" | "create_visit" | "set_visit_status"
         | "add_visit_charge" | "open_shift" | "create_ward" | "update_ward"

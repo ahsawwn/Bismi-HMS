@@ -10,12 +10,6 @@ pub fn all(db_path: &Path) -> Result<Vec<(String, String)>, AppError> {
     settings_repo::all(&db::open(db_path)?)
 }
 
-/// Readable by every signed-in machine so the renderer knows which engine to use.
-pub fn pdf_engine(db_path: &Path) -> Result<String, AppError> {
-    Ok(settings_repo::get(&db::open(db_path)?, "pdf.engine")?
-        .unwrap_or_else(|| "pdfme".to_owned()))
-}
-
 /// Safe subset of settings needed by the front desk; no paths, ports or money.
 pub fn print_preferences(db_path: &Path) -> Result<PrintPreferences, AppError> {
     let connection = db::open(db_path)?;
