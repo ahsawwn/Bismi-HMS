@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Globe2, KeyRound, LogOut, Menu, Settings } from "lucide-react";
+import { Download, Globe2, KeyRound, LogOut, Menu, Settings } from "lucide-react";
 import { toast } from "sonner";
 
 import { useLogout } from "@/features/auth/hooks/useAuth";
+import { useInstallPrompt } from "@/shared/hooks/useInstallPrompt";
 import { canAccess, roleLabel, rolesForPath } from "@/features/auth/lib/roles";
 import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { ConnectionDialog } from "@/features/settings/components/ConnectionDialog";
@@ -32,6 +33,7 @@ export function MobileHeader() {
   const navigate = useNavigate();
   const [connectionOpen, setConnectionOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const { canInstall, install } = useInstallPrompt();
 
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-card/95 px-3 backdrop-blur md:hidden">
@@ -69,6 +71,11 @@ export function MobileHeader() {
           <DropdownMenuItem onSelect={() => setConnectionOpen(true)}>
             <Globe2 className="size-4" /> LAN connection
           </DropdownMenuItem>
+          {canInstall && (
+            <DropdownMenuItem onSelect={() => void install()}>
+              <Download className="size-4" /> Install app
+            </DropdownMenuItem>
+          )}
           {canAccess(user?.role, rolesForPath("/settings")) && (
             <DropdownMenuItem onSelect={() => navigate("/settings")}>
               <Settings className="size-4" /> Hospital settings

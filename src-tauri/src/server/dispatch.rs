@@ -7,7 +7,7 @@ use crate::commands::users::ResetUserPassword;
 use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::shift::{CloseShift, OpenShift};
-use crate::models::user::{Role, SessionUser};
+use crate::models::user::SessionUser;
 use crate::services::{
     audit_service, backup_service, consultation_service, daily_record_service, dashboard_service, owner_service,
     doctor_service, expense_service, income_service, invoice_service, ipd_service, lab_service,
@@ -503,6 +503,7 @@ mod tests {
     use std::sync::{Arc, Mutex};
 
     use crate::db::AppState;
+    use crate::models::user::Role;
 
     use super::*;
 

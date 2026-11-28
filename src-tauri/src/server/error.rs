@@ -51,9 +51,10 @@ impl ApiError {
 impl From<AppError> for ApiError {
     fn from(error: AppError) -> Self {
         let status = match error.code() {
-            "UNAUTHORIZED" | "SESSION_EXPIRED" => StatusCode::UNAUTHORIZED,
-            "FORBIDDEN" => StatusCode::FORBIDDEN,
-            "NOT_FOUND" | "ACCOUNT_INACTIVE" => StatusCode::NOT_FOUND,
+            "UNAUTHORIZED" | "SESSION_EXPIRED" | "INVALID_CREDENTIALS"
+            | "INVALID_PASSWORD" => StatusCode::UNAUTHORIZED,
+            "FORBIDDEN" | "ACCOUNT_INACTIVE" => StatusCode::FORBIDDEN,
+            "NOT_FOUND" => StatusCode::NOT_FOUND,
             "PATIENT_CONFLICT" | "PHONE_IN_USE" | "CNIC_IN_USE" | "USERNAME_TAKEN"
             | "PAYMENT_ALREADY_EXISTS" | "SHIFT_ALREADY_OPEN" | "SHIFT_ALREADY_CLOSED"
             | "DAY_FINALIZED" | "ALREADY_FINALIZED" | "TOKEN_ALREADY_ISSUED"
@@ -62,8 +63,7 @@ impl From<AppError> for ApiError {
             | "LAST_ADMIN" | "WARD_NAME_TAKEN" | "BED_NUMBER_TAKEN"
             | "PATIENT_ALREADY_ADMITTED" | "BED_NOT_AVAILABLE" | "BED_OCCUPIED"
             | "WARD_HAS_ACTIVE_ADMISSIONS" => StatusCode::CONFLICT,
-            "VALIDATION_ERROR" | "INVALID_ARGUMENT" | "INVALID_CREDENTIALS"
-            | "SHIFT_CLOSED" | "VISIT_CANCELLED" | "INVOICE_NOT_ISSUED"
+            "VALIDATION_ERROR" | "INVALID_ARGUMENT" | "SHIFT_CLOSED" | "VISIT_CANCELLED" | "INVOICE_NOT_ISSUED"
             | "INVOICE_ALREADY_ISSUED" | "SHIFT_HAS_OPEN_VISITS" | "DAY_RECORD_NOT_FOUND"
             | "NOT_FINALIZED" | "INVALID_TOKEN_TRANSITION" | "CONSULTATION_COMPLETED"
             | "PRINT_NOT_READY" | "LAB_ITEM_REFUSED" | "LAB_RESULT_RECORDED"
@@ -93,5 +93,26 @@ impl IntoResponse for ApiError {
             body["patientIds"] = ids.clone();
         }
         (self.status, Json(body)).into_response()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::errors::AppError;
+
+    fn domain(code: &'static str) -> ApiError {
+        AppError::Domain {
+            code,
+            message: "test error".into(),
+        }
+        .into()
+    }
+
+    #[test]
+    fn auth_failures_use_authentication_status_codes() {
+        assert_eq!(domain("INVALID_CREDENTIALS").status, StatusCode::UNAUTHORIZED);
+        assert_eq!(domain("INVALID_PASSWORD").status, StatusCode::UNAUTHORIZED);
+        assert_eq!(domain("ACCOUNT_INACTIVE").status, StatusCode::FORBIDDEN);
     }
 }

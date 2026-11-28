@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { Hospital } from "lucide-react";
 
+import { InstallAppButton } from "@/shared/components/pwa/InstallAppButton";
+
 interface AuthShellProps {
   title: string;
   description: string;
@@ -37,6 +39,7 @@ export function AuthShell({ title, description, children }: AuthShellProps) {
             <p className="text-sm text-muted-foreground">{description}</p>
           </div>
           {children}
+          <InstallAppButton className="w-full" />
         </div>
       </main>
     </div>
