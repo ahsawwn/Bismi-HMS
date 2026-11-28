@@ -49,6 +49,7 @@ pub fn roles_for(command: &str) -> Option<&'static [Role]> {
         "list_daily_records" | "get_daily_record" | "get_dashboard_summary" | "list_expenses"
         | "create_expense" | "delete_expense" | "list_incomes" | "create_income"
         | "delete_income" | "list_invoices" | "get_invoice" | "generate_invoice_pdf"
+        | "generate_invoice_receipt"
         | "list_payroll" | "create_salary_payment" | "delete_salary_payment"
         | "generate_shift_report" | "generate_daily_report" | "generate_monthly_report"
         | "generate_doctor_performance_report" | "generate_expense_report"
