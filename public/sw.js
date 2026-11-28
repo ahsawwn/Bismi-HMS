@@ -35,7 +35,12 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/print-packet/")) return;
+  if (
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/print-packet/") ||
+    url.pathname.startsWith("/print-request/")
+  )
+    return;
 
   if (request.mode === "navigate") {
     event.respondWith(
