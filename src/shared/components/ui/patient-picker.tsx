@@ -19,8 +19,8 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/shared/components/ui/popover";
-import { useCreatePatient, useSearchPatients } from "../hooks/usePatients";
-import { WALK_IN_REASON, type Patient } from "../schemas/patientSchema";
+import { useCreatePatient, useSearchPatients } from "@/features/patients/hooks/usePatients";
+import { WALK_IN_REASON, type Patient } from "@/features/patients/schemas/patientSchema";
 
 export function PatientPicker({
   value,

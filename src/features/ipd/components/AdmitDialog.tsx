@@ -5,7 +5,7 @@ import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { useDoctors } from "@/features/doctors/hooks/useDoctors";
-import { PatientPicker } from "@/features/patients/components/PatientPicker";
+import { PatientPicker } from "@/shared/components/ui/patient-picker";
 import type { Patient } from "@/features/patients/schemas/patientSchema";
 import { useVisits } from "@/features/visits/hooks/useVisits";
 import { Button } from "@/shared/components/ui/button";
