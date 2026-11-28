@@ -5,7 +5,7 @@ import {
   deleteSalaryPayment,
   listPayroll,
 } from "../api/payrollApi";
-import { dailyRecordKeys } from "@/features/daily-records/hooks/useDailyRecords";
+import { invalidateFinancialViews } from "@/shared/lib/query-invalidation";
 
 export const payrollKeys = {
   all: ["payroll"] as const,
@@ -21,12 +21,7 @@ export function usePayroll(month: string) {
 
 function useInvalidatePayroll() {
   const queryClient = useQueryClient();
-  return () => {
-    void Promise.all([
-      queryClient.invalidateQueries({ queryKey: payrollKeys.all }),
-      queryClient.invalidateQueries({ queryKey: dailyRecordKeys.all }),
-    ]);
-  };
+  return () => invalidateFinancialViews(queryClient);
 }
 
 export function useCreateSalaryPayment() {

@@ -25,11 +25,8 @@ import type {
   UpdateLabTestInput,
 } from "../schemas/labSchema";
 import { consultationKeys } from "@/features/consultations/hooks/useConsultations";
-import { dailyRecordKeys } from "@/features/daily-records/hooks/useDailyRecords";
-import { dashboardKeys } from "@/features/dashboard/hooks/useDashboard";
 import { searchKeys } from "@/features/search/hooks/useGlobalSearch";
-import { shiftKeys } from "@/features/shifts/hooks/useShifts";
-import { visitKeys } from "@/features/visits/hooks/useVisits";
+import { invalidateFinancialViews } from "@/shared/lib/query-invalidation";
 
 export const labKeys = {
   all: ["labs"] as const,
@@ -159,10 +156,7 @@ export function useCreateLabOrder() {
       void Promise.all([
         queryClient.invalidateQueries({ queryKey: labKeys.all }),
         // Ordering a test adds an unpaid charge, so billing views must refresh too.
-        queryClient.invalidateQueries({ queryKey: visitKeys.all }),
-        queryClient.invalidateQueries({ queryKey: dailyRecordKeys.all }),
-        queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),
-        queryClient.invalidateQueries({ queryKey: shiftKeys.all }),
+        invalidateFinancialViews(queryClient),
       ]);
     },
   });
@@ -197,10 +191,7 @@ export function useRefuseLabItem() {
         queryClient.invalidateQueries({
           queryKey: consultationKeys.readiness(args.visitId),
         }),
-        queryClient.invalidateQueries({ queryKey: visitKeys.all }),
-        queryClient.invalidateQueries({ queryKey: dailyRecordKeys.all }),
-        queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),
-        queryClient.invalidateQueries({ queryKey: shiftKeys.all }),
+        invalidateFinancialViews(queryClient),
       ]);
     },
   });

@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { queueKeys } from "@/features/queue/hooks/useQueue";
-import { visitKeys } from "@/features/visits/hooks/useVisits";
+import { invalidateFinancialViews } from "@/shared/lib/query-invalidation";
 import {
   getConsultation,
   getPrintReadiness,
@@ -39,8 +38,7 @@ export function useSaveConsultation() {
       void Promise.all([
         queryClient.invalidateQueries({ queryKey: consultationKeys.detail(visitId) }),
         queryClient.invalidateQueries({ queryKey: consultationKeys.readiness(visitId) }),
-        queryClient.invalidateQueries({ queryKey: visitKeys.all }),
-        queryClient.invalidateQueries({ queryKey: queueKeys.all }),
+        invalidateFinancialViews(queryClient),
       ]);
     },
   });

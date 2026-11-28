@@ -46,6 +46,8 @@ There are **no seeded users**. First launch shows administrator setup; later lau
 
 **Money-write audit trail.** Every create/delete of income, expenses, and payroll records `income.create`/`income.delete`, `expense.create`/`expense.delete`, and `salary_payment.create`/`salary_payment.delete` inside the same transaction. Pharmacy purchase/sale movements additionally record the linked `expense.create` or `income.create` plus `pharmacy.movement`. Shift open/close record `shift.open`/`shift.close` with the operator from the authenticated session. Invoice issuance uses the single canonical event name `invoice.issue` (`audit_service::INVOICE_ISSUE`); no `invoice.issued` events remain.
 
+**Frontend invalidation.** All money, visit, queue, lab-charge, reception, consultation, shift and day-lifecycle mutations call `invalidateFinancialViews` from `src/shared/lib/query-invalidation.ts`. That single helper invalidates the queue, visits, invoices, income, expenses, payroll, pharmacy, daily records, dashboard, shifts, global search and audit-log roots, so a committed mutation cannot leave a stale money view behind.
+
 ### Clinical, pharmacy, and records (29–37)
 
 29. Patients are picked, not typed into visits. Creation de-duplicates by phone when present and by CNIC when present; the same name without either identifier creates a new patient.

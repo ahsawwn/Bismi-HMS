@@ -1,8 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { createIncome, deleteIncome, listIncomes } from "../api/incomeApi";
-import { dailyRecordKeys } from "@/features/daily-records/hooks/useDailyRecords";
-import { dashboardKeys } from "@/features/dashboard/hooks/useDashboard";
+import { invalidateFinancialViews } from "@/shared/lib/query-invalidation";
 
 export const incomeKeys = {
   all: ["income"] as const,
@@ -15,13 +14,7 @@ export function useIncomes() {
 
 function useInvalidateIncome() {
   const queryClient = useQueryClient();
-  return () => {
-    void Promise.all([
-      queryClient.invalidateQueries({ queryKey: incomeKeys.all }),
-      queryClient.invalidateQueries({ queryKey: dailyRecordKeys.all }),
-      queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),
-    ]);
-  };
+  return () => invalidateFinancialViews(queryClient);
 }
 
 export function useCreateIncome() {
