@@ -16,7 +16,9 @@ const ExpensesPage = lazy(() => import("@/features/expenses/ExpensesPage"));
 const IncomePage = lazy(() => import("@/features/income/IncomePage"));
 const InvoicesPage = lazy(() => import("@/features/invoices/InvoicesPage"));
 const IpdPage = lazy(() => import("@/features/ipd/IpdPage"));
+const LabProfilesPage = lazy(() => import("@/features/labs/LabProfilesPage"));
 const LabsPage = lazy(() => import("@/features/labs/LabsPage"));
+const LabTestsPage = lazy(() => import("@/features/labs/LabTestsPage"));
 const LoginPage = lazy(() => import("@/features/auth/LoginPage"));
 const OwnerPage = lazy(() => import("@/features/owner/OwnerPage"));
 const PatientDetailPage = lazy(() => import("@/features/patients/PatientDetailPage"));
@@ -59,6 +61,8 @@ export const router = createBrowserRouter([
           { path: "patients", element: <PatientsPage /> },
           { path: "patients/:id", element: <PatientDetailPage /> },
           { path: "labs", element: <LabsPage /> },
+          { path: "labs/tests", element: <LabTestsPage /> },
+          { path: "labs/profiles", element: <LabProfilesPage /> },
           { path: "lab/print-approvals", element: <PrintApprovalsPage /> },
           { path: "print-inbox", element: <PrintInboxPage /> },
           { path: "owner", element: <OwnerPage /> },

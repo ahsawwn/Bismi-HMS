@@ -7,6 +7,7 @@ import {
   ClipboardList,
   FlaskConical,
   Gauge,
+  Layers3,
   LayoutDashboard,
   ListOrdered,
   Pill,
@@ -87,6 +88,20 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     roles: ["admin", "reception", "doctor", "lab"],
     items: [
       { to: "/labs", label: "Lab Queue", shortLabel: "Labs", icon: FlaskConical },
+      {
+        to: "/labs/tests",
+        label: "Test Catalog",
+        shortLabel: "Tests",
+        icon: FlaskConical,
+        roles: ["admin", "lab"],
+      },
+      {
+        to: "/labs/profiles",
+        label: "Test Profiles",
+        shortLabel: "Profiles",
+        icon: Layers3,
+        roles: ["admin", "lab"],
+      },
       {
         to: "/lab/external",
         label: "External Labs",
