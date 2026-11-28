@@ -343,10 +343,14 @@ pub fn get_order(db_path: &Path, id: i64) -> Result<LabOrder, AppError> {
         .ok_or_else(|| AppError::NotFound(format!("lab order {id}")))
 }
 
-/// Creates an order and one unpaid `lab` charge per selected test. Each item
-/// keeps its charge id so a later refusal can void that exact unpaid charge.
-/// Cancelling an order still never removes charges.
-pub fn create_order(db_path: &Path, mut input: CreateLabOrder) -> Result<LabOrder, AppError> {
+/// Creates an order with unpaid `lab` charges. A profile with a bundle price
+/// gets one "Profile: {name}" charge and its member items carry no charge of
+/// their own (refusing one member never voids the bundle). A profile priced 0
+/// falls back to one charge per test. A test already covered by an earlier
+/// profile is never charged twice. Individually ordered tests keep their own
+/// charge id so a refusal can void that exact unpaid charge. Cancelling an
+/// order still never removes charges.
+pub fn create_order(db_path: &Path, input: CreateLabOrder) -> Result<LabOrder, AppError> {
     if input.visit_id <= 0 {
         return Err(AppError::Validation("visitId must be positive".into()));
     }
@@ -356,48 +360,85 @@ pub fn create_order(db_path: &Path, mut input: CreateLabOrder) -> Result<LabOrde
     visit_service::assert_mutable_on(&connection, input.visit_id)?;
 
     let transaction = connection.transaction()?;
+    let mut items: Vec<lab_repo::NewOrderItem> = Vec::new();
+    let covered = |items: &[lab_repo::NewOrderItem], id: i64| items.iter().any(|i| i.test_id == id);
     // Profiles are expanded server-side so prices, active flags and test
     // membership are always checked against the database, not the client.
-    for test_id in lab_repo::expand_profiles(&transaction, &input.profile_ids)? {
-        if !input.test_ids.contains(&test_id) {
-            input.test_ids.push(test_id);
+    let mut seen_profiles: Vec<i64> = Vec::new();
+    for profile_id in &input.profile_ids {
+        if seen_profiles.contains(profile_id) {
+            continue;
+        }
+        seen_profiles.push(*profile_id);
+        let profile = lab_repo::find_profile(&transaction, *profile_id)?
+            .ok_or_else(|| AppError::NotFound(format!("lab profile {profile_id}")))?;
+        let member_ids = lab_repo::expand_profiles(&transaction, &[*profile_id])?;
+        let bundle_price = profile.price_paise.unwrap_or(0);
+        let bundled = bundle_price > 0;
+        if bundled {
+            let description = format!("Profile: {}", profile.name);
+            add_lab_charge(&transaction, input.visit_id, description, bundle_price)?;
+        }
+        for test_id in member_ids {
+            if covered(&items, test_id) {
+                continue;
+            }
+            let charge_id = if bundled {
+                None
+            } else {
+                Some(charge_for_test(&transaction, input.visit_id, test_id)?)
+            };
+            items.push(lab_repo::NewOrderItem { test_id, charge_id, profile_id: Some(*profile_id) });
         }
     }
-    if input.test_ids.is_empty() {
-        return Err(AppError::Validation("select at least one lab test".into()));
-    }
-    if input.test_ids.len() > 100 {
-        return Err(AppError::Validation("at most 100 tests per order".into()));
-    }
-    let mut tests = Vec::new();
     for test_id in &input.test_ids {
         if *test_id <= 0 {
             return Err(AppError::Validation("testId must be positive".into()));
         }
-        let test = lab_repo::find_test(&transaction, *test_id)?
-            .ok_or_else(|| AppError::NotFound(format!("lab test {test_id}")))?;
-        if !test.active {
-            return Err(AppError::Validation(format!("lab test {} is inactive", test.name)));
+        if covered(&items, *test_id) {
+            continue;
         }
-        tests.push(test);
+        let charge_id = Some(charge_for_test(&transaction, input.visit_id, *test_id)?);
+        items.push(lab_repo::NewOrderItem { test_id: *test_id, charge_id, profile_id: None });
     }
-    let mut charge_ids = Vec::with_capacity(tests.len());
-    for test in tests {
-        let charge = visit_repo::add_charge(
-            &transaction,
-            &CreateVisitCharge {
-                visit_id: input.visit_id,
-                category: "lab".into(),
-                description: test.name,
-                amount_paise: test.price_paise.unwrap_or(0),
-                paid_method: Some("unpaid".into()),
-            },
-        )?;
-        charge_ids.push(charge.id);
+    if items.is_empty() {
+        return Err(AppError::Validation("select at least one lab test".into()));
     }
-    let order = lab_repo::create_order(&transaction, &input, &charge_ids)?;
+    if items.len() > 100 {
+        return Err(AppError::Validation("at most 100 tests per order".into()));
+    }
+    let order = lab_repo::create_order(&transaction, &input, &items)?;
     transaction.commit()?;
     Ok(order)
+}
+
+fn add_lab_charge(
+    connection: &rusqlite::Connection,
+    visit_id: i64,
+    description: String,
+    amount_paise: i64,
+) -> Result<i64, AppError> {
+    let charge = visit_repo::add_charge(
+        connection,
+        &CreateVisitCharge {
+            visit_id,
+            category: "lab".into(),
+            description,
+            amount_paise,
+            paid_method: Some("unpaid".into()),
+        },
+    )?;
+    Ok(charge.id)
+}
+
+/// Validates an active test and books its own unpaid charge.
+fn charge_for_test(connection: &rusqlite::Connection, visit_id: i64, test_id: i64) -> Result<i64, AppError> {
+    let test = lab_repo::find_test(connection, test_id)?
+        .ok_or_else(|| AppError::NotFound(format!("lab test {test_id}")))?;
+    if !test.active {
+        return Err(AppError::Validation(format!("lab test {} is inactive", test.name)));
+    }
+    add_lab_charge(connection, visit_id, test.name, test.price_paise.unwrap_or(0))
 }
 
 pub fn set_order_status(
@@ -1046,7 +1087,8 @@ mod tests {
                 .collect::<Result<Vec<_>, _>>()
                 .expect("charge amounts")
         };
-        assert_eq!(amounts, vec![25_000, 15_000]);
+        assert_eq!(amounts, vec![40_000]);
+        assert!(order.items.iter().all(|item| item.ordered_via_profile_id == Some(profile.id)));
         drop(connection);
         std::fs::remove_file(path).ok();
     }

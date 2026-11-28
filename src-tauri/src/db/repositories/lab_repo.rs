@@ -284,7 +284,7 @@ fn map_order_summary(row: &Row<'_>) -> rusqlite::Result<LabOrderSummary> {
 
 const ITEM_SELECT: &str =
     "SELECT i.id, i.lab_order_id, i.lab_test_id, t.name, t.price_paise, \
-     i.result_value, i.result_notes, i.completed_at, i.refused_at, i.refused_reason \
+     i.result_value, i.result_notes, i.completed_at, i.refused_at, i.refused_reason, i.ordered_via_profile_id \
      FROM lab_order_items i JOIN lab_tests t ON t.id = i.lab_test_id";
 
 fn map_item(row: &Row<'_>) -> rusqlite::Result<LabOrderItem> {
@@ -299,6 +299,7 @@ fn map_item(row: &Row<'_>) -> rusqlite::Result<LabOrderItem> {
         completed_at: row.get(7)?,
         refused_at: row.get(8)?,
         refused_reason: row.get(9)?,
+        ordered_via_profile_id: row.get(10)?,
     })
 }
 
@@ -395,24 +396,31 @@ pub fn visit_id_for(connection: &Connection, id: i64) -> Result<Option<i64>, App
         .optional()?)
 }
 
-/// `charge_ids` is positionally aligned with `input.test_ids`: each item keeps
-/// the id of the unpaid charge it created so a refusal can void exactly that
-/// charge without guessing by description or amount.
+/// One row for `lab_order_items`. `charge_id` is the item's own unpaid charge
+/// (so a refusal can void exactly that charge); it is `None` for members of a
+/// bundle-priced profile, which share the profile's single charge.
+pub struct NewOrderItem {
+    pub test_id: i64,
+    pub charge_id: Option<i64>,
+    pub profile_id: Option<i64>,
+}
+
 pub fn create_order(
     connection: &Connection,
     input: &CreateLabOrder,
-    charge_ids: &[i64],
+    items: &[NewOrderItem],
 ) -> Result<LabOrder, AppError> {
     connection.execute(
         "INSERT INTO lab_orders (visit_id, notes) VALUES (?1, ?2)",
         params![input.visit_id, normalized(input.notes.as_deref())],
     )?;
     let id = connection.last_insert_rowid();
-    for (index, test_id) in input.test_ids.iter().enumerate() {
+    for item in items {
         connection.execute(
-            "INSERT INTO lab_order_items (lab_order_id, lab_test_id, charge_id) \
-             VALUES (?1, ?2, ?3)",
-            params![id, test_id, charge_ids.get(index).copied()],
+            "INSERT INTO lab_order_items \
+             (lab_order_id, lab_test_id, charge_id, ordered_via_profile_id) \
+             VALUES (?1, ?2, ?3, ?4)",
+            params![id, item.test_id, item.charge_id, item.profile_id],
         )?;
     }
     order_detail(connection, id)?.ok_or_else(|| AppError::NotFound("created lab order".into()))
