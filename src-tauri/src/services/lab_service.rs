@@ -12,12 +12,14 @@ use crate::models::lab::{
     UpdateLabProfile, UpdateLabTest,
 };
 use crate::models::visit::CreateVisitCharge;
-use crate::services::{audit_service, visit_service};
+use crate::services::lab_test_rules::{self, TestDefinition};
+use crate::services::{audit_service, lab_ranges, visit_service};
 
 const STATUSES: [&str; 4] = ["ordered", "in_progress", "completed", "cancelled"];
 
 pub fn list_tests(db_path: &Path, active_only: bool) -> Result<Vec<LabTest>, AppError> {
-    lab_repo::list_tests(&db::open(db_path)?, active_only)
+    let connection = db::open(db_path)?;
+    lab_test_rules::with_ranges_all(&connection, lab_repo::list_tests(&connection, active_only)?)
 }
 
 /// Doctors and lab staff work on tests and results, never on billing amounts.
@@ -127,7 +129,10 @@ pub fn create_test(db_path: &Path, input: CreateLabTest) -> Result<LabTest, AppE
     validate_test(&input.name, input.price_paise, input.category.as_deref())?;
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction()?;
+    lab_test_rules::validate(&transaction, &definition_of(&input.code, &input.formula, &input.result_type, &input.ranges))?;
     let test = lab_repo::create_test(&transaction, &input)?;
+    lab_ranges::replace_ranges(&transaction, test.id, &input.ranges)?;
+    let test = lab_test_rules::with_ranges(&transaction, test)?;
     transaction.commit()?;
     Ok(test)
 }
@@ -139,7 +144,10 @@ pub fn update_test(db_path: &Path, id: i64, input: UpdateLabTest) -> Result<LabT
     validate_test(&input.name, input.price_paise, input.category.as_deref())?;
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction()?;
+    lab_test_rules::validate(&transaction, &definition_of(&input.code, &input.formula, &input.result_type, &input.ranges))?;
     let test = lab_repo::update_test(&transaction, id, &input)?;
+    lab_ranges::replace_ranges(&transaction, test.id, &input.ranges)?;
+    let test = lab_test_rules::with_ranges(&transaction, test)?;
     transaction.commit()?;
     Ok(test)
 }
@@ -501,6 +509,15 @@ pub fn refuse_item(
         .ok_or_else(|| AppError::NotFound(format!("lab order item {item_id}")))
 }
 
+fn definition_of<'a>(
+    code: &'a Option<String>,
+    formula: &'a Option<String>,
+    result_type: &'a str,
+    ranges: &'a [crate::models::lab::LabReferenceRange],
+) -> TestDefinition<'a> {
+    TestDefinition { code: code.as_deref(), formula: formula.as_deref(), result_type, ranges }
+}
+
 fn validate_test(name: &str, price_paise: i64, category: Option<&str>) -> Result<(), AppError> {
     let name = name.trim();
     if name.is_empty() || name.len() > 100 {
@@ -613,6 +630,7 @@ mod tests {
                 price_paise: 25_000,
                 reference_range: None,
                 unit: None,
+                ..Default::default()
             },
         )
         .expect("test");
@@ -677,6 +695,7 @@ mod tests {
                 price_paise: 5_000,
                 reference_range: Some("12-16".into()),
                 unit: Some("g/dL".into()),
+                ..Default::default()
             },
         )
         .expect("test");
@@ -726,6 +745,7 @@ mod tests {
                 price_paise: 15_000,
                 reference_range: None,
                 unit: None,
+                ..Default::default()
             },
         )
         .expect("glucose test");
@@ -738,6 +758,7 @@ mod tests {
                 price_paise: 40_000,
                 reference_range: None,
                 unit: None,
+                ..Default::default()
             },
         )
         .expect("lipid test");
@@ -871,6 +892,7 @@ mod tests {
                 price_paise: 5_000,
                 reference_range: None,
                 unit: None,
+                ..Default::default()
             },
         )
         .expect("test");
@@ -930,6 +952,7 @@ mod tests {
                 price_paise: 25_000,
                 reference_range: None,
                 unit: None,
+                ..Default::default()
             },
         )
         .expect("CBC test");
@@ -942,6 +965,7 @@ mod tests {
                 price_paise: 15_000,
                 reference_range: None,
                 unit: None,
+                ..Default::default()
             },
         )
         .expect("Hb test");
@@ -1005,6 +1029,7 @@ mod tests {
                 price_paise: 25_000,
                 reference_range: None,
                 unit: None,
+                ..Default::default()
             },
         )
         .expect("test");
@@ -1075,6 +1100,7 @@ mod tests {
                 price_paise: 25_000,
                 reference_range: None,
                 unit: None,
+                ..Default::default()
             },
         )
         .expect("test");
@@ -1088,6 +1114,7 @@ mod tests {
                 price_paise: 99_000,
                 reference_range: None,
                 unit: None,
+                ..Default::default()
             },
             &lab,
         )
@@ -1115,6 +1142,7 @@ mod tests {
                 reference_range: None,
                 unit: None,
                 active: true,
+                ..Default::default()
             },
             &lab,
         )
@@ -1172,6 +1200,7 @@ mod tests {
                 price_paise: 25_000,
                 reference_range: None,
                 unit: None,
+                ..Default::default()
             },
         )
         .expect("test");
@@ -1198,6 +1227,7 @@ mod tests {
                 reference_range: test.reference_range.clone(),
                 unit: test.unit.clone(),
                 active: false,
+                ..Default::default()
             },
         )
         .expect("deactivate test");
