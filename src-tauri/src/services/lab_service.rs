@@ -325,22 +325,31 @@ pub fn list_visit_orders(db_path: &Path, visit_id: i64) -> Result<Vec<LabOrder>,
     if visit_id <= 0 {
         return Err(AppError::Validation("visitId must be positive".into()));
     }
-    lab_repo::list_visit_orders(&db::open(db_path)?, visit_id)
+    let conn = db::open(db_path)?;
+    let mut orders = lab_repo::list_visit_orders(&conn, visit_id)?;
+    crate::services::lab_results::enrich_orders(&conn, &mut orders)?;
+    Ok(orders)
 }
 
 pub fn list_patient_orders(db_path: &Path, patient_id: i64) -> Result<Vec<LabOrder>, AppError> {
     if patient_id <= 0 {
         return Err(AppError::Validation("patientId must be positive".into()));
     }
-    lab_repo::list_patient_orders(&db::open(db_path)?, patient_id)
+    let conn = db::open(db_path)?;
+    let mut orders = lab_repo::list_patient_orders(&conn, patient_id)?;
+    crate::services::lab_results::enrich_orders(&conn, &mut orders)?;
+    Ok(orders)
 }
 
 pub fn get_order(db_path: &Path, id: i64) -> Result<LabOrder, AppError> {
     if id <= 0 {
         return Err(AppError::Validation("id must be positive".into()));
     }
-    lab_repo::find_order(&db::open(db_path)?, id)?
-        .ok_or_else(|| AppError::NotFound(format!("lab order {id}")))
+    let conn = db::open(db_path)?;
+    let mut order = lab_repo::find_order(&conn, id)?
+        .ok_or_else(|| AppError::NotFound(format!("lab order {id}")))?;
+    crate::services::lab_results::enrich_order(&conn, &mut order)?;
+    Ok(order)
 }
 
 /// Creates an order with unpaid `lab` charges. A profile with a bundle price
@@ -490,11 +499,17 @@ pub fn record_result(
             ),
         });
     }
+    if existing.auto_computed || existing.is_calculated {
+        return Err(AppError::Domain {
+            code: "LAB_AUTO_COMPUTED",
+            message: format!("{} is calculated automatically", existing.test_name),
+        });
+    }
     let transaction = connection.transaction()?;
     let item = lab_repo::record_result(&transaction, item_id, &input)?;
     crate::services::lab_formula::compute_calculated_results(order_id, &transaction)?;
     transaction.commit()?;
-    Ok(item)
+    crate::services::lab_results::enrich_item(&connection, item)
 }
 
 /// Refusing one test never deletes it: the item is marked refused and its

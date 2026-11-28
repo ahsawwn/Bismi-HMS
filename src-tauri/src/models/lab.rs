@@ -118,6 +118,19 @@ pub struct LabOrderItem {
     /// Set when the test came from a profile; bundle-priced members share the
     /// profile's single charge instead of having their own.
     pub ordered_via_profile_id: Option<i64>,
+    pub result_type: String,
+    /// True once the value was written by the formula engine.
+    pub auto_computed: bool,
+    /// The test has a formula, so its value is never typed by hand.
+    pub is_calculated: bool,
+    /// Range resolved for the patient's gender/age (filled by lab_results).
+    pub reference_range: Option<LabReferenceRange>,
+    /// Formula input codes that still have no numeric result.
+    pub pending_inputs: Vec<String>,
+    #[serde(skip)]
+    pub test_code: Option<String>,
+    #[serde(skip)]
+    pub formula: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]

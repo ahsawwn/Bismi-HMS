@@ -284,7 +284,8 @@ fn map_order_summary(row: &Row<'_>) -> rusqlite::Result<LabOrderSummary> {
 
 const ITEM_SELECT: &str =
     "SELECT i.id, i.lab_order_id, i.lab_test_id, t.name, t.price_paise, \
-     i.result_value, i.result_notes, i.completed_at, i.refused_at, i.refused_reason, i.ordered_via_profile_id \
+     i.result_value, i.result_notes, i.completed_at, i.refused_at, i.refused_reason, i.ordered_via_profile_id, \
+     i.auto_computed, COALESCE(t.result_type, 'numeric'), UPPER(t.code), t.formula \
      FROM lab_order_items i JOIN lab_tests t ON t.id = i.lab_test_id";
 
 fn map_item(row: &Row<'_>) -> rusqlite::Result<LabOrderItem> {
@@ -300,6 +301,15 @@ fn map_item(row: &Row<'_>) -> rusqlite::Result<LabOrderItem> {
         refused_at: row.get(8)?,
         refused_reason: row.get(9)?,
         ordered_via_profile_id: row.get(10)?,
+        auto_computed: row.get::<_, i64>(11)? != 0,
+        result_type: row.get(12)?,
+        test_code: row.get(13)?,
+        is_calculated: row
+            .get::<_, Option<String>>(14)?
+            .is_some_and(|f| !f.trim().is_empty()),
+        formula: row.get(14)?,
+        reference_range: None,
+        pending_inputs: Vec::new(),
     })
 }
 
