@@ -92,7 +92,7 @@ The backend constants in `src-tauri/src/auth.rs` are authoritative; `src/feature
 | Area / commands | Allowed roles | Constant |
 | --- | --- | --- |
 | Settings, audit log, backup/restore, daily-record finalize/reopen/notes, doctor and staff CRUD, user management, lab test create/update, close shift | admin | `ADMIN_ONLY` |
-| Create/update patient, create/delete visit, set visit status, add/delete visit charge, open shift, issue token, `print_packet`, ward/bed CRUD, admit/discharge/transfer | admin, reception | `DESK_ROLES` |
+| Create/update patient, create/delete visit, set visit status, add/delete visit charge, open shift, issue token, `print_packet`, `list_print_inbox`, `generate_print_request_pdf`, `poll_print_request`, `mark_printed`, ward/bed CRUD, admit/discharge/transfer | admin, reception | `DESK_ROLES` |
 | Daily-record reads, dashboard, expenses, incomes, invoices/receipts, payroll, all reports, global search, shift reads | admin, reception, accountant | `FINANCE_ROLES` |
 | Patient and visit reads (`list_patients`, `search_patients`, `get_patient`, `list_visits`, `get_visit`), `get_consultation`, `get_print_readiness`, `list_wards`, `list_beds`, `list_admissions`, `list_bed_transfers`, `get_ipd_summary` | admin, reception, doctor | `CLINICAL_READ_ROLES` |
 | `create_lab_order` and all prescription commands | admin, reception, doctor | `PRESCRIBER_ROLES` |
@@ -105,6 +105,8 @@ The backend constants in `src-tauri/src/auth.rs` are authoritative; `src/feature
 | `list_on_duty_doctors` | admin, reception | `DESK_ROLES` |
 | `set_doctor_duty` | admin, doctor (a doctor may only change their own flag) | `DUTY_ROLES` |
 | `list_doctor_notifications`, `mark_doctor_notification_read` | admin, doctor (a doctor only reads their own feed) | `DOCTOR_READ_ROLES` |
+| `request_print` | admin, reception, doctor, lab; doctor may only submit `prescription`, lab only `lab_report`; doctor is scoped to own visits | `PRINT_REQUEST_ROLES` |
+| `list_pending_print_requests`, `approve_print_request`, `reject_print_request` | admin, lab | `LAB_ROLES` |
 
 Consequences worth stating plainly: **`list_expenses` returns `FORBIDDEN` for doctor and lab**, **`create_visit` returns `FORBIDDEN` for lab**, and doctor/lab never see billing amounts, charges, or revenues. `visit_service::list_for`/`get_for` replace invoice numbers, totals, and charges with a clinical DTO for those roles; the fields are absent from the JSON, not merely hidden by CSS. Frontend paths mirror the matrix approximately: `/queue` is admin+reception and `/doctor/queue` is admin+doctor, while backend `list_queue` remains admin+reception+doctor.
 
@@ -137,6 +139,8 @@ Each `lab_order_items` row created after version 8 stores the id of the `visit_c
 Consultations are saved by doctors (or admins) against a visit; a doctor can only save their own linked `doctorId`. Completing one sets `completed_at` and moves the matching token from `in_consult` to `done` in one transaction. Completion is final: a conditional `DO UPDATE ... WHERE completed_at IS NULL` makes `CONSULTATION_COMPLETED` race-safe. `get_print_readiness` derives readiness from that sign-off plus every non-refused lab item on active orders, and prints no billing data itself.
 
 A print packet is ready only when the consultation has `completed_at` and every non-refused lab item on a non-cancelled order is `completed` or `refused`. Cancelled orders are excluded from both readiness and the PDF, so the document can never contain pending work that was declared ready. The consolidated packet prints prescription → lab report → invoice; an unissued invoice returns `INVOICE_NOT_ISSUED` and an unready visit returns `PRINT_NOT_READY` with the blocking reasons. It is a reception-only front-desk action (admin retains superuser access), so clinical staff cannot trigger billing output. Tauri calls `print_packet` and opens the generated path; web calls the bearer-authenticated `GET /api/print-packet/{visitId}` route. Both paths call the same readiness check and PDF builder, produce byte-identical documents, and use `DESK_ROLES`.
+
+**Reception print inbox.** Doctors submit `prescription` jobs from the doctor queue; lab staff submit `lab_report` jobs from completed lab orders. `request_print` is role-gated at the matrix and again by kind inside the service, and a doctor can only submit a visit linked to their own `doctorId`. Prescriptions and invoices are auto-approved; lab reports and packets wait for lab approval. `list_print_inbox` returns only `approved`/`printed` jobs, newest first, including reprints. The browser downloads the PDF from the desk-only `GET /api/print-request/{id}/pdf` route; the desktop opens `generate_print_request_pdf`. Both call the same `ensure_printable` guard and PDF builders. Prescription and lab-report PDFs contain no prices, charges, or invoice totals; only the invoice and packet builders emit money.
 
 ## Request flow
 

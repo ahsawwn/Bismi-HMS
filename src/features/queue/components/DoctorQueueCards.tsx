@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import { Check, ClipboardPlus, Pill } from "lucide-react";
+import { Check, ClipboardPlus, Pill, Printer } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
@@ -12,6 +12,7 @@ interface DoctorQueueCardsProps {
   onMarkDone: (token: VisitToken) => void;
   onRecordConsultation: (token: VisitToken) => void;
   onPrescribe: (token: VisitToken) => void;
+  onSendPrescription: (token: VisitToken) => void;
 }
 
 /** Thumb-first queue for a doctor with the patient standing in front of them. */
@@ -21,6 +22,7 @@ export function DoctorQueueCards({
   onMarkDone,
   onRecordConsultation,
   onPrescribe,
+  onSendPrescription,
 }: DoctorQueueCardsProps) {
   if (tokens.length === 0) {
     return (
@@ -78,7 +80,14 @@ export function DoctorQueueCards({
                 </Button>
                 <Button
                   size="sm"
-                  className="col-span-2"
+                  variant="outline"
+                  disabled={!actionable}
+                  onClick={() => onSendPrescription(token)}
+                >
+                  <Printer /> Send Rx
+                </Button>
+                <Button
+                  size="sm"
                   disabled={busyId === token.id || token.status !== "in_consult"}
                   onClick={() => onMarkDone(token)}
                 >

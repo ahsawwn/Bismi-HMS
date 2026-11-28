@@ -40,8 +40,8 @@ use crate::commands::notifications::{
     list_doctor_notifications, mark_doctor_notification_read,
 };
 use crate::commands::print_requests::{
-    approve_print_request, list_pending_print_requests, mark_printed, poll_print_request,
-    reject_print_request, request_print,
+    approve_print_request, generate_print_request_pdf, list_pending_print_requests,
+    list_print_inbox, mark_printed, poll_print_request, reject_print_request, request_print,
 };
 use crate::commands::labs::{
     create_lab_order, create_lab_profile, create_lab_test, get_lab_order, get_lab_profile,
@@ -180,6 +180,8 @@ pub fn run() {
             reject_print_request,
             poll_print_request,
             mark_printed,
+            list_print_inbox,
+            generate_print_request_pdf,
             get_consultation,
             save_consultation,
             get_print_readiness,

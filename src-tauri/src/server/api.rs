@@ -70,6 +70,7 @@ pub fn router(state: AppState) -> Router<AppState> {
         // bearer auth or the generic command dispatcher.
         .route("/queue/display", get(queue_display))
         .route("/print-packet/{visit_id}", get(print_packet_download))
+        .route("/print-request/{id}/pdf", get(print_request_download))
         .merge(commands)
         .fallback(api_not_found)
 }
@@ -165,6 +166,29 @@ async fn print_packet_download(
         .header(
             header::CONTENT_DISPOSITION,
             format!("inline; filename=\"packet-{visit_id}.pdf\""),
+        )
+        .body(Body::from(bytes))
+        .map_err(|_| {
+            ApiError::bad_request("PDF_RESPONSE_FAILED", "Could not build the PDF response")
+        })?)
+}
+
+/// The reception print inbox downloads one released job by request id.
+/// Desk-only, and the service re-checks that the job is approved.
+async fn print_request_download(
+    State(state): State<AppState>,
+    Path(id): Path<i64>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    let token = bearer(&headers)?.to_owned();
+    session_service::authorize(&state.db_path, &token, &auth::DESK_ROLES)?;
+    let bytes = report_service::print_request_bytes(&state.db_path, id)?;
+    Ok(Response::builder()
+        .status(StatusCode::OK)
+        .header(header::CONTENT_TYPE, "application/pdf")
+        .header(
+            header::CONTENT_DISPOSITION,
+            format!("inline; filename=\"print-request-{id}.pdf\""),
         )
         .body(Body::from(bytes))
         .map_err(|_| {

@@ -38,12 +38,35 @@ function normalizeError(error: unknown): CommandError {
   };
 }
 
+function snakeToCamel(key: string): string {
+  return key.replace(/_([a-z0-9])/g, (_, letter: string) => letter.toUpperCase());
+}
+
+/**
+ * Tauri v2 exposes Rust command parameters as camelCase keys (`businessDate`),
+ * while feature APIs use the wire format's snake_case. The HTTP dispatcher
+ * already accepts both; add camelCase aliases here so one payload works through
+ * either door without changing every feature API.
+ */
+export function withCommandAliases(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(withCommandAliases);
+  if (typeof value !== "object" || value === null) return value;
+  const result: Record<string, unknown> = {};
+  for (const [key, item] of Object.entries(value)) {
+    const normalized = withCommandAliases(item);
+    result[key] = normalized;
+    const camel = snakeToCamel(key);
+    if (camel !== key && !(camel in result)) result[camel] = normalized;
+  }
+  return result;
+}
+
 export async function invokeCommand<T>(
   command: string,
   args?: Record<string, unknown>,
 ): Promise<CommandResult<T>> {
   try {
-    const data = await invoke<T>(command, args);
+    const data = await invoke<T>(command, withCommandAliases(args) as Record<string, unknown> | undefined);
     return { ok: true, data };
   } catch (error) {
     return { ok: false, error: normalizeError(error) };

@@ -25,6 +25,9 @@ pub const LAB_READ_ROLES: [Role; 4] = [Role::Admin, Role::Reception, Role::Docto
 pub const PHARMACY_ROLES: [Role; 2] = [Role::Admin, Role::Pharmacy];
 pub const DUTY_ROLES: [Role; 2] = [Role::Admin, Role::Doctor];
 pub const DOCTOR_READ_ROLES: [Role; 2] = [Role::Admin, Role::Doctor];
+/// Clinical roles submit work to the reception print inbox; the service
+/// restricts which kind each role may submit.
+pub const PRINT_REQUEST_ROLES: [Role; 4] = [Role::Admin, Role::Reception, Role::Doctor, Role::Lab];
 
 /// HTTP command names resolve to the same role lists used by Tauri commands.
 /// Unknown names are rejected by the dispatcher rather than defaulting open.
@@ -64,7 +67,10 @@ pub fn roles_for(command: &str) -> Option<&'static [Role]> {
 
         "create_lab_test" | "update_lab_test" | "create_lab_profile" | "update_lab_profile"
         | "set_lab_order_status" | "record_lab_result" | "refuse_lab_item" => &LAB_ROLES,
-        "request_print" | "poll_print_request" | "mark_printed" => &DESK_ROLES,
+        "request_print" => &PRINT_REQUEST_ROLES,
+        "poll_print_request" | "mark_printed" | "list_print_inbox" | "generate_print_request_pdf" => {
+            &DESK_ROLES
+        }
         "list_pending_print_requests" | "approve_print_request" | "reject_print_request" => &LAB_ROLES,
 
         "list_lab_tests" | "list_lab_profiles" | "get_lab_profile" | "list_lab_orders"

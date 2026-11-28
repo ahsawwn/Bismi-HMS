@@ -52,6 +52,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { to: "/queue", label: "Queue", shortLabel: "Queue", icon: ListOrdered },
       { to: "/", label: "Visits", shortLabel: "Visits", icon: ClipboardList },
       { to: "/patients", label: "Patients", shortLabel: "Patients", icon: Users },
+      { to: "/print-inbox", label: "Print inbox", shortLabel: "Print", icon: Printer },
     ],
   },
   {

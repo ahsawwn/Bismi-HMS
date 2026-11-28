@@ -9,6 +9,7 @@ import { DoctorDutyToggle } from "@/features/doctors/components/DoctorDutyToggle
 import { useDoctors } from "@/features/doctors/hooks/useDoctors";
 import { useDoctorHandoffNotifications } from "@/features/notifications/hooks/useDoctorHandoffNotifications";
 import { PrescriptionDialog } from "@/features/prescriptions/components/PrescriptionDialog";
+import { useRequestPrint } from "@/features/print-requests/hooks/usePrintRequests";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { Button } from "@/shared/components/ui/button";
@@ -31,6 +32,7 @@ export default function DoctorQueuePage() {
   const isDoctor = user?.role === "doctor";
   const callNext = useCallNextToken();
   const setStatus = useSetTokenStatus();
+  const sendPrescription = useRequestPrint();
   const notificationsEnabled = isDoctor && user?.doctorId != null;
   useDoctorHandoffNotifications(notificationsEnabled);
   const ownDoctor = isDoctor ? doctors.data?.find((doctor) => doctor.id === user?.doctorId) : undefined;
@@ -54,6 +56,16 @@ export default function DoctorQueuePage() {
         },
         onError: (error) => toast.error(error.message),
         onSettled: () => setCalling(false),
+      },
+    );
+  }
+
+  function handleSendPrescription(token: VisitToken) {
+    sendPrescription.mutate(
+      { visitId: token.visitId, labOrderId: null, kind: "prescription" },
+      {
+        onSuccess: () => toast.success(`Prescription for ${token.patientName} sent to reception`),
+        onError: (error) => toast.error(error.message),
       },
     );
   }
@@ -140,6 +152,7 @@ export default function DoctorQueuePage() {
                 onMarkDone={handleMarkDone}
                 onRecordConsultation={setConsulting}
                 onPrescribe={setPrescribing}
+                onSendPrescription={handleSendPrescription}
               />
             </div>
             <div className="md:hidden">
@@ -149,6 +162,7 @@ export default function DoctorQueuePage() {
                 onMarkDone={handleMarkDone}
                 onRecordConsultation={setConsulting}
                 onPrescribe={setPrescribing}
+                onSendPrescription={handleSendPrescription}
               />
             </div>
           </>

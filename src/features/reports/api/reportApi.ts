@@ -3,6 +3,7 @@ import { openPath } from "@tauri-apps/plugin-opener";
 import { apiCall, apiDownload } from "@/shared/lib/api";
 import { idSchema } from "@/shared/schemas/primitives";
 import { isTauri } from "@/shared/lib/tauri";
+import { getServerUrl } from "@/shared/lib/serverConfig";
 import {
   dateRangeSchema,
   monthSchema,
@@ -61,7 +62,7 @@ export function openReport(path: string): Promise<void> {
  */
 export async function printVisitPacket(visitId: number): Promise<void> {
   const id = idSchema.parse(visitId);
-  if (isTauri()) {
+  if (isTauri() && (await getServerUrl()) === null) {
     const path = await apiCall("POST", "/print_packet", { visitId: id }, reportPathSchema);
     await openReport(path);
     return;

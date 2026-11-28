@@ -212,6 +212,12 @@ pub fn call(
         }
         "poll_print_request" => ok(print_request_service::get(db, arg_i64(&args, "id")?)),
         "mark_printed" => ok(print_request_service::mark_printed(db, arg_i64(&args, "id")?, user)),
+        "list_print_inbox" => ok(print_request_service::list_inbox(db)),
+        "generate_print_request_pdf" => ok(report_service::print_request_pdf(
+            db,
+            arg_i64(&args, "id")?,
+        )
+        .map(|path| path.to_string_lossy().into_owned())),
 
         // Doctor handoff notifications.
         "list_doctor_notifications" => ok(notification_service::list_for(db, user)),
@@ -596,9 +602,21 @@ mod tests {
         assert_eq!(lab_consult.err().map(|error| error.status.as_u16()), Some(403));
         let doctor_refusal = call(&state, &user(Role::Doctor), "refuse_lab_item", Value::Null);
         assert_eq!(doctor_refusal.err().map(|error| error.status.as_u16()), Some(403));
-        for (role, cmd) in [(Role::Doctor, "request_print"), (Role::Lab, "request_print"), (Role::Reception, "approve_print_request"), (Role::Doctor, "reject_print_request")] {
+        for (role, cmd) in [
+            (Role::Reception, "approve_print_request"),
+            (Role::Doctor, "reject_print_request"),
+            (Role::Doctor, "list_print_inbox"),
+            (Role::Lab, "mark_printed"),
+            (Role::Doctor, "generate_print_request_pdf"),
+        ] {
             let denied = call(&state, &user(role), cmd, Value::Null);
             assert_eq!(denied.err().map(|error| error.status.as_u16()), Some(403), "{cmd}");
+        }
+        // Clinical roles may submit their own documents; the service limits the kind.
+        for (role, kind) in [(Role::Doctor, "prescription"), (Role::Lab, "lab_report")] {
+            let payload = serde_json::json!({ "visitId": 1, "labOrderId": null, "kind": kind });
+            let allowed = call(&state, &user(role), "request_print", payload);
+            assert_ne!(allowed.err().map(|error| error.status.as_u16()), Some(403), "{kind}");
         }
     }
 

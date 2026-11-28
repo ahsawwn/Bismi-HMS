@@ -6,14 +6,17 @@ use chrono::{Local, NaiveDate};
 use crate::db::{
     self,
     repositories::{
-        dashboard_repo, lab_repo, prescription_repo, report_repo, salary_payment_repo, shift_repo,
-        staff_repo, visit_repo,
+        dashboard_repo, lab_repo, prescription_repo, print_request_repo, report_repo,
+        salary_payment_repo, shift_repo, staff_repo, visit_repo,
     },
 };
 use crate::errors::AppError;
 use crate::models::report::{DateRange, PayslipInput};
 use crate::reports::pdf::{format_pkr, PdfReport};
-use crate::services::{consultation_service, daily_record_service, salary_service, settings_service};
+use crate::services::{
+    consultation_service, daily_record_service, print_request_service, salary_service,
+    settings_service,
+};
 
 /// Builds a PDF with the configured hospital letterhead and report title.
 fn branded(db_path: &Path, document_title: &str, report_title: &str) -> Result<PdfReport, AppError> {
@@ -127,6 +130,10 @@ fn shift_report_in(
 /// Generates the printed invoice for a completed visit. Invoice numbers are
 /// assigned once at completion, so this never regenerates a number.
 pub fn invoice_pdf(db_path: &Path, visit_id: i64) -> Result<PathBuf, AppError> {
+    finish_in(build_invoice(db_path, visit_id)?, "invoice", None)
+}
+
+fn build_invoice(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppError> {
     if visit_id <= 0 {
         return Err(AppError::Validation("visitId must be positive".into()));
     }
@@ -168,7 +175,7 @@ pub fn invoice_pdf(db_path: &Path, visit_id: i64) -> Result<PathBuf, AppError> {
     );
     pdf.money_row("Total", detail.visit.total_paise);
     pdf.signature_lines();
-    finish_in(pdf, "invoice", None)
+    Ok(pdf)
 }
 
 /// One print-ready document per visit: prescription, then laboratory report,
@@ -318,6 +325,153 @@ fn build_print_packet(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
         &[2.0, 5.0, 2.0, 2.0],
     );
     pdf.money_row("Total", detail.visit.total_paise);
+    pdf.signature_lines();
+    Ok(pdf)
+}
+
+/// Bytes for one released print-request job. The browser cannot open a
+/// server-local path, so the reception inbox downloads these directly.
+/// Prescription and lab-report sheets never carry charges or invoice totals.
+pub fn print_request_pdf(db_path: &Path, request_id: i64) -> Result<PathBuf, AppError> {
+    let bytes = print_request_bytes(db_path, request_id)?;
+    let path = output_path("print_request")?;
+    std::fs::write(&path, bytes)?;
+    Ok(path)
+}
+
+pub fn print_request_bytes(db_path: &Path, request_id: i64) -> Result<Vec<u8>, AppError> {
+    let connection = db::open(db_path)?;
+    let request = print_request_repo::get(&connection, request_id)?
+        .ok_or_else(|| AppError::NotFound(format!("Print request {request_id}")))?;
+    print_request_service::ensure_printable(&request)?;
+    match request.kind.as_str() {
+        "prescription" => Ok(build_prescription(db_path, request.visit_id)?.into_bytes()?),
+        "lab_report" => Ok(build_lab_report(db_path, request.visit_id, request.lab_order_id)?.into_bytes()?),
+        "invoice" => Ok(build_invoice(db_path, request.visit_id)?.into_bytes()?),
+        "packet" => Ok(build_print_packet(db_path, request.visit_id)?.into_bytes()?),
+        other => Err(AppError::Validation(format!("Unknown print kind: {other}"))),
+    }
+}
+
+fn build_prescription(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppError> {
+    let connection = db::open(db_path)?;
+    let visit = visit_repo::find_summary(&connection, visit_id)?
+        .ok_or_else(|| AppError::NotFound(format!("visit {visit_id}")))?;
+    let mut pdf = branded(
+        db_path,
+        &format!("Prescription - Visit #{visit_id}"),
+        "Prescription",
+    )?;
+    pdf.key_value("Patient", &visit.patient_name);
+    pdf.key_value("Doctor", visit.doctor_name.as_deref().unwrap_or("—"));
+    pdf.key_value("Visit", &format!("#{} · {}", visit.id, visit.created_at));
+    let prescriptions = prescription_repo::list_for_visit(&connection, visit_id)?;
+    if prescriptions.is_empty() {
+        pdf.paragraph("No prescription recorded.");
+    }
+    for (index, prescription) in prescriptions.iter().enumerate() {
+        pdf.key_value(
+            &format!("Prescription {}", index + 1),
+            &format!(
+                "{} · {}",
+                prescription.prescription.doctor_name.as_deref().unwrap_or("—"),
+                prescription.prescription.created_at
+            ),
+        );
+        pdf.key_value(
+            "Complaints",
+            prescription.prescription.complaints.as_deref().unwrap_or("—"),
+        );
+        pdf.key_value(
+            "Diagnosis",
+            prescription.prescription.diagnosis.as_deref().unwrap_or("—"),
+        );
+        pdf.key_value(
+            "Advice",
+            prescription.prescription.advice.as_deref().unwrap_or("—"),
+        );
+        let rows: Vec<Vec<String>> = prescription
+            .items
+            .iter()
+            .map(|item| {
+                vec![
+                    item.medicine_name.clone(),
+                    item.dosage.clone().unwrap_or_else(|| "—".into()),
+                    item.frequency.clone().unwrap_or_else(|| "—".into()),
+                    item.duration_days.map(|d| d.to_string()).unwrap_or_else(|| "—".into()),
+                    item.instructions.clone().unwrap_or_else(|| "—".into()),
+                ]
+            })
+            .collect();
+        pdf.table(
+            &["Medicine", "Dosage", "Frequency", "Days", "Instructions"],
+            &rows,
+            &[3.0, 2.0, 2.0, 1.0, 4.0],
+        );
+    }
+    pdf.signature_lines();
+    Ok(pdf)
+}
+
+fn build_lab_report(
+    db_path: &Path,
+    visit_id: i64,
+    lab_order_id: Option<i64>,
+) -> Result<PdfReport, AppError> {
+    let connection = db::open(db_path)?;
+    let visit = visit_repo::find_summary(&connection, visit_id)?
+        .ok_or_else(|| AppError::NotFound(format!("visit {visit_id}")))?;
+    let orders: Vec<_> = match lab_order_id {
+        Some(id) => lab_repo::find_order(&connection, id)?.into_iter().collect(),
+        None => lab_repo::list_visit_orders(&connection, visit_id)?
+            .into_iter()
+            .filter(|order| order.status != "cancelled")
+            .collect(),
+    };
+    if orders.is_empty() {
+        return Err(AppError::NotFound("lab report has no active order".into()));
+    }
+    let mut pdf = branded(
+        db_path,
+        &format!("Lab report - Visit #{visit_id}"),
+        "Laboratory report",
+    )?;
+    pdf.key_value("Patient", &visit.patient_name);
+    pdf.key_value("Doctor", visit.doctor_name.as_deref().unwrap_or("—"));
+    pdf.key_value("Visit", &format!("#{} · {}", visit.id, visit.created_at));
+    for order in orders {
+        if order.visit_id != visit_id {
+            return Err(AppError::Validation("lab order belongs to another visit".into()));
+        }
+        if order.status == "cancelled" {
+            return Err(AppError::Domain {
+                code: "PRINT_REQUEST_NOT_APPROVED",
+                message: "A cancelled lab order cannot be printed".into(),
+            });
+        }
+        pdf.key_value("Order", &format!("#{} · {}", order.id, order.ordered_at));
+        let rows: Vec<Vec<String>> = order
+            .items
+            .iter()
+            .map(|item| {
+                let result = match &item.refused_reason {
+                    Some(reason) => format!("REFUSED: {reason}"),
+                    None => item.result_value.clone().unwrap_or_else(|| "—".into()),
+                };
+                vec![
+                    item.test_name.clone(),
+                    result,
+                    item.result_notes.clone().unwrap_or_else(|| "—".into()),
+                    item.completed_at.clone().unwrap_or_else(|| "—".into()),
+                ]
+            })
+            .collect();
+        pdf.table(
+            &["Test", "Result", "Notes", "Completed"],
+            &rows,
+            &[3.0, 4.0, 5.0, 3.0],
+        );
+    }
     pdf.signature_lines();
     Ok(pdf)
 }

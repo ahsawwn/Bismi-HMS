@@ -4,21 +4,49 @@ import { toast } from "sonner";
 import {
   approvePrintRequest,
   listPendingPrintRequests,
+  listPrintInbox,
   markPrinted,
+  openPrintRequest,
   pollPrintRequest,
   rejectPrintRequest,
   requestPrint,
 } from "../api/printRequestApi";
-import type { RejectPrintRequestInput } from "../schemas/printRequestSchema";
+import type { PrintRequest, RejectPrintRequestInput } from "../schemas/printRequestSchema";
 
 export const printRequestKeys = {
   all: ["print-requests"] as const,
   pending: () => [...printRequestKeys.all, "pending"] as const,
+  inbox: () => [...printRequestKeys.all, "inbox"] as const,
   detail: (id: number) => [...printRequestKeys.all, "detail", id] as const,
 };
 
 export function useRequestPrint() {
   return useMutation({ mutationFn: requestPrint, onError: (error) => toast.error(error.message) });
+}
+
+/** Reception's release queue: auto-approved jobs plus lab-approved reports. */
+export function usePrintInbox(intervalMs = 10_000) {
+  return useQuery({
+    queryKey: printRequestKeys.inbox(),
+    queryFn: listPrintInbox,
+    refetchInterval: intervalMs,
+  });
+}
+
+/** Opens the document, then records the print so the inbox shows it as done. */
+export function useOpenPrintRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (request: PrintRequest) => {
+      await openPrintRequest(request.id);
+      if (request.status === "approved") {
+        await markPrinted(request.id);
+      }
+      return request;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: printRequestKeys.inbox() }),
+    onError: (error) => toast.error(error.message),
+  });
 }
 
 /** Polls every 3s while the lab has not decided yet. */
