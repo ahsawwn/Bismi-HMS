@@ -1,6 +1,6 @@
 # Architecture
 
-Bismi Complex Hospital is **one Tauri v2 binary with two front doors**: the desktop webview (`tauri://`) using Tauri IPC, and an embedded Axum HTTP server that binds `0.0.0.0:3777` by default for LAN browsers and the waiting-room display. Both doors load the same built SPA from `dist/` and call the same Rust services; SQLite is the only source of truth. Money is integer paisa (1/100 PKR), displayed as `Rs 1,234.56`.
+Bismi Complex Hospital is **one Tauri v2 binary with two front doors**: the desktop webview (`tauri://`) using Tauri IPC, and an embedded Axum server that binds `0.0.0.0:3777` by default (HTTPS when a certificate pair is installed) for LAN browsers and the waiting-room display. Both doors load the same built SPA from `dist/` and call the same Rust services; SQLite is the only source of truth. Money is integer paisa (1/100 PKR), displayed as `Rs 1,234.56`.
 
 There are **no seeded users**. First launch shows administrator setup; later launches require username and password. The six roles are `admin`, `reception`, `doctor`, `lab`, `pharmacy`, and `accountant`. The backend enforces them on every command and every HTTP request, not just in the UI.
 
@@ -19,7 +19,7 @@ There are **no seeded users**. First launch shows administrator setup; later lau
 9. **Money is integer paisa on both sides.** Call `formatMoney(paise)` only at display time; never store float rupees.
 10. **One binary, two front doors.** Desktop and HTTP are transports over the same services, never separate implementations.
 11. **Tauri front door.** `invokeCommand<T>()` wraps `@tauri-apps/api/core`; the persisted token lives in `tauri-plugin-store` and is restored into Rust session state via `restore_session`.
-12. **HTTP front door.** `server::spawn` reads `server.enabled` (default `true`) and `server.port` (default `3777`; invalid or `0` falls back to `3777`) at startup, then binds Axum to `0.0.0.0:{port}`. A busy port is logged but never blocks the desktop window.
+12. **HTTP front door.** `server::spawn` reads `server.enabled` (default `true`) and `server.port` (default `3777`; invalid or `0` falls back to `3777`) at startup, then binds Axum to `0.0.0.0:{port}`. If `tls/cert.pem` and `tls/key.pem` exist beside the database (or in `BCH_TLS_DIR`), it serves HTTPS with rustls instead; otherwise it falls back to plain HTTP. A busy port is logged but never blocks the desktop window.
 13. **Same SPA.** `web_dist()` resolves `dist/` (bundle or dev path). Unknown non-API paths fall back to `index.html`, so React Router handles `/login`, `/queue-display`, and deep links on both doors.
 14. **Thin adapters.** Tauri commands and Axum handlers/dispatcher parse arguments and call services. Validation of business rules, permissions, and transactions stays in `services/`, written once.
 15. **One role matrix, enforced at both doors.** `src-tauri/src/auth.rs` is canonical. Unknown HTTP command names are rejected by `roles_for()` → 404; they never default to open.
@@ -66,7 +66,7 @@ There are **no seeded users**. First launch shows administrator setup; later lau
 47. Refusing a lab test soft-voids the linked **unpaid** `visit_charge` in the same transaction (`voided_at`/`voided_reason`); paid charges remain billable. Nothing is deleted, and the refusal is audited.
 48. A consolidated print packet is ready only when the consultation has `completed_at` set and every non-refused lab item is `completed`/`refused`. Packet order is prescription → lab report → invoice. This is a reception-only front-desk operation; admin retains superuser access, and doctor/lab never print billing.
 49. Doctor and lab are clinical roles: they get `FORBIDDEN` on `list_expenses`, and lab gets `FORBIDDEN` on `create_visit`. Doctor/lab never see billing amounts, charges, or revenues.
-50. The LAN HTTP door is a trusted-LAN convenience, not an internet service: bearer tokens travel unencrypted, self-signed HTTPS is future work, and port `3777` must not be exposed to the internet. See [LAN trust](#lan-trust).
+50. The LAN HTTP door is a trusted-LAN convenience, not an internet service: install the hospital CA to get HTTPS on `bismi.local`, never expose port `3777` to the internet, and treat the plain-HTTP fallback as a temporary setup mode. See [LAN trust](#lan-trust).
 51. Inpatient stays use `wards`, `beds`, `admissions`, and `bed_transfers`; admitting sets `visits.visit_type = 'ipd'` when a visit is linked. One active stay per patient and per bed is enforced by partial unique indexes and conditional transactions. Discharge frees the bed and transfer closes the old stay, opens a new one, records the move, and keeps one active stay. Ward/bed/stay changes are front-desk only; clinical roles may read the board, but doctor reads omit bed and stay rates just as clinical visit reads omit charges.
 
 ## Roles and authority
@@ -202,11 +202,24 @@ Until a domain is implemented, its page renders the shared `<EmptyState />` with
 
 The embedded server binds `0.0.0.0:{port}` (`3777` by default), so the SPA and API are reachable from any device on the same LAN.
 
-**Deployment contract.** One machine (normally the owner laptop) is the host and keeps `server.enabled = true`. It alone owns the authoritative `bismi.db`. Reception and lab desktops open **LAN connection** in the app and store `http://HOST-IP:3777` in `client.json`; with that value set, `apiCall()` uses HTTP instead of Tauri IPC and `restorePersistedSession()` skips the local session slot. Phone browsers open `http://HOST-IP:3777/login` and use same-origin relative `/api` calls automatically. All clients therefore share the host's users, sessions, catalogs, and records; no replication or conflict resolution is needed.
+**Deployment contract.** One machine (normally the owner laptop) is the host and keeps `server.enabled = true`. It alone owns the authoritative `bismi.db`. Reception and lab desktops open **LAN connection** in the app and store `https://bismi.local:3777` in `client.json`; with that value set, `apiCall()` uses HTTP(S) instead of Tauri IPC and `restorePersistedSession()` skips the local session slot. Phone browsers open `https://bismi.local:3777/login` and use same-origin relative `/api` calls automatically. All clients therefore share the host's users, sessions, catalogs, and records; no replication or conflict resolution is needed.
 
 `db::open()` enables WAL, `synchronous = NORMAL`, and a 15-second busy timeout so readers and writers from several devices can coexist; session heartbeats are throttled to once a minute. TanStack Query refetches on window focus/reconnect, and queue, lab, visit, dashboard, and shift screens poll on short intervals. Backup/restore remains host-only because it replaces the live database file.
 
-**Trust boundary.** Bearer tokens and all payloads travel over plain HTTP, and `/api` uses permissive CORS for same-LAN clients. **Use it only on a trusted, isolated LAN; do not forward or expose port `3777` to the internet.** Self-signed HTTPS would protect the wire but requires certificate distribution and browser trust prompts, so it is future work rather than a shipped setting. The tradeoff is convenience on a controlled network now versus encryption later.
+**Trust boundary.** `/api` uses permissive CORS for same-LAN clients, so port `3777` must never be forwarded to the internet. With the certificate pair installed, bearer tokens and payloads are encrypted, and the trusted CA makes `https://bismi.local:3777` a secure context, which is what lets the service worker register and the PWA install on phones. Without the pair the server still starts on plain HTTP for setup; browsers then refuse service-worker registration on a LAN IP.
+
+### LAN HTTPS and `bismi.local`
+
+Run these once on the host (PowerShell in the project folder):
+
+```powershell
+.\scripts\generate-lan-cert.ps1
+node scripts\advertise-bismi-local.mjs
+```
+
+The first command creates a private CA (`ca.crt`, `ca.key`, `ca.pfx`) and a server certificate in `%APPDATA%\bismi-complex-hospital\tls\`. The server certificate has SANs for `bismi.local`, `localhost`, `127.0.0.1`, and every non-loopback LAN IPv4 address of the host, so it stays valid if Wi-Fi/IP changes. `ca.key` and `ca.pfx` never leave the host; `cert.pem` and `key.pem` are read by the embedded server. Restart the app after generating.
+
+Distribute only `ca.crt` to staff and doctor devices and install it as a trusted root CA (Windows: double-click → Local Machine → Trusted Root Certification Authorities; Android: Security → Encryption & credentials → Install from storage; iOS: open the file → Settings → General → VPN & Device Management → Trust). Then open `https://bismi.local:3777/login`. The mDNS responder answers `bismi.local` A queries on UDP 5353 to devices on the same LAN; it does not publish anything externally. Set `BCH_LAN_IP` if it chooses a virtual adapter instead of the real LAN address. If mDNS is blocked, add `bismi.local <host-ip>` to each device's hosts file or use the router's local DNS — the certificate already includes the IP SAN. Keep `node scripts/advertise-bismi-local.mjs` running (or register it as a startup task) for name resolution.
 
 ## v1 deferrals
 
