@@ -100,7 +100,7 @@ Every authorized call re-reads the user and its role permissions, then checks bo
 | Area / commands | Capability |
 | --- | --- |
 | Settings, audit log, backup/restore, daily-record finalize/reopen/notes, doctor/staff/user CRUD, lab test create/update, close shift, role definitions | `admin` |
-| Create/update patient, create/delete visit, set visit status, charges, open shift, issue token, `print_packet`, print inbox, ward/bed CRUD, admit/discharge/transfer | `desk` |
+| Create/update patient, create/delete visit, set visit status, charges, open shift, issue token, `print_packet`, `list_print_inbox`, `poll_print_request`, `mark_printed`, `generate_print_request_pdf`, `save_print_request_pdf`, `print_print_request_pdf`, ward/bed CRUD, admit/discharge/transfer | `desk` |
 | Daily-record reads, dashboard, expenses, incomes, invoices/receipts, payroll, all reports, global search, shift reads | `finance` |
 | Patient/visit reads, `get_consultation`, `get_print_readiness`, IPD reads | `clinical_read` |
 | `create_lab_order` and all prescription commands | `prescriber` |
