@@ -121,9 +121,43 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
                 ));
             }
         }
-        "hospital.address" | "hospital.phone" | "hospital.reg_no" | "hospital.gst_no" => {
+        "hospital.address" | "hospital.phone" | "hospital.alt_phone" | "hospital.email"
+        | "hospital.website" | "hospital.reg_no" | "hospital.gst_no" | "hospital.timezone" => {
             if trimmed.len() > 200 {
                 return Err(AppError::Validation(format!("{key} must be at most 200 characters")));
+            }
+        }
+        "hospital.brand_color" => {
+            let valid = trimmed.len() == 7
+                && trimmed.starts_with('#')
+                && trimmed[1..]
+                    .chars()
+                    .all(|character| character.is_ascii_hexdigit());
+            if !valid {
+                return Err(AppError::Validation(
+                    "hospital.brand_color must be a #RRGGBB colour".into(),
+                ));
+            }
+        }
+        "hospital.business_cutover" => {
+            let bytes = trimmed.as_bytes();
+            let hour = trimmed.get(..2).and_then(|value| value.parse::<u8>().ok());
+            let minute = trimmed.get(3..).and_then(|value| value.parse::<u8>().ok());
+            let valid = bytes.len() == 5
+                && bytes[2] == b':'
+                && bytes[..2].iter().all(u8::is_ascii_digit)
+                && bytes[3..].iter().all(u8::is_ascii_digit)
+                && hour.is_some_and(|value| value < 24)
+                && minute.is_some_and(|value| value < 60);
+            if !valid {
+                return Err(AppError::Validation(
+                    "hospital.business_cutover must be HH:MM".into(),
+                ));
+            }
+        }
+        "iv.catalog_fluids" | "iv.catalog_additives" | "pharmacy.night_defaults" => {
+            if trimmed.len() > 2000 {
+                return Err(AppError::Validation(format!("{key} must be at most 2000 characters")));
             }
         }
         "hospital.logo_path" => {
@@ -273,5 +307,15 @@ mod tests {
         assert!(validate_setting("currency", "INR").is_err());
         assert!(validate_setting("invoice.prefix", "bad prefix").is_err());
         assert!(validate_setting("hospital.name", "Good Hospital").is_ok());
+        assert!(validate_setting("hospital.alt_phone", "03001234567").is_ok());
+        assert!(validate_setting("hospital.email", "office@example.com").is_ok());
+        assert!(validate_setting("hospital.brand_color", "#0d9488").is_ok());
+        assert!(validate_setting("hospital.brand_color", "teal").is_err());
+        assert!(validate_setting("hospital.business_cutover", "03:00").is_ok());
+        assert!(validate_setting("hospital.business_cutover", "25:00").is_err());
+        assert!(validate_setting("iv.catalog_fluids", "Saline\nDextrose").is_ok());
+        assert!(validate_setting("pharmacy.night_defaults", "Paracetamol: 10").is_ok());
+        assert!(validate_setting("server.port", "3777").is_ok());
+        assert!(validate_setting("server.enabled", "true").is_ok());
     }
 }

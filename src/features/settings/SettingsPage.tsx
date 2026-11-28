@@ -3,18 +3,9 @@ import { Settings } from "lucide-react";
 import { useAuthStatus } from "@/features/auth/hooks/useAuth";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/shared/components/ui/tabs";
-import { RolesSettings } from "@/features/roles/components/RolesSettings";
-import { AuditLogTable } from "./components/AuditLogTable";
-import { BackupPanel } from "./components/BackupPanel";
-import { GeneralSettings } from "./components/GeneralSettings";
-import { PrintingSettings } from "./components/PrintingSettings";
-import { ShiftDefinitions } from "./components/ShiftDefinitions";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
+import { SettingsTabShell } from "./components/SettingsTabShell";
+import { SETTINGS_TABS } from "./settings-tabs";
 
 export default function SettingsPage() {
   const auth = useAuthStatus();
@@ -24,7 +15,7 @@ export default function SettingsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Settings"
-        description="Hospital details, printing, shift types, backups and the audit log."
+        description="Hospital configuration, catalogs, backups and the audit log."
       />
       {!isAdmin ? (
         <EmptyState
@@ -33,33 +24,28 @@ export default function SettingsPage() {
           description="Ask an administrator to open hospital settings or manage backups."
         />
       ) : (
-        <Tabs defaultValue="general">
-          <TabsList>
-            <TabsTrigger value="general">General</TabsTrigger>
-            <TabsTrigger value="printing">Printing</TabsTrigger>
-            <TabsTrigger value="shifts">Shift types</TabsTrigger>
-            <TabsTrigger value="roles">Roles</TabsTrigger>
-            <TabsTrigger value="backup">Backup &amp; Restore</TabsTrigger>
-            <TabsTrigger value="audit">Audit Log</TabsTrigger>
+        <Tabs defaultValue="hospital" orientation="vertical" className="flex flex-col gap-6 md:flex-row">
+          <TabsList className="flex h-auto w-full shrink-0 flex-row gap-1 overflow-x-auto md:w-52 md:flex-col md:items-stretch md:overflow-visible">
+            {SETTINGS_TABS.map(({ value, label, icon: Icon }) => (
+              <TabsTrigger
+                key={value}
+                value={value}
+                className="h-9 shrink-0 justify-start gap-2 px-3 text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
+              >
+                <Icon className="size-4 shrink-0" aria-hidden="true" />
+                <span className="whitespace-nowrap">{label}</span>
+              </TabsTrigger>
+            ))}
           </TabsList>
-          <TabsContent value="general">
-            <GeneralSettings />
-          </TabsContent>
-          <TabsContent value="printing">
-            <PrintingSettings />
-          </TabsContent>
-          <TabsContent value="shifts">
-            <ShiftDefinitions />
-          </TabsContent>
-          <TabsContent value="roles">
-            <RolesSettings />
-          </TabsContent>
-          <TabsContent value="backup">
-            <BackupPanel />
-          </TabsContent>
-          <TabsContent value="audit">
-            <AuditLogTable />
-          </TabsContent>
+          <div className="min-w-0 flex-1">
+            {SETTINGS_TABS.map((tab) => (
+              <TabsContent key={tab.value} value={tab.value} className="mt-0">
+                <SettingsTabShell title={tab.title} description={tab.description}>
+                  {tab.content}
+                </SettingsTabShell>
+              </TabsContent>
+            ))}
+          </div>
         </Tabs>
       )}
     </div>
