@@ -4,7 +4,7 @@
 use std::path::Path;
 
 use crate::db;
-use crate::db::repositories::print_request_repo as repo;
+use crate::db::repositories::{lab_repo, print_request_repo as repo};
 use crate::errors::AppError;
 use crate::models::print_request::{PrintRequest, RejectPrintRequest, RequestPrint, PRINT_KINDS};
 use crate::models::user::{Role, SessionUser};
@@ -47,6 +47,13 @@ pub fn request(db_path: &Path, input: RequestPrint, actor: &SessionUser) -> Resu
     let tx = conn.transaction()?;
     if !repo::visit_exists(&tx, input.visit_id)? {
         return Err(AppError::NotFound(format!("Visit {}", input.visit_id)));
+    }
+    if let Some(order_id) = input.lab_order_id {
+        let order_visit = lab_repo::visit_id_for(&tx, order_id)?
+            .ok_or_else(|| AppError::NotFound(format!("Lab order {order_id}")))?;
+        if order_visit != input.visit_id {
+            return Err(AppError::Validation("lab order belongs to another visit".into()));
+        }
     }
     doctor_scope::ensure_visit_access(&tx, actor, input.visit_id)?;
     let approval = needs_approval(&input.kind);
