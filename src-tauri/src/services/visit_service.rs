@@ -5,7 +5,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::db::{
     self,
-    repositories::{invoice_sequence_repo, patient_repo, visit_repo},
+    repositories::{daily_record_repo, invoice_sequence_repo, patient_repo, visit_repo},
 };
 use crate::errors::AppError;
 use crate::models::user::{Role, SessionUser};
@@ -114,7 +114,7 @@ pub fn set_status(
         return Err(AppError::Validation("invalid visit status".into()));
     }
     let mut connection = db::open(db_path)?;
-    assert_invoice_free(&connection, id)?;
+    assert_day_mutable(&connection, id)?;
     require_mutable(&connection, id)?;
     if input.status != "completed" {
         return visit_repo::set_status(&connection, id, &input.status);
@@ -173,8 +173,7 @@ pub fn add_charge(
     }
 
     let mut connection = db::open(db_path)?;
-    assert_invoice_free(&connection, input.visit_id)?;
-    require_mutable(&connection, input.visit_id)?;
+    assert_money_mutable_on(&connection, input.visit_id)?;
     let transaction = connection.transaction()?;
     let charge = visit_repo::add_charge(&transaction, &input)?;
     audit_service::record_in(
@@ -197,8 +196,7 @@ pub fn delete_charge(db_path: &Path, id: i64, actor: &str) -> Result<bool, AppEr
     let mut connection = db::open(db_path)?;
     let charge = visit_repo::find_charge(&connection, id)?
         .ok_or_else(|| AppError::NotFound(format!("charge {id}")))?;
-    assert_invoice_free(&connection, charge.visit_id)?;
-    require_mutable(&connection, charge.visit_id)?;
+    assert_money_mutable_on(&connection, charge.visit_id)?;
     if charge
         .paid_method
         .as_deref()
@@ -229,8 +227,7 @@ pub fn delete_charge(db_path: &Path, id: i64, actor: &str) -> Result<bool, AppEr
 pub fn delete_visit(db_path: &Path, id: i64, actor: &str) -> Result<bool, AppError> {
     require_id(id)?;
     let mut connection = db::open(db_path)?;
-    assert_invoice_free(&connection, id)?;
-    require_mutable(&connection, id)?;
+    assert_money_mutable_on(&connection, id)?;
     let transaction = connection.transaction()?;
     let deleted = visit_repo::delete_visit(&transaction, id)?;
     audit_service::record_in(
@@ -243,6 +240,28 @@ pub fn delete_visit(db_path: &Path, id: i64, actor: &str) -> Result<bool, AppErr
     )?;
     transaction.commit()?;
     Ok(deleted)
+}
+
+/// Invoiced visits and finalized days are frozen before any money row changes.
+/// Callers that also create/delete charges use `assert_money_mutable_on`;
+/// clinical callers that only void a linked unpaid charge use this narrower guard.
+pub fn assert_day_mutable(connection: &Connection, visit_id: i64) -> Result<String, AppError> {
+    require_id(visit_id)?;
+    assert_invoice_free(connection, visit_id)?;
+    let business_date = visit_repo::business_date(connection, visit_id)?
+        .ok_or_else(|| AppError::InvariantViolated("visit has no business date".into()))?;
+    daily_record_repo::assert_not_finalized(connection, &business_date)?;
+    Ok(business_date)
+}
+
+/// Full desk-side guard: invoice marker, finalized day, then visit status/shift.
+pub fn assert_money_mutable_on(
+    connection: &Connection,
+    visit_id: i64,
+) -> Result<String, AppError> {
+    let business_date = assert_day_mutable(connection, visit_id)?;
+    require_mutable(connection, visit_id)?;
+    Ok(business_date)
 }
 
 /// Shared guard for clinical records tied to a visit.
@@ -696,6 +715,125 @@ mod tests {
             invoiced.invoice_number.as_deref(),
             Some("BCH-20261126-0002")
         );
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn finalized_day_freezes_charges_invoices_and_visit_deletion() {
+        let path = test_db_path();
+        db::run_migrations(&path).expect("migrations");
+        let shift = crate::services::shift_service::open(
+            &path,
+            crate::models::shift::OpenShift {
+                shift_type: "morning".into(),
+                business_date: "2026-11-26".into(),
+                opened_by: Some("cashier".into()),
+                opening_cash_paise: 0,
+            },
+        )
+        .expect("shift");
+        let visit = create(
+            &path,
+            CreateVisit {
+                shift_id: shift.id,
+                patient_id: new_patient(&path, "Finalized day patient"),
+                doctor_id: None,
+                notes: None,
+            },
+        )
+        .expect("visit");
+        let charge = add_charge(
+            &path,
+            CreateVisitCharge {
+                visit_id: visit.id,
+                category: "other".into(),
+                description: "Late charge".into(),
+                amount_paise: 5_000,
+                paid_method: Some("unpaid".into()),
+            },
+            "reception",
+        )
+        .expect("charge");
+        // Close at the repository level so the visit remains open for the guards.
+        let connection = db::open(&path).expect("open");
+        connection
+            .execute(
+                "UPDATE shifts SET closed_at = datetime('now') WHERE id = ?1",
+                [shift.id],
+            )
+            .expect("close shift");
+        drop(connection);
+        crate::services::daily_record_service::finalize(
+            &path,
+            "2026-11-26",
+            crate::models::daily_record::FinalizeDailyRecord {
+                finalized_by: "manager".into(),
+                notes: None,
+            },
+            "admin",
+        )
+        .expect("finalize day");
+
+        assert_eq!(
+            add_charge(
+                &path,
+                CreateVisitCharge {
+                    visit_id: visit.id,
+                    category: "other".into(),
+                    description: "After finalize".into(),
+                    amount_paise: 500,
+                    paid_method: Some("unpaid".into()),
+                },
+                "reception",
+            )
+            .err()
+            .map(|error| error.code()),
+            Some("DAY_FINALIZED")
+        );
+        assert_eq!(
+            delete_charge(&path, charge.id, "reception")
+                .err()
+                .map(|error| error.code()),
+            Some("DAY_FINALIZED")
+        );
+        assert_eq!(
+            delete_visit(&path, visit.id, "reception")
+                .err()
+                .map(|error| error.code()),
+            Some("DAY_FINALIZED")
+        );
+        assert_eq!(
+            set_status(
+                &path,
+                visit.id,
+                SetVisitStatus {
+                    status: "completed".into(),
+                },
+                Some("cashier"),
+            )
+            .err()
+            .map(|error| error.code()),
+            Some("DAY_FINALIZED")
+        );
+
+        let connection = db::open(&path).expect("open");
+        let charges: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM visit_charges WHERE id = ?1",
+                [charge.id],
+                |row| row.get(0),
+            )
+            .expect("charge still present");
+        assert_eq!(charges, 1);
+        let invoice: Option<String> = connection
+            .query_row(
+                "SELECT invoice_number FROM visits WHERE id = ?1",
+                [visit.id],
+                |row| row.get(0),
+            )
+            .expect("visit still open");
+        assert_eq!(invoice, None);
+        drop(connection);
         std::fs::remove_file(path).ok();
     }
 

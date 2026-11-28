@@ -93,17 +93,17 @@ pub fn call(
         "finalize_daily_record" => {
             let date = arg_string(&args, "date")?;
             let input = parse(&args)?;
-            ok(daily_record_service::finalize(db, &date, input))
+            ok(daily_record_service::finalize(db, &date, input, &user.username))
         }
         "reopen_daily_record" => {
             let date = arg_string(&args, "date")?;
             let input = parse(&args)?;
-            ok(daily_record_service::reopen(db, &date, input))
+            ok(daily_record_service::reopen(db, &date, input, &user.username))
         }
         "update_daily_record_notes" => {
             let date = arg_string(&args, "date")?;
             let notes = arg_optional_string(&args, "notes")?;
-            ok(daily_record_service::update_notes(db, &date, notes))
+            ok(daily_record_service::update_notes(db, &date, notes, &user.username))
         }
         "get_dashboard_summary" => ok(dashboard_service::summary(db)),
         "get_owner_ops" => ok(owner_service::ops(db)),
