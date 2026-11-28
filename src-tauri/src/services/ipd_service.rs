@@ -179,8 +179,10 @@ pub fn update_bed(db_path: &Path, id: i64, input: UpdateBed, actor: &str) -> Res
 
 pub fn list_admissions(db_path: &Path, actor: &SessionUser) -> Result<Vec<Admission>, AppError> {
     let admissions = ipd_repo::list_admissions(&db::open(db_path)?)?;
+    let scope = crate::services::doctor_scope::scope(actor);
     Ok(admissions
         .into_iter()
+        .filter(|a| scope.map_or(true, |id| a.doctor_id == Some(id)))
         .map(|admission| redact_admission(admission, actor))
         .collect())
 }

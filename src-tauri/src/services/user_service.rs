@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use crate::db::{self, repositories::user_repo};
+use crate::db::{self, repositories::{doctor_repo, user_repo}};
 use crate::errors::AppError;
 use crate::models::user::{CreateUser, Role, UpdateUser, User};
 use crate::services::auth_service::{
@@ -12,7 +12,7 @@ pub fn list(db_path: &Path) -> Result<Vec<User>, AppError> {
     user_repo::list(&db::open(db_path)?)
 }
 
-pub fn create(db_path: &Path, actor_id: i64, input: CreateUser) -> Result<User, AppError> {
+pub fn create(db_path: &Path, actor_id: i64, mut input: CreateUser) -> Result<User, AppError> {
     require_id(actor_id)?;
     validate_username(&input.username)?;
     validate_full_name(&input.full_name)?;
@@ -24,11 +24,17 @@ pub fn create(db_path: &Path, actor_id: i64, input: CreateUser) -> Result<User, 
             message: "That username is already in use".into(),
         });
     }
+    input.doctor_id = normalize_doctor_link(&connection, input.role, input.doctor_id, 0)?;
     let hash = hash_password(&input.password)?;
     user_repo::create(&connection, &input, &hash)
 }
 
-pub fn update(db_path: &Path, actor_id: i64, id: i64, input: UpdateUser) -> Result<User, AppError> {
+pub fn update(
+    db_path: &Path,
+    actor_id: i64,
+    id: i64,
+    mut input: UpdateUser,
+) -> Result<User, AppError> {
     require_id(actor_id)?;
     require_id(id)?;
     validate_full_name(&input.full_name)?;
@@ -40,6 +46,11 @@ pub fn update(db_path: &Path, actor_id: i64, id: i64, input: UpdateUser) -> Resu
         });
     }
     ensure_admin_remains(&connection, id, input.role, input.active)?;
+    if input.active {
+        input.doctor_id = normalize_doctor_link(&connection, input.role, input.doctor_id, id)?;
+    } else if input.role != Role::Doctor {
+        input.doctor_id = None;
+    }
     let updated = user_repo::update(&connection, id, &input)?;
     session_service::invalidate_user(db_path, id)?;
     Ok(updated)
@@ -112,6 +123,47 @@ fn ensure_admin_remains(
         });
     }
     Ok(())
+}
+
+/// Doctor accounts must point at one active doctor that no other active account uses.
+/// Every other role is stored without a doctor link.
+fn normalize_doctor_link(
+    connection: &rusqlite::Connection,
+    role: Role,
+    doctor_id: Option<i64>,
+    exclude_user_id: i64,
+) -> Result<Option<i64>, AppError> {
+    if role != Role::Doctor {
+        return Ok(None);
+    }
+    let Some(doctor_id) = doctor_id else {
+        return Err(AppError::Domain {
+            code: "DOCTOR_LINK_REQUIRED",
+            message: "Pick the doctor this account belongs to".into(),
+        });
+    };
+    match doctor_repo::find_by_id(connection, doctor_id)? {
+        Some(doctor) if doctor.active => {}
+        Some(_) => {
+            return Err(AppError::Domain {
+                code: "DOCTOR_INACTIVE",
+                message: "That doctor is inactive".into(),
+            })
+        }
+        None => return Err(AppError::NotFound(format!("doctor {doctor_id}"))),
+    }
+    let linked: i64 = connection.query_row(
+        "SELECT COUNT(*) FROM users WHERE doctor_id = ?1 AND active = 1 AND id != ?2",
+        rusqlite::params![doctor_id, exclude_user_id],
+        |row| row.get(0),
+    )?;
+    if linked > 0 {
+        return Err(AppError::Domain {
+            code: "DOCTOR_ALREADY_LINKED",
+            message: "Another active account is already linked to that doctor".into(),
+        });
+    }
+    Ok(Some(doctor_id))
 }
 
 fn require_id(id: i64) -> Result<(), AppError> {

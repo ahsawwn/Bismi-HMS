@@ -15,13 +15,22 @@ use crate::models::consultation::{
 };
 use crate::models::queue::TokenStatus;
 use crate::models::user::{Role, SessionUser};
-use crate::services::{audit_service, visit_service};
+use crate::services::{audit_service, doctor_scope, visit_service};
 
 pub fn get(db_path: &Path, visit_id: i64) -> Result<Option<Consultation>, AppError> {
     if visit_id <= 0 {
         return Err(AppError::Validation("visitId must be positive".into()));
     }
     consultation_repo::find_by_visit(&db::open(db_path)?, visit_id)
+}
+
+pub fn get_for(
+    db_path: &Path,
+    visit_id: i64,
+    actor: &SessionUser,
+) -> Result<Option<Consultation>, AppError> {
+    doctor_scope::ensure_visit_access(&db::open(db_path)?, actor, visit_id)?;
+    get(db_path, visit_id)
 }
 
 pub fn save(

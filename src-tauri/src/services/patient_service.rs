@@ -5,6 +5,8 @@ use chrono::NaiveDate;
 use crate::db::{self, repositories::patient_repo};
 use crate::errors::AppError;
 use crate::models::patient::{CreatePatient, Patient, PatientSummary, UpdatePatient};
+use crate::models::user::{Role, SessionUser};
+use crate::services::doctor_scope;
 
 const GENDERS: [&str; 3] = ["male", "female", "other"];
 const BLOOD_GROUPS: [&str; 8] = ["A+", "A-", "B+", "B-", "O+", "O-", "AB+", "AB-"];
@@ -41,6 +43,36 @@ pub fn get(db_path: &Path, id: i64) -> Result<Patient, AppError> {
     }
     patient_repo::find_by_id(&db::open(db_path)?, id)?
         .ok_or_else(|| AppError::NotFound(format!("patient {id}")))
+}
+
+/// Role-aware patient list: clinical roles lose billed totals, and doctors
+/// only see patients they have treated.
+pub fn list_for(db_path: &Path, actor: &SessionUser) -> Result<Vec<PatientSummary>, AppError> {
+    let mut patients = if matches!(actor.role, Role::Doctor | Role::Lab) {
+        list_clinical(db_path)?
+    } else {
+        list(db_path)?
+    };
+    if let Some(doctor_id) = doctor_scope::scope(actor) {
+        let allowed = doctor_scope::doctor_patient_ids(&db::open(db_path)?, doctor_id)?;
+        patients.retain(|summary| allowed.contains(&summary.patient.id));
+    }
+    Ok(patients)
+}
+
+pub fn search_for(db_path: &Path, query: &str, actor: &SessionUser) -> Result<Vec<Patient>, AppError> {
+    let mut patients = search(db_path, query)?;
+    if let Some(doctor_id) = doctor_scope::scope(actor) {
+        let allowed = doctor_scope::doctor_patient_ids(&db::open(db_path)?, doctor_id)?;
+        patients.retain(|patient| allowed.contains(&patient.id));
+    }
+    Ok(patients)
+}
+
+pub fn get_for(db_path: &Path, id: i64, actor: &SessionUser) -> Result<Patient, AppError> {
+    let patient = get(db_path, id)?;
+    doctor_scope::ensure_patient_access(&db::open(db_path)?, actor, id)?;
+    Ok(patient)
 }
 
 /// Desk-facing creation: a CNIC or an explicit walk-in reason is mandatory.

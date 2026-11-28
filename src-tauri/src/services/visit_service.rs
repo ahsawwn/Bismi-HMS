@@ -12,7 +12,7 @@ use crate::models::visit::{
     ClinicalVisit, ClinicalVisitDetail, CreateVisit, CreateVisitCharge, SetVisitStatus, Visit,
     VisitCharge, VisitDetail, VisitDetailResponse, VisitListResponse,
 };
-use crate::services::{audit_service, settings_service};
+use crate::services::{audit_service, doctor_scope, settings_service};
 
 pub fn list(db_path: &Path, shift_id: Option<i64>) -> Result<Vec<Visit>, AppError> {
     let connection = db::open(db_path)?;
@@ -29,7 +29,10 @@ pub fn list_for(
     shift_id: Option<i64>,
     actor: &SessionUser,
 ) -> Result<VisitListResponse, AppError> {
-    let visits = list(db_path, shift_id)?;
+    let mut visits = list(db_path, shift_id)?;
+    if let Some(doctor_id) = doctor_scope::scope(actor) {
+        visits.retain(|visit| visit.doctor_id == Some(doctor_id));
+    }
     if is_clinical(actor.role) {
         Ok(VisitListResponse::Clinical(
             visits.into_iter().map(ClinicalVisit::from).collect(),
@@ -51,6 +54,14 @@ pub fn get_for(
     actor: &SessionUser,
 ) -> Result<VisitDetailResponse, AppError> {
     let detail = get(db_path, id)?;
+    if let Some(doctor_id) = doctor_scope::scope(actor) {
+        if detail.visit.doctor_id != Some(doctor_id) {
+            return Err(AppError::Domain {
+                code: "FORBIDDEN",
+                message: "This visit belongs to another doctor".into(),
+            });
+        }
+    }
     if is_clinical(actor.role) {
         Ok(VisitDetailResponse::Clinical(ClinicalVisitDetail {
             visit: ClinicalVisit::from(detail.visit),
@@ -501,7 +512,7 @@ mod tests {
         )
         .expect("completed");
 
-        let doctor = actor(Role::Doctor);
+        let doctor = doctor_scope::linked_doctor_for_visit(&path, visit.id);
         let list = serde_json::to_value(list_for(&path, None, &doctor).expect("clinical list"))
             .expect("list json");
         for field in ["invoiceNumber", "invoiceGeneratedAt", "totalPaise"] {
