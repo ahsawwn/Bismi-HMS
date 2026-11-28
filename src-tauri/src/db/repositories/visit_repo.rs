@@ -238,16 +238,6 @@ pub fn business_date(connection: &Connection, visit_id: i64) -> Result<Option<St
         .optional()?)
 }
 
-pub fn invoice_count_for_day(connection: &Connection, day: &str) -> Result<i64, AppError> {
-    Ok(connection.query_row(
-        "SELECT COUNT(*) FROM visits v \
-         JOIN shifts s ON s.id = v.shift_id \
-         WHERE s.business_date = ?1 AND v.invoice_number IS NOT NULL",
-        params![day],
-        |row| row.get(0),
-    )?)
-}
-
 pub fn set_completed_with_invoice(
     connection: &Connection,
     id: i64,
