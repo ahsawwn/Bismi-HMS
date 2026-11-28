@@ -21,6 +21,7 @@ pub mod user;
 pub mod visit;
 pub mod income;
 pub mod ipd;
+pub mod iv;
 pub mod record;
 pub mod report;
 pub mod role;

@@ -25,8 +25,6 @@ const FINANCE_PATHS = [
   "/invoices",
   "/income",
   "/expenses",
-  "/payroll",
-  "/reports",
   "/daily-records",
 ];
 const CLINICAL_PATHS = ["/", "/visits", "/patients"];
@@ -39,6 +37,8 @@ const QUEUE_PATHS = ["/queue"];
 const DOCTOR_QUEUE_PATHS = ["/doctor/queue"];
 const ADMIN_PATHS = [
   "/owner",
+  "/payroll",
+  "/reports",
   "/settings",
   "/settings/doctors",
   "/settings/staff",

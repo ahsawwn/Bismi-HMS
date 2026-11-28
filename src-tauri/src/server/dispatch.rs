@@ -11,8 +11,9 @@ use crate::models::shift::{CloseShift, OpenShift};
 use crate::models::user::SessionUser;
 use crate::services::{
     audit_service, backup_service, consultation_service, daily_record_service, dashboard_service,
-    doctor_service, expense_service, income_service, invoice_service, ipd_service, lab_service,
-    notification_service, owner_service, patient_service, pharmacy_service, prescription_service,
+    doctor_service, expense_service, income_service, invoice_service, ipd_service, iv_service,
+    lab_service, notification_service, owner_service, patient_service, pharmacy_service,
+    prescription_service,
     print_request_service, queue_service, reception_service, report_service,
     reports::pdf::{invoice_receipt as invoice_receipt_service, token_slip as token_slip_service},
     role_service, salary_service, search_service, settings_service, shift_definition_service,
@@ -161,6 +162,13 @@ pub fn call(
         "list_admissions" => ok(ipd_service::list_admissions(db, user)),
         "list_bed_transfers" => ok(ipd_service::list_transfers_for(db, user)),
         "get_ipd_summary" => ok(ipd_service::summary(db)),
+        "list_pending_iv_recordings" => ok(iv_service::pending(db)),
+        "list_visit_iv_recordings" => ok(iv_service::for_visit(
+            db,
+            arg_i64(&args, "visitId")?,
+        )),
+        "create_iv_recording" => ok(iv_service::create(db, user, parse(&args)?)),
+        "convert_iv_to_ipd" => ok(iv_service::convert_to_ipd(db, user, parse(&args)?)),
         "admit_patient" => ok(ipd_service::admit(db, parse(&args)?, &user.username)),
         "discharge_patient" => ok(ipd_service::discharge(
             db,

@@ -7,6 +7,7 @@ import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { ConsultationDialog } from "@/features/consultations/components/ConsultationDialog";
 import { DoctorDutyToggle } from "@/features/doctors/components/DoctorDutyToggle";
 import { useDoctors } from "@/features/doctors/hooks/useDoctors";
+import { RecordIvDialog } from "@/features/iv/components/RecordIvDialog";
 import { useDoctorHandoffNotifications } from "@/features/notifications/hooks/useDoctorHandoffNotifications";
 import { PrescriptionDialog } from "@/features/prescriptions/components/PrescriptionDialog";
 import { useRequestPrint } from "@/features/print-requests/hooks/usePrintRequests";
@@ -34,6 +35,7 @@ export default function DoctorQueuePage() {
   const [calling, setCalling] = useState(false);
   const [consulting, setConsulting] = useState<VisitToken | null>(null);
   const [prescribing, setPrescribing] = useState<VisitToken | null>(null);
+  const [recordingIv, setRecordingIv] = useState<VisitToken | null>(null);
   const isDoctor = user?.role === "doctor";
   const callNext = useCallNextToken();
   const recallToken = useRecallToken();
@@ -166,6 +168,7 @@ export default function DoctorQueuePage() {
                 onMarkDone={handleMarkDone}
                 onRecordConsultation={setConsulting}
                 onPrescribe={setPrescribing}
+                onRecordIv={setRecordingIv}
                 onSendPrescription={handleSendPrescription}
               />
             </div>
@@ -178,6 +181,7 @@ export default function DoctorQueuePage() {
                 onMarkDone={handleMarkDone}
                 onRecordConsultation={setConsulting}
                 onPrescribe={setPrescribing}
+                onRecordIv={setRecordingIv}
                 onSendPrescription={handleSendPrescription}
               />
             </div>
@@ -208,6 +212,18 @@ export default function DoctorQueuePage() {
           open
           onOpenChange={(open) => {
             if (!open) setPrescribing(null);
+          }}
+        />
+      )}
+
+      {recordingIv && (
+        <RecordIvDialog
+          key={recordingIv.visitId}
+          visitId={recordingIv.visitId}
+          patientName={recordingIv.patientName}
+          open
+          onOpenChange={(open) => {
+            if (!open) setRecordingIv(null);
           }}
         />
       )}

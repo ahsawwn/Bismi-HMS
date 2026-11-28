@@ -1,6 +1,6 @@
 import { format } from "date-fns";
 import { Link } from "react-router-dom";
-import { PhoneCall, Pill, Printer } from "lucide-react";
+import { Droplets, PhoneCall, Pill, Printer } from "lucide-react";
 
 import type { Role } from "@/features/auth/schemas/authSchema";
 import { Button } from "@/shared/components/ui/button";
@@ -24,6 +24,7 @@ interface DoctorQueueTableProps {
   onMarkDone: (token: VisitToken) => void;
   onRecordConsultation: (token: VisitToken) => void;
   onPrescribe: (token: VisitToken) => void;
+  onRecordIv: (token: VisitToken) => void;
   onSendPrescription: (token: VisitToken) => void;
 }
 
@@ -35,6 +36,7 @@ export function DoctorQueueTable({
   onMarkDone,
   onRecordConsultation,
   onPrescribe,
+  onRecordIv,
   onSendPrescription,
 }: DoctorQueueTableProps) {
   const menuRole = role === "admin" ? "doctor" : role;
@@ -111,6 +113,14 @@ export function DoctorQueueTable({
                         onClick={() => onPrescribe(token)}
                       >
                         <Pill /> Prescribe
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        disabled={token.status !== "in_consult" && token.status !== "done"}
+                        onClick={() => onRecordIv(token)}
+                      >
+                        <Droplets /> Record IV
                       </Button>
                       <Button
                         size="xs"

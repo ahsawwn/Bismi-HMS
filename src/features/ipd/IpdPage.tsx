@@ -3,6 +3,7 @@ import { format } from "date-fns";
 import { BedDouble, Building2, ClipboardList, UsersRound } from "lucide-react";
 
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
+import { IvPendingPanel } from "@/features/iv/components/IvPendingPanel";
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
@@ -86,6 +87,7 @@ export default function IpdPage() {
           <TabsTrigger value="beds">Beds</TabsTrigger>
           <TabsTrigger value="wards">Wards</TabsTrigger>
           <TabsTrigger value="transfers">Transfers</TabsTrigger>
+          {canManageIpd && <TabsTrigger value="iv-admissions">IV → IPD</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="admissions" className="space-y-4">
@@ -201,6 +203,12 @@ export default function IpdPage() {
             />
           )}
         </TabsContent>
+
+        {canManageIpd && (
+          <TabsContent value="iv-admissions" className="space-y-4">
+            <IvPendingPanel canManage={canManageIpd} />
+          </TabsContent>
+        )}
       </Tabs>
 
       {editingWard && (

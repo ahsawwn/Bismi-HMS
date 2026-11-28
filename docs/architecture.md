@@ -78,6 +78,7 @@ There are **no seeded users**. First launch shows administrator setup; later lau
 49. Doctor and lab are clinical roles: they get `FORBIDDEN` on `list_expenses`, and lab gets `FORBIDDEN` on `create_visit`. Doctor/lab never see billing amounts, charges, or revenues.
 50. The LAN HTTP door is a trusted-LAN convenience, not an internet service: install the hospital CA to get HTTPS on `bismi.local`, never expose port `3777` to the internet, and treat the plain-HTTP fallback as a temporary setup mode. See [LAN trust](#lan-trust).
 51. Inpatient stays use `wards`, `beds`, `admissions`, and `bed_transfers`; admitting sets `visits.visit_type = 'ipd'` when a visit is linked. One active stay per patient and per bed is enforced by partial unique indexes and conditional transactions. Discharge frees the bed and transfer closes the old stay, opens a new one, records the move, and keeps one active stay. Ward/bed/stay changes are front-desk only; clinical roles may read the board, but doctor reads omit bed and stay rates just as clinical visit reads omit charges.
+52. IV medication is recorded on an existing visit by a prescriber; each note carries `requires_ipd` and never stores a price. The doctor queue offers the recording dialog, and reception converts a pending IV note to an indoor stay through the IPD page's **IV → IPD** tab. `iv_service::convert_to_ipd` requires a real IV note and delegates admission to `ipd_service::admit`, so bed availability, one-active-stay and doctor-scope invariants are unchanged.
 
 ## Roles and authority
 
@@ -95,7 +96,7 @@ Every authorized call re-reads the user and its role permissions, then checks bo
 | `authenticated` | Sign in and read own account/doctor list |
 | `admin` | Settings, audit, backup, user/doctor/staff CRUD, shift types, roles |
 | `desk` | Patient/visit registration, charges, queue issue/status, print inbox, IPD changes |
-| `finance` | Invoices, income, expenses, payroll, daily records, reports, dashboard |
+| `finance` | Invoices, income, expenses, daily records and dashboard. Payroll and generated reports require `admin` as well. |
 | `clinical_read` | Patient/visit reads, consultations read, IPD board read |
 | `prescriber` | Lab orders and prescriptions |
 | `lab` | Lab tests, results, refusals, print approvals |
@@ -109,9 +110,9 @@ Every authorized call re-reads the user and its role permissions, then checks bo
 
 | Area / commands | Capability |
 | --- | --- |
-| Settings, audit log, backup/restore, daily-record finalize/reopen/notes, doctor/staff/user CRUD, lab test create/update, close shift, role definitions | `admin` |
+| Settings, audit log, backup/restore, daily-record finalize/reopen/notes, doctor/staff/user CRUD, lab test create/update, close shift, role definitions, all payroll commands and generated reports | `admin` |
 | Create/update patient, create/delete visit, set visit status, charges, open shift, issue token, `print_packet`, `list_print_inbox`, `poll_print_request`, `mark_printed`, `generate_print_request_pdf`, `save_print_request_pdf`, `print_print_request_pdf`, ward/bed CRUD, admit/discharge/transfer | `desk` |
-| Daily-record reads, dashboard, expenses, incomes, invoices/receipts, payroll, all reports, global search, shift reads | `finance` |
+| Daily-record reads, dashboard, expenses, incomes, invoices/receipts, global search, shift reads | `finance` |
 | Patient/visit reads, `get_consultation`, `get_print_readiness`, IPD reads | `clinical_read` |
 | `create_lab_order` and all prescription commands | `prescriber` |
 | `set_lab_order_status`, `record_lab_result`, `refuse_lab_item`, print approvals | `lab` |
@@ -211,8 +212,9 @@ HTTP /api/<command> (src-tauri/src/server/api.rs + dispatch.rs)
 | 18 | `016_role_permissions.sql` |
 | 19 | `017_invoice_sequences.sql` |
 | 20 | `018_print_delivery.sql` |
+| 21 | `019_iv_recordings.sql` |
 
-Version 20 enables token auto-print by default and adds the invoice paper-format setting. Version 19 makes invoice numbering durable. Version 18 adds `roles`/`role_permissions`, seeds the six built-in definitions, and rebuilds `users.role` as a foreign key to `roles(code)` instead of a hardcoded `CHECK`; custom roles can now be assigned while the profile ceiling protects clinical redaction. Version 17 rebuilds `shifts` to remove the hardcoded shift-type check. Both rebuild migrations run with foreign keys briefly disabled outside the transaction, then `PRAGMA foreign_key_check` must pass. Version 16 makes token numbering sequential per doctor per business date. Version 9 adds partial unique indexes for one active admission per patient and per bed. Version 8 links each lab item to its created charge (`lab_order_items.charge_id`) and enforces one consultation and one token per visit with unique indexes. Version 7 rebuilds `users` with the six-role check constraint (legacy `manager`/`cashier` become `reception`), adds `sessions`, `visit_tokens`, `consultations`, the `voided_at`/`refused_at` columns, and seeds settings: `server.port=3777`, `server.enabled=true`, `queue.display_message`, `queue.show_full_name=false`. It also adds the IPD tables (`wards`, `beds`, `admissions`, `bed_transfers`) and `visits.visit_type`.
+Version 21 adds structured IV medication notes with an `requires_ipd` flag; no money columns are stored. Version 20 enables token auto-print by default and adds the invoice paper-format setting. Version 19 makes invoice numbering durable. Version 18 adds `roles`/`role_permissions`, seeds the six built-in definitions, and rebuilds `users.role` as a foreign key to `roles(code)` instead of a hardcoded `CHECK`; custom roles can now be assigned while the profile ceiling protects clinical redaction. Version 17 rebuilds `shifts` to remove the hardcoded shift-type check. Both rebuild migrations run with foreign keys briefly disabled outside the transaction, then `PRAGMA foreign_key_check` must pass. Version 16 makes token numbering sequential per doctor per business date. Version 9 adds partial unique indexes for one active admission per patient and per bed. Version 8 links each lab item to its created charge (`lab_order_items.charge_id`) and enforces one consultation and one token per visit with unique indexes. Version 7 rebuilds `users` with the six-role check constraint (legacy `manager`/`cashier` become `reception`), adds `sessions`, `visit_tokens`, `consultations`, the `voided_at`/`refused_at` columns, and seeds settings: `server.port=3777`, `server.enabled=true`, `queue.display_message`, `queue.show_full_name=false`. It also adds the IPD tables (`wards`, `beds`, `admissions`, `bed_transfers`) and `visits.visit_type`.
 
 Never edit an applied migration. Add the next numbered file, append it to `MIGRATIONS`, and bump the version through the array length. The SQLite file is gitignored.
 

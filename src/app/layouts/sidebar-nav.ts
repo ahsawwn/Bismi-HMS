@@ -93,9 +93,9 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { to: "/invoices", label: "Invoices", shortLabel: "Bills", icon: FileText },
       { to: "/income", label: "Income", shortLabel: "Income", icon: Wallet },
       { to: "/expenses", label: "Expenses", shortLabel: "Expenses", icon: Receipt },
-      { to: "/payroll", label: "Payroll", shortLabel: "Payroll", icon: Banknote },
+      { to: "/payroll", label: "Payroll", shortLabel: "Payroll", icon: Banknote, roles: ["admin"] },
       { to: "/daily-records", label: "Daily records", shortLabel: "Records", icon: BookOpen },
-      { to: "/reports", label: "Reports", shortLabel: "Reports", icon: BarChart3 },
+      { to: "/reports", label: "Reports", shortLabel: "Reports", icon: BarChart3, roles: ["admin"] },
     ],
   },
   {

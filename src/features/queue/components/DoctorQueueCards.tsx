@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import { Check, ClipboardPlus, PhoneCall, Pill, Printer } from "lucide-react";
+import { Check, ClipboardPlus, Droplets, PhoneCall, Pill, Printer } from "lucide-react";
 
 import type { Role } from "@/features/auth/schemas/authSchema";
 import { Button } from "@/shared/components/ui/button";
@@ -16,6 +16,7 @@ interface DoctorQueueCardsProps {
   onMarkDone: (token: VisitToken) => void;
   onRecordConsultation: (token: VisitToken) => void;
   onPrescribe: (token: VisitToken) => void;
+  onRecordIv: (token: VisitToken) => void;
   onSendPrescription: (token: VisitToken) => void;
 }
 
@@ -28,6 +29,7 @@ export function DoctorQueueCards({
   onMarkDone,
   onRecordConsultation,
   onPrescribe,
+  onRecordIv,
   onSendPrescription,
 }: DoctorQueueCardsProps) {
   const menuRole = role === "admin" ? "doctor" : role;
@@ -97,6 +99,14 @@ export function DoctorQueueCards({
                     onClick={() => onPrescribe(token)}
                   >
                     <Pill /> Prescribe
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={!actionable}
+                    onClick={() => onRecordIv(token)}
+                  >
+                    <Droplets /> Record IV
                   </Button>
                   <Button
                     size="sm"
