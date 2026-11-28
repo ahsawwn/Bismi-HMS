@@ -172,7 +172,7 @@ export function AdmitDialog({ beds }: { beds: Bed[] }) {
           />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={admit.isPending}>{admit.isPending ? "Admitting…" : "Admit"}</Button>
+            <Button type="submit" loading={admit.isPending}>{admit.isPending ? "Admitting…" : "Admit"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -84,13 +84,13 @@ export function RefuseLabItemControl({
             onChange={(event) => setReason(event.target.value)}
             placeholder="e.g. Patient declined the test"
           />
-          {reasonError && <p className="text-xs text-destructive">{reasonError}</p>}
+          {reasonError && <p className="mt-1.5 text-sm text-destructive">{reasonError}</p>}
           <div className="flex gap-2">
             <Button
               type="button"
               size="sm"
               variant="destructive"
-              disabled={refuse.isPending}
+              loading={refuse.isPending}
               onClick={confirm}
             >
               Confirm refusal

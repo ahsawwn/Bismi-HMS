@@ -15,7 +15,7 @@ import { createDoctorSchema, type CreateDoctorInput } from "../schemas/doctorSch
 const defaults: CreateDoctorInput = { name: "", specialty: null, defaultFeePaise: 0 };
 
 function FieldError({ message }: { message?: string }) {
-  return message ? <p role="alert" className="text-xs text-destructive">{message}</p> : null;
+  return message ? <p role="alert" className="mt-1.5 text-sm text-destructive">{message}</p> : null;
 }
 
 export function AddDoctorDialog() {
@@ -73,7 +73,7 @@ export function AddDoctorDialog() {
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={createDoctor.isPending}>
+            <Button type="submit" loading={createDoctor.isPending}>
               {createDoctor.isPending ? "Saving…" : "Save doctor"}
             </Button>
           </DialogFooter>

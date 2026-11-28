@@ -76,7 +76,7 @@ export function EditUserDialog({ user, onOpenChange }: { user: User; onOpenChang
           </div>
           <DialogFooter>
             <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
-            <Button type="submit" disabled={updateUser.isPending}>Save changes</Button>
+            <Button type="submit" loading={updateUser.isPending}>Save changes</Button>
           </DialogFooter>
         </form>
       </DialogContent>

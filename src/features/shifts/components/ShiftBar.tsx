@@ -92,7 +92,7 @@ function CloseShiftForm({ shift, onDone }: { shift: ShiftContext; onDone: () => 
               {...register("actualCashPaise", moneyInputOptions())}
             />
             {formState.errors.actualCashPaise && (
-              <p role="alert" className="text-xs text-destructive">
+              <p role="alert" className="mt-1.5 text-sm text-destructive">
                 {formState.errors.actualCashPaise.message}
               </p>
             )}
@@ -104,7 +104,7 @@ function CloseShiftForm({ shift, onDone }: { shift: ShiftContext; onDone: () => 
         </div>
         <AlertDialogFooter>
           <AlertDialogCancel type="button">Cancel</AlertDialogCancel>
-          <Button type="submit" disabled={closeShift.isPending}>
+          <Button type="submit" loading={closeShift.isPending}>
             {closeShift.isPending ? "Closing…" : "Close shift"}
           </Button>
         </AlertDialogFooter>

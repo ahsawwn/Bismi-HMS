@@ -99,7 +99,7 @@ export function LabOrderDialog({
                   ))}
                 </SelectContent>
               </Select>
-              <Button type="submit" disabled={setStatus.isPending}>Update</Button>
+              <Button type="submit" loading={setStatus.isPending}>Update</Button>
             </div>
           </form>
 
@@ -215,7 +215,7 @@ function ResultEditor({
         </div>
       </div>
       {!readOnly && (
-        <Button type="submit" size="sm" disabled={record.isPending}>
+        <Button type="submit" size="sm" loading={record.isPending}>
           Save result
         </Button>
       )}

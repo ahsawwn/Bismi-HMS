@@ -85,7 +85,7 @@ export function NewVisitDialog() {
               }}
             />
             {formState.errors.patientId && (
-              <p role="alert" className="text-xs text-destructive">
+              <p role="alert" className="mt-1.5 text-sm text-destructive">
                 Select a patient before creating the visit
               </p>
             )}
@@ -122,7 +122,7 @@ export function NewVisitDialog() {
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={createVisit.isPending}>
+            <Button type="submit" loading={createVisit.isPending}>
               {createVisit.isPending ? "Saving…" : "Create visit"}
             </Button>
           </DialogFooter>

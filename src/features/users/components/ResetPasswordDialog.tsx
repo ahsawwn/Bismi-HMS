@@ -41,16 +41,16 @@ export function ResetPasswordDialog({ user, onOpenChange }: { user: User; onOpen
           <div className="space-y-2">
             <Label htmlFor="reset-password">New password (min. 8)</Label>
             <Input id="reset-password" type="password" autoComplete="new-password" {...register("password")} />
-            {formState.errors.password && <p role="alert" className="text-xs text-destructive">{formState.errors.password.message}</p>}
+            {formState.errors.password && <p role="alert" className="mt-1.5 text-sm text-destructive">{formState.errors.password.message}</p>}
           </div>
           <div className="space-y-2">
             <Label htmlFor="reset-confirm">Confirm password</Label>
             <Input id="reset-confirm" type="password" autoComplete="new-password" {...register("confirmPassword")} />
-            {formState.errors.confirmPassword && <p role="alert" className="text-xs text-destructive">{formState.errors.confirmPassword.message}</p>}
+            {formState.errors.confirmPassword && <p role="alert" className="mt-1.5 text-sm text-destructive">{formState.errors.confirmPassword.message}</p>}
           </div>
           <DialogFooter>
             <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
-            <Button type="submit" disabled={reset.isPending}>{reset.isPending ? "Saving…" : "Reset password"}</Button>
+            <Button type="submit" loading={reset.isPending}>{reset.isPending ? "Saving…" : "Reset password"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

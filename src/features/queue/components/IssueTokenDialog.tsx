@@ -124,7 +124,7 @@ export function IssueTokenDialog({ businessDate, defaultDoctorId = null }: Issue
           <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
             Cancel
           </Button>
-          <Button type="button" onClick={handleSubmit} disabled={issue.isPending}>
+          <Button type="button" onClick={handleSubmit} loading={issue.isPending}>
             {issue.isPending ? "Issuing…" : "Issue token"}
           </Button>
         </DialogFooter>
