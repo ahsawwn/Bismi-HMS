@@ -6,8 +6,9 @@
 //! sized to the actual content height. Widths use the standard Helvetica AFM
 //! advance table so right-aligned money lines really line up on the paper.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
+use chrono::Local;
 use printpdf::{BuiltinFont, IndirectFontRef, Line, Mm, PdfDocument, Point};
 
 use crate::errors::AppError;
@@ -23,6 +24,17 @@ pub const FONT_SMALL: f32 = 7.5;
 
 const POINT_TO_MM: f32 = 25.4 / 72.0;
 const MIN_HEIGHT_MM: f32 = 40.0;
+
+/// Generated receipts live beside the database; the desktop opens this path.
+pub fn receipt_path(db_path: &Path, prefix: &str, id: i64) -> Result<PathBuf, AppError> {
+    let directory = db_path
+        .parent()
+        .unwrap_or_else(|| std::path::Path::new("."))
+        .join("prints");
+    std::fs::create_dir_all(&directory)?;
+    let stamp = Local::now().format("%Y%m%d%H%M%S%3f");
+    Ok(directory.join(format!("{prefix}_{id}_{stamp}.pdf")))
+}
 
 /// Helvetica advance widths (units per 1000 em) for ASCII 32..=126.
 #[rustfmt::skip]

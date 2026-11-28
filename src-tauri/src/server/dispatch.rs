@@ -13,6 +13,7 @@ use crate::services::{
     doctor_service, expense_service, income_service, invoice_service, ipd_service, lab_service,
     notification_service, patient_service, print_request_service,
     pharmacy_service, prescription_service, queue_service, report_service, salary_service,
+    reports::pdf::token_slip as token_slip_service,
     search_service, settings_service, shift_service, staff_service, user_service, visit_service,
 };
 
@@ -288,6 +289,18 @@ pub fn call(
             &arg_string(&args, "business_date")?,
         )),
         "set_token_status" => ok(queue_service::set_status(db, user, parse(&args)?)),
+        "generate_token_slip" => ok(token_slip_service::generate(
+            db,
+            arg_i64(&args, "visit_id")?,
+        )
+        .map(|path| path.to_string_lossy().into_owned())),
+        "mark_thermal_printed" => ok(token_slip_service::mark_printed(
+            db,
+            arg_i64(&args, "visit_id")?,
+            &arg_string(&args, "kind")?,
+            user,
+        )
+        .map(|_| true)),
 
         // Consultations and print readiness use the same clinical services.
         "get_consultation" => {
