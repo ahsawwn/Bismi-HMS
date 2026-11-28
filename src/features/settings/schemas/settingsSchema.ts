@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { isoDateSchema } from "@/shared/schemas/primitives";
+
 export const settingEntrySchema = z.tuple([z.string(), z.string()]);
 export const settingsMapSchema = z.array(settingEntrySchema).transform((entries) =>
   Object.fromEntries(entries) as Record<string, string>
@@ -31,6 +33,17 @@ export const auditLogSchema = z.object({
   createdAt: z.string(),
 });
 export type AuditLog = z.infer<typeof auditLogSchema>;
+
+export const auditFilterSchema = z.object({
+  actor: z.string().trim().max(100).optional(),
+  eventType: z.string().trim().max(100).optional(),
+  entity: z.string().trim().max(100).optional(),
+  query: z.string().trim().max(200).optional(),
+  dateFrom: isoDateSchema.optional(),
+  dateTo: isoDateSchema.optional(),
+  limit: z.number().int().min(1).max(1000).optional(),
+});
+export type AuditFilter = z.infer<typeof auditFilterSchema>;
 
 export const restoreResultSchema = z.object({
   safetyBackup: z.string(),

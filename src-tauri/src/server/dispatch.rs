@@ -38,6 +38,7 @@ pub fn call(
     match command {
         // Des administration / settings / audit.
         "list_audit_log" => ok(audit_service::list(db)),
+        "search_audit_log" => ok(audit_service::search(db, parse(&args)?)),
         "list_settings" => ok(settings_service::all(db)),
         "set_setting" => {
             let key = arg_string(&args, "key")?;

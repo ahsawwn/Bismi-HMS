@@ -5,21 +5,27 @@ import {
   listAuditLog,
   listSettings,
   restoreDatabase,
+  searchAuditLog,
   updateSetting,
 } from "../api/settingsApi";
+import type { AuditFilter } from "../schemas/settingsSchema";
 
 export const settingsKeys = {
   all: ["settings"] as const,
   values: () => [...settingsKeys.all, "values"] as const,
-  audit: () => [...settingsKeys.all, "audit"] as const,
+  audit: (filter?: AuditFilter) =>
+    [...settingsKeys.all, "audit", filter ?? {}] as const,
 };
 
 export function useSettings() {
   return useQuery({ queryKey: settingsKeys.values(), queryFn: listSettings });
 }
 
-export function useAuditLog() {
-  return useQuery({ queryKey: settingsKeys.audit(), queryFn: listAuditLog });
+export function useAuditLog(filter?: AuditFilter) {
+  return useQuery({
+    queryKey: settingsKeys.audit(filter),
+    queryFn: () => (filter ? searchAuditLog(filter) : listAuditLog()),
+  });
 }
 
 export function useUpdateSettings() {
