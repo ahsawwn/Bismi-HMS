@@ -1,5 +1,8 @@
 use serde::Serialize;
 
+pub const INVOICE_FORMAT_THERMAL: &str = "80mm";
+pub const INVOICE_FORMAT_HALF_A4: &str = "half-a4";
+
 /// Non-sensitive printing choices that reception needs during a visit.
 /// Deliberately excludes host paths, server ports and every money setting.
 #[derive(Debug, Clone, Serialize)]
@@ -8,4 +11,14 @@ pub struct PrintPreferences {
     pub auto_token_slip: bool,
     pub auto_invoice_receipt: bool,
     pub display_show_full_name: bool,
+    pub invoice_format: String,
+}
+
+/// Unknown or legacy values fall back to the 80mm receipt instead of making
+/// every invoice command fail.
+pub fn normalize_invoice_format(value: Option<&str>) -> String {
+    match value.map(str::trim) {
+        Some(INVOICE_FORMAT_HALF_A4) => INVOICE_FORMAT_HALF_A4.to_owned(),
+        _ => INVOICE_FORMAT_THERMAL.to_owned(),
+    }
 }

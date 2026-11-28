@@ -23,10 +23,14 @@ export const settingsFormSchema = z.object({
 });
 export type SettingsFormValues = z.infer<typeof settingsFormSchema>;
 
+export const invoiceFormatSchema = z.enum(["80mm", "half-a4"]);
+export type InvoiceFormat = z.infer<typeof invoiceFormatSchema>;
+
 export const printPreferencesSchema = z.object({
   autoTokenSlip: z.boolean(),
   autoInvoiceReceipt: z.boolean(),
   displayShowFullName: z.boolean(),
+  invoiceFormat: invoiceFormatSchema,
 });
 export type PrintPreferences = z.infer<typeof printPreferencesSchema>;
 
@@ -41,6 +45,7 @@ export const printingFormSchema = z.object({
     .max(100, "Footer must be 100 characters or fewer"),
   displayShowFullName: z.boolean(),
   displayMessage: z.string().trim().max(200),
+  invoiceFormat: invoiceFormatSchema,
 });
 export type PrintingFormValues = z.infer<typeof printingFormSchema>;
 

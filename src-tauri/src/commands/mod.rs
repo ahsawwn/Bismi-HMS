@@ -19,6 +19,7 @@ pub mod queue;
 pub mod reception;
 pub mod prescriptions;
 pub mod payroll;
+pub mod printing;
 pub mod settings;
 pub mod shifts;
 pub mod staff;

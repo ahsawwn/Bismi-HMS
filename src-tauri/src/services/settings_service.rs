@@ -4,7 +4,7 @@ use rusqlite::Connection;
 
 use crate::db::{self, repositories::settings_repo};
 use crate::errors::AppError;
-use crate::models::settings::PrintPreferences;
+use crate::models::settings::{normalize_invoice_format, PrintPreferences};
 
 pub fn all(db_path: &Path) -> Result<Vec<(String, String)>, AppError> {
     settings_repo::all(&db::open(db_path)?)
@@ -20,9 +20,12 @@ pub fn print_preferences(db_path: &Path) -> Result<PrintPreferences, AppError> {
             .unwrap_or(fallback))
     };
     Ok(PrintPreferences {
-        auto_token_slip: flag("print.auto_token_slip", false)?,
+        auto_token_slip: flag("print.auto_token_slip", true)?,
         auto_invoice_receipt: flag("print.auto_invoice_receipt", false)?,
         display_show_full_name: flag("queue.display_show_full_name", false)?,
+        invoice_format: normalize_invoice_format(
+            settings_repo::get(&connection, "print.invoice_format")?.as_deref(),
+        ),
     })
 }
 
@@ -52,7 +55,7 @@ mod tests {
     use crate::db;
 
     #[test]
-    fn print_preferences_default_to_false_and_read_saved_flags() {
+    fn print_preferences_read_saved_flags_and_invoice_format() {
         let nanos = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap_or_default()
@@ -61,19 +64,22 @@ mod tests {
         db::run_migrations(&path).expect("migrations");
 
         let defaults = print_preferences(&path).expect("defaults");
-        assert!(!defaults.auto_token_slip);
+        assert!(defaults.auto_token_slip);
         assert!(!defaults.auto_invoice_receipt);
         assert!(!defaults.display_show_full_name);
+        assert_eq!(defaults.invoice_format, "80mm");
 
         let connection = db::open(&path).expect("open");
-        settings_repo::set(&connection, "print.auto_token_slip", "true").expect("token flag");
+        settings_repo::set(&connection, "print.auto_token_slip", "false").expect("token flag");
+        settings_repo::set(&connection, "print.invoice_format", "half-a4").expect("paper format");
         settings_repo::set(&connection, "queue.display_show_full_name", "TRUE").expect("name flag");
         drop(connection);
 
         let updated = print_preferences(&path).expect("updated");
-        assert!(updated.auto_token_slip);
+        assert!(!updated.auto_token_slip);
         assert!(!updated.auto_invoice_receipt);
         assert!(updated.display_show_full_name);
+        assert_eq!(updated.invoice_format, "half-a4");
         std::fs::remove_file(path).ok();
     }
 }

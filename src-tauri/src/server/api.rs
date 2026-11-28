@@ -74,6 +74,10 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/print-request/{id}/pdf", get(print_request_download))
         .route("/thermal/token/{visit_id}", get(token_slip_download))
         .route("/thermal/invoice/{visit_id}", get(invoice_receipt_download))
+        .route(
+            "/invoice/{visit_id}/document/{format}",
+            get(invoice_document_download),
+        )
         .merge(commands)
         .fallback(api_not_found)
 }
@@ -203,6 +207,19 @@ async fn invoice_receipt_download(
     let bytes = invoice_receipt::bytes(&state.db_path, visit_id)?;
     token_slip::mark_printed(&state.db_path, visit_id, "invoice", &user)?;
     pdf_response(bytes, &format!("invoice-{visit_id}.pdf"))
+}
+
+/// Finance clients download either invoice paper format from the host.
+async fn invoice_document_download(
+    State(state): State<AppState>,
+    Path((visit_id, format)): Path<(i64, String)>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    let token = bearer(&headers)?.to_owned();
+    let user = session_service::authorize(&state.db_path, &token, &auth::FINANCE_ROLES)?;
+    let bytes = report_service::invoice_document_bytes(&state.db_path, visit_id, Some(&format))?;
+    token_slip::mark_printed(&state.db_path, visit_id, "invoice", &user)?;
+    pdf_response(bytes, &format!("invoice-{visit_id}-{format}.pdf"))
 }
 
 fn pdf_response(bytes: Vec<u8>, filename: &str) -> Result<Response, ApiError> {

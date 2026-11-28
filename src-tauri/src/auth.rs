@@ -44,7 +44,9 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         "list_daily_records" | "get_daily_record" | "get_dashboard_summary" | "list_expenses"
         | "create_expense" | "delete_expense" | "list_incomes" | "create_income"
         | "delete_income" | "list_invoices" | "get_invoice" | "generate_invoice_pdf"
-        | "generate_invoice_receipt" | "list_payroll" | "create_salary_payment"
+        | "generate_invoice_receipt" | "generate_invoice_document"
+        // Desktop-only print commands have no HTTP dispatcher arm.
+        | "print_invoice_receipt" | "print_invoice_document" | "list_payroll" | "create_salary_payment"
         | "delete_salary_payment" | "generate_shift_report" | "generate_daily_report"
         | "generate_monthly_report" | "generate_doctor_performance_report"
         | "generate_expense_report" | "generate_day_book_report" | "generate_payslip_report"
@@ -86,7 +88,7 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         "list_queue" | "set_token_status" | "get_queue_for_date" => &QUEUE_ROLES,
         "call_next_token" | "recall_token" | "mark_token_done" => &CONSULT_ROLES,
         "skip_token" | "unskip_token" | "cancel_token" | "generate_token_slip"
-        | "mark_thermal_printed" => &DESK_ROLES,
+        | "mark_thermal_printed" | "print_token_slip" => &DESK_ROLES,
 
         "list_doctors" | "change_password" => &ALL_ROLES,
         "list_on_duty_doctors" => &DESK_ROLES,

@@ -10,12 +10,13 @@ use crate::errors::AppError;
 // 008_lab_profiles.sql as version 10 and 009_lab_overhaul.sql as version 11, 010_lab_seed.sql as version 12,
 // 011_print_requests.sql as version 13, 012_doctor_duty_notifications.sql as version 14,
 // 013_printing_settings.sql as version 15, 014_token_sequences.sql as version 16,
-// 015_shift_definitions.sql as version 17, and 016_role_permissions.sql as
-// version 18; 017_invoice_sequences.sql is version 19. The duplicate 005 label
-// is intentional and documented here. Versions 17 and 18 rebuild parent tables,
-// so the runner briefly sets foreign_keys=OFF outside its transaction and
-// verifies the schema afterwards.
-const MIGRATIONS: [&str; 19] = [
+// 015_shift_definitions.sql as version 17, 016_role_permissions.sql as
+// version 18, 017_invoice_sequences.sql as version 19, and
+// 018_print_delivery.sql as version 20. The duplicate 005 label is intentional
+// and documented here. Versions 17 and 18 rebuild parent tables, so the runner
+// briefly sets foreign_keys=OFF outside its transaction and verifies the schema
+// afterwards.
+const MIGRATIONS: [&str; 20] = [
     include_str!("migrations/001_init.sql"),
     include_str!("migrations/002_visits_shifts.sql"),
     include_str!("migrations/003_users.sql"),
@@ -35,6 +36,7 @@ const MIGRATIONS: [&str; 19] = [
     include_str!("migrations/015_shift_definitions.sql"),
     include_str!("migrations/016_role_permissions.sql"),
     include_str!("migrations/017_invoice_sequences.sql"),
+    include_str!("migrations/018_print_delivery.sql"),
 ];
 const CURRENT_VERSION: u32 = MIGRATIONS.len() as u32;
 
@@ -166,8 +168,9 @@ mod tests {
                 .query_row("SELECT value FROM settings WHERE key = ?1", [key], |row| row.get(0))
                 .expect("setting")
         };
-        assert_eq!(value("print.auto_token_slip"), "false");
+        assert_eq!(value("print.auto_token_slip"), "true");
         assert_eq!(value("print.auto_invoice_receipt"), "false");
+        assert_eq!(value("print.invoice_format"), "80mm");
         assert_eq!(value("print.thermal_footer_message"), "Thank you for visiting!");
         assert_eq!(value("queue.display_show_full_name"), "false");
         drop(connection);

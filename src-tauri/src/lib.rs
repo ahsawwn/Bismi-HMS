@@ -55,6 +55,9 @@ use crate::commands::prescriptions::{
     create_prescription, delete_prescription, get_prescription, list_patient_prescriptions,
     list_prescriptions, update_prescription,
 };
+use crate::commands::printing::{
+    generate_invoice_document, print_invoice_document, print_invoice_receipt, print_token_slip,
+};
 use crate::commands::print_requests::{
     approve_print_request, generate_print_request_pdf, list_pending_print_requests,
     list_print_inbox, mark_printed, poll_print_request, print_print_request_pdf,
@@ -162,6 +165,10 @@ pub fn run() {
             get_invoice,
             generate_invoice_pdf,
             generate_invoice_receipt,
+            generate_invoice_document,
+            print_invoice_receipt,
+            print_invoice_document,
+            print_token_slip,
             print_packet,
             list_pharmacy_items,
             pharmacy_low_stock_count,

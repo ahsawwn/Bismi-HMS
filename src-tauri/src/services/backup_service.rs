@@ -190,6 +190,13 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
                 ));
             }
         }
+        "print.invoice_format" => {
+            if trimmed != "80mm" && trimmed != "half-a4" {
+                return Err(AppError::Validation(
+                    "print.invoice_format must be 80mm or half-a4".into(),
+                ));
+            }
+        }
         _ => return Err(AppError::Validation(format!("unknown setting key: {key}"))),
     }
     Ok(())
