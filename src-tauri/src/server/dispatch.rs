@@ -537,8 +537,11 @@ fn snake_to_camel(value: &str) -> String {
 mod tests {
     use std::sync::{Arc, Mutex};
 
-    use crate::db::AppState;
+    use crate::db::{self, AppState};
+    use crate::models::patient::CreatePatient;
+    use crate::models::shift::OpenShift;
     use crate::models::user::Role;
+    use crate::services::{patient_service, shift_service, visit_service};
 
     use super::*;
 
@@ -642,6 +645,57 @@ mod tests {
         }
         let admin = call(&state, &user(Role::Admin), "set_lab_test_price", Value::Null);
         assert_ne!(admin.err().map(|error| error.status.as_u16()), Some(403));
+    }
+
+    #[test]
+    fn create_visit_accepts_the_web_input_envelope() {
+        let state = state();
+        db::run_migrations(&state.db_path).expect("migrations");
+        let shift = shift_service::open(
+            &state.db_path,
+            OpenShift {
+                shift_type: "morning".into(),
+                business_date: "2026-11-28".into(),
+                opened_by: None,
+                opening_cash_paise: 100_000,
+            },
+        )
+        .expect("shift");
+        let patient = patient_service::create_or_find(
+            &state.db_path,
+            CreatePatient {
+                name: "Envelope Patient".into(),
+                phone: None,
+                alt_phone: None,
+                cnic: None,
+                cnic_reason: None,
+                gender: None,
+                date_of_birth: None,
+                age_years: None,
+                address: None,
+                blood_group: None,
+                allergies: None,
+                chronic_conditions: None,
+                notes: None,
+            },
+        )
+        .expect("patient");
+
+        let payload = serde_json::json!({
+            "input": {
+                "shiftId": shift.id,
+                "patientId": patient.id,
+                "doctorId": null,
+                "notes": null
+            }
+        });
+        let result = call(&state, &user(Role::Reception), "create_visit", payload);
+        assert!(result.is_ok(), "{result:?}");
+        let visits = visit_service::list(&state.db_path, Some(shift.id)).expect("visits");
+        assert_eq!(visits.len(), 1);
+        assert_eq!(visits[0].patient_id, Some(patient.id));
+        assert_eq!(visits[0].shift_id, shift.id);
+        std::fs::remove_file(&state.db_path).ok();
     }
 
     #[test]
