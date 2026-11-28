@@ -1,0 +1,134 @@
+{
+  "basePdf": {
+    "width": 210,
+    "height": 297,
+    "padding": [
+      8.4,
+      8.4,
+      8.4,
+      8.4
+    ]
+  },
+  "schemas": [
+    [
+      {
+        "name": "hospitalName",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 15
+        },
+        "width": 120,
+        "height": 9,
+        "fontSize": 14,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "reportLabel",
+        "type": "text",
+        "position": {
+          "x": 140,
+          "y": 16
+        },
+        "width": 55,
+        "height": 7,
+        "fontSize": 9,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280"
+      },
+      {
+        "name": "month",
+        "type": "text",
+        "position": {
+          "x": 140,
+          "y": 25
+        },
+        "width": 55,
+        "height": 8,
+        "fontSize": 9,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "tableHeader",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 44
+        },
+        "width": 180,
+        "height": 7,
+        "fontSize": 9,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "rows",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 54
+        },
+        "width": 180,
+        "height": 180,
+        "fontSize": 8,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "totals",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 240
+        },
+        "width": 180,
+        "height": 10,
+        "fontSize": 10,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "signature",
+        "type": "text",
+        "position": {
+          "x": 145,
+          "y": 272
+        },
+        "width": 50,
+        "height": 7,
+        "fontSize": 8,
+        "alignment": "center",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      }
+    ]
+  ],
+  "sampledata": [
+    {
+      "hospitalName": "Bismi Complex Hospital",
+      "hospitalAddress": "Main Road, Pakistan",
+      "hospitalPhone": "+92 300 0000000",
+      "reportLabel": "PAYROLL SUMMARY",
+      "month": "November 2026",
+      "tableHeader": "STAFF / EARNINGS / DEDUCTIONS / NET",
+      "rows": "Fatima Zahra ........ Rs 50,000 / Rs 3,500 / Rs 46,500\nAhmed Raza .......... Rs 42,000 / Rs 2,000 / Rs 40,000\nSana Iqbal .......... Rs 38,000 / Rs 1,800 / Rs 36,200",
+      "totals": "Gross Rs 130,000 · Deductions Rs 7,300 · Net Rs 122,700",
+      "signature": "Finance officer"
+    }
+  ]
+}

@@ -1,0 +1,241 @@
+{
+  "basePdf": {
+    "width": 210,
+    "height": 297,
+    "padding": [
+      8.4,
+      8.4,
+      8.4,
+      8.4
+    ]
+  },
+  "schemas": [
+    [
+      {
+        "name": "hospitalName",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 15
+        },
+        "width": 120,
+        "height": 9,
+        "fontSize": 14,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "reportLabel",
+        "type": "text",
+        "position": {
+          "x": 140,
+          "y": 16
+        },
+        "width": 55,
+        "height": 7,
+        "fontSize": 9,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280"
+      },
+      {
+        "name": "month",
+        "type": "text",
+        "position": {
+          "x": 140,
+          "y": 25
+        },
+        "width": 55,
+        "height": 8,
+        "fontSize": 9,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "staffBox",
+        "type": "rectangle",
+        "position": {
+          "x": 15,
+          "y": 42
+        },
+        "width": 180,
+        "height": 34,
+        "color": "#F8FAFC"
+      },
+      {
+        "name": "staffName",
+        "type": "text",
+        "position": {
+          "x": 22,
+          "y": 48
+        },
+        "width": 110,
+        "height": 9,
+        "fontSize": 11,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "staffMeta",
+        "type": "text",
+        "position": {
+          "x": 22,
+          "y": 59
+        },
+        "width": 160,
+        "height": 8,
+        "fontSize": 8,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "earningsHeader",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 86
+        },
+        "width": 80,
+        "height": 7,
+        "fontSize": 9,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "deductionsHeader",
+        "type": "text",
+        "position": {
+          "x": 115,
+          "y": 86
+        },
+        "width": 80,
+        "height": 7,
+        "fontSize": 9,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "earnings",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 96
+        },
+        "width": 80,
+        "height": 100,
+        "fontSize": 9,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "deductions",
+        "type": "text",
+        "position": {
+          "x": 115,
+          "y": 96
+        },
+        "width": 80,
+        "height": 100,
+        "fontSize": 9,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "netLabel",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 205
+        },
+        "width": 80,
+        "height": 8,
+        "fontSize": 10,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "netPay",
+        "type": "text",
+        "position": {
+          "x": 100,
+          "y": 205
+        },
+        "width": 95,
+        "height": 9,
+        "fontSize": 13,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "notes",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 222
+        },
+        "width": 180,
+        "height": 20,
+        "fontSize": 8,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "signature",
+        "type": "text",
+        "position": {
+          "x": 145,
+          "y": 272
+        },
+        "width": 50,
+        "height": 7,
+        "fontSize": 8,
+        "alignment": "center",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      }
+    ]
+  ],
+  "sampledata": [
+    {
+      "hospitalName": "Bismi Complex Hospital",
+      "hospitalAddress": "Main Road, Pakistan",
+      "hospitalPhone": "+92 300 0000000",
+      "reportLabel": "PAYSLIP",
+      "month": "November 2026",
+      "staffName": "Fatima Zahra",
+      "staffMeta": "Nurse · Employee ID 012",
+      "earningsHeader": "EARNINGS",
+      "deductionsHeader": "DEDUCTIONS",
+      "earnings": "Basic salary ...... Rs 45,000.00\nAllowance ......... Rs 5,000.00",
+      "deductions": "Provident fund .... Rs 2,000.00\nAdvance ........... Rs 1,500.00",
+      "netLabel": "NET PAY",
+      "netPay": "Rs 46,500.00",
+      "notes": "Payment made by bank transfer.",
+      "signature": "Authorised signatory"
+    }
+  ]
+}

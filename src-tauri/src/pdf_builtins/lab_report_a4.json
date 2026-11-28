@@ -1,0 +1,409 @@
+{
+  "basePdf": {
+    "width": 210,
+    "height": 297,
+    "padding": [
+      8.4,
+      8.4,
+      8.4,
+      8.4
+    ]
+  },
+  "schemas": [
+    [
+      {
+        "name": "headerBand",
+        "type": "rectangle",
+        "position": {
+          "x": 15,
+          "y": 15
+        },
+        "width": 180,
+        "height": 26,
+        "color": "#F8FAFC"
+      },
+      {
+        "name": "hospitalName",
+        "type": "text",
+        "position": {
+          "x": 18,
+          "y": 19
+        },
+        "width": 120,
+        "height": 9,
+        "fontSize": 14,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "hospitalAddress",
+        "type": "text",
+        "position": {
+          "x": 18,
+          "y": 29
+        },
+        "width": 120,
+        "height": 6,
+        "fontSize": 8,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "hospitalPhone",
+        "type": "text",
+        "position": {
+          "x": 18,
+          "y": 36
+        },
+        "width": 120,
+        "height": 6,
+        "fontSize": 8,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "reportLabel",
+        "type": "text",
+        "position": {
+          "x": 140,
+          "y": 20
+        },
+        "width": 50,
+        "height": 7,
+        "fontSize": 9,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280"
+      },
+      {
+        "name": "reportDate",
+        "type": "text",
+        "position": {
+          "x": 140,
+          "y": 29
+        },
+        "width": 50,
+        "height": 7,
+        "fontSize": 9,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "patientName",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 50
+        },
+        "width": 110,
+        "height": 8,
+        "fontSize": 11,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "patientMeta",
+        "type": "text",
+        "position": {
+          "x": 125,
+          "y": 50
+        },
+        "width": 70,
+        "height": 8,
+        "fontSize": 8,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "doctorName",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 60
+        },
+        "width": 180,
+        "height": 7,
+        "fontSize": 8,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "divider",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 70
+        },
+        "width": 180,
+        "height": 4,
+        "fontSize": 8,
+        "alignment": "center",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#9CA3AF",
+        "content": "------------------------------------------------------------------------"
+      },
+      {
+        "name": "category",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 78
+        },
+        "width": 180,
+        "height": 8,
+        "fontSize": 10,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "testHeader",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 89
+        },
+        "width": 55,
+        "height": 7,
+        "fontSize": 8,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "resultHeader",
+        "type": "text",
+        "position": {
+          "x": 70,
+          "y": 89
+        },
+        "width": 35,
+        "height": 7,
+        "fontSize": 8,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "unitHeader",
+        "type": "text",
+        "position": {
+          "x": 108,
+          "y": 89
+        },
+        "width": 28,
+        "height": 7,
+        "fontSize": 8,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "refHeader",
+        "type": "text",
+        "position": {
+          "x": 139,
+          "y": 89
+        },
+        "width": 38,
+        "height": 7,
+        "fontSize": 8,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "flagHeader",
+        "type": "text",
+        "position": {
+          "x": 180,
+          "y": 89
+        },
+        "width": 15,
+        "height": 7,
+        "fontSize": 8,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "tests",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 98
+        },
+        "width": 55,
+        "height": 92,
+        "fontSize": 8,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "results",
+        "type": "text",
+        "position": {
+          "x": 70,
+          "y": 98
+        },
+        "width": 35,
+        "height": 92,
+        "fontSize": 8,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "units",
+        "type": "text",
+        "position": {
+          "x": 108,
+          "y": 98
+        },
+        "width": 28,
+        "height": 92,
+        "fontSize": 8,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "refRanges",
+        "type": "text",
+        "position": {
+          "x": 139,
+          "y": 98
+        },
+        "width": 38,
+        "height": 92,
+        "fontSize": 7,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "flags",
+        "type": "text",
+        "position": {
+          "x": 180,
+          "y": 98
+        },
+        "width": 15,
+        "height": 92,
+        "fontSize": 8,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "trend_chart_HB",
+        "type": "image",
+        "position": {
+          "x": 15,
+          "y": 194
+        },
+        "width": 80,
+        "height": 38
+      },
+      {
+        "name": "trendCaption",
+        "type": "text",
+        "position": {
+          "x": 100,
+          "y": 205
+        },
+        "width": 95,
+        "height": 12,
+        "fontSize": 8,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#4B5563"
+      },
+      {
+        "name": "signature",
+        "type": "text",
+        "position": {
+          "x": 145,
+          "y": 272
+        },
+        "width": 50,
+        "height": 7,
+        "fontSize": 8,
+        "alignment": "center",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "footer",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 282
+        },
+        "width": 180,
+        "height": 6,
+        "fontSize": 7,
+        "alignment": "center",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280"
+      }
+    ]
+  ],
+  "sampledata": [
+    {
+      "hospitalName": "Bismi Complex Hospital",
+      "hospitalAddress": "Main Road, Pakistan",
+      "hospitalPhone": "+92 300 0000000",
+      "reportLabel": "LAB REPORT",
+      "reportDate": "29 Nov 2026",
+      "patientName": "Ayesha Bint Karim",
+      "patientMeta": "Age 32 · MRN 0042",
+      "doctorName": "Referred by Dr Naveed Ahmed",
+      "category": "HAEMATOLOGY",
+      "testHeader": "TEST",
+      "resultHeader": "RESULT",
+      "unitHeader": "UNIT",
+      "refHeader": "REF RANGE",
+      "flagHeader": "FLAG",
+      "tests": "Haemoglobin\nTLC\nPlatelets",
+      "results": "9.4\n7,800\n240,000",
+      "units": "g/dL\n/µL\n/µL",
+      "refRanges": "12.0-15.5\n4,000-11,000\n150,000-400,000",
+      "flags": "LOW\n-\n-",
+      "trendCaption": "6-month Hb trend. Green band = reference range.",
+      "signature": "Lab consultant",
+      "footer": "Results relate only to the sample received"
+    }
+  ]
+}

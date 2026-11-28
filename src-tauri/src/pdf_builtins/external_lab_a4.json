@@ -1,0 +1,262 @@
+{
+  "basePdf": {
+    "width": 210,
+    "height": 297,
+    "padding": [
+      8.4,
+      8.4,
+      8.4,
+      8.4
+    ]
+  },
+  "schemas": [
+    [
+      {
+        "name": "hospitalName",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 15
+        },
+        "width": 120,
+        "height": 9,
+        "fontSize": 14,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "reportLabel",
+        "type": "text",
+        "position": {
+          "x": 140,
+          "y": 16
+        },
+        "width": 55,
+        "height": 7,
+        "fontSize": 9,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280"
+      },
+      {
+        "name": "reportDate",
+        "type": "text",
+        "position": {
+          "x": 140,
+          "y": 25
+        },
+        "width": 55,
+        "height": 8,
+        "fontSize": 9,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "patientName",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 45
+        },
+        "width": 110,
+        "height": 8,
+        "fontSize": 11,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "patientMeta",
+        "type": "text",
+        "position": {
+          "x": 125,
+          "y": 45
+        },
+        "width": 70,
+        "height": 8,
+        "fontSize": 8,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "referredBy",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 56
+        },
+        "width": 180,
+        "height": 7,
+        "fontSize": 8,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "divider",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 67
+        },
+        "width": 180,
+        "height": 4,
+        "fontSize": 8,
+        "alignment": "center",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#9CA3AF",
+        "content": "------------------------------------------------------------------------"
+      },
+      {
+        "name": "testHeader",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 76
+        },
+        "width": 90,
+        "height": 7,
+        "fontSize": 9,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "resultHeader",
+        "type": "text",
+        "position": {
+          "x": 110,
+          "y": 76
+        },
+        "width": 45,
+        "height": 7,
+        "fontSize": 9,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "refHeader",
+        "type": "text",
+        "position": {
+          "x": 160,
+          "y": 76
+        },
+        "width": 35,
+        "height": 7,
+        "fontSize": 9,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "tests",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 86
+        },
+        "width": 90,
+        "height": 130,
+        "fontSize": 8,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "results",
+        "type": "text",
+        "position": {
+          "x": 110,
+          "y": 86
+        },
+        "width": 45,
+        "height": 130,
+        "fontSize": 8,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "refRanges",
+        "type": "text",
+        "position": {
+          "x": 160,
+          "y": 86
+        },
+        "width": 35,
+        "height": 130,
+        "fontSize": 7,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "summary",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 222
+        },
+        "width": 180,
+        "height": 24,
+        "fontSize": 9,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "signature",
+        "type": "text",
+        "position": {
+          "x": 145,
+          "y": 272
+        },
+        "width": 50,
+        "height": 7,
+        "fontSize": 8,
+        "alignment": "center",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      }
+    ]
+  ],
+  "sampledata": [
+    {
+      "hospitalName": "Bismi Complex Hospital",
+      "hospitalAddress": "Main Road, Pakistan",
+      "hospitalPhone": "+92 300 0000000",
+      "reportLabel": "EXTERNAL LAB",
+      "reportDate": "29 Nov 2026",
+      "patientName": "Ayesha Bint Karim",
+      "patientMeta": "Age 32 · MRN 0042",
+      "referredBy": "Referred by Dr Naveed Ahmed",
+      "testHeader": "TEST",
+      "resultHeader": "RESULT",
+      "refHeader": "REF RANGE",
+      "tests": "Thyroid profile\nT3\nT4\nTSH",
+      "results": "1.2 ng/mL\n9.8 µg/dL\n3.1 mIU/L",
+      "refRanges": "0.8-2.0\n5.0-12.0\n0.4-4.0",
+      "summary": "Within normal limits.",
+      "signature": "Lab consultant"
+    }
+  ]
+}

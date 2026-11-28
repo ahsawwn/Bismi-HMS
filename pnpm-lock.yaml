@@ -190,6 +190,9 @@ importers:
       '@pdfme/generator':
         specifier: ^6.2.8
         version: 6.2.8(@pdfme/common@6.2.8)(@pdfme/schemas@6.2.8(@pdfme/common@6.2.8))
+      '@pdfme/schemas':
+        specifier: ^6.2.8
+        version: 6.2.8(@pdfme/common@6.2.8)
       '@pdfme/ui':
         specifier: ^6.2.8
         version: 6.2.8(@pdfme/common@6.2.8)(@pdfme/schemas@6.2.8(@pdfme/common@6.2.8))(@types/react@18.3.32)(date-fns@4.4.0)

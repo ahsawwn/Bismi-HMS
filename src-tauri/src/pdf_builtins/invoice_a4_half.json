@@ -1,0 +1,228 @@
+{
+  "basePdf": {
+    "width": 148,
+    "height": 210,
+    "padding": [
+      5.92,
+      5.92,
+      5.92,
+      5.92
+    ]
+  },
+  "schemas": [
+    [
+      {
+        "name": "hospitalName",
+        "type": "text",
+        "position": {
+          "x": 10,
+          "y": 10
+        },
+        "width": 90,
+        "height": 9,
+        "fontSize": 12,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "hospitalAddress",
+        "type": "text",
+        "position": {
+          "x": 10,
+          "y": 19
+        },
+        "width": 90,
+        "height": 6,
+        "fontSize": 7,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "hospitalPhone",
+        "type": "text",
+        "position": {
+          "x": 10,
+          "y": 26
+        },
+        "width": 90,
+        "height": 6,
+        "fontSize": 7,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "invoiceNumber",
+        "type": "text",
+        "position": {
+          "x": 95,
+          "y": 10
+        },
+        "width": 43,
+        "height": 8,
+        "fontSize": 9,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "visitDate",
+        "type": "text",
+        "position": {
+          "x": 95,
+          "y": 19
+        },
+        "width": 43,
+        "height": 6,
+        "fontSize": 7,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "divider",
+        "type": "text",
+        "position": {
+          "x": 10,
+          "y": 35
+        },
+        "width": 128,
+        "height": 4,
+        "fontSize": 8,
+        "alignment": "center",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#9CA3AF",
+        "content": "----------------------------------------------------------------"
+      },
+      {
+        "name": "patientName",
+        "type": "text",
+        "position": {
+          "x": 10,
+          "y": 43
+        },
+        "width": 128,
+        "height": 8,
+        "fontSize": 10,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "doctorName",
+        "type": "text",
+        "position": {
+          "x": 10,
+          "y": 52
+        },
+        "width": 128,
+        "height": 7,
+        "fontSize": 8,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "items",
+        "type": "text",
+        "position": {
+          "x": 10,
+          "y": 64
+        },
+        "width": 128,
+        "height": 90,
+        "fontSize": 8,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "paidLines",
+        "type": "text",
+        "position": {
+          "x": 10,
+          "y": 157
+        },
+        "width": 128,
+        "height": 20,
+        "fontSize": 8,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "total",
+        "type": "text",
+        "position": {
+          "x": 80,
+          "y": 178
+        },
+        "width": 58,
+        "height": 8,
+        "fontSize": 10,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "due",
+        "type": "text",
+        "position": {
+          "x": 10,
+          "y": 188
+        },
+        "width": 128,
+        "height": 9,
+        "fontSize": 10,
+        "alignment": "center",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#B91C1C"
+      },
+      {
+        "name": "footer",
+        "type": "text",
+        "position": {
+          "x": 10,
+          "y": 202
+        },
+        "width": 128,
+        "height": 5,
+        "fontSize": 7,
+        "alignment": "center",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280"
+      }
+    ]
+  ],
+  "sampledata": [
+    {
+      "hospitalName": "Bismi Complex Hospital",
+      "hospitalAddress": "Main Road, Pakistan",
+      "hospitalPhone": "+92 300 0000000",
+      "invoiceNumber": "INV-20261129-001",
+      "visitDate": "29 Nov 2026",
+      "patientName": "Ayesha Bint Karim",
+      "doctorName": "Dr Naveed Ahmed",
+      "items": "Consultation ............................. Rs 500.00\nCBC profile ............................... Rs 800.00\nVitamin D ................................. Rs 1,200.00",
+      "paidLines": "Cash Rs 1,000.00 · Card Rs 500.00",
+      "total": "Rs 2,500.00",
+      "due": "BALANCE DUE Rs 1,000.00",
+      "footer": "Patient copy"
+    }
+  ]
+}

@@ -9,6 +9,7 @@ pub mod lab_intake;
 pub mod notification;
 pub mod print_request;
 pub mod patient;
+pub mod pdf_template;
 pub mod pharmacy;
 pub mod queue;
 pub mod reception;

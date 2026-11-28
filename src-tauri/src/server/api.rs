@@ -16,7 +16,9 @@ use crate::models::queue::{QueueDisplay, QueueQuery};
 use crate::models::session::LoginResponse;
 use crate::models::user::{AuthStatus, ChangePassword, LoginInput, SessionUser, SetupAdmin};
 use crate::services::reports::pdf::{invoice_receipt, token_slip};
-use crate::services::{auth_service, queue_service, report_service, session_service};
+use crate::services::{
+    auth_service, pdf_save_service, queue_service, report_service, session_service,
+};
 
 use super::auth::{bearer, require_auth, AuthUser};
 use super::dispatch;
@@ -26,6 +28,13 @@ use super::error::ApiError;
 #[serde(rename_all = "camelCase")]
 pub(crate) struct RestoreBody {
     token: String,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SavePdfBody {
+    bytes: Vec<u8>,
+    default_name: String,
 }
 
 /// Tauri passes named command arguments as an object with an `input` key. The
@@ -67,6 +76,7 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/auth/restore", post(restore))
         .route("/auth/logout", post(logout))
         .route("/auth/change-password", post(change_password))
+        .route("/pdf/save", post(save_pdf_bytes_route))
         // Public waiting-room feed: named separately so it never passes through
         // bearer auth or the generic command dispatcher.
         .route("/queue/display", get(queue_display))
@@ -97,6 +107,21 @@ pub async fn auth_status(
         current_user,
         must_change_password,
     }))
+}
+
+/// pdfme renders in the browser; this authenticated route only persists the
+/// resulting bytes on the host so desktop staff can open them immediately.
+async fn save_pdf_bytes_route(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Json(body): Json<SavePdfBody>,
+) -> Result<Json<String>, ApiError> {
+    let token = bearer(&headers)?.to_owned();
+    session_service::authorize(&state.db_path, &token, &auth::ALL_ROLES)?;
+    Ok(Json(pdf_save_service::save(
+        &body.bytes,
+        &body.default_name,
+    )?))
 }
 
 pub async fn setup(
