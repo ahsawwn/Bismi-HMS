@@ -62,6 +62,27 @@ pub struct SetTokenStatus {
     pub status: TokenStatus,
 }
 
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CancelTokenInput {
+    pub id: i64,
+    pub reason: String,
+}
+
+/// One doctor's lane in the live queue board.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct QueueGroup {
+    pub doctor_id: i64,
+    pub doctor_name: String,
+    pub specialty: Option<String>,
+    pub fee_paise: i64,
+    pub waiting: Vec<VisitToken>,
+    pub in_consult: Option<VisitToken>,
+    pub recently_done: Vec<VisitToken>,
+    pub skipped: Vec<VisitToken>,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct QueueDisplayItem {

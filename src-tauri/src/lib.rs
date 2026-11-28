@@ -79,7 +79,10 @@ use crate::commands::shifts::{
 use crate::commands::staff::{
     create_staff, deactivate_staff, list_staff, reactivate_staff, update_staff,
 };
-use crate::commands::tokens::{generate_token_slip, mark_thermal_printed};
+use crate::commands::tokens::{
+    cancel_token, generate_token_slip, get_queue_for_date, mark_token_done, mark_thermal_printed,
+    recall_token, skip_token, unskip_token,
+};
 use crate::commands::users::{
     create_user, deactivate_user, list_users, reset_user_password, update_user,
 };
@@ -204,6 +207,12 @@ pub fn run() {
             set_token_status,
             generate_token_slip,
             mark_thermal_printed,
+            recall_token,
+            mark_token_done,
+            skip_token,
+            unskip_token,
+            cancel_token,
+            get_queue_for_date,
             get_queue_display,
             list_doctors,
             create_doctor,
