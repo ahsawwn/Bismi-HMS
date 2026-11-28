@@ -52,6 +52,8 @@ There are **no seeded users**. First launch shows administrator setup; later lau
 36. Only high-stakes events go to `audit_log`: invoice issue, queue token issue/call/status changes, settings changes, backup/restore, and the lifecycle events recorded by services. Routine CRUD is not audited.
 37. PDFs are generated **only in Rust** via `printpdf` in `src-tauri/src/reports/pdf.rs`, using the bundled DejaVu font. Tauri opens the generated file path; web opens the same document as authenticated bytes. JavaScript never builds a PDF.
 
+**Doctor scope.** `doctor_scope::ensure_visit_access` is the single service-layer rule for doctor-owned clinical data: a linked doctor may only read or write visits assigned to their `doctor_id`, and an unlinked doctor account sees nothing. Lab order creation, prescription create/update/delete, consultation save, print readiness, and IPD bed-transfer reads all enforce it on both front doors. A doctor also cannot attribute a prescription to another doctor. Admin, reception, lab, pharmacy, and accountant roles remain global where their capability allows, and clinical payloads still omit every billing field.
+
 ### Six roles, queue, print readiness, and LAN (38–50)
 
 38. The only roles are `admin`, `reception`, `doctor`, `lab`, `pharmacy`, and `accountant`. `auth.rs` defines the canonical lists; the frontend map is for route gating only.

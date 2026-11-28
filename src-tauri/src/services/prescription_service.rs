@@ -10,7 +10,7 @@ use crate::errors::AppError;
 use crate::models::prescription::{
     CreatePrescription, PrescriptionDetail, PrescriptionItemInput, UpdatePrescription,
 };
-use crate::models::user::SessionUser;
+use crate::models::user::{Role, SessionUser};
 use crate::services::{doctor_scope, visit_service};
 
 pub fn list_for_visit(db_path: &Path, visit_id: i64) -> Result<Vec<PrescriptionDetail>, AppError> {
@@ -63,16 +63,43 @@ pub fn list_for_patient_for(
         .collect())
 }
 
-pub fn get_for(db_path: &Path, id: i64, actor: &SessionUser) -> Result<PrescriptionDetail, AppError> {
+pub fn get_for(
+    db_path: &Path,
+    id: i64,
+    actor: &SessionUser,
+) -> Result<PrescriptionDetail, AppError> {
     let detail = get(db_path, id)?;
     doctor_scope::ensure_visit_access(&db::open(db_path)?, actor, detail.prescription.visit_id)?;
     Ok(detail)
 }
 
-pub fn create(db_path: &Path, input: CreatePrescription) -> Result<PrescriptionDetail, AppError> {
-    validate(&input.doctor_id, &input.complaints, &input.diagnosis, &input.advice, input.follow_up_on.as_deref(), &input.items)?;
+fn ensure_author_for_doctor(actor: &SessionUser, doctor_id: Option<i64>) -> Result<(), AppError> {
+    if actor.role == Role::Doctor && doctor_id != actor.doctor_id {
+        return Err(AppError::Domain {
+            code: "FORBIDDEN",
+            message: "This prescription belongs to another doctor".into(),
+        });
+    }
+    Ok(())
+}
+
+pub fn create(
+    db_path: &Path,
+    input: CreatePrescription,
+    actor: &SessionUser,
+) -> Result<PrescriptionDetail, AppError> {
+    validate(
+        &input.doctor_id,
+        &input.complaints,
+        &input.diagnosis,
+        &input.advice,
+        input.follow_up_on.as_deref(),
+        &input.items,
+    )?;
 
     let mut connection = db::open(db_path)?;
+    doctor_scope::ensure_visit_access(&connection, actor, input.visit_id)?;
+    ensure_author_for_doctor(actor, input.doctor_id)?;
     visit_service::assert_mutable_on(&connection, input.visit_id)?;
     if let Some(doctor_id) = input.doctor_id {
         if !visit_repo::doctor_active(&connection, doctor_id)? {
@@ -89,15 +116,25 @@ pub fn update(
     db_path: &Path,
     id: i64,
     input: UpdatePrescription,
+    actor: &SessionUser,
 ) -> Result<PrescriptionDetail, AppError> {
     if id <= 0 {
         return Err(AppError::Validation("id must be positive".into()));
     }
-    validate(&input.doctor_id, &input.complaints, &input.diagnosis, &input.advice, input.follow_up_on.as_deref(), &input.items)?;
+    validate(
+        &input.doctor_id,
+        &input.complaints,
+        &input.diagnosis,
+        &input.advice,
+        input.follow_up_on.as_deref(),
+        &input.items,
+    )?;
 
     let mut connection = db::open(db_path)?;
     let visit_id = prescription_repo::visit_id_for(&connection, id)?
         .ok_or_else(|| AppError::NotFound(format!("prescription {id}")))?;
+    doctor_scope::ensure_visit_access(&connection, actor, visit_id)?;
+    ensure_author_for_doctor(actor, input.doctor_id)?;
     visit_service::assert_mutable_on(&connection, visit_id)?;
     if let Some(doctor_id) = input.doctor_id {
         if !visit_repo::doctor_active(&connection, doctor_id)? {
@@ -110,13 +147,14 @@ pub fn update(
     Ok(detail)
 }
 
-pub fn delete(db_path: &Path, id: i64) -> Result<bool, AppError> {
+pub fn delete(db_path: &Path, id: i64, actor: &SessionUser) -> Result<bool, AppError> {
     if id <= 0 {
         return Err(AppError::Validation("id must be positive".into()));
     }
     let mut connection = db::open(db_path)?;
     let visit_id = prescription_repo::visit_id_for(&connection, id)?
         .ok_or_else(|| AppError::NotFound(format!("prescription {id}")))?;
+    doctor_scope::ensure_visit_access(&connection, actor, visit_id)?;
     visit_service::assert_mutable_on(&connection, visit_id)?;
     let transaction = connection.transaction()?;
     let deleted = prescription_repo::delete(&transaction, id)?;
@@ -141,9 +179,7 @@ fn validate(
     validate_optional(diagnosis, 1000, "diagnosis")?;
     validate_optional(advice, 1000, "advice")?;
     if follow_up_on.is_some_and(|value| NaiveDate::parse_from_str(value, "%Y-%m-%d").is_err()) {
-        return Err(AppError::Validation(
-            "followUpOn must be YYYY-MM-DD".into(),
-        ));
+        return Err(AppError::Validation("followUpOn must be YYYY-MM-DD".into()));
     }
     if items.len() > 100 {
         return Err(AppError::Validation(
@@ -160,17 +196,21 @@ fn validate(
         validate_optional(&item.dosage, 100, "dosage")?;
         validate_optional(&item.frequency, 100, "frequency")?;
         validate_optional(&item.instructions, 300, "instructions")?;
-        if item.duration_days.is_some_and(|days| !(0..=3650).contains(&days)) {
-            return Err(AppError::Validation(
-                "durationDays must be 0-3650".into(),
-            ));
+        if item
+            .duration_days
+            .is_some_and(|days| !(0..=3650).contains(&days))
+        {
+            return Err(AppError::Validation("durationDays must be 0-3650".into()));
         }
     }
     Ok(())
 }
 
 fn validate_optional(value: &Option<String>, max: usize, label: &str) -> Result<(), AppError> {
-    if value.as_deref().is_some_and(|value| value.trim().len() > max) {
+    if value
+        .as_deref()
+        .is_some_and(|value| value.trim().len() > max)
+    {
         Err(AppError::Validation(format!(
             "{label} must be at most {max} characters"
         )))
@@ -254,6 +294,140 @@ mod tests {
     }
 
     #[test]
+    fn create_update_delete_require_visit_owner() {
+        let path = test_db_path();
+        let visit_id = seed_visit(&path);
+        let owner = doctor_scope::linked_doctor_for_visit(&path, visit_id);
+        let owner_id = owner.doctor_id.expect("linked doctor");
+        let other = SessionUser::test_as(2, "other", "Other", Role::Doctor, Some(owner_id + 1));
+        let unlinked = SessionUser::test(Role::Doctor, None);
+        let create_input = || CreatePrescription {
+            visit_id,
+            doctor_id: Some(owner_id),
+            complaints: None,
+            diagnosis: Some("Fever".into()),
+            advice: None,
+            follow_up_on: None,
+            items: vec![item("Paracetamol")],
+        };
+
+        assert_eq!(
+            create(&path, create_input(), &other)
+                .err()
+                .map(|error| error.code()),
+            Some("FORBIDDEN")
+        );
+        assert_eq!(
+            create(&path, create_input(), &unlinked)
+                .err()
+                .map(|error| error.code()),
+            Some("FORBIDDEN")
+        );
+
+        let created = create(&path, create_input(), &owner).expect("owner create");
+        let update_input = || UpdatePrescription {
+            doctor_id: Some(owner_id),
+            complaints: None,
+            diagnosis: Some("Updated".into()),
+            advice: None,
+            follow_up_on: None,
+            items: vec![item("Azithromycin")],
+        };
+        assert_eq!(
+            update(&path, created.prescription.id, update_input(), &other)
+                .err()
+                .map(|error| error.code()),
+            Some("FORBIDDEN")
+        );
+        assert_eq!(
+            update(&path, created.prescription.id, update_input(), &unlinked)
+                .err()
+                .map(|error| error.code()),
+            Some("FORBIDDEN")
+        );
+        assert_eq!(
+            delete(&path, created.prescription.id, &other)
+                .err()
+                .map(|error| error.code()),
+            Some("FORBIDDEN")
+        );
+        assert_eq!(
+            delete(&path, created.prescription.id, &unlinked)
+                .err()
+                .map(|error| error.code()),
+            Some("FORBIDDEN")
+        );
+
+        let details = list_for_visit(&path, visit_id).expect("list");
+        assert_eq!(details.len(), 1);
+        assert_eq!(details[0].prescription.diagnosis.as_deref(), Some("Fever"));
+        assert!(delete(&path, created.prescription.id, &owner).expect("owner delete"));
+        assert!(list_for_visit(&path, visit_id).expect("list").is_empty());
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn doctor_cannot_reattribute_a_prescription() {
+        let path = test_db_path();
+        let visit_id = seed_visit(&path);
+        let owner = doctor_scope::linked_doctor_for_visit(&path, visit_id);
+        let owner_id = owner.doctor_id.expect("linked doctor");
+
+        let blocked = create(
+            &path,
+            CreatePrescription {
+                visit_id,
+                doctor_id: Some(owner_id + 1),
+                complaints: None,
+                diagnosis: None,
+                advice: None,
+                follow_up_on: None,
+                items: vec![item("Paracetamol")],
+            },
+            &owner,
+        )
+        .expect_err("another author");
+        assert_eq!(blocked.code(), "FORBIDDEN");
+
+        let created = create(
+            &path,
+            CreatePrescription {
+                visit_id,
+                doctor_id: Some(owner_id),
+                complaints: None,
+                diagnosis: Some("Fever".into()),
+                advice: None,
+                follow_up_on: None,
+                items: vec![item("Paracetamol")],
+            },
+            &owner,
+        )
+        .expect("owner prescription");
+        let blocked = update(
+            &path,
+            created.prescription.id,
+            UpdatePrescription {
+                doctor_id: Some(owner_id + 1),
+                complaints: None,
+                diagnosis: None,
+                advice: None,
+                follow_up_on: None,
+                items: vec![item("Azithromycin")],
+            },
+            &owner,
+        )
+        .expect_err("another author");
+        assert_eq!(blocked.code(), "FORBIDDEN");
+        let details = list_for_visit(&path, visit_id).expect("list");
+        assert_eq!(
+            details[0].prescription.doctor_id,
+            Some(owner_id),
+            "author must not change"
+        );
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
     fn creates_updates_and_deletes_prescription_with_items() {
         let path = test_db_path();
         let visit_id = seed_visit(&path);
@@ -268,6 +442,7 @@ mod tests {
                 follow_up_on: Some("2026-12-01".into()),
                 items: vec![item("Paracetamol")],
             },
+            &SessionUser::test(Role::Admin, None),
         )
         .expect("create");
         assert_eq!(created.items.len(), 1);
@@ -284,12 +459,18 @@ mod tests {
                 follow_up_on: None,
                 items: vec![item("Azithromycin"), item("ORS")],
             },
+            &SessionUser::test(Role::Admin, None),
         )
         .expect("update");
         assert_eq!(updated.items.len(), 2);
         assert_eq!(updated.prescription.diagnosis.as_deref(), Some("Typhoid"));
         assert_eq!(list_for_visit(&path, visit_id).expect("list").len(), 1);
-        assert!(delete(&path, created.prescription.id).expect("delete"));
+        assert!(delete(
+            &path,
+            created.prescription.id,
+            &SessionUser::test(Role::Admin, None)
+        )
+        .expect("delete"));
         assert!(list_for_visit(&path, visit_id).expect("list").is_empty());
         std::fs::remove_file(path).ok();
     }
@@ -309,6 +490,7 @@ mod tests {
                 follow_up_on: None,
                 items: vec![item("   ")],
             },
+            &SessionUser::test(Role::Admin, None),
         )
         .expect_err("invalid item");
         assert!(matches!(error, AppError::Validation(_)));
@@ -339,6 +521,7 @@ mod tests {
                 follow_up_on: None,
                 items: vec![item("Paracetamol")],
             },
+            &SessionUser::test(Role::Admin, None),
         )
         .expect_err("cancelled visit is immutable");
         match error {

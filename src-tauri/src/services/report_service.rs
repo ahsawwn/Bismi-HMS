@@ -1352,6 +1352,7 @@ mod tests {
                     instructions: None,
                 }],
             },
+            &SessionUser::test(Role::Admin, None),
         )
         .expect("prescription");
         let test = lab_service::create_test(

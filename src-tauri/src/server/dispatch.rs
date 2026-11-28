@@ -10,14 +10,13 @@ use crate::models::role::Capability;
 use crate::models::shift::{CloseShift, OpenShift};
 use crate::models::user::SessionUser;
 use crate::services::{
-    audit_service, backup_service, consultation_service, daily_record_service, dashboard_service, owner_service,
+    audit_service, backup_service, consultation_service, daily_record_service, dashboard_service,
     doctor_service, expense_service, income_service, invoice_service, ipd_service, lab_service,
-    notification_service, patient_service, print_request_service,
-    pharmacy_service, prescription_service, queue_service, reception_service, report_service,
-    salary_service,
+    notification_service, owner_service, patient_service, pharmacy_service, prescription_service,
+    print_request_service, queue_service, reception_service, report_service,
     reports::pdf::{invoice_receipt as invoice_receipt_service, token_slip as token_slip_service},
-    role_service, search_service, settings_service, shift_definition_service, shift_service,
-    staff_service, user_service, visit_service,
+    role_service, salary_service, search_service, settings_service, shift_definition_service,
+    shift_service, staff_service, user_service, visit_service,
 };
 
 use super::error::ApiError;
@@ -87,7 +86,10 @@ pub fn call(
 
         // Daily books and dashboard.
         "list_daily_records" => ok(daily_record_service::list(db)),
-        "get_daily_record" => ok(daily_record_service::detail(db, &arg_string(&args, "date")?)),
+        "get_daily_record" => ok(daily_record_service::detail(
+            db,
+            &arg_string(&args, "date")?,
+        )),
         "finalize_daily_record" => {
             let date = arg_string(&args, "date")?;
             let input = parse(&args)?;
@@ -149,7 +151,7 @@ pub fn call(
             &user.username,
         )),
         "list_admissions" => ok(ipd_service::list_admissions(db, user)),
-        "list_bed_transfers" => ok(ipd_service::list_transfers(db)),
+        "list_bed_transfers" => ok(ipd_service::list_transfers_for(db, user)),
         "get_ipd_summary" => ok(ipd_service::summary(db)),
         "admit_patient" => ok(ipd_service::admit(db, parse(&args)?, &user.username)),
         "discharge_patient" => ok(ipd_service::discharge(
@@ -204,12 +206,16 @@ pub fn call(
             user,
         )),
         "list_lab_orders" => ok(lab_service::list_orders_for(db, user)),
-        "list_visit_lab_orders" => {
-            ok(lab_service::list_visit_orders_for(db, arg_i64(&args, "visitId")?, user))
-        }
-        "list_patient_lab_orders" => {
-            ok(lab_service::list_patient_orders_for(db, arg_i64(&args, "patientId")?, user))
-        }
+        "list_visit_lab_orders" => ok(lab_service::list_visit_orders_for(
+            db,
+            arg_i64(&args, "visitId")?,
+            user,
+        )),
+        "list_patient_lab_orders" => ok(lab_service::list_patient_orders_for(
+            db,
+            arg_i64(&args, "patientId")?,
+            user,
+        )),
         "get_lab_order" => ok(lab_service::get_order_for(db, arg_i64(&args, "id")?, user)),
         "create_lab_order" => ok(lab_service::create_order_for(db, parse(&args)?, user)),
         "set_lab_order_status" => ok(lab_service::set_order_status_for(
@@ -232,18 +238,28 @@ pub fn call(
         )),
         "request_print" => ok(print_request_service::request(db, parse(&args)?, user)),
         "list_pending_print_requests" => ok(print_request_service::list_pending(db)),
-        "approve_print_request" => ok(print_request_service::approve(db, arg_i64(&args, "id")?, user)),
-        "reject_print_request" => {
-            ok(print_request_service::reject(db, arg_i64(&args, "id")?, parse(&args)?, user))
-        }
-        "poll_print_request" => ok(print_request_service::get(db, arg_i64(&args, "id")?)),
-        "mark_printed" => ok(print_request_service::mark_printed(db, arg_i64(&args, "id")?, user)),
-        "list_print_inbox" => ok(print_request_service::list_inbox(db)),
-        "generate_print_request_pdf" => ok(report_service::print_request_pdf(
+        "approve_print_request" => ok(print_request_service::approve(
             db,
             arg_i64(&args, "id")?,
-        )
-        .map(|path| path.to_string_lossy().into_owned())),
+            user,
+        )),
+        "reject_print_request" => ok(print_request_service::reject(
+            db,
+            arg_i64(&args, "id")?,
+            parse(&args)?,
+            user,
+        )),
+        "poll_print_request" => ok(print_request_service::get(db, arg_i64(&args, "id")?)),
+        "mark_printed" => ok(print_request_service::mark_printed(
+            db,
+            arg_i64(&args, "id")?,
+            user,
+        )),
+        "list_print_inbox" => ok(print_request_service::list_inbox(db)),
+        "generate_print_request_pdf" => {
+            ok(report_service::print_request_pdf(db, arg_i64(&args, "id")?)
+                .map(|path| path.to_string_lossy().into_owned()))
+        }
 
         // Doctor handoff notifications.
         "list_doctor_notifications" => ok(notification_service::list_for(db, user)),
@@ -283,25 +299,39 @@ pub fn call(
             parse(&args)?,
         )),
         "record_pharmacy_movement" => ok(pharmacy_service::record_movement(db, parse(&args)?)),
-        "list_pharmacy_movements" => {
-            ok(pharmacy_service::list_movements(db, arg_optional_i64(&args, "itemId")?))
-        }
+        "list_pharmacy_movements" => ok(pharmacy_service::list_movements(
+            db,
+            arg_optional_i64(&args, "itemId")?,
+        )),
 
         // Prescriptions.
-        "list_prescriptions" => {
-            ok(prescription_service::list_for_visit_for(db, arg_i64(&args, "visitId")?, user))
-        }
-        "list_patient_prescriptions" => {
-            ok(prescription_service::list_for_patient_for(db, arg_i64(&args, "patientId")?, user))
-        }
-        "get_prescription" => ok(prescription_service::get_for(db, arg_i64(&args, "id")?, user)),
-        "create_prescription" => ok(prescription_service::create(db, parse(&args)?)),
+        "list_prescriptions" => ok(prescription_service::list_for_visit_for(
+            db,
+            arg_i64(&args, "visitId")?,
+            user,
+        )),
+        "list_patient_prescriptions" => ok(prescription_service::list_for_patient_for(
+            db,
+            arg_i64(&args, "patientId")?,
+            user,
+        )),
+        "get_prescription" => ok(prescription_service::get_for(
+            db,
+            arg_i64(&args, "id")?,
+            user,
+        )),
+        "create_prescription" => ok(prescription_service::create(db, parse(&args)?, user)),
         "update_prescription" => ok(prescription_service::update(
             db,
             arg_i64(&args, "id")?,
             parse(&args)?,
+            user,
         )),
-        "delete_prescription" => ok(prescription_service::delete(db, arg_i64(&args, "id")?)),
+        "delete_prescription" => ok(prescription_service::delete(
+            db,
+            arg_i64(&args, "id")?,
+            user,
+        )),
 
         // Queue / tokens. The same role bridge and service functions are used
         // by the Tauri commands; only transport differs.
@@ -325,11 +355,10 @@ pub fn call(
             user,
             &arg_string(&args, "business_date")?,
         )),
-        "generate_token_slip" => ok(token_slip_service::generate(
-            db,
-            arg_i64(&args, "visit_id")?,
-        )
-        .map(|path| path.to_string_lossy().into_owned())),
+        "generate_token_slip" => ok(
+            token_slip_service::generate(db, arg_i64(&args, "visit_id")?)
+                .map(|path| path.to_string_lossy().into_owned()),
+        ),
         "mark_thermal_printed" => ok(token_slip_service::mark_printed(
             db,
             arg_i64(&args, "visit_id")?,
@@ -339,37 +368,48 @@ pub fn call(
         .map(|_| true)),
 
         // Consultations and print readiness use the same clinical services.
-        "get_consultation" => {
-            ok(consultation_service::get_for(db, arg_i64(&args, "visitId")?, user))
-        }
-        "save_consultation" => ok(consultation_service::save(db, user, parse(&args)?)),
-        "get_print_readiness" => ok(consultation_service::readiness(
+        "get_consultation" => ok(consultation_service::get_for(
             db,
             arg_i64(&args, "visitId")?,
+            user,
+        )),
+        "save_consultation" => ok(consultation_service::save(db, user, parse(&args)?)),
+        "get_print_readiness" => ok(consultation_service::readiness_for(
+            db,
+            arg_i64(&args, "visitId")?,
+            user,
         )),
 
         // PDF reports.
-        "generate_shift_report" => {
-            ok(report_service::shift_report(db, arg_i64(&args, "shiftId")?))
-        }
-        "generate_daily_report" => ok(report_service::daily_report(db, &arg_string(&args, "date")?)),
-        "generate_monthly_report" => {
-            ok(report_service::monthly_report(db, &arg_string(&args, "month")?))
-        }
+        "generate_shift_report" => ok(report_service::shift_report(db, arg_i64(&args, "shiftId")?)),
+        "generate_daily_report" => ok(report_service::daily_report(
+            db,
+            &arg_string(&args, "date")?,
+        )),
+        "generate_monthly_report" => ok(report_service::monthly_report(
+            db,
+            &arg_string(&args, "month")?,
+        )),
         "generate_doctor_performance_report" => {
             ok(report_service::doctor_performance_report(db, parse(&args)?))
         }
         "generate_expense_report" => ok(report_service::expense_report(db, parse(&args)?)),
-        "generate_day_book_report" => {
-            ok(report_service::day_book_report(db, &arg_string(&args, "date")?))
-        }
+        "generate_day_book_report" => ok(report_service::day_book_report(
+            db,
+            &arg_string(&args, "date")?,
+        )),
         "generate_payslip_report" => ok(report_service::payslip_report(db, parse(&args)?)),
-        "generate_payroll_summary_report" => {
-            ok(report_service::payroll_summary_report(db, &arg_string(&args, "month")?))
-        }
+        "generate_payroll_summary_report" => ok(report_service::payroll_summary_report(
+            db,
+            &arg_string(&args, "month")?,
+        )),
 
         // Search and shifts.
-        "global_search" => ok(search_service::search_for(db, &arg_string(&args, "query")?, user)),
+        "global_search" => ok(search_service::search_for(
+            db,
+            &arg_string(&args, "query")?,
+            user,
+        )),
         "get_current_shift" => ok(shift_service::context(db)),
         "get_active_shift" => ok(shift_service::active(db)),
         "open_shift" => {
@@ -418,20 +458,13 @@ pub fn call(
             arg_i64(&args, "id")?,
             parse(&args)?,
         )),
-        "deactivate_user" => ok(user_service::deactivate(
-            db,
-            user.id,
-            arg_i64(&args, "id")?,
-        )),
+        "deactivate_user" => ok(user_service::deactivate(db, user.id, arg_i64(&args, "id")?)),
         "reset_user_password" => {
             let input: ResetUserPassword = parse(&args)?;
-            ok(user_service::reset_password(
-                db,
-                user.id,
-                arg_i64(&args, "id")?,
-                input.password,
+            ok(
+                user_service::reset_password(db, user.id, arg_i64(&args, "id")?, input.password)
+                    .map(|_| true),
             )
-            .map(|_| true))
         }
 
         // Visits and charges.
@@ -489,7 +522,9 @@ fn as_i64(value: Value, name: &str) -> Result<i64, ApiError> {
     value
         .as_i64()
         .or_else(|| value.as_str().and_then(|text| text.trim().parse().ok()))
-        .ok_or_else(|| ApiError::bad_request("INVALID_ARGUMENT", format!("{name} must be an integer")))
+        .ok_or_else(|| {
+            ApiError::bad_request("INVALID_ARGUMENT", format!("{name} must be an integer"))
+        })
 }
 
 fn as_string(value: Value, name: &str) -> Result<String, ApiError> {
@@ -609,8 +644,8 @@ mod tests {
 
     use crate::db::{self, AppState};
     use crate::models::patient::CreatePatient;
-    use crate::models::shift::OpenShift;
     use crate::models::role::{Capability, RoleProfile};
+    use crate::models::shift::OpenShift;
     use crate::models::user::Role;
     use crate::services::{patient_service, shift_service, visit_service};
 
@@ -652,25 +687,50 @@ mod tests {
         assert_eq!(lab.err().map(|error| error.status.as_u16()), Some(403));
 
         let reception = call(&state, &user(Role::Reception), "list_expenses", Value::Null);
-        assert_ne!(reception.err().map(|error| error.status.as_u16()), Some(403));
+        assert_ne!(
+            reception.err().map(|error| error.status.as_u16()),
+            Some(403)
+        );
 
-        for command in ["issue_token", "list_queue", "call_next_token", "set_token_status"] {
+        for command in [
+            "issue_token",
+            "list_queue",
+            "call_next_token",
+            "set_token_status",
+        ] {
             let lab = call(&state, &user(Role::Lab), command, Value::Null);
             assert_eq!(lab.err().map(|error| error.status.as_u16()), Some(403));
         }
         let doctor_issue = call(&state, &user(Role::Doctor), "issue_token", Value::Null);
-        assert_eq!(doctor_issue.err().map(|error| error.status.as_u16()), Some(403));
-        let reception_call = call(&state, &user(Role::Reception), "call_next_token", Value::Null);
-        assert_eq!(reception_call.err().map(|error| error.status.as_u16()), Some(403));
+        assert_eq!(
+            doctor_issue.err().map(|error| error.status.as_u16()),
+            Some(403)
+        );
+        let reception_call = call(
+            &state,
+            &user(Role::Reception),
+            "call_next_token",
+            Value::Null,
+        );
+        assert_eq!(
+            reception_call.err().map(|error| error.status.as_u16()),
+            Some(403)
+        );
 
         for role in [Role::Doctor, Role::Lab] {
             let packet = call(&state, &user(role), "print_packet", Value::Null);
             assert_eq!(packet.err().map(|error| error.status.as_u16()), Some(403));
         }
         let lab_consult = call(&state, &user(Role::Lab), "save_consultation", Value::Null);
-        assert_eq!(lab_consult.err().map(|error| error.status.as_u16()), Some(403));
+        assert_eq!(
+            lab_consult.err().map(|error| error.status.as_u16()),
+            Some(403)
+        );
         let doctor_refusal = call(&state, &user(Role::Doctor), "refuse_lab_item", Value::Null);
-        assert_eq!(doctor_refusal.err().map(|error| error.status.as_u16()), Some(403));
+        assert_eq!(
+            doctor_refusal.err().map(|error| error.status.as_u16()),
+            Some(403)
+        );
         for (role, cmd) in [
             (Role::Reception, "approve_print_request"),
             (Role::Doctor, "reject_print_request"),
@@ -679,13 +739,21 @@ mod tests {
             (Role::Doctor, "generate_print_request_pdf"),
         ] {
             let denied = call(&state, &user(role), cmd, Value::Null);
-            assert_eq!(denied.err().map(|error| error.status.as_u16()), Some(403), "{cmd}");
+            assert_eq!(
+                denied.err().map(|error| error.status.as_u16()),
+                Some(403),
+                "{cmd}"
+            );
         }
         // Clinical roles may submit their own documents; the service limits the kind.
         for (role, kind) in [(Role::Doctor, "prescription"), (Role::Lab, "lab_report")] {
             let payload = serde_json::json!({ "visitId": 1, "labOrderId": null, "kind": kind });
             let allowed = call(&state, &user(role), "request_print", payload);
-            assert_ne!(allowed.err().map(|error| error.status.as_u16()), Some(403), "{kind}");
+            assert_ne!(
+                allowed.err().map(|error| error.status.as_u16()),
+                Some(403),
+                "{kind}"
+            );
         }
     }
 
@@ -695,7 +763,11 @@ mod tests {
         for command in ["list_on_duty_doctors"] {
             for role in [Role::Doctor, Role::Lab, Role::Pharmacy, Role::Accountant] {
                 let denied = call(&state, &user(role), command, Value::Null);
-                assert_eq!(denied.err().map(|error| error.status.as_u16()), Some(403), "{command}");
+                assert_eq!(
+                    denied.err().map(|error| error.status.as_u16()),
+                    Some(403),
+                    "{command}"
+                );
             }
             let desk = call(&state, &user(Role::Reception), command, Value::Null);
             assert_ne!(desk.err().map(|error| error.status.as_u16()), Some(403));
@@ -703,7 +775,11 @@ mod tests {
         for command in ["list_doctor_notifications", "mark_doctor_notification_read"] {
             for role in [Role::Reception, Role::Lab, Role::Pharmacy, Role::Accountant] {
                 let denied = call(&state, &user(role), command, Value::Null);
-                assert_eq!(denied.err().map(|error| error.status.as_u16()), Some(403), "{command}");
+                assert_eq!(
+                    denied.err().map(|error| error.status.as_u16()),
+                    Some(403),
+                    "{command}"
+                );
             }
         }
         for role in [Role::Reception, Role::Lab, Role::Pharmacy, Role::Accountant] {
@@ -730,7 +806,12 @@ mod tests {
             let result = call(&state, &user(role), "set_lab_test_price", Value::Null);
             assert_eq!(result.err().map(|error| error.status.as_u16()), Some(403));
         }
-        let admin = call(&state, &user(Role::Admin), "set_lab_test_price", Value::Null);
+        let admin = call(
+            &state,
+            &user(Role::Admin),
+            "set_lab_test_price",
+            Value::Null,
+        );
         assert_ne!(admin.err().map(|error| error.status.as_u16()), Some(403));
     }
 

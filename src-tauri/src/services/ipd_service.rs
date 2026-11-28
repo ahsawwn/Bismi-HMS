@@ -191,6 +191,21 @@ pub fn list_transfers(db_path: &Path) -> Result<Vec<BedTransfer>, AppError> {
     ipd_repo::list_transfers(&db::open(db_path)?)
 }
 
+/// Doctors only see transfers for their own admissions; other roles see all.
+pub fn list_transfers_for(
+    db_path: &Path,
+    actor: &SessionUser,
+) -> Result<Vec<BedTransfer>, AppError> {
+    let allowed: Vec<i64> = list_admissions(db_path, actor)?
+        .into_iter()
+        .map(|admission| admission.id)
+        .collect();
+    Ok(list_transfers(db_path)?
+        .into_iter()
+        .filter(|transfer| allowed.contains(&transfer.admission_id))
+        .collect())
+}
+
 pub fn summary(db_path: &Path) -> Result<IpdSummary, AppError> {
     let connection = db::open(db_path)?;
     let (available, occupied, maintenance) = ipd_repo::bed_counts(&connection)?;
@@ -574,7 +589,9 @@ mod tests {
 
     use super::*;
     use crate::db::repositories::patient_repo;
+    use crate::models::doctor::CreateDoctor;
     use crate::models::patient::CreatePatient;
+    use crate::services::doctor_service;
 
     fn test_db_path() -> PathBuf {
         let nanos = SystemTime::now()
@@ -634,6 +651,124 @@ mod tests {
         )
         .expect("bed");
         (patient, ward.id, bed.id)
+    }
+
+    fn create_patient(path: &Path, name: &str) -> i64 {
+        patient_repo::create(
+            &db::open(path).expect("connection"),
+            &CreatePatient {
+                name: name.into(),
+                phone: None,
+                alt_phone: None,
+                cnic: None,
+                cnic_reason: None,
+                gender: None,
+                date_of_birth: None,
+                age_years: None,
+                address: None,
+                blood_group: None,
+                allergies: None,
+                chronic_conditions: None,
+                notes: None,
+            },
+        )
+        .expect("patient")
+        .id
+    }
+
+    #[test]
+    fn list_transfers_for_hides_other_doctors_admissions() {
+        let path = test_db_path();
+        let (_, ward_id, first_bed) = seed(&path);
+        let make_bed = |number: &str| {
+            create_bed(
+                &path,
+                CreateBed {
+                    ward_id,
+                    bed_number: number.into(),
+                    daily_rate_paise: 50_000,
+                    notes: None,
+                },
+                "reception",
+            )
+            .expect("bed")
+            .id
+        };
+        let second_bed = make_bed("G-2");
+        let transfer_bed = make_bed("G-3");
+        let first_doctor = doctor_service::create(
+            &path,
+            CreateDoctor {
+                name: "Dr. First".into(),
+                specialty: None,
+                default_fee_paise: 0,
+            },
+        )
+        .expect("first doctor");
+        let second_doctor = doctor_service::create(
+            &path,
+            CreateDoctor {
+                name: "Dr. Second".into(),
+                specialty: None,
+                default_fee_paise: 0,
+            },
+        )
+        .expect("second doctor");
+        let own_patient = create_patient(&path, "Own patient");
+        let other_patient = create_patient(&path, "Other patient");
+
+        let own_admission = admit(
+            &path,
+            CreateAdmission {
+                patient_id: own_patient,
+                bed_id: first_bed,
+                doctor_id: Some(first_doctor.id),
+                visit_id: None,
+                daily_rate_paise: None,
+                notes: None,
+            },
+            "reception",
+        )
+        .expect("own admission");
+        admit(
+            &path,
+            CreateAdmission {
+                patient_id: other_patient,
+                bed_id: second_bed,
+                doctor_id: Some(second_doctor.id),
+                visit_id: None,
+                daily_rate_paise: None,
+                notes: None,
+            },
+            "reception",
+        )
+        .expect("other admission");
+        transfer(
+            &path,
+            own_admission.id,
+            TransferAdmission {
+                to_bed_id: transfer_bed,
+                reason: "Closer to nursing station".into(),
+            },
+            "reception",
+        )
+        .expect("transfer");
+
+        let first = SessionUser::test(Role::Doctor, Some(first_doctor.id));
+        let second = SessionUser::test(Role::Doctor, Some(second_doctor.id));
+        let first_transfers = list_transfers_for(&path, &first).expect("first transfers");
+        assert_eq!(first_transfers.len(), 1);
+        assert_eq!(first_transfers[0].patient_name, "Own patient");
+        assert!(list_transfers_for(&path, &second)
+            .expect("second transfers")
+            .is_empty());
+        assert_eq!(
+            list_transfers_for(&path, &actor(Role::Reception))
+                .expect("desk transfers")
+                .len(),
+            1
+        );
+        std::fs::remove_file(path).ok();
     }
 
     #[test]

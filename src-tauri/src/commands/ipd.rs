@@ -57,8 +57,8 @@ pub fn list_admissions(state: State<'_, AppState>) -> Result<Vec<Admission>, App
 
 #[tauri::command]
 pub fn list_bed_transfers(state: State<'_, AppState>) -> Result<Vec<BedTransfer>, AppError> {
-    auth::require_any(&state, &auth::CLINICAL_READ_ROLES)?;
-    ipd_service::list_transfers(&state.db_path)
+    let actor = auth::require_any(&state, &auth::CLINICAL_READ_ROLES)?;
+    ipd_service::list_transfers_for(&state.db_path, &actor)
 }
 
 #[tauri::command]
