@@ -78,7 +78,7 @@ pub fn issue_in(
     if visit.doctor_id != Some(input.doctor_id) {
         visit_repo::assign_doctor(connection, input.visit_id, input.doctor_id)?;
     }
-    let number = token_repo::next_number(connection, &input.business_date)?;
+    let number = token_repo::next_number(connection, &input.business_date, input.doctor_id)?;
     let token = token_repo::issue(connection, input, number)?;
     notification_repo::create(
         connection,
@@ -736,6 +736,40 @@ mod tests {
         )
         .expect("second token");
         assert_eq!(second.token_label, "T-002");
+
+        let other_doctor = doctor_service::create(
+            &db_path,
+            CreateDoctor {
+                name: "Dr Raza".into(),
+                specialty: None,
+                default_fee_paise: 0,
+            },
+        )
+        .expect("other doctor");
+        doctor_service::set_duty(&db_path, &actor(Role::Admin, None), other_doctor.id, true)
+            .expect("other duty");
+        let other_visit = visit_service::create(
+            &db_path,
+            crate::models::visit::CreateVisit {
+                shift_id: shift.id,
+                patient_id: second_patient.id,
+                doctor_id: Some(other_doctor.id),
+                notes: None,
+            },
+        )
+        .expect("other visit");
+        let other = issue(
+            &db_path,
+            &reception,
+            IssueToken {
+                visit_id: other_visit.id,
+                doctor_id: other_doctor.id,
+                business_date: "2026-11-27".into(),
+            },
+        )
+        .expect("other doctor's first token");
+        assert_eq!(other.token_label, "T-001");
+        assert_eq!(other.doctor_id, other_doctor.id);
         std::fs::remove_file(db_path).ok();
     }
 

@@ -73,12 +73,17 @@ pub fn list(
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 
-/// The sequence is derived from stored tokens: cancelled and skipped tokens
-/// keep their numbers, so they are never handed out again.
-pub fn next_number(connection: &Connection, business_date: &str) -> Result<i64, AppError> {
+/// Each doctor has a daily sequence derived from stored tokens. Cancelled and
+/// skipped tokens keep their numbers, so they are never handed out again.
+pub fn next_number(
+    connection: &Connection,
+    business_date: &str,
+    doctor_id: i64,
+) -> Result<i64, AppError> {
     let current: i64 = connection.query_row(
-        "SELECT COALESCE(MAX(token_number), 0) FROM visit_tokens WHERE business_date = ?1",
-        params![business_date],
+        "SELECT COALESCE(MAX(token_number), 0) FROM visit_tokens \
+         WHERE business_date = ?1 AND doctor_id = ?2",
+        params![business_date, doctor_id],
         |row| row.get(0),
     )?;
     Ok(current + 1)
