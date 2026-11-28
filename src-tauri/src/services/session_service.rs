@@ -7,7 +7,8 @@ use uuid::Uuid;
 use crate::db::{self, repositories::session_repo, repositories::user_repo, AppState};
 use crate::errors::AppError;
 use crate::models::session::{LoginResponse, Session, SessionRecord};
-use crate::models::user::{Role, SessionUser, User};
+use crate::models::role::Capability;
+use crate::models::user::{SessionUser, User};
 
 const INACTIVITY_HOURS: i64 = 12;
 const MAX_LIFETIME_DAYS: i64 = 7;
@@ -26,12 +27,15 @@ fn parse(value: &str) -> Result<NaiveDateTime, AppError> {
     })
 }
 
-fn session_from(user: User) -> SessionUser {
+pub fn session_from(user: User) -> SessionUser {
     SessionUser {
         id: user.id,
         username: user.username,
         full_name: user.full_name,
         role: user.role,
+        role_code: user.role_code,
+        role_label: user.role_label,
+        permissions: user.permissions,
         staff_id: user.staff_id,
         doctor_id: user.doctor_id,
     }
@@ -88,7 +92,7 @@ pub fn issue(db_path: &Path, user: &SessionUser) -> Result<LoginResponse, AppErr
 pub fn authenticate(
     db_path: &Path,
     slot: &SessionSlot,
-    allowed: &[Role],
+    allowed: &[Capability],
 ) -> Result<SessionUser, AppError> {
     let token = {
         let guard = lock_slot(slot)?;
@@ -145,7 +149,7 @@ pub fn restore(state: &AppState, token: &str) -> Result<Option<SessionUser>, App
 
 /// HTTP requests carry their token in the Authorization header rather than in
 /// the single Tauri-managed session slot, but use the same validation rules.
-pub fn authorize(db_path: &Path, token: &str, allowed: &[Role]) -> Result<SessionUser, AppError> {
+pub fn authorize(db_path: &Path, token: &str, allowed: &[Capability]) -> Result<SessionUser, AppError> {
     validate_token(db_path, token, Some(allowed)).map(|(user, _)| user)
 }
 
@@ -189,7 +193,7 @@ pub fn clear(state: &AppState) -> Result<(), AppError> {
 fn validate_token(
     db_path: &Path,
     token: &str,
-    allowed: Option<&[Role]>,
+    allowed: Option<&[Capability]>,
 ) -> Result<(SessionUser, Session), AppError> {
     let connection = db::open(db_path)?;
     let Some(record) = session_repo::find(&connection, token)? else {
@@ -218,7 +222,11 @@ fn validate_token(
         });
     }
     if let Some(allowed) = allowed {
-        if !allowed.contains(&user.role) {
+        let permitted = allowed.iter().any(|capability| {
+            user.permissions.contains(capability)
+                && Capability::allowed_for(user.role, *capability)
+        });
+        if !permitted {
             return Err(AppError::Domain {
                 code: "FORBIDDEN",
                 message: "Your role does not allow this action".into(),
@@ -261,7 +269,7 @@ mod tests {
     use std::time::{SystemTime, UNIX_EPOCH};
 
     use super::*;
-    use crate::models::user::Role;
+    use crate::models::role::{Capability, RoleProfile};
 
     fn test_db_path() -> PathBuf {
         let nanos = SystemTime::now()
@@ -276,10 +284,54 @@ mod tests {
             id: 1,
             username: "reception".into(),
             full_name: "Reception One".into(),
-            role: Role::Reception,
+            role: RoleProfile::Reception,
+            role_code: "reception".into(),
+            role_label: "Reception".into(),
+            permissions: Capability::ceiling(RoleProfile::Reception).to_vec(),
             staff_id: None,
             doctor_id: None,
         }
+    }
+
+    #[test]
+    fn editable_permissions_cannot_exceed_the_safety_profile() {
+        let path = test_db_path();
+        db::run_migrations(&path).expect("migrations");
+        let connection = db::open(&path).expect("open");
+        connection
+            .execute_batch(
+                "INSERT INTO roles (code, label, profile, sort_order) \
+                 VALUES ('lab-finance', 'Lab Finance', 'lab', 9); \
+                 INSERT INTO role_permissions (role_code, permission) VALUES \
+                 ('lab-finance', 'authenticated'), ('lab-finance', 'finance'), \
+                 ('lab-finance', 'lab'); \
+                 INSERT INTO users (id, username, display_name, password_hash, role) \
+                 VALUES (1, 'labfinance', 'Lab Finance', 'hash', 'lab-finance');",
+            )
+            .expect("custom role and user");
+        drop(connection);
+
+        let mut actor = seeded_user();
+        actor.role = RoleProfile::Lab;
+        actor.role_code = "lab-finance".into();
+        actor.permissions = vec![
+            Capability::Authenticated,
+            Capability::Finance,
+            Capability::Lab,
+        ];
+        let response = issue(&path, &actor).expect("issue");
+        let slot: SessionSlot = Arc::new(Mutex::new(None));
+        let fake_state = AppState {
+            db_path: path.clone(),
+            session: slot.clone(),
+        };
+        restore(&fake_state, &response.token).expect("restore");
+
+        let forbidden = authenticate(&path, &slot, &[Capability::Finance]);
+        assert_eq!(forbidden.err().map(|error| error.code()), Some("FORBIDDEN"));
+        let allowed = authenticate(&path, &slot, &[Capability::Lab]).expect("lab capability");
+        assert_eq!(allowed.role_code, "lab-finance");
+        std::fs::remove_file(path).ok();
     }
 
     #[test]
@@ -303,13 +355,13 @@ mod tests {
             session: slot.clone(),
         };
         restore(&fake_state, &response.token).expect("restore").expect("user");
-        let user = authenticate(&path, &slot, &[Role::Reception]).expect("authenticate");
+        let user = authenticate(&path, &slot, &[Capability::Desk]).expect("authenticate");
         assert_eq!(user.username, "reception");
-        let forbidden = authenticate(&path, &slot, &[Role::Doctor]);
+        let forbidden = authenticate(&path, &slot, &[Capability::Consult]);
         assert_eq!(forbidden.err().map(|error| error.code()), Some("FORBIDDEN"));
 
         clear(&fake_state).expect("clear");
-        assert!(authenticate(&path, &slot, &[Role::Reception]).is_err());
+        assert!(authenticate(&path, &slot, &[Capability::Desk]).is_err());
         std::fs::remove_file(path).ok();
     }
 }

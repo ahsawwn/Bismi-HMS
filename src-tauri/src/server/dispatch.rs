@@ -6,6 +6,7 @@ use crate::auth;
 use crate::commands::users::ResetUserPassword;
 use crate::db::AppState;
 use crate::errors::AppError;
+use crate::models::role::Capability;
 use crate::models::shift::{CloseShift, OpenShift};
 use crate::models::user::SessionUser;
 use crate::services::{
@@ -15,8 +16,8 @@ use crate::services::{
     pharmacy_service, prescription_service, queue_service, reception_service, report_service,
     salary_service,
     reports::pdf::{invoice_receipt as invoice_receipt_service, token_slip as token_slip_service},
-    search_service, settings_service, shift_definition_service, shift_service, staff_service,
-    user_service, visit_service,
+    role_service, search_service, settings_service, shift_definition_service, shift_service,
+    staff_service, user_service, visit_service,
 };
 
 use super::error::ApiError;
@@ -29,8 +30,11 @@ pub fn call(
     command: &str,
     args: Value,
 ) -> Result<Value, ApiError> {
-    let allowed = auth::roles_for(command).ok_or_else(ApiError::not_found)?;
-    if !allowed.contains(&user.role) {
+    let allowed = auth::capabilities_for(command).ok_or_else(ApiError::not_found)?;
+    let permitted = allowed.iter().any(|capability| {
+        user.permissions.contains(capability) && Capability::allowed_for(user.role, *capability)
+    });
+    if !permitted {
         return Err(ApiError::forbidden());
     }
     let args = with_aliases(args);
@@ -38,6 +42,18 @@ pub fn call(
 
     match command {
         // Des administration / settings / audit.
+        "list_roles" => ok(role_service::list(db)),
+        "list_role_profiles" => Ok(serde_json::to_value(role_service::profiles())?),
+        "create_role" => ok(role_service::create(db, parse(&args)?, &user.username)),
+        "update_role" => {
+            let code = arg_string(&args, "code")?;
+            ok(role_service::update(
+                db,
+                &code,
+                parse(&args)?,
+                &user.username,
+            ))
+        }
         "list_audit_log" => ok(audit_service::list(db)),
         "search_audit_log" => ok(audit_service::search(db, parse(&args)?)),
         "list_settings" => ok(settings_service::all(db)),
@@ -594,6 +610,7 @@ mod tests {
     use crate::db::{self, AppState};
     use crate::models::patient::CreatePatient;
     use crate::models::shift::OpenShift;
+    use crate::models::role::{Capability, RoleProfile};
     use crate::models::user::Role;
     use crate::services::{patient_service, shift_service, visit_service};
 
@@ -604,7 +621,11 @@ mod tests {
             id: 1,
             username: "tester".into(),
             full_name: "Tester".into(),
-            role,
+            role: RoleProfile::parse(role.as_str()).expect("profile"),
+            role_code: role.as_str().into(),
+            role_label: role.label().into(),
+            permissions: Capability::ceiling(RoleProfile::parse(role.as_str()).expect("profile"))
+                .to_vec(),
             staff_id: None,
             doctor_id: None,
         }

@@ -35,3 +35,5 @@ pub mod prescription_service;
 pub mod queue_service;
 pub mod reception_service;
 pub mod report_service;
+pub mod role_rules;
+pub mod role_service;

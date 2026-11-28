@@ -1,19 +1,24 @@
-import type { Role } from "../schemas/authSchema";
+import type { Capability, SessionUser } from "../schemas/authSchema";
 
-const BILLING_ROLES: readonly Role[] = ["admin", "reception", "accountant"];
-const DESK_ROLES: readonly Role[] = ["admin", "reception"];
+/** UI-only capabilities; the server re-checks them on every command. */
+export function hasCapability(
+  user: SessionUser | null | undefined,
+  capability: Capability,
+): boolean {
+  return user?.permissions.includes(capability) ?? false;
+}
 
-/** Billing totals, invoices and charges are visible only to desk/finance roles. */
-export function canViewBilling(role: Role | undefined): boolean {
-  return role !== undefined && BILLING_ROLES.includes(role);
+/** Billing totals, invoices and charges are visible only to finance roles. */
+export function canViewBilling(user: SessionUser | null | undefined): boolean {
+  return hasCapability(user, "finance");
 }
 
 /** Combined packets include an invoice, so only the front desk may print them. */
-export function canPrintPackets(role: Role | undefined): boolean {
-  return role !== undefined && DESK_ROLES.includes(role);
+export function canPrintPackets(user: SessionUser | null | undefined): boolean {
+  return hasCapability(user, "desk");
 }
 
 /** Doctors may follow an indoor stay, but only the front desk changes beds. */
-export function canManageIpd(role: Role | undefined): boolean {
-  return role !== undefined && DESK_ROLES.includes(role);
+export function canManageIpd(user: SessionUser | null | undefined): boolean {
+  return hasCapability(user, "desk");
 }

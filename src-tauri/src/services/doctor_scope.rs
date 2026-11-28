@@ -78,14 +78,7 @@ pub fn linked_doctor_for_visit(db_path: &std::path::Path, visit_id: i64) -> Sess
         .expect("connection")
         .execute("UPDATE visits SET doctor_id = ?1 WHERE id = ?2", params![doctor.id, visit_id])
         .expect("assign doctor");
-    SessionUser {
-        id: 99,
-        username: "doc".into(),
-        full_name: "Doc".into(),
-        role: Role::Doctor,
-        staff_id: None,
-        doctor_id: Some(doctor.id),
-    }
+    SessionUser::test_as(99, "doc", "Doc", Role::Doctor, Some(doctor.id))
 }
 
 #[cfg(test)]
@@ -93,14 +86,7 @@ mod tests {
     use super::*;
 
     fn actor(role: Role, doctor_id: Option<i64>) -> SessionUser {
-        SessionUser {
-            id: 1,
-            username: "t".into(),
-            full_name: "T".into(),
-            role,
-            staff_id: None,
-            doctor_id,
-        }
+        SessionUser::test_as(1, "t", "T", role, doctor_id)
     }
 
     fn conn() -> Connection {

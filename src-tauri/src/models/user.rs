@@ -1,67 +1,10 @@
 use serde::{Deserialize, Serialize};
 
-use crate::errors::AppError;
+use crate::models::role::Capability;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum Role {
-    Admin,
-    Reception,
-    Doctor,
-    Lab,
-    Pharmacy,
-    Accountant,
-}
-
-impl Role {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            Self::Admin => "admin",
-            Self::Reception => "reception",
-            Self::Doctor => "doctor",
-            Self::Lab => "lab",
-            Self::Pharmacy => "pharmacy",
-            Self::Accountant => "accountant",
-        }
-    }
-
-    #[allow(dead_code)]
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Admin => "Admin",
-            Self::Reception => "Reception",
-            Self::Doctor => "Doctor",
-            Self::Lab => "Lab",
-            Self::Pharmacy => "Pharmacy",
-            Self::Accountant => "Accountant",
-        }
-    }
-
-    pub fn parse(value: &str) -> Option<Self> {
-        match value {
-            "admin" => Some(Self::Admin),
-            "reception" => Some(Self::Reception),
-            "doctor" => Some(Self::Doctor),
-            "lab" => Some(Self::Lab),
-            "pharmacy" => Some(Self::Pharmacy),
-            "accountant" => Some(Self::Accountant),
-            _ => None,
-        }
-    }
-
-    /// One explicit enforcement point for the role matrix in docs/architecture.md.
-    #[allow(dead_code)]
-    pub fn require_for(self, actual: Self) -> Result<(), AppError> {
-        if self == actual {
-            Ok(())
-        } else {
-            Err(AppError::Domain {
-                code: "FORBIDDEN",
-                message: "Your role does not allow this action".into(),
-            })
-        }
-    }
-}
+/// The safety profile is defined once in `models::role`; this alias keeps the
+/// existing `Role::Doctor` spelling used throughout services and tests.
+pub use crate::models::role::RoleProfile as Role;
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -71,7 +14,12 @@ pub struct User {
     pub full_name: String,
     #[serde(skip)]
     pub password_hash: String,
+    /// Behavioral safety profile. The JSON name is `roleProfile`.
     pub role: Role,
+    /// Editable role definition code; `role` above remains the safety profile.
+    pub role_code: String,
+    pub role_label: String,
+    pub permissions: Vec<Capability>,
     pub staff_id: Option<i64>,
     pub doctor_id: Option<i64>,
     pub active: bool,
@@ -87,8 +35,38 @@ pub struct SessionUser {
     pub username: String,
     pub full_name: String,
     pub role: Role,
+    pub role_code: String,
+    pub role_label: String,
+    pub permissions: Vec<Capability>,
     pub staff_id: Option<i64>,
     pub doctor_id: Option<i64>,
+}
+
+#[cfg(test)]
+impl SessionUser {
+    pub fn test(role: Role, doctor_id: Option<i64>) -> Self {
+        Self::test_as(1, "tester", "Tester", role, doctor_id)
+    }
+
+    pub fn test_as(
+        id: i64,
+        username: &str,
+        full_name: &str,
+        role: Role,
+        doctor_id: Option<i64>,
+    ) -> Self {
+        Self {
+            id,
+            username: username.into(),
+            full_name: full_name.into(),
+            role,
+            role_code: role.as_str().into(),
+            role_label: role.label().into(),
+            permissions: Capability::ceiling(role).to_vec(),
+            staff_id: None,
+            doctor_id,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -120,7 +98,7 @@ pub struct CreateUser {
     pub username: String,
     pub full_name: String,
     pub password: String,
-    pub role: Role,
+    pub role_code: String,
     #[serde(default)]
     pub staff_id: Option<i64>,
     #[serde(default)]
@@ -131,7 +109,7 @@ pub struct CreateUser {
 #[serde(rename_all = "camelCase")]
 pub struct UpdateUser {
     pub full_name: String,
-    pub role: Role,
+    pub role_code: String,
     pub active: bool,
     #[serde(default)]
     pub staff_id: Option<i64>,

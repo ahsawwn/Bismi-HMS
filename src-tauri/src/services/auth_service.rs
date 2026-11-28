@@ -42,7 +42,7 @@ pub fn setup_admin(db_path: &Path, input: SetupAdmin) -> Result<LoginResponse, A
             username: input.username,
             full_name: input.full_name,
             password: input.password,
-            role: crate::models::user::Role::Admin,
+            role_code: "admin".into(),
             staff_id: None,
             doctor_id: None,
         },
@@ -115,14 +115,7 @@ pub fn must_change_password(db_path: &Path, user_id: i64) -> Result<bool, AppErr
 }
 
 pub fn session_from(user: User) -> SessionUser {
-    SessionUser {
-        id: user.id,
-        username: user.username,
-        full_name: user.full_name,
-        role: user.role,
-        staff_id: user.staff_id,
-        doctor_id: user.doctor_id,
-    }
+    session_service::session_from(user)
 }
 
 fn invalid_credentials() -> AppError {

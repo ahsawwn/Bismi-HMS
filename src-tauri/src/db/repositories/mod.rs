@@ -26,3 +26,4 @@ pub mod pharmacy_repo;
 pub mod prescription_repo;
 pub mod record_repo;
 pub mod report_repo;
+pub mod role_repo;

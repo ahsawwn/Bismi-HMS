@@ -1329,14 +1329,7 @@ mod tests {
             Some("PRINT_NOT_READY")
         );
 
-        let doctor_actor = SessionUser {
-            id: 1,
-            username: "doctor".into(),
-            full_name: "Dr. Rao".into(),
-            role: Role::Doctor,
-            staff_id: None,
-            doctor_id: Some(doctor.id),
-        };
+        let doctor_actor = SessionUser::test_as(1, "doctor", "Dr. Rao", Role::Doctor, Some(doctor.id));
         consultation_service::save(
             &db_path,
             &doctor_actor,

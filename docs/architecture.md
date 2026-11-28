@@ -2,7 +2,7 @@
 
 Bismi Complex Hospital is **one Tauri v2 binary with two front doors**: the desktop webview (`tauri://`) using Tauri IPC, and an embedded Axum server that binds `0.0.0.0:3777` by default (HTTPS when a certificate pair is installed) for LAN browsers and the waiting-room display. Both doors load the same built SPA from `dist/` and call the same Rust services; SQLite is the only source of truth. Money is integer paisa (1/100 PKR), displayed as `Rs 1,234.56`.
 
-There are **no seeded users**. First launch shows administrator setup; later launches require username and password. The six roles are `admin`, `reception`, `doctor`, `lab`, `pharmacy`, and `accountant`. The backend enforces them on every command and every HTTP request, not just in the UI.
+There are **no seeded users**. First launch shows administrator setup; later launches require username and password. Six built-in role definitions (`admin`, `reception`, `doctor`, `lab`, `pharmacy`, `accountant`) are seeded with fixed safety profiles; administrators can add more roles and edit their labels, order and capability sets. The backend enforces permissions on every command and every HTTP request, not just in the UI.
 
 ## Non-negotiable rules (1–50)
 
@@ -22,7 +22,7 @@ There are **no seeded users**. First launch shows administrator setup; later lau
 12. **HTTP front door.** `server::spawn` reads `server.enabled` (default `true`) and `server.port` (default `3777`; invalid or `0` falls back to `3777`) at startup, then binds Axum to `0.0.0.0:{port}`. If `tls/cert.pem` and `tls/key.pem` exist beside the database (or in `BCH_TLS_DIR`), it serves HTTPS with rustls instead; otherwise it falls back to plain HTTP. A busy port is logged but never blocks the desktop window.
 13. **Same SPA.** `web_dist()` resolves `dist/` (bundle or dev path). Unknown non-API paths fall back to `index.html`, so React Router handles `/login`, `/queue-display`, and deep links on both doors.
 14. **Thin adapters.** Tauri commands and Axum handlers/dispatcher parse arguments and call services. Validation of business rules, permissions, and transactions stays in `services/`, written once.
-15. **One role matrix, enforced at both doors.** `src-tauri/src/auth.rs` is canonical. Unknown HTTP command names are rejected by `roles_for()` → 404; they never default to open.
+15. **One capability matrix, enforced at both doors.** `src-tauri/src/auth.rs` is canonical. Unknown HTTP command names are rejected by `capabilities_for()` → 404; they never default to open.
 16. **Multi-row changes are transactional.** Token issue/status, shift open/close, lab order plus charges, daily-record totals, and backup/restore commit atomically or roll back.
 17. **Typed errors cross the boundary.** `AppError`/`ApiError` normalize to `{ code, message }`, with `patientIds` attached to `PATIENT_CONFLICT`; wrappers preserve codes for the UI.
 18. **One shared database, no cloud.** The host's SQLite file lives at `%APPDATA%/bismi-complex-hospital/bismi.db` on Windows (`~/.local/share/bismi-complex-hospital/bismi.db` elsewhere). Desktops configured with `server.url` and phone browsers talk to that host's HTTP door, so one dataset and one session table are shared across the LAN. No cloud sync and no external messaging.
@@ -71,44 +71,50 @@ There are **no seeded users**. First launch shows administrator setup; later lau
 
 ## Roles and authority
 
-The backend constants in `src-tauri/src/auth.rs` are authoritative; `src/features/auth/lib/roles.ts` mirrors them for UI route gating only.
+`src-tauri/src/auth.rs` maps every command to one capability. `roles`, `role_permissions`, `role_service` and `role_repo` define which role codes have which capabilities; `src/features/auth/lib/roles.ts` and `src/features/auth/lib/permissions.ts` mirror the matrix for UI route gating only.
 
-| Constant | Members |
+A role has two separate facts:
+
+- **`profile`** — fixed safety profile (`admin`, `reception`, `doctor`, `lab`, `pharmacy`, `accountant`). It controls immutable service scoping and redaction. It cannot be edited.
+- **`code` / `label` / `permissions`** — editable definition. `users.role` stores the code; `SessionUser` carries `role` (profile), `roleCode`, `roleLabel` and the live permission list.
+
+Every authorized call re-reads the user and its role permissions, then checks both the stored permission and the profile ceiling. Role edits therefore take effect on the next server call without re-login. Unknown or deleted role codes are default-deny; the `admin` role is immutable and always has every capability; custom roles cannot use the `admin` profile; deactivating a role with active users is rejected.
+
+| Capability group | Intended work |
 | --- | --- |
-| `ALL_ROLES` | admin, reception, doctor, lab, pharmacy, accountant |
-| `ADMIN_ONLY` | admin |
-| `DESK_ROLES` | admin, reception |
-| `FINANCE_ROLES` | admin, reception, accountant |
-| `CLINICAL_READ_ROLES` | admin, reception, doctor |
-| `PRESCRIBER_ROLES` | admin, reception, doctor |
-| `LAB_ROLES` | admin, lab |
-| `LAB_READ_ROLES` | admin, reception, doctor, lab |
-| `PHARMACY_ROLES` | admin, pharmacy |
-| `QUEUE_ROLES` | admin, reception, doctor |
-| `CONSULT_ROLES` | admin, doctor |
-| `DUTY_ROLES` | admin, doctor |
-| `DOCTOR_READ_ROLES` | admin, doctor |
+| `authenticated` | Sign in and read own account/doctor list |
+| `admin` | Settings, audit, backup, user/doctor/staff CRUD, shift types, roles |
+| `desk` | Patient/visit registration, charges, queue issue/status, print inbox, IPD changes |
+| `finance` | Invoices, income, expenses, payroll, daily records, reports, dashboard |
+| `clinical_read` | Patient/visit reads, consultations read, IPD board read |
+| `prescriber` | Lab orders and prescriptions |
+| `lab` | Lab tests, results, refusals, print approvals |
+| `lab_read` | Lab test/order reads |
+| `pharmacy` | Pharmacy items and stock movements |
+| `queue` | Queue and grouped board reads |
+| `consult` | Consultations, token calls/done, doctor duty |
+| `doctor_read` | Doctor notifications |
+| `print_request` | Prescription/lab report print jobs |
+| `duty` | Doctor duty flag |
 
-| Area / commands | Allowed roles | Constant |
-| --- | --- | --- |
-| Settings, audit log, backup/restore, daily-record finalize/reopen/notes, doctor and staff CRUD, user management, lab test create/update, close shift | admin | `ADMIN_ONLY` |
-| Create/update patient, create/delete visit, set visit status, add/delete visit charge, open shift, issue token, `print_packet`, `list_print_inbox`, `generate_print_request_pdf`, `poll_print_request`, `mark_printed`, ward/bed CRUD, admit/discharge/transfer | admin, reception | `DESK_ROLES` |
-| Daily-record reads, dashboard, expenses, incomes, invoices/receipts, payroll, all reports, global search, shift reads | admin, reception, accountant | `FINANCE_ROLES` |
-| Patient and visit reads (`list_patients`, `search_patients`, `get_patient`, `list_visits`, `get_visit`), `get_consultation`, `get_print_readiness`, `list_wards`, `list_beds`, `list_admissions`, `list_bed_transfers`, `get_ipd_summary` | admin, reception, doctor | `CLINICAL_READ_ROLES` |
-| `create_lab_order` and all prescription commands | admin, reception, doctor | `PRESCRIBER_ROLES` |
-| `set_lab_order_status`, `record_lab_result`, `refuse_lab_item` | admin, lab | `LAB_ROLES` |
-| Lab test and order reads (`list_lab_tests`, `list_lab_orders`, `list_visit_lab_orders`, `list_patient_lab_orders`, `get_lab_order`) | admin, reception, doctor, lab | `LAB_READ_ROLES` |
-| Pharmacy items, low-stock count, and stock movements | admin, pharmacy | `PHARMACY_ROLES` |
-| `list_queue`, `set_token_status` | admin, reception, doctor | `QUEUE_ROLES`; doctors are scoped server-side to their own `doctorId` |
-| `call_next_token`, `save_consultation` | admin, doctor | `CONSULT_ROLES` |
-| `list_doctors`, `change_password` | all six roles | `ALL_ROLES` |
-| `list_on_duty_doctors` | admin, reception | `DESK_ROLES` |
-| `set_doctor_duty` | admin, doctor (a doctor may only change their own flag) | `DUTY_ROLES` |
-| `list_doctor_notifications`, `mark_doctor_notification_read` | admin, doctor (a doctor only reads their own feed) | `DOCTOR_READ_ROLES` |
-| `request_print` | admin, reception, doctor, lab; doctor may only submit `prescription`, lab only `lab_report`; doctor is scoped to own visits | `PRINT_REQUEST_ROLES` |
-| `list_pending_print_requests`, `approve_print_request`, `reject_print_request` | admin, lab | `LAB_ROLES` |
+| Area / commands | Capability |
+| --- | --- |
+| Settings, audit log, backup/restore, daily-record finalize/reopen/notes, doctor/staff/user CRUD, lab test create/update, close shift, role definitions | `admin` |
+| Create/update patient, create/delete visit, set visit status, charges, open shift, issue token, `print_packet`, print inbox, ward/bed CRUD, admit/discharge/transfer | `desk` |
+| Daily-record reads, dashboard, expenses, incomes, invoices/receipts, payroll, all reports, global search, shift reads | `finance` |
+| Patient/visit reads, `get_consultation`, `get_print_readiness`, IPD reads | `clinical_read` |
+| `create_lab_order` and all prescription commands | `prescriber` |
+| `set_lab_order_status`, `record_lab_result`, `refuse_lab_item`, print approvals | `lab` |
+| Lab test and order reads | `lab_read` |
+| Pharmacy items, low-stock count, stock movements | `pharmacy` |
+| `list_queue`, `set_token_status` | `queue` |
+| `call_next_token`, `save_consultation`, `mark_token_done` | `consult` |
+| `set_doctor_duty` | `duty` |
+| Doctor notifications | `doctor_read` |
+| `request_print` | `print_request` |
+| `list_doctors`, `change_password`, shift definitions | `authenticated` |
 
-Consequences worth stating plainly: **`list_expenses` returns `FORBIDDEN` for doctor and lab**, **`create_visit` returns `FORBIDDEN` for lab**, and doctor/lab never see billing amounts, charges, or revenues. `visit_service::list_for`/`get_for` replace invoice numbers, totals, and charges with a clinical DTO for those roles; the fields are absent from the JSON, not merely hidden by CSS. Frontend paths mirror the matrix approximately: `/queue` is admin+reception and `/doctor/queue` is admin+doctor, while backend `list_queue` remains admin+reception+doctor.
+Consequences worth stating plainly: **doctor and lab profiles can never receive `finance`, `desk` or `admin`**, even if a client sends those flags. `list_expenses` and `create_visit` return `FORBIDDEN` for those profiles, and clinical DTOs omit invoice numbers, totals and charges entirely. Frontend paths combine the fixed profile with live capabilities: `/queue` needs desk, `/doctor/queue` needs queue, and `/settings` needs admin.
 
 ## Authentication and sessions
 
@@ -116,7 +122,7 @@ Consequences worth stating plainly: **`list_expenses` returns `FORBIDDEN` for do
 - Usernames are 3–30 characters (letters, digits, `.`, `_`, `-`), trimmed and compared case-insensitively; duplicates are rejected with `USERNAME_TAKEN`. The `users` table has a `UNIQUE COLLATE NOCASE` constraint as the final guard.
 - Passwords are hashed with Argon2id and stored as PHC strings in `users.password_hash`; the hash is never serialized to the frontend, and plaintext passwords are never logged.
 - Sessions are persisted in the `sessions` table. Desktop keeps the active token in `tauri-plugin-store` and restores it into `AppState.session`; web sends it as an `Authorization: Bearer …` header on every request via `httpCall()`.
-- Every authorized Tauri command or HTTP dispatcher call re-reads the user, checks the role list, rejects inactive accounts, and refreshes `last_seen_at`/`expires_at` within the 12-hour inactivity window and 7-day hard cap.
+- Every authorized Tauri command or HTTP dispatcher call re-reads the user and role permissions, checks the capability and profile ceiling, rejects inactive accounts, and refreshes `last_seen_at`/`expires_at` within the 12-hour inactivity window and 7-day hard cap.
 - On `SESSION_EXPIRED` or `UNAUTHORIZED`, `apiCall()` clears the stored token and dispatches `SESSION_EXPIRED_EVENT`; `AuthProvider` clears the current user and `RequireAuth` navigates to `/login`.
 - Changing a password, resetting one, updating a user, or deactivating a user invalidates that user's sessions immediately.
 
@@ -180,8 +186,17 @@ HTTP /api/<command> (src-tauri/src/server/api.rs + dispatch.rs)
 | 7 | `005_auth_queue_ui.sql` |
 | 8 | `006_clinical_links.sql` |
 | 9 | `007_ipd_invariants.sql` |
+| 10 | `008_lab_profiles.sql` |
+| 11 | `009_lab_overhaul.sql` |
+| 12 | `010_lab_seed.sql` |
+| 13 | `011_print_requests.sql` |
+| 14 | `012_doctor_duty_notifications.sql` |
+| 15 | `013_printing_settings.sql` |
+| 16 | `014_token_sequences.sql` |
+| 17 | `015_shift_definitions.sql` |
+| 18 | `016_role_permissions.sql` |
 
-Version 9 adds partial unique indexes for one active admission per patient and per bed. Version 8 links each lab item to its created charge (`lab_order_items.charge_id`) and enforces one consultation and one token per visit with unique indexes. Version 7 rebuilds `users` with the six-role check constraint (legacy `manager`/`cashier` become `reception`), adds `sessions`, `visit_tokens`, `consultations`, the `voided_at`/`refused_at` columns, and seeds settings: `server.port=3777`, `server.enabled=true`, `queue.display_message`, `queue.show_full_name=false`. It also adds the IPD tables (`wards`, `beds`, `admissions`, `bed_transfers`) and `visits.visit_type`.
+Version 18 adds `roles`/`role_permissions`, seeds the six built-in definitions, and rebuilds `users.role` as a foreign key to `roles(code)` instead of a hardcoded `CHECK`; custom roles can now be assigned while the profile ceiling protects clinical redaction. Version 17 rebuilds `shifts` to remove the hardcoded shift-type check. Both rebuild migrations run with foreign keys briefly disabled outside the transaction, then `PRAGMA foreign_key_check` must pass. Version 16 makes token numbering sequential per doctor per business date. Version 9 adds partial unique indexes for one active admission per patient and per bed. Version 8 links each lab item to its created charge (`lab_order_items.charge_id`) and enforces one consultation and one token per visit with unique indexes. Version 7 rebuilds `users` with the six-role check constraint (legacy `manager`/`cashier` become `reception`), adds `sessions`, `visit_tokens`, `consultations`, the `voided_at`/`refused_at` columns, and seeds settings: `server.port=3777`, `server.enabled=true`, `queue.display_message`, `queue.show_full_name=false`. It also adds the IPD tables (`wards`, `beds`, `admissions`, `bed_transfers`) and `visits.visit_type`.
 
 Never edit an applied migration. Add the next numbered file, append it to `MIGRATIONS`, and bump the version through the array length. The SQLite file is gitignored.
 
@@ -193,7 +208,7 @@ Never edit an applied migration. Add the next numbered file, append it to `MIGRA
 4. Add query/mutation hooks with a dedicated query-key object.
 5. Build a `columns.tsx` and a thin wrapper around `<DataTable />`.
 6. On Rust: add a model, repository, service, and command module; register commands in `src-tauri/src/lib.rs`.
-7. Add the command arm in `src-tauri/src/server/dispatch.rs` and its role list in `src-tauri/src/auth.rs`; unknown commands must not become implicitly open.
+7. Add the command arm in `src-tauri/src/server/dispatch.rs` and its capability group in `src-tauri/src/auth.rs`; unknown commands must not become implicitly open.
 8. Add the route in `src/app/router.tsx`, a sidebar entry in `src/app/layouts/Sidebar.tsx`, and a `rolesForPath` entry if it needs gating.
 
 Until a domain is implemented, its page renders the shared `<EmptyState />` with “Coming soon”.

@@ -3,7 +3,6 @@ use std::path::Path;
 use chrono::NaiveDate;
 use rusqlite::Connection;
 
-use crate::auth::{DESK_ROLES, CONSULT_ROLES, QUEUE_ROLES};
 use crate::db::{
     self,
     repositories::{doctor_repo, notification_repo, settings_repo, shift_repo, token_repo, visit_repo},
@@ -16,6 +15,10 @@ use crate::models::queue::{
 };
 use crate::models::user::{Role, SessionUser};
 use crate::services::audit_service;
+
+const DESK_PROFILES: [Role; 2] = [Role::Admin, Role::Reception];
+const QUEUE_PROFILES: [Role; 3] = [Role::Admin, Role::Reception, Role::Doctor];
+const CONSULT_PROFILES: [Role; 2] = [Role::Admin, Role::Doctor];
 
 pub fn issue(db_path: &Path, actor: &SessionUser, input: IssueToken) -> Result<VisitToken, AppError> {
     let mut connection = db::open(db_path)?;
@@ -31,7 +34,7 @@ pub fn issue_in(
     actor: &SessionUser,
     input: &IssueToken,
 ) -> Result<VisitToken, AppError> {
-    require_role(actor, &DESK_ROLES)?;
+    require_role(actor, &DESK_PROFILES)?;
     validate_id(input.visit_id, "visitId")?;
     validate_id(input.doctor_id, "doctorId")?;
     validate_date(&input.business_date)?;
@@ -107,7 +110,7 @@ pub fn list_for(
     actor: &SessionUser,
     query: QueueQuery,
 ) -> Result<Vec<VisitToken>, AppError> {
-    require_role(actor, &QUEUE_ROLES)?;
+    require_role(actor, &QUEUE_PROFILES)?;
     validate_date(&query.business_date)?;
     if actor.role == Role::Doctor {
         let requested = query.doctor_id.ok_or_else(|| AppError::Domain {
@@ -182,8 +185,8 @@ pub fn set_status(
     validate_id(input.id, "id")?;
 
     let allowed: &[Role] = match input.status {
-        TokenStatus::InConsult | TokenStatus::Done => &CONSULT_ROLES,
-        TokenStatus::Skipped | TokenStatus::Cancelled => &DESK_ROLES,
+        TokenStatus::InConsult | TokenStatus::Done => &CONSULT_PROFILES,
+        TokenStatus::Skipped | TokenStatus::Cancelled => &DESK_PROFILES,
         TokenStatus::Waiting => {
             return Err(AppError::Domain {
                 code: "INVALID_TOKEN_TRANSITION",
@@ -283,7 +286,7 @@ pub fn mark_done(
     actor: &SessionUser,
     token_id: i64,
 ) -> Result<VisitToken, AppError> {
-    transition(db_path, actor, token_id, TokenStatus::Done, &CONSULT_ROLES, "token.done")
+    transition(db_path, actor, token_id, TokenStatus::Done, &CONSULT_PROFILES, "token.done")
 }
 
 /// Desk only: moves a waiting token aside without losing its number.
@@ -297,7 +300,7 @@ pub fn skip(
         actor,
         token_id,
         TokenStatus::Skipped,
-        &DESK_ROLES,
+        &DESK_PROFILES,
         "token.skip",
     )
 }
@@ -313,7 +316,7 @@ pub fn unskip(
         actor,
         token_id,
         TokenStatus::Waiting,
-        &DESK_ROLES,
+        &DESK_PROFILES,
         "token.unskip",
     )
 }
@@ -328,7 +331,7 @@ pub fn cancel(
     if input.reason.trim().is_empty() {
         return Err(AppError::Validation("reason is required".into()));
     }
-    require_role(actor, &DESK_ROLES)?;
+    require_role(actor, &DESK_PROFILES)?;
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction()?;
     let token = token_repo::find_by_id(&transaction, input.id)?
@@ -428,7 +431,7 @@ pub fn grouped(
     actor: &SessionUser,
     business_date: &str,
 ) -> Result<Vec<QueueGroup>, AppError> {
-    require_role(actor, &QUEUE_ROLES)?;
+    require_role(actor, &QUEUE_PROFILES)?;
     validate_date(business_date)?;
     let connection = db::open(db_path)?;
     let mut groups: Vec<QueueGroup> = doctor_repo::list(&connection)?
@@ -523,7 +526,7 @@ fn first_name(name: &str) -> &str {
 }
 
 fn require_consult_role(actor: &SessionUser) -> Result<(), AppError> {
-    if CONSULT_ROLES.contains(&actor.role) {
+    if CONSULT_PROFILES.contains(&actor.role) {
         Ok(())
     } else {
         Err(AppError::Domain {
@@ -595,14 +598,7 @@ mod tests {
     }
 
     fn actor(role: Role, doctor_id: Option<i64>) -> SessionUser {
-        SessionUser {
-            id: 1,
-            username: "tester".into(),
-            full_name: "Tester".into(),
-            role,
-            staff_id: None,
-            doctor_id,
-        }
+        SessionUser::test(role, doctor_id)
     }
 
     fn seed(path: &Path) -> (i64, i64) {
