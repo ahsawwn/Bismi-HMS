@@ -67,5 +67,5 @@ export function NullableTextarea<T extends FieldValues>({
 }
 
 export function FieldError({ message }: { message?: string }) {
-  return message ? <p role="alert" className="text-xs text-destructive">{message}</p> : null;
+  return message ? <p role="alert" className="mt-1.5 text-sm text-destructive">{message}</p> : null;
 }

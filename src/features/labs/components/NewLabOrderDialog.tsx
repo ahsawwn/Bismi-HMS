@@ -216,7 +216,7 @@ export function NewLabOrderDialog({
           </div>
 
           {(form.formState.errors.testIds || form.formState.errors.profileIds) && (
-            <p role="alert" className="text-xs text-destructive">
+            <p role="alert" className="mt-1.5 text-sm text-destructive">
               Select at least one test or profile
             </p>
           )}

@@ -49,17 +49,17 @@ export default function LoginPage() {
           <Label htmlFor="login-username">Username</Label>
           <Input id="login-username" autoComplete="username" {...register("username")} />
           {formState.errors.username && (
-            <p role="alert" className="text-xs text-destructive">{formState.errors.username.message}</p>
+            <p role="alert" className="mt-1.5 text-sm text-destructive">{formState.errors.username.message}</p>
           )}
         </div>
         <div className="space-y-2">
           <Label htmlFor="login-password">Password</Label>
           <Input id="login-password" type="password" autoComplete="current-password" {...register("password")} />
           {formState.errors.password && (
-            <p role="alert" className="text-xs text-destructive">{formState.errors.password.message}</p>
+            <p role="alert" className="mt-1.5 text-sm text-destructive">{formState.errors.password.message}</p>
           )}
         </div>
-        <Button type="submit" className="w-full" disabled={login.isPending}>
+        <Button type="submit" className="w-full" loading={login.isPending}>
           {login.isPending ? "Signing in…" : "Sign in"}
         </Button>
       </form>

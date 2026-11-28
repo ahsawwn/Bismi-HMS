@@ -170,7 +170,7 @@ export function LabProfileDialog({
             <Label htmlFor="profile-name">Name</Label>
             <Input id="profile-name" {...form.register("name")} placeholder="Full blood count" />
             {form.formState.errors.name && (
-              <p role="alert" className="text-xs text-destructive">
+              <p role="alert" className="mt-1.5 text-sm text-destructive">
                 {form.formState.errors.name.message}
               </p>
             )}
@@ -244,7 +244,7 @@ export function LabProfileDialog({
               )}
             </div>
             {form.formState.errors.testIds && (
-              <p role="alert" className="text-xs text-destructive">
+              <p role="alert" className="mt-1.5 text-sm text-destructive">
                 Select at least one test
               </p>
             )}
@@ -278,7 +278,7 @@ export function LabProfileDialog({
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={create.isPending || update.isPending}>
+            <Button type="submit" loading={create.isPending || update.isPending}>
               {create.isPending || update.isPending ? "Saving…" : "Save profile"}
             </Button>
           </DialogFooter>

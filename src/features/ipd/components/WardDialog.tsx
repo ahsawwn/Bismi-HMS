@@ -160,7 +160,7 @@ export function WardDialog({ ward, open, onOpenChange }: {
           )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit" disabled={create.isPending || update.isPending}>
+            <Button type="submit" loading={create.isPending || update.isPending}>
               {ward ? "Save ward" : "Add ward"}
             </Button>
           </DialogFooter>

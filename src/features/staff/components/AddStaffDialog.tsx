@@ -23,7 +23,7 @@ const defaults: CreateStaffInput = {
 };
 
 function FieldError({ message }: { message?: string }) {
-  return message ? <p role="alert" className="text-xs text-destructive">{message}</p> : null;
+  return message ? <p role="alert" className="mt-1.5 text-sm text-destructive">{message}</p> : null;
 }
 
 const emptyToNull = (value: unknown) => (value === "" ? null : String(value));
@@ -118,7 +118,7 @@ export function AddStaffDialog() {
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={createStaff.isPending}>
+            <Button type="submit" loading={createStaff.isPending}>
               {createStaff.isPending ? "Saving…" : "Add staff"}
             </Button>
           </DialogFooter>

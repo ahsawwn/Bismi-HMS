@@ -181,7 +181,7 @@ export function ConsultationDialog({
                 disabled={locked}
               />
               {form.formState.errors.followUpOn && (
-                <p className="text-xs text-destructive">
+                <p className="mt-1.5 text-sm text-destructive">
                   {form.formState.errors.followUpOn.message}
                 </p>
               )}
@@ -196,12 +196,12 @@ export function ConsultationDialog({
             <>
               <Button
                 variant="outline"
-                disabled={save.isPending}
+                loading={save.isPending}
                 onClick={() => void submit(false)}
               >
                 Save draft
               </Button>
-              <Button disabled={save.isPending} onClick={() => void submit(true)}>
+              <Button loading={save.isPending} onClick={() => void submit(true)}>
                 Save &amp; complete
               </Button>
             </>

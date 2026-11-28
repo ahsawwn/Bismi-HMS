@@ -82,7 +82,7 @@ export function GeneralSettings() {
             <Label htmlFor="hospital-name">Hospital name</Label>
             <Input id="hospital-name" {...form.register("hospitalName")} />
             {form.formState.errors.hospitalName && (
-              <p className="text-xs text-destructive">{form.formState.errors.hospitalName.message}</p>
+              <p className="mt-1.5 text-sm text-destructive">{form.formState.errors.hospitalName.message}</p>
             )}
           </div>
           <div className="space-y-2">
@@ -98,7 +98,7 @@ export function GeneralSettings() {
               <Label htmlFor="invoice-prefix">Invoice prefix</Label>
               <Input id="invoice-prefix" {...form.register("invoicePrefix")} />
               {form.formState.errors.invoicePrefix && (
-                <p className="text-xs text-destructive">{form.formState.errors.invoicePrefix.message}</p>
+                <p className="mt-1.5 text-sm text-destructive">{form.formState.errors.invoicePrefix.message}</p>
               )}
             </div>
             <div className="space-y-2">

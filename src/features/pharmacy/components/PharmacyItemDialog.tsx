@@ -211,7 +211,7 @@ export function PharmacyItemDialog({
           )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={create.isPending || update.isPending}>
+            <Button type="submit" loading={create.isPending || update.isPending}>
               {create.isPending || update.isPending ? "Saving…" : "Save item"}
             </Button>
           </DialogFooter>

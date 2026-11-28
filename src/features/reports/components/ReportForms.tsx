@@ -33,7 +33,7 @@ const selectionSchema = z.object({ id: idSchema });
 
 function SubmitButton({ mutation, label }: { mutation: { isPending: boolean }; label: string }) {
   return (
-    <Button type="submit" disabled={mutation.isPending}>
+    <Button type="submit" loading={mutation.isPending}>
       <FileDown />
       {mutation.isPending ? "Generating…" : label}
     </Button>
@@ -41,7 +41,7 @@ function SubmitButton({ mutation, label }: { mutation: { isPending: boolean }; l
 }
 
 function FieldError({ message }: { message?: string }) {
-  return message ? <p role="alert" className="text-xs text-destructive">{message}</p> : null;
+  return message ? <p role="alert" className="mt-1.5 text-sm text-destructive">{message}</p> : null;
 }
 
 export function ShiftReportForm({

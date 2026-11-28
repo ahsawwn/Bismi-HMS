@@ -93,17 +93,17 @@ export default function VisitDetailPage() {
         </CardContent>
         <CardContent className="flex flex-wrap gap-2">
           {!readOnly && detail.status !== "completed" && (
-            <Button size="sm" onClick={() => changeStatus("completed")} disabled={setStatus.isPending}>
+            <Button size="sm" onClick={() => changeStatus("completed")} loading={setStatus.isPending}>
               <Check /> Mark completed
             </Button>
           )}
           {!readOnly && detail.status !== "cancelled" && (
-            <Button size="sm" variant="outline" onClick={() => changeStatus("cancelled")} disabled={setStatus.isPending}>
+            <Button size="sm" variant="outline" onClick={() => changeStatus("cancelled")} loading={setStatus.isPending}>
               <CircleSlash /> Cancel visit
             </Button>
           )}
           {!readOnly && detail.status !== "open" && (
-            <Button size="sm" variant="outline" onClick={() => changeStatus("open")} disabled={setStatus.isPending}>
+            <Button size="sm" variant="outline" onClick={() => changeStatus("open")} loading={setStatus.isPending}>
               <RotateCcw /> Reopen
             </Button>
           )}

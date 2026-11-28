@@ -71,7 +71,7 @@ export function BackupPanel() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button onClick={() => void handleBackup()} disabled={backup.isPending}>
+          <Button onClick={() => void handleBackup()} loading={backup.isPending}>
             <DatabaseBackup /> {backup.isPending ? "Creating…" : "Create backup"}
           </Button>
         </CardContent>
@@ -86,7 +86,7 @@ export function BackupPanel() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button variant="outline" onClick={() => void handlePickRestore()} disabled={restore.isPending}>
+          <Button variant="outline" onClick={() => void handlePickRestore()} loading={restore.isPending}>
             <Upload /> Choose backup file
           </Button>
         </CardContent>

@@ -92,7 +92,7 @@ export function EditPatientDialog({
                 {...form.register("cnic", { setValueAs: emptyToNull })}
               />
               {form.formState.errors.cnic && (
-                <p role="alert" className="text-xs text-destructive">
+                <p role="alert" className="mt-1.5 text-sm text-destructive">
                   {form.formState.errors.cnic.message}
                 </p>
               )}
@@ -182,7 +182,7 @@ export function EditPatientDialog({
           </div>
           <DialogFooter>
             <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
-            <Button type="submit" disabled={updatePatient.isPending}>
+            <Button type="submit" loading={updatePatient.isPending}>
               {updatePatient.isPending ? "Saving…" : "Save changes"}
             </Button>
           </DialogFooter>

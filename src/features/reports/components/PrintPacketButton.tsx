@@ -10,7 +10,7 @@ export function PrintPacketButton({ visitId }: { visitId: number }) {
 
   if (readiness.isError) {
     return (
-      <p className="text-xs text-destructive">
+      <p className="mt-1.5 text-sm text-destructive">
         Could not check print readiness: {readiness.error.message}
       </p>
     );

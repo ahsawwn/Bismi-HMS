@@ -138,7 +138,7 @@ export function LabTestDialog({
             <Label htmlFor="lab-name">Name</Label>
             <Input id="lab-name" {...form.register("name")} />
             {form.formState.errors.name && (
-              <p role="alert" className="text-xs text-destructive">
+              <p role="alert" className="mt-1.5 text-sm text-destructive">
                 {form.formState.errors.name.message}
               </p>
             )}
@@ -208,7 +208,7 @@ export function LabTestDialog({
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={create.isPending || update.isPending}>
+            <Button type="submit" loading={create.isPending || update.isPending}>
               {create.isPending || update.isPending ? "Saving…" : "Save test"}
             </Button>
           </DialogFooter>

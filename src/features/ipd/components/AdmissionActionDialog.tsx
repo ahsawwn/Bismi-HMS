@@ -106,7 +106,7 @@ export function AdmissionActionDialog({
             />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-              <Button type="submit" disabled={discharge.isPending}>Discharge</Button>
+              <Button type="submit" loading={discharge.isPending}>Discharge</Button>
             </DialogFooter>
           </form>
         ) : (

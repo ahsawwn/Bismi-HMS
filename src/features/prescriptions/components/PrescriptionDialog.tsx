@@ -210,7 +210,7 @@ export function PrescriptionDialog({
               <Label htmlFor="presc-followup">Follow-up date</Label>
               <Input id="presc-followup" type="date" {...form.register("followUpOn", { setValueAs: emptyToNull })} />
               {form.formState.errors.followUpOn && (
-                <p role="alert" className="text-xs text-destructive">
+                <p role="alert" className="mt-1.5 text-sm text-destructive">
                   {form.formState.errors.followUpOn.message}
                 </p>
               )}
@@ -253,7 +253,7 @@ export function PrescriptionDialog({
                       {...form.register(`items.${index}.medicineName`)}
                     />
                     {form.formState.errors.items?.[index]?.medicineName && (
-                      <p role="alert" className="text-xs text-destructive">
+                      <p role="alert" className="mt-1.5 text-sm text-destructive">
                         {form.formState.errors.items[index]?.medicineName?.message}
                       </p>
                     )}
@@ -275,7 +275,7 @@ export function PrescriptionDialog({
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={create.isPending || update.isPending}>
+            <Button type="submit" loading={create.isPending || update.isPending}>
               {create.isPending || update.isPending ? "Saving…" : "Save prescription"}
             </Button>
           </DialogFooter>

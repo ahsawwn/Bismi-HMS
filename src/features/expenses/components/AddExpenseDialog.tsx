@@ -25,7 +25,7 @@ const defaultValues: CreateExpenseInput = {
 };
 
 function FieldError({ message }: { message?: string }) {
-  return message ? <p role="alert" className="text-xs text-destructive">{message}</p> : null;
+  return message ? <p role="alert" className="mt-1.5 text-sm text-destructive">{message}</p> : null;
 }
 
 export function AddExpenseDialog() {
@@ -161,7 +161,7 @@ export function AddExpenseDialog() {
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={createExpense.isPending}>
+            <Button type="submit" loading={createExpense.isPending}>
               {createExpense.isPending ? "Saving…" : "Save expense"}
             </Button>
           </DialogFooter>

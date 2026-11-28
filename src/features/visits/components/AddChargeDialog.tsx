@@ -107,16 +107,16 @@ export function AddChargeDialog({ visitId }: { visitId: number }) {
           <div className="space-y-2">
             <Label htmlFor="charge-description">Description</Label>
             <Input id="charge-description" placeholder="Consultation" {...register("description")} />
-            {formState.errors.description && <p role="alert" className="text-xs text-destructive">{formState.errors.description.message}</p>}
+            {formState.errors.description && <p role="alert" className="mt-1.5 text-sm text-destructive">{formState.errors.description.message}</p>}
           </div>
           <div className="space-y-2">
             <Label htmlFor="charge-amount">Amount (PKR)</Label>
             <MoneyInput id="charge-amount" {...register("amountRupees", { setValueAs: (value) => Number(value) })} />
-            {formState.errors.amountRupees && <p role="alert" className="text-xs text-destructive">{formState.errors.amountRupees.message}</p>}
+            {formState.errors.amountRupees && <p role="alert" className="mt-1.5 text-sm text-destructive">{formState.errors.amountRupees.message}</p>}
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={addCharge.isPending}>{addCharge.isPending ? "Adding…" : "Add charge"}</Button>
+            <Button type="submit" loading={addCharge.isPending}>{addCharge.isPending ? "Adding…" : "Add charge"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

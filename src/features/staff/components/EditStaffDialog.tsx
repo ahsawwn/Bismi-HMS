@@ -24,7 +24,7 @@ function toValues(staff: Staff): UpdateStaffInput {
 }
 
 function FieldError({ message }: { message?: string }) {
-  return message ? <p role="alert" className="text-xs text-destructive">{message}</p> : null;
+  return message ? <p role="alert" className="mt-1.5 text-sm text-destructive">{message}</p> : null;
 }
 
 const emptyToNull = (value: unknown) => (value === "" ? null : String(value));
@@ -138,7 +138,7 @@ export function EditStaffDialog({ staff, onOpenChange }: { staff: Staff; onOpenC
           </div>
           <DialogFooter>
             <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
-            <Button type="submit" disabled={updateStaff.isPending}>
+            <Button type="submit" loading={updateStaff.isPending}>
               {updateStaff.isPending ? "Saving…" : "Save changes"}
             </Button>
           </DialogFooter>

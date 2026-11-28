@@ -75,7 +75,7 @@ export function DataTable<TData, TValue>({
         facetedFilters={facetedFilters}
         searchPlaceholder={searchPlaceholder}
       />
-      <div className="rounded-md border">
+      <div className="overflow-hidden rounded-lg border bg-card">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -116,7 +116,7 @@ export function DataTable<TData, TValue>({
                           onRowClick?.(row.original);
                         }
                       }}
-                      className={onRowClick ? "cursor-pointer hover:bg-muted/50" : "hover:bg-muted/50"}
+                      className={onRowClick ? "cursor-pointer hover:bg-muted/30" : "hover:bg-muted/30"}
                     >
                       {row.getVisibleCells().map((cell) => (
                         <TableCell key={cell.id}>

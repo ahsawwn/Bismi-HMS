@@ -48,7 +48,7 @@ export function OpenShiftGate() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted/40 p-6">
-      <div className="w-full max-w-md space-y-6 rounded-xl border bg-background p-8 shadow-sm">
+      <div className="w-full max-w-md space-y-6 rounded-lg border bg-card p-8">
         <div className="flex flex-col items-center gap-3 text-center">
           <div className="rounded-full bg-primary/10 p-4 text-primary">
             <Clock4 className="size-7" aria-hidden="true" />
@@ -92,7 +92,7 @@ export function OpenShiftGate() {
             <Label htmlFor="shift-date">Business date</Label>
             <Input id="shift-date" type="date" {...register("businessDate")} />
             {formState.errors.businessDate && (
-              <p role="alert" className="text-xs text-destructive">
+              <p role="alert" className="mt-1.5 text-sm text-destructive">
                 {formState.errors.businessDate.message}
               </p>
             )}
@@ -106,7 +106,7 @@ export function OpenShiftGate() {
                 {...register("openingCashPaise", moneyInputOptions())}
               />
               {formState.errors.openingCashPaise && (
-                <p role="alert" className="text-xs text-destructive">
+                <p role="alert" className="mt-1.5 text-sm text-destructive">
                   {formState.errors.openingCashPaise.message}
                 </p>
               )}

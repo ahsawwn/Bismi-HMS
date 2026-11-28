@@ -91,7 +91,7 @@ export function EditDoctorDialog({ doctor, onOpenChange }: { doctor: Doctor; onO
           </div>
           <DialogFooter>
             <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
-            <Button type="submit" disabled={updateDoctor.isPending}>Save changes</Button>
+            <Button type="submit" loading={updateDoctor.isPending}>Save changes</Button>
           </DialogFooter>
         </form>
       </DialogContent>

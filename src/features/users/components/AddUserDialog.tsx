@@ -70,12 +70,12 @@ export function AddUserDialog() {
             <div className="space-y-2">
               <Label htmlFor="new-user-username">Username</Label>
               <Input id="new-user-username" autoComplete="off" {...register("username")} />
-              {formState.errors.username && <p role="alert" className="text-xs text-destructive">{formState.errors.username.message}</p>}
+              {formState.errors.username && <p role="alert" className="mt-1.5 text-sm text-destructive">{formState.errors.username.message}</p>}
             </div>
             <div className="space-y-2">
               <Label htmlFor="new-user-name">Full name</Label>
               <Input id="new-user-name" {...register("fullName")} />
-              {formState.errors.fullName && <p role="alert" className="text-xs text-destructive">{formState.errors.fullName.message}</p>}
+              {formState.errors.fullName && <p role="alert" className="mt-1.5 text-sm text-destructive">{formState.errors.fullName.message}</p>}
             </div>
           </div>
           <div className="space-y-2">
@@ -90,17 +90,17 @@ export function AddUserDialog() {
             <div className="space-y-2">
               <Label htmlFor="new-user-password">Password (min. 8)</Label>
               <Input id="new-user-password" type="password" autoComplete="new-password" {...register("password")} />
-              {formState.errors.password && <p role="alert" className="text-xs text-destructive">{formState.errors.password.message}</p>}
+              {formState.errors.password && <p role="alert" className="mt-1.5 text-sm text-destructive">{formState.errors.password.message}</p>}
             </div>
             <div className="space-y-2">
               <Label htmlFor="new-user-confirm">Confirm password</Label>
               <Input id="new-user-confirm" type="password" autoComplete="new-password" {...register("confirmPassword")} />
-              {formState.errors.confirmPassword && <p role="alert" className="text-xs text-destructive">{formState.errors.confirmPassword.message}</p>}
+              {formState.errors.confirmPassword && <p role="alert" className="mt-1.5 text-sm text-destructive">{formState.errors.confirmPassword.message}</p>}
             </div>
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={createUser.isPending}>{createUser.isPending ? "Creating…" : "Create user"}</Button>
+            <Button type="submit" loading={createUser.isPending}>{createUser.isPending ? "Creating…" : "Create user"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>

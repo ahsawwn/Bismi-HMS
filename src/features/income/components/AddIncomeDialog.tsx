@@ -28,7 +28,7 @@ const defaults: CreateIncomeInput = {
 };
 
 function FieldError({ message }: { message?: string }) {
-  return message ? <p role="alert" className="text-xs text-destructive">{message}</p> : null;
+  return message ? <p role="alert" className="mt-1.5 text-sm text-destructive">{message}</p> : null;
 }
 
 export function AddIncomeDialog() {
@@ -131,7 +131,7 @@ export function AddIncomeDialog() {
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
-            <Button type="submit" disabled={createIncome.isPending}>
+            <Button type="submit" loading={createIncome.isPending}>
               {createIncome.isPending ? "Saving…" : "Save income"}
             </Button>
           </DialogFooter>
