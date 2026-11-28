@@ -15,7 +15,8 @@ use crate::services::{
     pharmacy_service, prescription_service, queue_service, reception_service, report_service,
     salary_service,
     reports::pdf::{invoice_receipt as invoice_receipt_service, token_slip as token_slip_service},
-    search_service, settings_service, shift_service, staff_service, user_service, visit_service,
+    search_service, settings_service, shift_definition_service, shift_service, staff_service,
+    user_service, visit_service,
 };
 
 use super::error::ApiError;
@@ -365,6 +366,21 @@ pub fn call(
             ok(shift_service::close(db, input, &user.username))
         }
         "list_shifts" => ok(shift_service::list(db)),
+        "list_shift_definitions" => ok(shift_definition_service::list(db)),
+        "create_shift_definition" => ok(shift_definition_service::create(
+            db,
+            parse(&args)?,
+            &user.username,
+        )),
+        "update_shift_definition" => {
+            let id = arg_i64(&args, "id")?;
+            ok(shift_definition_service::update(
+                db,
+                id,
+                parse(&args)?,
+                &user.username,
+            ))
+        }
 
         // Staff.
         "list_staff" => ok(staff_service::list(db)),

@@ -8,6 +8,7 @@ use crate::db::{
 };
 use crate::errors::AppError;
 use crate::models::shift::{CloseShift, OpenShift, Shift, ShiftContext};
+use crate::services::shift_definition_service;
 
 pub fn active(db_path: &Path) -> Result<Option<Shift>, AppError> {
     shift_repo::active(&db::open(db_path)?)
@@ -28,12 +29,12 @@ pub fn list(db_path: &Path) -> Result<Vec<Shift>, AppError> {
 }
 
 pub fn open(db_path: &Path, input: OpenShift) -> Result<Shift, AppError> {
-    validate_shift_type(&input.shift_type)?;
     validate_date(&input.business_date)?;
     validate_money(input.opening_cash_paise, "opening cash")?;
 
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction()?;
+    shift_definition_service::ensure_active(&transaction, &input.shift_type)?;
     if shift_repo::active(&transaction)?.is_some() {
         return Err(AppError::Domain {
             code: "SHIFT_ALREADY_OPEN",
@@ -77,14 +78,6 @@ pub fn close(db_path: &Path, input: CloseShift, closed_by: &str) -> Result<Shift
     let shift = shift_repo::close(&transaction, &input, closed_by)?;
     transaction.commit()?;
     Ok(shift)
-}
-
-fn validate_shift_type(value: &str) -> Result<(), AppError> {
-    if matches!(value, "morning" | "evening" | "night") {
-        Ok(())
-    } else {
-        Err(AppError::Validation("invalid shift type".into()))
-    }
 }
 
 fn validate_date(value: &str) -> Result<(), AppError> {

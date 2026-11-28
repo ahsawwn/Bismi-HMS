@@ -39,7 +39,8 @@ pub fn roles_for(command: &str) -> Option<&'static [Role]> {
         | "deactivate_doctor" | "set_lab_test_price" | "list_staff"
         | "create_staff" | "update_staff" | "deactivate_staff" | "reactivate_staff"
         | "list_users" | "create_user" | "update_user" | "deactivate_user"
-        | "reset_user_password" | "close_shift" | "get_owner_ops" => &ADMIN_ONLY,
+        | "reset_user_password" | "close_shift" | "get_owner_ops"
+        | "create_shift_definition" | "update_shift_definition" => &ADMIN_ONLY,
 
         "create_patient" | "update_patient" | "create_visit" | "set_visit_status"
         | "add_visit_charge" | "delete_visit_charge" | "delete_visit" | "open_shift"
@@ -56,7 +57,7 @@ pub fn roles_for(command: &str) -> Option<&'static [Role]> {
         | "generate_day_book_report" | "generate_payslip_report"
         | "generate_payroll_summary_report" | "global_search" | "get_active_shift"
         | "list_shifts" => &FINANCE_ROLES,
-        "get_current_shift" => &ALL_ROLES,
+        "get_current_shift" | "list_shift_definitions" => &ALL_ROLES,
 
         "list_patients" | "search_patients" | "get_patient" | "list_visits" | "get_visit"
         | "get_consultation" | "get_print_readiness" | "list_wards" | "list_beds"

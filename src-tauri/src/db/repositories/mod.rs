@@ -11,6 +11,7 @@ pub mod salary_payment_repo;
 pub mod search_repo;
 pub mod settings_repo;
 pub mod session_repo;
+pub mod shift_definition_repo;
 pub mod shift_repo;
 pub mod staff_repo;
 pub mod token_repo;

@@ -9,9 +9,11 @@ use crate::errors::AppError;
 // 006_clinical_links.sql as version 8, 007_ipd_invariants.sql as version 9,
 // 008_lab_profiles.sql as version 10 and 009_lab_overhaul.sql as version 11, 010_lab_seed.sql as version 12,
 // 011_print_requests.sql as version 13, 012_doctor_duty_notifications.sql as version 14,
-// 013_printing_settings.sql as version 15 and 014_token_sequences.sql as version 16;
-// the duplicate 005 label is intentional and documented here.
-const MIGRATIONS: [&str; 16] = [
+// 013_printing_settings.sql as version 15, 014_token_sequences.sql as version 16 and
+// 015_shift_definitions.sql as version 17; the duplicate 005 label is intentional
+// and documented here. Version 17 rebuilds `shifts`, so the runner briefly sets
+// foreign_keys=OFF outside its transaction and verifies the schema afterwards.
+const MIGRATIONS: [&str; 17] = [
     include_str!("migrations/001_init.sql"),
     include_str!("migrations/002_visits_shifts.sql"),
     include_str!("migrations/003_users.sql"),
@@ -28,6 +30,7 @@ const MIGRATIONS: [&str; 16] = [
     include_str!("migrations/012_doctor_duty_notifications.sql"),
     include_str!("migrations/013_printing_settings.sql"),
     include_str!("migrations/014_token_sequences.sql"),
+    include_str!("migrations/015_shift_definitions.sql"),
 ];
 const CURRENT_VERSION: u32 = MIGRATIONS.len() as u32;
 
@@ -37,13 +40,36 @@ pub fn run(connection: &mut Connection) -> Result<(), AppError> {
         return Ok(());
     }
 
+    // SQLite cannot drop/rebuild a parent table while foreign keys are enabled.
+    // This runs before the transaction and is always restored, even on failure.
+    connection.execute_batch("PRAGMA foreign_keys = OFF;")?;
+    let applied = apply(connection, version);
+    connection.execute_batch("PRAGMA foreign_keys = ON;")?;
+    applied?;
+    verify_foreign_keys(connection)?;
+    Ok(())
+}
+
+fn apply(connection: &mut Connection, version: u32) -> rusqlite::Result<()> {
     let transaction = connection.transaction()?;
     for (index, sql) in MIGRATIONS.iter().enumerate().skip(version as usize) {
         transaction.execute_batch(sql)?;
         transaction.pragma_update(None, "user_version", (index + 1) as u32)?;
     }
-    transaction.commit()?;
-    Ok(())
+    transaction.commit()
+}
+
+fn verify_foreign_keys(connection: &Connection) -> Result<(), AppError> {
+    let mut statement = connection.prepare("PRAGMA foreign_key_check")?;
+    let violations = statement.query_map([], |_| Ok(()))?.count();
+    if violations == 0 {
+        Ok(())
+    } else {
+        Err(AppError::Domain {
+            code: "MIGRATION_FOREIGN_KEY_VIOLATION",
+            message: format!("migration left {violations} foreign key violations"),
+        })
+    }
 }
 
 #[cfg(test)]
@@ -82,12 +108,13 @@ mod tests {
                                'settings', 'audit_log', 'sessions', 'visit_tokens', \
                                'consultations', 'wards', 'beds', 'admissions', \
                                'bed_transfers', 'lab_profiles', 'lab_profile_items',
-                               'lab_reference_ranges', 'print_requests')",
+                               'lab_reference_ranges', 'print_requests',
+                               'shift_definitions')",
                 [],
                 |row| row.get(0),
             )
             .expect("tables");
-        assert_eq!(tables, 31);
+        assert_eq!(tables, 32);
         drop(connection);
         std::fs::remove_file(path).ok();
     }
@@ -212,6 +239,97 @@ mod tests {
                    VALUES (2, 2, 1, '2026-11-28');",
             )
             .expect("another doctor can start at T-001");
+        drop(connection);
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn shift_definitions_are_seeded_and_referenced() {
+        let path = test_db_path();
+        db::run_migrations(&path).expect("migrations to run");
+        let connection = Connection::open(&path).expect("open");
+        let count: i64 = connection
+            .query_row("SELECT COUNT(*) FROM shift_definitions", [], |row| row.get(0))
+            .expect("definition count");
+        assert_eq!(count, 3);
+        let label: String = connection
+            .query_row(
+                "SELECT label FROM shift_definitions WHERE code = 'evening'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("seeded label");
+        assert_eq!(label, "Evening");
+        let definition: String = connection
+            .query_row(
+                "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'shifts'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("shifts table");
+        assert!(definition.contains("REFERENCES shift_definitions(code)"));
+        let triggers: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' \
+                 AND name = 'prevent_closed_shift_delete'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("shift trigger");
+        assert_eq!(triggers, 1);
+        drop(connection);
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn shift_definition_upgrade_preserves_shifts_and_children() {
+        let path = test_db_path();
+        {
+            let connection = Connection::open(&path).expect("open");
+            for sql in MIGRATIONS.iter().take(16) {
+                connection.execute_batch(sql).expect("v16 migration");
+            }
+            connection
+                .execute_batch(
+                    "INSERT INTO shifts (id, shift_type, business_date, closed_at) \
+                       VALUES (1, 'morning', '2026-11-28', '2026-11-28 18:00:00'); \
+                     INSERT INTO visits (id, shift_id, patient_name) \
+                       VALUES (1, 1, 'Ayesha'); \
+                     INSERT INTO expenses (category, description, amount_paise, spent_on, shift_id) \
+                       VALUES ('supplies', 'Gloves', 100, '2026-11-28', 1);",
+                )
+                .expect("v16 shift data");
+            connection
+                .pragma_update(None, "user_version", 16_u32)
+                .expect("version");
+        }
+
+        db::run_migrations(&path).expect("upgrade to v17");
+        let connection = Connection::open(&path).expect("open");
+        let shift_type: String = connection
+            .query_row("SELECT shift_type FROM shifts WHERE id = 1", [], |row| row.get(0))
+            .expect("preserved shift");
+        assert_eq!(shift_type, "morning");
+        let visits: i64 = connection
+            .query_row("SELECT COUNT(*) FROM visits WHERE shift_id = 1", [], |row| row.get(0))
+            .expect("preserved visits");
+        assert_eq!(visits, 1);
+        let expenses: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM expenses WHERE shift_id = 1",
+                [],
+                |row| row.get(0),
+            )
+            .expect("preserved expenses");
+        assert_eq!(expenses, 1);
+        let violations: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM pragma_foreign_key_check",
+                [],
+                |row| row.get(0),
+            )
+            .expect("foreign key check");
+        assert_eq!(violations, 0);
         drop(connection);
         std::fs::remove_file(path).ok();
     }

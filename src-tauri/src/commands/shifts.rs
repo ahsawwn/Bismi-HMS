@@ -3,8 +3,11 @@ use tauri::State;
 use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
-use crate::models::shift::{CloseShift, OpenShift, Shift, ShiftContext};
-use crate::services::shift_service;
+use crate::models::shift::{
+    CloseShift, CreateShiftDefinition, OpenShift, Shift, ShiftContext, ShiftDefinition,
+    UpdateShiftDefinition,
+};
+use crate::services::{shift_definition_service, shift_service};
 
 /// Money-free shift status needed by every role to open the app shell.
 #[tauri::command]
@@ -37,4 +40,32 @@ pub fn close_shift(input: CloseShift, state: State<'_, AppState>) -> Result<Shif
 pub fn list_shifts(state: State<'_, AppState>) -> Result<Vec<Shift>, AppError> {
     auth::require_any(&state, &auth::FINANCE_ROLES)?;
     shift_service::list(&state.db_path)
+}
+
+/// Labels only; every role may read these so the shift gate can render.
+#[tauri::command]
+pub fn list_shift_definitions(
+    state: State<'_, AppState>,
+) -> Result<Vec<ShiftDefinition>, AppError> {
+    auth::require_any(&state, &auth::ALL_ROLES)?;
+    shift_definition_service::list(&state.db_path)
+}
+
+#[tauri::command]
+pub fn create_shift_definition(
+    input: CreateShiftDefinition,
+    state: State<'_, AppState>,
+) -> Result<ShiftDefinition, AppError> {
+    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    shift_definition_service::create(&state.db_path, input, &actor.username)
+}
+
+#[tauri::command]
+pub fn update_shift_definition(
+    id: i64,
+    input: UpdateShiftDefinition,
+    state: State<'_, AppState>,
+) -> Result<ShiftDefinition, AppError> {
+    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    shift_definition_service::update(&state.db_path, id, input, &actor.username)
 }
