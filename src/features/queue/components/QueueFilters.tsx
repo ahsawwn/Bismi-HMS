@@ -11,6 +11,7 @@ interface QueueFiltersProps {
   onDoctorChange: (doctorId: number | null) => void;
   doctorLabel?: string;
   disableDoctor?: boolean;
+  hideDoctor?: boolean;
 }
 
 export function QueueFilters({
@@ -21,6 +22,7 @@ export function QueueFilters({
   onDoctorChange,
   doctorLabel = "Doctor",
   disableDoctor = false,
+  hideDoctor = false,
 }: QueueFiltersProps) {
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
@@ -35,7 +37,7 @@ export function QueueFilters({
           }}
         />
       </div>
-      <div className="space-y-2 sm:w-64">
+      {!hideDoctor && <div className="space-y-2 sm:w-64">
         <Label htmlFor="queue-doctor-filter">{doctorLabel}</Label>
         <Select
           value={doctorId === null ? "all" : String(doctorId)}
@@ -54,7 +56,7 @@ export function QueueFilters({
             ))}
           </SelectContent>
         </Select>
-      </div>
+      </div>}
     </div>
   );
 }

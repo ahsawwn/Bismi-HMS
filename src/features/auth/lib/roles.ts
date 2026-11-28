@@ -10,6 +10,7 @@ export const ALL_ROLES: readonly Role[] = [
 ];
 export const ADMIN_ONLY: readonly Role[] = ["admin"];
 export const DESK_ROLES: readonly Role[] = ["admin", "reception"];
+export const CONSULT_ROLES: readonly Role[] = ["admin", "doctor"];
 export const FINANCE_ROLES: readonly Role[] = ["admin", "reception", "accountant"];
 export const CLINICAL_READ_ROLES: readonly Role[] = ["admin", "reception", "doctor"];
 export const PRESCRIBER_ROLES: readonly Role[] = ["admin", "reception", "doctor"];

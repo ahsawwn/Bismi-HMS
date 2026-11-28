@@ -1,45 +1,27 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { format } from "date-fns";
 import { MonitorPlay, Ticket } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import { useAuth } from "@/features/auth/providers/AuthProvider";
-import { canAccess, QUEUE_ROLES } from "@/features/auth/lib/roles";
-import { useDoctors } from "@/features/doctors/hooks/useDoctors";
+import { NewVisitDialog } from "@/features/visits/components/NewVisitDialog";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
-import { IssueTokenDialog } from "./components/IssueTokenDialog";
+import { CancelTokenDialog } from "./components/CancelTokenDialog";
+import { QueueBoard } from "./components/QueueBoard";
 import { QueueFilters } from "./components/QueueFilters";
-import { QueueTable } from "./components/QueueTable";
 import { openQueueDisplayWindow } from "./lib/openQueueDisplay";
-import { useQueue, useSetTokenStatus } from "./hooks/useQueue";
-import type { TokenStatus, VisitToken } from "./schemas/queueSchema";
+import { useQueueActions } from "./hooks/useQueueActions";
+import { useQueueGroups } from "./hooks/useQueue";
 
 export default function QueuePage() {
   const { user } = useAuth();
-  const doctors = useDoctors();
   const [businessDate, setBusinessDate] = useState(() => format(new Date(), "yyyy-MM-dd"));
-  const [doctorId, setDoctorId] = useState<number | null>(null);
-  const [busyId, setBusyId] = useState<number | null>(null);
-  const setStatus = useSetTokenStatus();
-  const canManage = canAccess(user?.role, QUEUE_ROLES);
-  const filter = useMemo(() => ({ businessDate, doctorId }), [businessDate, doctorId]);
-  const queue = useQueue(filter);
-
-  function changeStatus(token: VisitToken, status: Extract<TokenStatus, "skipped" | "cancelled">) {
-    setBusyId(token.id);
-    setStatus.mutate(
-      { id: token.id, status },
-      {
-        onSuccess: (updated) => toast.success(`${updated.tokenLabel} ${status}`),
-        onError: (error) => toast.error(error.message),
-        onSettled: () => setBusyId(null),
-      },
-    );
-  }
+  const groups = useQueueGroups(businessDate);
+  const actions = useQueueActions();
 
   async function openDisplay() {
     try {
@@ -53,13 +35,13 @@ export default function QueuePage() {
     <div className="space-y-6">
       <PageHeader
         title="Queue"
-        description="Issue tokens and manage patient flow at the reception desk."
+        description="Register patients and manage the live token board."
         action={
           <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" variant="outline" onClick={openDisplay}>
+            <Button size="sm" variant="outline" onClick={() => void openDisplay()}>
               <MonitorPlay /> Open display window
             </Button>
-            <IssueTokenDialog businessDate={businessDate} defaultDoctorId={doctorId} />
+            <NewVisitDialog />
           </div>
         }
       />
@@ -68,13 +50,14 @@ export default function QueuePage() {
         <CardContent className="space-y-4 pt-5">
           <QueueFilters
             businessDate={businessDate}
-            doctorId={doctorId}
-            doctors={doctors.data ?? []}
+            doctorId={null}
+            doctors={[]}
             onBusinessDateChange={setBusinessDate}
-            onDoctorChange={setDoctorId}
+            onDoctorChange={() => undefined}
+            hideDoctor
           />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
-            <span>{queue.data?.length ?? 0} tokens</span>
+            <span>Updates every 5 seconds</span>
             <Button variant="link" size="xs" asChild>
               <Link to="/queue-display" target="_blank" rel="noopener noreferrer">
                 Open public display
@@ -85,25 +68,31 @@ export default function QueuePage() {
       </Card>
 
       <Card className="overflow-hidden p-0">
-        {queue.isError ? (
+        {groups.isError ? (
           <EmptyState
             icon={Ticket}
             title="Could not load the queue"
-            description={queue.error.message}
+            description={groups.error.message}
             className="m-5"
           />
-        ) : queue.isPending ? (
+        ) : groups.isPending ? (
           <p className="p-6 text-sm text-muted-foreground">Loading queue…</p>
         ) : (
-          <QueueTable
-            tokens={queue.data ?? []}
-            canManage={canManage}
-            busyId={busyId}
-            onSkip={(token) => changeStatus(token, "skipped")}
-            onCancel={(token) => changeStatus(token, "cancelled")}
+          <QueueBoard
+            groups={groups.data ?? []}
+            role={user?.role}
+            busyId={actions.busyId}
+            onAction={actions.run}
           />
         )}
       </Card>
+
+      <CancelTokenDialog
+        token={actions.cancelling}
+        pending={actions.pending}
+        onConfirm={actions.confirmCancel}
+        onClose={actions.clearCancel}
+      />
     </div>
   );
 }
