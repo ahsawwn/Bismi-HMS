@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { usePdfTemplates, useResetPdfTemplate } from "../hooks/usePdfTemplates";
+import { PdfEngineSelect } from "./PdfEngineSelect";
 import type { PdfTemplate } from "../schemas/pdfTemplateSchema";
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import {
@@ -51,6 +52,13 @@ export function PrintTemplatesTab() {
           <span className="tabular text-xs">
             {row.original.paperWidthMm} × {row.original.paperHeightMm} mm
           </span>
+        ),
+      },
+      {
+        id: "engine",
+        header: "Engine",
+        cell: ({ row }) => (
+          <PdfEngineSelect kind={row.original.kind} name={row.original.name} />
         ),
       },
       { accessorKey: "version", header: "Version", cell: ({ row }) => <span className="tabular">{row.original.version}</span> },

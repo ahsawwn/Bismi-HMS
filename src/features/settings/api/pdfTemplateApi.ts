@@ -16,8 +16,16 @@ export function getPdfTemplate(kind: string): Promise<PdfTemplate> {
   return apiCall("GET", "/get_pdf_template", { kind }, pdfTemplateSchema);
 }
 
-export function getPdfEngine(): Promise<string> {
-  return apiCall("GET", "/get_pdf_engine", undefined, z.string().min(1));
+export function getPdfEngine(kind?: string): Promise<string> {
+  return apiCall("GET", "/get_pdf_engine", kind ? { kind } : undefined, z.string().min(1));
+}
+
+export function listPdfEngines(): Promise<Record<string, string>> {
+  return apiCall("GET", "/list_pdf_engines", undefined, z.record(z.string(), z.string()));
+}
+
+export function setPdfEngine(kind: string, engine: string): Promise<string> {
+  return apiCall("POST", "/set_pdf_engine", { kind, engine }, z.string().min(1));
 }
 
 export function savePdfTemplate(
