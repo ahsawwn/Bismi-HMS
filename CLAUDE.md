@@ -170,4 +170,4 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 
 ## Session handoff
 
-Last completed: Groups A–D. Next: Session 3 (Groups E+F+G).
+Last completed: Session 1 (Groups A+B). Next: Session 2 (Groups C+D).
