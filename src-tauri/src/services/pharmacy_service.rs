@@ -13,7 +13,7 @@ use crate::models::pharmacy::{
     CreatePharmacyItem, CreatePharmacyMovement, PharmacyItem, PharmacyMovement,
     UpdatePharmacyItem,
 };
-use crate::services::visit_service;
+use crate::services::{audit_service, visit_service};
 
 const KINDS: [&str; 4] = ["purchase", "sale", "adjustment", "return"];
 
@@ -72,6 +72,7 @@ pub fn update_item(
 pub fn record_movement(
     db_path: &Path,
     input: CreatePharmacyMovement,
+    actor: &str,
 ) -> Result<PharmacyMovement, AppError> {
     if input.item_id <= 0 {
         return Err(AppError::Validation("itemId must be positive".into()));
@@ -128,31 +129,64 @@ pub fn record_movement(
     )?;
     match input.kind.as_str() {
         "purchase" => {
-            expense_repo::create(
+            let expense = expense_repo::create(
                 &transaction,
                 &CreateExpense {
                     shift_id: active_shift_id,
                     category: "supplies".into(),
                     description: format!("Pharmacy purchase: {}", item.name),
                     amount_paise: total_paise,
-                    spent_on: business_date,
+                    spent_on: business_date.clone(),
                 },
+            )?;
+            audit_service::record_in(
+                &transaction,
+                "expense.create",
+                "expense",
+                Some(&expense.id.to_string()),
+                &format!(
+                    "Pharmacy purchase of {} for {} paisa on {}",
+                    item.name, total_paise, business_date
+                ),
+                Some(actor),
             )?;
         }
         "sale" => {
-            income_repo::create(
+            let income = income_repo::create(
                 &transaction,
                 &CreateIncome {
                     source: "pharmacy".into(),
                     description: format!("Pharmacy sale: {}", item.name),
                     amount_paise: total_paise,
                     payment_method: "cash".into(),
-                    received_on: business_date,
+                    received_on: business_date.clone(),
                 },
+            )?;
+            audit_service::record_in(
+                &transaction,
+                "income.create",
+                "income",
+                Some(&income.id.to_string()),
+                &format!(
+                    "Pharmacy sale of {} for {} paisa on {}",
+                    item.name, total_paise, business_date
+                ),
+                Some(actor),
             )?;
         }
         _ => {}
     }
+    audit_service::record_in(
+        &transaction,
+        "pharmacy.movement",
+        "pharmacy_movement",
+        Some(&movement.id.to_string()),
+        &format!(
+            "{} {} units of {} for {} paisa on {}",
+            input.kind, input.qty_change, item.name, total_paise, business_date
+        ),
+        Some(actor),
+    )?;
     transaction.commit()?;
     Ok(movement)
 }
@@ -270,6 +304,7 @@ mod tests {
                 supplier: Some("Supplier".into()),
                 reason: None,
             },
+            "pharmacist",
         )
         .expect("purchase");
         assert_eq!(purchase.total_paise, 6000);
@@ -291,6 +326,7 @@ mod tests {
                 supplier: None,
                 reason: None,
             },
+            "pharmacist",
         )
         .expect("sale");
         assert_eq!(sale.total_paise, 1500);
@@ -308,6 +344,18 @@ mod tests {
                 .len(),
             1
         );
+        let count = |event: &str| -> i64 {
+            connection
+                .query_row(
+                    "SELECT COUNT(*) FROM audit_log WHERE event_type = ?1 AND actor = 'pharmacist'",
+                    [event],
+                    |row| row.get(0),
+                )
+                .expect("audit count")
+        };
+        assert_eq!(count("pharmacy.movement"), 2);
+        assert_eq!(count("expense.create"), 1);
+        assert_eq!(count("income.create"), 1);
         drop(connection);
         std::fs::remove_file(path).ok();
     }
@@ -328,6 +376,7 @@ mod tests {
                 supplier: None,
                 reason: None,
             },
+            "pharmacist",
         )
         .expect_err("oversell");
         match error {
@@ -345,6 +394,7 @@ mod tests {
                 supplier: None,
                 reason: Some("Damage".into()),
             },
+            "pharmacist",
         )
         .expect("adjustment");
         let connection = db::open(&path).expect("connection");

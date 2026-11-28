@@ -7,6 +7,9 @@ use crate::db::{self, repositories::audit_repo};
 use crate::errors::AppError;
 use crate::models::audit_log::{AuditFilter, AuditLog};
 
+/// Canonical event name for invoice issuance across services, seeds and filters.
+pub const INVOICE_ISSUE: &str = "invoice.issue";
+
 pub fn record(
     db_path: &Path,
     event_type: &str,
@@ -115,7 +118,7 @@ mod tests {
             .execute_batch(
                 "INSERT INTO audit_log (event_type, entity, entity_id, summary, actor, created_at) \
                  VALUES ('settings.updated', 'settings', 'invoice.prefix', 'Prefix changed', 'owner', '2026-11-01 09:00:00'), \
-                        ('invoice.issued', 'invoice', '7', 'Invoice issued', 'owner', '2026-11-20 10:00:00'), \
+                        ('invoice.issue', 'invoice', '7', 'Invoice issued', 'owner', '2026-11-20 10:00:00'), \
                         ('token.cancelled', 'visit_token', '8', 'Patient left', 'reception', '2026-11-28 11:00:00');",
             )
             .expect("seed audit");
@@ -159,6 +162,17 @@ mod tests {
         .expect("text search");
         assert_eq!(text.len(), 1);
         assert_eq!(text[0].entity_id.as_deref(), Some("invoice.prefix"));
+
+        let invoice = search(
+            &db_path,
+            AuditFilter {
+                event_type: Some(INVOICE_ISSUE.into()),
+                ..AuditFilter::default()
+            },
+        )
+        .expect("invoice event search");
+        assert_eq!(invoice.len(), 1);
+        assert_eq!(invoice[0].event_type, INVOICE_ISSUE);
 
         std::fs::remove_file(db_path).ok();
     }

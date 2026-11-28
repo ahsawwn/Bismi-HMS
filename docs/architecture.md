@@ -44,6 +44,8 @@ There are **no seeded users**. First launch shows administrator setup; later lau
 
 **Finalized days.** `visit_service::assert_day_mutable` checks the invoice marker and the visit's `business_date` before any money row changes; `assert_money_mutable_on` adds visit status/shift checks for desk-side create/delete paths. Charges, invoices, queue cancellations, and lab charge voids all return `DAY_FINALIZED` after finalization until the day is reopened. Finalize/reopen/notes writes record `daily_record.finalize`, `daily_record.reopen`, and `daily_record.notes_updated` with the authenticated actor. The Day Book PDF refreshes draft totals before rendering but never mutates finalized totals.
 
+**Money-write audit trail.** Every create/delete of income, expenses, and payroll records `income.create`/`income.delete`, `expense.create`/`expense.delete`, and `salary_payment.create`/`salary_payment.delete` inside the same transaction. Pharmacy purchase/sale movements additionally record the linked `expense.create` or `income.create` plus `pharmacy.movement`. Shift open/close record `shift.open`/`shift.close` with the operator from the authenticated session. Invoice issuance uses the single canonical event name `invoice.issue` (`audit_service::INVOICE_ISSUE`); no `invoice.issued` events remain.
+
 ### Clinical, pharmacy, and records (29–37)
 
 29. Patients are picked, not typed into visits. Creation de-duplicates by phone when present and by CNIC when present; the same name without either identifier creates a new patient.

@@ -6,27 +6,59 @@ use crate::db::{
 };
 use crate::errors::AppError;
 use crate::models::income::{CreateIncome, Income};
+use crate::services::audit_service;
 
 pub fn list(db_path: &Path) -> Result<Vec<Income>, AppError> {
     income_repo::list(&db::open(db_path)?)
 }
 
-pub fn create(db_path: &Path, input: CreateIncome) -> Result<Income, AppError> {
+pub fn create(db_path: &Path, input: CreateIncome, actor: &str) -> Result<Income, AppError> {
     validate(&input)?;
-    let connection = db::open(db_path)?;
+    let mut connection = db::open(db_path)?;
     daily_record_repo::assert_not_finalized(&connection, &input.received_on)?;
-    income_repo::create(&connection, &input)
+    let transaction = connection.transaction()?;
+    let income = income_repo::create(&transaction, &input)?;
+    audit_service::record_in(
+        &transaction,
+        "income.create",
+        "income",
+        Some(&income.id.to_string()),
+        &format!(
+            "{} of {} paisa on {} via {}",
+            input.source, input.amount_paise, input.received_on, input.payment_method
+        ),
+        Some(actor),
+    )?;
+    transaction.commit()?;
+    Ok(income)
 }
 
-pub fn delete(db_path: &Path, id: i64) -> Result<bool, AppError> {
+pub fn delete(db_path: &Path, id: i64, actor: &str) -> Result<bool, AppError> {
     if id <= 0 {
         return Err(AppError::Validation("id must be positive".into()));
     }
-    let connection = db::open(db_path)?;
-    if let Some(income) = income_repo::find_by_id(&connection, id)? {
+    let mut connection = db::open(db_path)?;
+    let income = income_repo::find_by_id(&connection, id)?;
+    if let Some(income) = &income {
         daily_record_repo::assert_not_finalized(&connection, &income.received_on)?;
     }
-    income_repo::delete(&connection, id)
+    let transaction = connection.transaction()?;
+    let deleted = income_repo::delete(&transaction, id)?;
+    if let Some(income) = income {
+        audit_service::record_in(
+            &transaction,
+            "income.delete",
+            "income",
+            Some(&id.to_string()),
+            &format!(
+                "Deleted {} of {} paisa on {}",
+                income.source, income.amount_paise, income.received_on
+            ),
+            Some(actor),
+        )?;
+    }
+    transaction.commit()?;
+    Ok(deleted)
 }
 
 fn validate(input: &CreateIncome) -> Result<(), AppError> {
@@ -94,12 +126,25 @@ mod tests {
     fn create_list_delete_round_trip() {
         let path = test_db_path();
         db::run_migrations(&path).expect("migrations");
-        let created = create(&path, sample()).expect("create");
+        let created = create(&path, sample(), "accountant").expect("create");
         assert_eq!(created.amount_paise, 25_000);
         assert_eq!(created.payment_method, "cash");
         assert_eq!(list(&path).expect("list").len(), 1);
-        assert!(delete(&path, created.id).expect("delete"));
+        assert!(delete(&path, created.id, "accountant").expect("delete"));
         assert!(list(&path).expect("list after delete").is_empty());
+        let connection = db::open(&path).expect("open");
+        let count = |event: &str| -> i64 {
+            connection
+                .query_row(
+                    "SELECT COUNT(*) FROM audit_log WHERE event_type = ?1 AND actor = 'accountant'",
+                    [event],
+                    |row| row.get(0),
+                )
+                .expect("audit count")
+        };
+        assert_eq!(count("income.create"), 1);
+        assert_eq!(count("income.delete"), 1);
+        drop(connection);
         std::fs::remove_file(path).ok();
     }
 
@@ -108,7 +153,7 @@ mod tests {
         let path = test_db_path();
         let mut input = sample();
         input.payment_method = "cheque".into();
-        assert!(create(&path, input).is_err());
+        assert!(create(&path, input, "accountant").is_err());
     }
 
     #[test]
@@ -121,7 +166,8 @@ mod tests {
             .expect("finalize");
         drop(connection);
 
-        let error = create(&path, sample()).expect_err("finalized day must reject income");
+        let error =
+            create(&path, sample(), "accountant").expect_err("finalized day must reject income");
         assert!(matches!(
             error,
             AppError::Domain { code, .. } if code == "DAY_FINALIZED"

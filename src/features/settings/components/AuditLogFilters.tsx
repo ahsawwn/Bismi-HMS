@@ -54,7 +54,7 @@ export function AuditLogFilters({ value, onApply, onClear }: AuditLogFiltersProp
           id="audit-event"
           value={draft.eventType ?? ""}
           onChange={(event) => set("eventType", event.target.value)}
-          placeholder="e.g. invoice.issued"
+          placeholder="e.g. invoice.issue"
         />
       </Filter>
       <Filter label="Entity" id="audit-entity">
