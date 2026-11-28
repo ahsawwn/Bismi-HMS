@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
-import { PatientPicker } from "@/features/patients/components/PatientPicker";
+import { PatientPicker } from "@/shared/components/ui/patient-picker";
 import type { Patient } from "@/features/patients/schemas/patientSchema";
 import { useActiveShift } from "@/features/shifts/hooks/useShifts";
 import { useDoctors } from "@/features/doctors/hooks/useDoctors";

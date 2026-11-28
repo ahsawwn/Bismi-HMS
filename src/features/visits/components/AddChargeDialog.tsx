@@ -8,6 +8,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/components/ui/dialog";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+import { MoneyInput } from "@/shared/components/ui/money-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import { useAddVisitCharge } from "../hooks/useVisits";
 import { createChargeFormSchema, type CreateChargeFormValues } from "../schemas/visitSchema";
@@ -110,7 +111,7 @@ export function AddChargeDialog({ visitId }: { visitId: number }) {
           </div>
           <div className="space-y-2">
             <Label htmlFor="charge-amount">Amount (PKR)</Label>
-            <Input id="charge-amount" type="number" min="0" step="0.01" {...register("amountRupees", { setValueAs: (value) => Number(value) })} />
+            <MoneyInput id="charge-amount" {...register("amountRupees", { setValueAs: (value) => Number(value) })} />
             {formState.errors.amountRupees && <p role="alert" className="text-xs text-destructive">{formState.errors.amountRupees.message}</p>}
           </div>
           <DialogFooter>
