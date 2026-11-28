@@ -1,0 +1,228 @@
+{
+  "basePdf": {
+    "width": 80,
+    "height": 200,
+    "padding": [
+      3.2,
+      3.2,
+      3.2,
+      3.2
+    ]
+  },
+  "schemas": [
+    [
+      {
+        "name": "hospitalName",
+        "type": "text",
+        "position": {
+          "x": 3,
+          "y": 4
+        },
+        "width": 74,
+        "height": 10,
+        "fontSize": 13,
+        "alignment": "center",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "hospitalAddress",
+        "type": "text",
+        "position": {
+          "x": 3,
+          "y": 14
+        },
+        "width": 74,
+        "height": 6,
+        "fontSize": 7,
+        "alignment": "center",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "hospitalPhone",
+        "type": "text",
+        "position": {
+          "x": 3,
+          "y": 20
+        },
+        "width": 74,
+        "height": 6,
+        "fontSize": 7,
+        "alignment": "center",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "divider",
+        "type": "text",
+        "position": {
+          "x": 3,
+          "y": 30
+        },
+        "width": 74,
+        "height": 4,
+        "fontSize": 8,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#9CA3AF",
+        "content": "------------------------------------------------------------"
+      },
+      {
+        "name": "tokenLabel",
+        "type": "text",
+        "position": {
+          "x": 3,
+          "y": 35
+        },
+        "width": 74,
+        "height": 8,
+        "fontSize": 9,
+        "alignment": "center",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "tokenNumber",
+        "type": "text",
+        "position": {
+          "x": 3,
+          "y": 44
+        },
+        "width": 74,
+        "height": 22,
+        "fontSize": 28,
+        "alignment": "center",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "divider2",
+        "type": "text",
+        "position": {
+          "x": 3,
+          "y": 68
+        },
+        "width": 74,
+        "height": 4,
+        "fontSize": 8,
+        "alignment": "center",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#9CA3AF",
+        "content": "------------------------------------------------------------"
+      },
+      {
+        "name": "patientLabel",
+        "type": "text",
+        "position": {
+          "x": 3,
+          "y": 76
+        },
+        "width": 30,
+        "height": 6,
+        "fontSize": 7,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280"
+      },
+      {
+        "name": "patientName",
+        "type": "text",
+        "position": {
+          "x": 3,
+          "y": 83
+        },
+        "width": 74,
+        "height": 10,
+        "fontSize": 11,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "doctorLabel",
+        "type": "text",
+        "position": {
+          "x": 3,
+          "y": 98
+        },
+        "width": 30,
+        "height": 6,
+        "fontSize": 7,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280"
+      },
+      {
+        "name": "doctorName",
+        "type": "text",
+        "position": {
+          "x": 3,
+          "y": 105
+        },
+        "width": 74,
+        "height": 9,
+        "fontSize": 10,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "visitDate",
+        "type": "text",
+        "position": {
+          "x": 3,
+          "y": 118
+        },
+        "width": 74,
+        "height": 7,
+        "fontSize": 8,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "footer",
+        "type": "text",
+        "position": {
+          "x": 3,
+          "y": 188
+        },
+        "width": 74,
+        "height": 8,
+        "fontSize": 7,
+        "alignment": "center",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280"
+      }
+    ]
+  ],
+  "sampledata": [
+    {
+      "hospitalName": "Bismi Complex Hospital",
+      "hospitalAddress": "Main Road, Pakistan",
+      "hospitalPhone": "+92 300 0000000",
+      "tokenLabel": "TOKEN",
+      "tokenNumber": "A-042",
+      "patientLabel": "PATIENT",
+      "patientName": "A very long patient name for wrap testing",
+      "doctorLabel": "DOCTOR",
+      "doctorName": "Dr Ayesha Khan",
+      "visitDate": "29 Nov 2026, 10:30 AM",
+      "footer": "Please keep this slip with you"
+    }
+  ]
+}

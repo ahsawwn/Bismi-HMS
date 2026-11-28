@@ -50,6 +50,9 @@ use crate::commands::owner::get_owner_ops;
 use crate::commands::patients::{
     create_patient, get_patient, list_patients, search_patients, update_patient,
 };
+use crate::commands::pdf::{
+    get_pdf_template, list_pdf_templates, reset_pdf_template, save_pdf_bytes, save_pdf_template,
+};
 use crate::commands::payroll::{create_salary_payment, delete_salary_payment, list_payroll};
 use crate::commands::pharmacy::{
     create_pharmacy_item, list_pharmacy_items, list_pharmacy_movements, pharmacy_low_stock_count,
@@ -123,6 +126,11 @@ pub fn run() {
             list_settings,
             get_print_preferences,
             set_setting,
+            list_pdf_templates,
+            get_pdf_template,
+            save_pdf_template,
+            reset_pdf_template,
+            save_pdf_bytes,
             list_audit_log,
             search_audit_log,
             backup_database,

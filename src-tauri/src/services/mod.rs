@@ -20,6 +20,8 @@ pub mod lab_test_rules;
 pub mod notification_service;
 pub mod owner_service;
 pub mod patient_service;
+pub mod pdf_save_service;
+pub mod pdf_template_service;
 pub mod pharmacy_service;
 pub mod prescription_service;
 pub mod print_delivery;

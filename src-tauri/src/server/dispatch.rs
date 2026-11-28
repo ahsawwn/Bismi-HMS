@@ -12,8 +12,8 @@ use crate::models::user::SessionUser;
 use crate::services::{
     audit_service, backup_service, consultation_service, daily_record_service, dashboard_service,
     doctor_service, expense_service, income_service, invoice_service, ipd_service, iv_service,
-    lab_intake_service, lab_service, notification_service, owner_service, patient_service, pharmacy_service,
-    prescription_service,
+    lab_intake_service, lab_service, notification_service, owner_service, patient_service,
+    pdf_save_service, pdf_template_service, pharmacy_service, prescription_service,
     print_request_service, queue_service, reception_service, report_service,
     reports::pdf::{invoice_receipt as invoice_receipt_service, token_slip as token_slip_service},
     role_service, salary_service, search_service, settings_service, shift_definition_service,
@@ -57,6 +57,23 @@ pub fn call(
         "list_audit_log" => ok(audit_service::list(db)),
         "search_audit_log" => ok(audit_service::search(db, parse(&args)?)),
         "list_settings" => ok(settings_service::all(db)),
+        "list_pdf_templates" => ok(pdf_template_service::list(db)),
+        "get_pdf_template" => ok(pdf_template_service::get(db, &arg_string(&args, "kind")?)),
+        "save_pdf_template" => ok(pdf_template_service::save(
+            db,
+            &arg_string(&args, "kind")?,
+            parse(&args)?,
+            &user.username,
+        )),
+        "reset_pdf_template" => ok(pdf_template_service::reset_to_builtin(
+            db,
+            &arg_string(&args, "kind")?,
+            &user.username,
+        )),
+        "save_pdf_bytes" => ok(pdf_save_service::save(
+            &arg_bytes(&args, "bytes")?,
+            &arg_string(&args, "defaultName")?,
+        )),
         "get_print_preferences" => ok(settings_service::print_preferences(db)),
         "set_setting" => {
             let key = arg_string(&args, "key")?;
@@ -591,6 +608,27 @@ fn as_string(value: Value, name: &str) -> Result<String, ApiError> {
 
 fn arg_i64(args: &Value, name: &str) -> Result<i64, ApiError> {
     as_i64(arg(args, name)?, name)
+}
+
+fn arg_bytes(args: &Value, name: &str) -> Result<Vec<u8>, ApiError> {
+    let values = arg(args, name)?
+        .as_array()
+        .cloned()
+        .ok_or_else(|| ApiError::bad_request("INVALID_ARGUMENT", format!("{name} must be an array")))?;
+    values
+        .into_iter()
+        .map(|value| {
+            value
+                .as_u64()
+                .and_then(|number| u8::try_from(number).ok())
+                .ok_or_else(|| {
+                    ApiError::bad_request(
+                        "INVALID_ARGUMENT",
+                        format!("{name} must contain byte values 0-255"),
+                    )
+                })
+        })
+        .collect()
 }
 
 fn arg_bool(args: &Value, name: &str) -> Result<bool, ApiError> {

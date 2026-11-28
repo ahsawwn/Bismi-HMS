@@ -1,0 +1,161 @@
+{
+  "basePdf": {
+    "width": 210,
+    "height": 297,
+    "padding": [
+      8.4,
+      8.4,
+      8.4,
+      8.4
+    ]
+  },
+  "schemas": [
+    [
+      {
+        "name": "hospitalName",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 15
+        },
+        "width": 120,
+        "height": 9,
+        "fontSize": 14,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "reportLabel",
+        "type": "text",
+        "position": {
+          "x": 140,
+          "y": 16
+        },
+        "width": 55,
+        "height": 7,
+        "fontSize": 9,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280"
+      },
+      {
+        "name": "shiftMeta",
+        "type": "text",
+        "position": {
+          "x": 140,
+          "y": 25
+        },
+        "width": 55,
+        "height": 8,
+        "fontSize": 9,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "summaryBox",
+        "type": "rectangle",
+        "position": {
+          "x": 15,
+          "y": 42
+        },
+        "width": 180,
+        "height": 48,
+        "color": "#F8FAFC"
+      },
+      {
+        "name": "summary",
+        "type": "text",
+        "position": {
+          "x": 22,
+          "y": 48
+        },
+        "width": 166,
+        "height": 38,
+        "fontSize": 9,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "rowsHeader",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 98
+        },
+        "width": 180,
+        "height": 7,
+        "fontSize": 9,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "rows",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 108
+        },
+        "width": 180,
+        "height": 130,
+        "fontSize": 8,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "totals",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 244
+        },
+        "width": 180,
+        "height": 10,
+        "fontSize": 10,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "signature",
+        "type": "text",
+        "position": {
+          "x": 145,
+          "y": 272
+        },
+        "width": 50,
+        "height": 7,
+        "fontSize": 8,
+        "alignment": "center",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      }
+    ]
+  ],
+  "sampledata": [
+    {
+      "hospitalName": "Bismi Complex Hospital",
+      "hospitalAddress": "Main Road, Pakistan",
+      "hospitalPhone": "+92 300 0000000",
+      "reportLabel": "SHIFT CLOSING",
+      "shiftMeta": "Morning · 29 Nov 2026",
+      "summary": "Opening cash Rs 10,000.00\nActual cash Rs 34,500.00\nVariance Rs 0.00",
+      "rowsHeader": "COLLECTIONS AND EXPENSES",
+      "rows": "Token A-042 — Rs 500.00\nInvoice INV-20261129-001 — Rs 2,500.00\nExpense — stationary Rs 350.00",
+      "totals": "Counted and verified",
+      "signature": "Shift in-charge"
+    }
+  ]
+}

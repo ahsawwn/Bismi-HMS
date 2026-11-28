@@ -43,7 +43,8 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "create_shift_definition" | "update_shift_definition" | "delete_shift_definition"
         | "delete_shift" | "delete_visit_charge" | "delete_visit" | "delete_expense"
         | "delete_income" | "list_roles" | "list_role_profiles" | "create_role"
-        | "update_role" => &ADMIN_ONLY,
+        | "update_role" | "list_pdf_templates" | "save_pdf_template"
+        | "reset_pdf_template" => &ADMIN_ONLY,
 
         "create_patient" | "update_patient" | "create_visit" | "set_visit_status"
         | "add_visit_charge" | "open_shift" | "create_ward" | "update_ward"
@@ -58,7 +59,8 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         // Desktop-only print commands have no HTTP dispatcher arm.
         | "print_invoice_receipt" | "print_invoice_document" | "global_search"
         | "get_active_shift" | "list_shifts" => &FINANCE_ROLES,
-        "get_current_shift" | "list_shift_definitions" => &ALL_ROLES,
+        "get_current_shift" | "list_shift_definitions" | "get_pdf_template"
+        | "save_pdf_bytes" => &ALL_ROLES,
 
         "list_patients" | "search_patients" | "get_patient" | "list_visits" | "get_visit"
         | "get_consultation" | "get_print_readiness" | "list_wards" | "list_beds"
@@ -145,6 +147,8 @@ mod tests {
         );
         assert_eq!(capabilities_for("delete_expense"), Some(&ADMIN_ONLY[..]));
         assert_eq!(capabilities_for("delete_income"), Some(&ADMIN_ONLY[..]));
+        assert_eq!(capabilities_for("list_pdf_templates"), Some(&ADMIN_ONLY[..]));
+        assert_eq!(capabilities_for("save_pdf_bytes"), Some(&ALL_ROLES[..]));
         assert_eq!(capabilities_for("create_lab_intake"), Some(&LAB_ROLES[..]));
         assert_eq!(capabilities_for("list_expenses"), Some(&FINANCE_ROLES[..]));
         assert_eq!(capabilities_for("list_invoices"), Some(&FINANCE_ROLES[..]));

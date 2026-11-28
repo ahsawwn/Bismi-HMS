@@ -1,0 +1,367 @@
+{
+  "basePdf": {
+    "width": 210,
+    "height": 297,
+    "padding": [
+      8.4,
+      8.4,
+      8.4,
+      8.4
+    ]
+  },
+  "schemas": [
+    [
+      {
+        "name": "headerBand",
+        "type": "rectangle",
+        "position": {
+          "x": 15,
+          "y": 15
+        },
+        "width": 180,
+        "height": 30,
+        "color": "#F8FAFC"
+      },
+      {
+        "name": "logo",
+        "type": "image",
+        "position": {
+          "x": 18,
+          "y": 18
+        },
+        "width": 22,
+        "height": 22
+      },
+      {
+        "name": "hospitalName",
+        "type": "text",
+        "position": {
+          "x": 45,
+          "y": 20
+        },
+        "width": 110,
+        "height": 10,
+        "fontSize": 15,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "hospitalAddress",
+        "type": "text",
+        "position": {
+          "x": 45,
+          "y": 31
+        },
+        "width": 110,
+        "height": 6,
+        "fontSize": 8,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "hospitalPhone",
+        "type": "text",
+        "position": {
+          "x": 45,
+          "y": 38
+        },
+        "width": 110,
+        "height": 6,
+        "fontSize": 8,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "reportLabel",
+        "type": "text",
+        "position": {
+          "x": 145,
+          "y": 21
+        },
+        "width": 45,
+        "height": 7,
+        "fontSize": 9,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280"
+      },
+      {
+        "name": "prescriptionDate",
+        "type": "text",
+        "position": {
+          "x": 145,
+          "y": 30
+        },
+        "width": 45,
+        "height": 7,
+        "fontSize": 9,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "patientBox",
+        "type": "rectangle",
+        "position": {
+          "x": 15,
+          "y": 52
+        },
+        "width": 180,
+        "height": 26,
+        "color": "#FFFFFF"
+      },
+      {
+        "name": "patientLabel",
+        "type": "text",
+        "position": {
+          "x": 20,
+          "y": 55
+        },
+        "width": 40,
+        "height": 6,
+        "fontSize": 8,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280"
+      },
+      {
+        "name": "patientName",
+        "type": "text",
+        "position": {
+          "x": 20,
+          "y": 62
+        },
+        "width": 100,
+        "height": 8,
+        "fontSize": 11,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "patientMeta",
+        "type": "text",
+        "position": {
+          "x": 120,
+          "y": 62
+        },
+        "width": 70,
+        "height": 8,
+        "fontSize": 8,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "doctorBox",
+        "type": "rectangle",
+        "position": {
+          "x": 15,
+          "y": 82
+        },
+        "width": 180,
+        "height": 26,
+        "color": "#FFFFFF"
+      },
+      {
+        "name": "doctorLabel",
+        "type": "text",
+        "position": {
+          "x": 20,
+          "y": 85
+        },
+        "width": 40,
+        "height": 6,
+        "fontSize": 8,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280"
+      },
+      {
+        "name": "doctorName",
+        "type": "text",
+        "position": {
+          "x": 20,
+          "y": 92
+        },
+        "width": 110,
+        "height": 8,
+        "fontSize": 11,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "doctorMeta",
+        "type": "text",
+        "position": {
+          "x": 130,
+          "y": 92
+        },
+        "width": 60,
+        "height": 8,
+        "fontSize": 8,
+        "alignment": "right",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "diagnosisLabel",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 116
+        },
+        "width": 60,
+        "height": 7,
+        "fontSize": 9,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "diagnosis",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 124
+        },
+        "width": 180,
+        "height": 12,
+        "fontSize": 9,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "rx",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 141
+        },
+        "width": 180,
+        "height": 16,
+        "fontSize": 22,
+        "alignment": "center",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "rxItems",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 160
+        },
+        "width": 180,
+        "height": 68,
+        "fontSize": 9,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "adviceLabel",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 233
+        },
+        "width": 60,
+        "height": 7,
+        "fontSize": 9,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "advice",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 241
+        },
+        "width": 180,
+        "height": 14,
+        "fontSize": 8,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "followUp",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 257
+        },
+        "width": 120,
+        "height": 7,
+        "fontSize": 8,
+        "alignment": "left",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#4B5563"
+      },
+      {
+        "name": "signature",
+        "type": "text",
+        "position": {
+          "x": 145,
+          "y": 268
+        },
+        "width": 50,
+        "height": 7,
+        "fontSize": 8,
+        "alignment": "center",
+        "lineHeight": 1.18,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      }
+    ]
+  ],
+  "sampledata": [
+    {
+      "hospitalName": "Bismi Complex Hospital",
+      "hospitalAddress": "Main Road, Pakistan",
+      "hospitalPhone": "+92 300 0000000",
+      "reportLabel": "PRESCRIPTION",
+      "prescriptionDate": "29 Nov 2026",
+      "patientLabel": "PATIENT",
+      "patientName": "Ayesha Bint Karim",
+      "patientMeta": "Age 32 · CNIC 12345-1234567-1",
+      "doctorLabel": "CONSULTANT",
+      "doctorName": "Dr Naveed Ahmed",
+      "doctorMeta": "MBBS, FCPS (Medicine)",
+      "diagnosisLabel": "DIAGNOSIS",
+      "diagnosis": "Upper respiratory tract infection",
+      "rx": "℞",
+      "rxItems": "1. Amoxicillin 500mg — 1 capsule three times a day for 7 days\n2. Paracetamol 500mg — 1 tablet as needed\n3. Vitamin C 1000mg — once daily for 10 days",
+      "adviceLabel": "ADVICE",
+      "advice": "Take medicines after food. Drink plenty of fluids. Return if fever persists.",
+      "followUp": "Follow up after 7 days.",
+      "signature": "Doctor's signature"
+    }
+  ]
+}
