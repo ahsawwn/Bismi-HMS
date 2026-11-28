@@ -10,6 +10,7 @@ import {
   openShift,
   updateShiftDefinition,
 } from "../api/shiftApi";
+import { invalidateFinancialViews } from "@/shared/lib/query-invalidation";
 
 export const shiftKeys = {
   all: ["shifts"] as const,
@@ -50,7 +51,7 @@ export function useShiftDefinitions() {
 
 function useInvalidateShifts() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: shiftKeys.all });
+  return () => invalidateFinancialViews(queryClient);
 }
 
 export function useOpenShift() {

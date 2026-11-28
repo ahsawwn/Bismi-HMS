@@ -11,6 +11,7 @@ import type {
   FinalizeDailyRecordInput,
   ReopenDailyRecordInput,
 } from "../schemas/dailyRecordSchema";
+import { invalidateFinancialViews } from "@/shared/lib/query-invalidation";
 
 export const dailyRecordKeys = {
   all: ["daily-records"] as const,
@@ -34,7 +35,7 @@ function useDayMutation<TArgs>(mutationFn: (args: TArgs) => Promise<unknown>) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: dailyRecordKeys.all }),
+    onSuccess: () => invalidateFinancialViews(queryClient),
   });
 }
 

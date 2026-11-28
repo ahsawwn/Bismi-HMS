@@ -14,6 +14,7 @@ import {
   unskipToken,
 } from "../api/queueApi";
 import type { CancelTokenInput, QueueFilter } from "../schemas/queueSchema";
+import { invalidateFinancialViews } from "@/shared/lib/query-invalidation";
 
 export const queueKeys = {
   all: ["queue"] as const,
@@ -55,7 +56,7 @@ export function useQueueDisplay(filter: QueueFilter) {
 
 function useInvalidateQueue() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: queueKeys.all });
+  return () => invalidateFinancialViews(queryClient);
 }
 
 export function useIssueToken() {

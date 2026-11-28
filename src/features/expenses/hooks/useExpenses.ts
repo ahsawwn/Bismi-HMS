@@ -5,8 +5,7 @@ import {
   deleteExpense,
   listExpenses,
 } from "../api/expenseApi";
-import { dailyRecordKeys } from "@/features/daily-records/hooks/useDailyRecords";
-import { dashboardKeys } from "@/features/dashboard/hooks/useDashboard";
+import { invalidateFinancialViews } from "@/shared/lib/query-invalidation";
 
 export const expenseKeys = {
   all: ["expenses"] as const,
@@ -22,13 +21,7 @@ export function useExpenses() {
 
 function useInvalidateExpenses() {
   const queryClient = useQueryClient();
-  return () => {
-    void Promise.all([
-      queryClient.invalidateQueries({ queryKey: expenseKeys.all }),
-      queryClient.invalidateQueries({ queryKey: dailyRecordKeys.all }),
-      queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),
-    ]);
-  };
+  return () => invalidateFinancialViews(queryClient);
 }
 
 export function useCreateExpense() {

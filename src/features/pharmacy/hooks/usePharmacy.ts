@@ -13,11 +13,7 @@ import type {
   CreatePharmacyMovementInput,
   UpdatePharmacyItemInput,
 } from "../schemas/pharmacySchema";
-import { dailyRecordKeys } from "@/features/daily-records/hooks/useDailyRecords";
-import { dashboardKeys } from "@/features/dashboard/hooks/useDashboard";
-import { expenseKeys } from "@/features/expenses/hooks/useExpenses";
-import { incomeKeys } from "@/features/income/hooks/useIncome";
-import { searchKeys } from "@/features/search/hooks/useGlobalSearch";
+import { invalidateFinancialViews } from "@/shared/lib/query-invalidation";
 
 export const pharmacyKeys = {
   all: ["pharmacy"] as const,
@@ -43,17 +39,8 @@ export function usePharmacyMovements(itemId?: number) {
 
 function useInvalidatePharmacy() {
   const queryClient = useQueryClient();
-  return () => {
-    void Promise.all([
-      queryClient.invalidateQueries({ queryKey: pharmacyKeys.all }),
-      // Stock movements post income/expense rows used by the daily books.
-      queryClient.invalidateQueries({ queryKey: incomeKeys.all }),
-      queryClient.invalidateQueries({ queryKey: expenseKeys.all }),
-      queryClient.invalidateQueries({ queryKey: dailyRecordKeys.all }),
-      queryClient.invalidateQueries({ queryKey: dashboardKeys.all }),
-      queryClient.invalidateQueries({ queryKey: searchKeys.all }),
-    ]);
-  };
+  // Stock movements post income/expense rows used by the daily books.
+  return () => invalidateFinancialViews(queryClient);
 }
 
 export function useCreatePharmacyItem() {
