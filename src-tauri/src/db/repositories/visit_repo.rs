@@ -158,7 +158,7 @@ pub fn void_unpaid_charge(
         .to_string();
     Ok(connection.execute(
         "UPDATE visit_charges SET voided_at = ?2, voided_reason = ?3 \
-         WHERE id = ?1 AND paid_method = 'unpaid' AND voided_at IS NULL",
+         WHERE id = ?1 AND (paid_method = 'unpaid' OR paid_method IS NULL) AND voided_at IS NULL",
         params![id, voided_at, reason],
     )? == 1)
 }

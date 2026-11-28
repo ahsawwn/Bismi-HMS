@@ -10,7 +10,8 @@ use crate::db::{
 use crate::errors::AppError;
 use crate::models::notification::CreateDoctorNotification;
 use crate::models::queue::{
-    IssueToken, QueueDisplay, QueueDisplayItem, QueueQuery, SetTokenStatus, TokenStatus, VisitToken,
+    CancelTokenInput, IssueToken, QueueDisplay, QueueDisplayItem, QueueGroup, QueueQuery,
+    SetTokenStatus, TokenStatus, VisitToken,
 };
 use crate::models::user::{Role, SessionUser};
 use crate::services::audit_service;
@@ -121,6 +122,21 @@ pub fn call_next(
 
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction()?;
+    // Re-calling an in-consult token is idempotent: the hospital re-announces
+    // the same patient instead of pulling the next one while they are arriving.
+    if let Some(current) = token_repo::find_in_consult(&transaction, business_date, doctor_id)? {
+        token_repo::touch_called_at(&transaction, current.id)?;
+        audit_service::record_in(
+            &transaction,
+            "token.recall",
+            "visit_token",
+            Some(&current.id.to_string()),
+            &format!("Recalled {}", current.token_label),
+            Some(&actor.username),
+        )?;
+        transaction.commit()?;
+        return token_repo::find_by_id(&connection, current.id);
+    }
     let Some(token) = token_repo::find_waiting(&transaction, business_date, doctor_id)? else {
         return Ok(None);
     };
@@ -137,7 +153,7 @@ pub fn call_next(
     }
     audit_service::record_in(
         &transaction,
-        "QUEUE_TOKEN_CALLED",
+        "token.call",
         "visit_token",
         Some(&token.id.to_string()),
         &format!("Called {}", token.token_label),
@@ -215,6 +231,242 @@ pub fn set_status(
     transaction.commit()?;
     token_repo::find_by_id(&connection, token.id)?
         .ok_or_else(|| AppError::NotFound(format!("token {}", input.id)))
+}
+
+/// Re-announces the current in-consult token without changing its state.
+pub fn recall(
+    db_path: &Path,
+    actor: &SessionUser,
+    token_id: i64,
+) -> Result<VisitToken, AppError> {
+    require_consult_role(actor)?;
+    validate_id(token_id, "id")?;
+    let mut connection = db::open(db_path)?;
+    let transaction = connection.transaction()?;
+    let token = token_repo::find_by_id(&transaction, token_id)?
+        .ok_or_else(|| AppError::NotFound(format!("token {token_id}")))?;
+    require_own_doctor(actor, token.doctor_id)?;
+    if token.status != TokenStatus::InConsult {
+        return Err(AppError::Domain {
+            code: "INVALID_TOKEN_TRANSITION",
+            message: "Only the in-consult token can be recalled".into(),
+        });
+    }
+    token_repo::touch_called_at(&transaction, token.id)?;
+    audit_service::record_in(
+        &transaction,
+        "token.recall",
+        "visit_token",
+        Some(&token.id.to_string()),
+        &format!("Recalled {}", token.token_label),
+        Some(&actor.username),
+    )?;
+    transaction.commit()?;
+    token_repo::find_by_id(&connection, token.id)?
+        .ok_or_else(|| AppError::NotFound(format!("token {token_id}")))
+}
+
+/// Doctor/admin only: closes the current consultation.
+pub fn mark_done(
+    db_path: &Path,
+    actor: &SessionUser,
+    token_id: i64,
+) -> Result<VisitToken, AppError> {
+    transition(db_path, actor, token_id, TokenStatus::Done, &CONSULT_ROLES, "token.done")
+}
+
+/// Desk only: moves a waiting token aside without losing its number.
+pub fn skip(
+    db_path: &Path,
+    actor: &SessionUser,
+    token_id: i64,
+) -> Result<VisitToken, AppError> {
+    transition(
+        db_path,
+        actor,
+        token_id,
+        TokenStatus::Skipped,
+        &DESK_ROLES,
+        "token.skip",
+    )
+}
+
+/// Desk only: puts a skipped token back into the waiting lane.
+pub fn unskip(
+    db_path: &Path,
+    actor: &SessionUser,
+    token_id: i64,
+) -> Result<VisitToken, AppError> {
+    transition(
+        db_path,
+        actor,
+        token_id,
+        TokenStatus::Waiting,
+        &DESK_ROLES,
+        "token.unskip",
+    )
+}
+
+/// Desk only: cancels the token, its visit and every unpaid charge.
+pub fn cancel(
+    db_path: &Path,
+    actor: &SessionUser,
+    input: CancelTokenInput,
+) -> Result<VisitToken, AppError> {
+    validate_id(input.id, "id")?;
+    if input.reason.trim().is_empty() {
+        return Err(AppError::Validation("reason is required".into()));
+    }
+    require_role(actor, &DESK_ROLES)?;
+    let mut connection = db::open(db_path)?;
+    let transaction = connection.transaction()?;
+    let token = token_repo::find_by_id(&transaction, input.id)?
+        .ok_or_else(|| AppError::NotFound(format!("token {}", input.id)))?;
+    if token.status != TokenStatus::Waiting {
+        return Err(AppError::Domain {
+            code: "INVALID_TOKEN_TRANSITION",
+            message: "Only a waiting token can be cancelled".into(),
+        });
+    }
+    if !token_repo::set_status(
+        &transaction,
+        token.id,
+        TokenStatus::Waiting,
+        TokenStatus::Cancelled,
+    )? {
+        return Err(AppError::Domain {
+            code: "TOKEN_ALREADY_CHANGED",
+            message: "This token was changed by someone else".into(),
+        });
+    }
+    visit_repo::set_status(&transaction, token.visit_id, "cancelled")?;
+    if let Some(detail) = visit_repo::find_detail(&transaction, token.visit_id)? {
+        for charge in detail.charges {
+            if charge.voided_at.is_none() {
+                visit_repo::void_unpaid_charge(&transaction, charge.id, &input.reason)?;
+            }
+        }
+    }
+    audit_service::record_in(
+        &transaction,
+        "token.cancel",
+        "visit_token",
+        Some(&token.id.to_string()),
+        &format!("Cancelled {}: {}", token.token_label, input.reason.trim()),
+        Some(&actor.username),
+    )?;
+    transaction.commit()?;
+    token_repo::find_by_id(&connection, token.id)?
+        .ok_or_else(|| AppError::NotFound(format!("token {}", input.id)))
+}
+
+fn transition(
+    db_path: &Path,
+    actor: &SessionUser,
+    token_id: i64,
+    target: TokenStatus,
+    allowed: &[Role],
+    event: &'static str,
+) -> Result<VisitToken, AppError> {
+    validate_id(token_id, "id")?;
+    require_role(actor, allowed)?;
+    let mut connection = db::open(db_path)?;
+    let transaction = connection.transaction()?;
+    let token = token_repo::find_by_id(&transaction, token_id)?
+        .ok_or_else(|| AppError::NotFound(format!("token {token_id}")))?;
+    require_own_doctor(actor, token.doctor_id)?;
+    let from = token.status;
+    let valid = matches!(
+        (from, target),
+        (TokenStatus::Waiting, TokenStatus::Skipped)
+            | (TokenStatus::Skipped, TokenStatus::Waiting)
+            | (TokenStatus::InConsult, TokenStatus::Done)
+    );
+    if !valid {
+        return Err(AppError::Domain {
+            code: "INVALID_TOKEN_TRANSITION",
+            message: format!(
+                "Cannot move a token from {} to {}",
+                from.as_str(),
+                target.as_str()
+            ),
+        });
+    }
+    if !token_repo::set_status(&transaction, token.id, from, target)? {
+        return Err(AppError::Domain {
+            code: "TOKEN_ALREADY_CHANGED",
+            message: "This token was changed by someone else".into(),
+        });
+    }
+    audit_service::record_in(
+        &transaction,
+        event,
+        "visit_token",
+        Some(&token.id.to_string()),
+        &format!("{}: {} → {}", token.token_label, from.as_str(), target.as_str()),
+        Some(&actor.username),
+    )?;
+    transaction.commit()?;
+    token_repo::find_by_id(&connection, token.id)?
+        .ok_or_else(|| AppError::NotFound(format!("token {token_id}")))
+}
+
+/// One query for tokens plus one for on-duty doctors; grouping happens in Rust.
+pub fn grouped(
+    db_path: &Path,
+    actor: &SessionUser,
+    business_date: &str,
+) -> Result<Vec<QueueGroup>, AppError> {
+    require_role(actor, &QUEUE_ROLES)?;
+    validate_date(business_date)?;
+    let connection = db::open(db_path)?;
+    let mut groups: Vec<QueueGroup> = doctor_repo::list(&connection)?
+        .into_iter()
+        .filter(|doctor| doctor.active)
+        .map(|doctor| QueueGroup {
+            doctor_id: doctor.id,
+            doctor_name: doctor.name,
+            specialty: doctor.specialty,
+            fee_paise: doctor.default_fee_paise,
+            waiting: Vec::new(),
+            in_consult: None,
+            recently_done: Vec::new(),
+            skipped: Vec::new(),
+        })
+        .collect();
+    let doctor_filter = if actor.role == Role::Doctor {
+        Some(actor.doctor_id.ok_or_else(|| AppError::Domain {
+            code: "FORBIDDEN",
+            message: "Select your doctor profile to view your queue".into(),
+        })?)
+    } else {
+        None
+    };
+    for token in token_repo::list(&connection, business_date, doctor_filter)? {
+        let Some(group) = groups.iter_mut().find(|group| group.doctor_id == token.doctor_id) else {
+            continue;
+        };
+        match token.status {
+            TokenStatus::Waiting => group.waiting.push(token),
+            TokenStatus::InConsult => group.in_consult = Some(token),
+            TokenStatus::Done => group.recently_done.push(token),
+            TokenStatus::Skipped => group.skipped.push(token),
+            TokenStatus::Cancelled => {}
+        }
+    }
+    for group in &mut groups {
+        if group.recently_done.len() > 3 {
+            let keep = group.recently_done.len() - 3;
+            group.recently_done.drain(0..keep);
+        }
+    }
+    groups.retain(|group| {
+        !group.waiting.is_empty()
+            || group.in_consult.is_some()
+            || !group.recently_done.is_empty()
+            || !group.skipped.is_empty()
+    });
+    Ok(groups)
 }
 
 /// Unauthenticated read for the waiting-room screen. Never exposes charges.
@@ -589,6 +841,119 @@ mod tests {
 
         let desk = list_for(&db_path, &actor(Role::Reception, None), query(None)).expect("desk queue");
         assert_eq!(desk.len(), 1);
+        std::fs::remove_file(db_path).ok();
+    }
+
+    #[test]
+    fn expanded_actions_enforce_roles_and_cancel_clears_unpaid_charges() {
+        let db_path = path();
+        let (doctor_id, visit_id) = seed(&db_path);
+        let reception = actor(Role::Reception, None);
+        let doctor = actor(Role::Doctor, Some(doctor_id));
+        let first = issue(
+            &db_path,
+            &reception,
+            IssueToken {
+                visit_id,
+                doctor_id,
+                business_date: "2026-11-27".into(),
+            },
+        )
+        .expect("token");
+        assert_eq!(
+            recall(&db_path, &reception, first.id).err().map(|e| e.code()),
+            Some("FORBIDDEN")
+        );
+        let called = call_next(&db_path, &doctor, doctor_id, "2026-11-27")
+            .expect("call")
+            .expect("token");
+        let recalled = recall(&db_path, &doctor, first.id).expect("recall");
+        assert_eq!(recalled.id, called.id);
+        assert_eq!(recalled.status, TokenStatus::InConsult);
+        let recalled_again = call_next(&db_path, &doctor, doctor_id, "2026-11-27")
+            .expect("idempotent call")
+            .expect("token");
+        assert_eq!(recalled_again.id, first.id);
+        assert_eq!(
+            skip(&db_path, &doctor, first.id).err().map(|e| e.code()),
+            Some("FORBIDDEN")
+        );
+        let done = mark_done(&db_path, &doctor, first.id).expect("done");
+        assert_eq!(done.status, TokenStatus::Done);
+
+        let shift = shift_service::active(&db_path).expect("shift").expect("active");
+        let patient = patient_service::create_or_find(
+            &db_path,
+            CreatePatient {
+                name: "Sana".into(),
+                phone: None,
+                alt_phone: None,
+                cnic: None,
+                cnic_reason: Some(patient_service::WALK_IN_REASON.into()),
+                gender: None,
+                date_of_birth: None,
+                age_years: None,
+                address: None,
+                blood_group: None,
+                allergies: None,
+                chronic_conditions: None,
+                notes: None,
+            },
+        )
+        .expect("patient");
+        let second_visit = visit_service::create(
+            &db_path,
+            crate::models::visit::CreateVisit {
+                shift_id: shift.id,
+                patient_id: patient.id,
+                doctor_id: Some(doctor_id),
+                notes: None,
+            },
+        )
+        .expect("visit");
+        visit_service::add_charge(
+            &db_path,
+            crate::models::visit::CreateVisitCharge {
+                visit_id: second_visit.id,
+                category: "doctor_fee".into(),
+                description: "Consultation fee".into(),
+                amount_paise: 50_000,
+                paid_method: None,
+            },
+        )
+        .expect("charge");
+        let second = issue(
+            &db_path,
+            &reception,
+            IssueToken {
+                visit_id: second_visit.id,
+                doctor_id,
+                business_date: "2026-11-27".into(),
+            },
+        )
+        .expect("second token");
+        let skipped = skip(&db_path, &reception, second.id).expect("skip");
+        assert_eq!(skipped.status, TokenStatus::Skipped);
+        let restored = unskip(&db_path, &reception, second.id).expect("unskip");
+        assert_eq!(restored.status, TokenStatus::Waiting);
+        let cancelled = cancel(
+            &db_path,
+            &reception,
+            CancelTokenInput {
+                id: second.id,
+                reason: "Patient left".into(),
+            },
+        )
+        .expect("cancel");
+        assert_eq!(cancelled.status, TokenStatus::Cancelled);
+        assert_eq!(
+            visit_service::get(&db_path, second_visit.id).expect("visit").visit.status,
+            "cancelled"
+        );
+        let groups = grouped(&db_path, &reception, "2026-11-27").expect("groups");
+        assert_eq!(groups.len(), 1);
+        assert_eq!(groups[0].doctor_id, doctor_id);
+        assert_eq!(groups[0].recently_done.len(), 1);
         std::fs::remove_file(db_path).ok();
     }
 

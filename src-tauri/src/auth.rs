@@ -88,8 +88,10 @@ pub fn roles_for(command: &str) -> Option<&'static [Role]> {
         "print_packet" => &DESK_ROLES,
         "issue_token" => &DESK_ROLES,
         "list_queue" | "set_token_status" => &QUEUE_ROLES,
-        "call_next_token" => &CONSULT_ROLES,
-        "generate_token_slip" | "mark_thermal_printed" => &DESK_ROLES,
+        "call_next_token" | "recall_token" | "mark_token_done" => &CONSULT_ROLES,
+        "skip_token" | "unskip_token" | "cancel_token" | "generate_token_slip"
+        | "mark_thermal_printed" => &DESK_ROLES,
+        "get_queue_for_date" => &QUEUE_ROLES,
 
         "list_doctors" | "change_password" => &ALL_ROLES,
         "list_on_duty_doctors" => &DESK_ROLES,

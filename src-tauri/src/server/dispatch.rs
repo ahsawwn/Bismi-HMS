@@ -294,6 +294,16 @@ pub fn call(
             &arg_string(&args, "business_date")?,
         )),
         "set_token_status" => ok(queue_service::set_status(db, user, parse(&args)?)),
+        "recall_token" => ok(queue_service::recall(db, user, arg_i64(&args, "id")?)),
+        "mark_token_done" => ok(queue_service::mark_done(db, user, arg_i64(&args, "id")?)),
+        "skip_token" => ok(queue_service::skip(db, user, arg_i64(&args, "id")?)),
+        "unskip_token" => ok(queue_service::unskip(db, user, arg_i64(&args, "id")?)),
+        "cancel_token" => ok(queue_service::cancel(db, user, parse(&args)?)),
+        "get_queue_for_date" => ok(queue_service::grouped(
+            db,
+            user,
+            &arg_string(&args, "business_date")?,
+        )),
         "generate_token_slip" => ok(token_slip_service::generate(
             db,
             arg_i64(&args, "visit_id")?,

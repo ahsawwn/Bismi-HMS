@@ -133,3 +133,26 @@ pub fn find_waiting(
         .query_row(&sql, params![business_date, doctor_id], map_row)
         .optional()?)
 }
+
+pub fn find_in_consult(
+    connection: &Connection,
+    business_date: &str,
+    doctor_id: i64,
+) -> Result<Option<VisitToken>, AppError> {
+    let sql = format!(
+        "SELECT {COLUMNS} {FROM} WHERE t.business_date = ?1 AND t.doctor_id = ?2 \
+         AND t.status = 'in_consult' ORDER BY t.token_number LIMIT 1"
+    );
+    Ok(connection
+        .query_row(&sql, params![business_date, doctor_id], map_row)
+        .optional()?)
+}
+
+/// Re-announces a token without changing its state.
+pub fn touch_called_at(connection: &Connection, id: i64) -> Result<bool, AppError> {
+    let now = chrono::Utc::now().to_rfc3339();
+    Ok(connection.execute(
+        "UPDATE visit_tokens SET called_at = ?2 WHERE id = ?1 AND status = 'in_consult'",
+        params![id, now],
+    )? == 1)
+}
