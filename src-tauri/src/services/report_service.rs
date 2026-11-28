@@ -142,7 +142,7 @@ fn build_invoice(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppError> {
         .ok_or_else(|| AppError::NotFound(format!("visit {visit_id}")))?;
     let invoice_number = detail.visit.invoice_number.as_deref().ok_or_else(|| {
         AppError::Domain {
-            code: "INVOICE_NOT_ISSUED".into(),
+            code: "INVOICE_NOT_ISSUED",
             message: "Invoice is assigned when the visit is completed".into(),
         }
     })?;

@@ -85,8 +85,8 @@ pub fn resolve_reference_range(
         })
         .filter(|r| match age_months {
             Some(age) => {
-                r.age_min_months.map_or(true, |min| age >= min)
-                    && r.age_max_months.map_or(true, |max| age <= max)
+                r.age_min_months.is_none_or(|min| age >= min)
+                    && r.age_max_months.is_none_or(|max| age <= max)
             }
             None => r.age_min_months.is_none() && r.age_max_months.is_none(),
         })

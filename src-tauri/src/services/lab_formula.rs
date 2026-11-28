@@ -77,6 +77,8 @@ fn floatify(fragment: &str) -> String {
     out
 }
 
+type FormulaRow = (i64, Option<String>, Option<String>, Option<String>);
+
 /// Recomputes every calculated item on the order whose inputs are all numeric.
 pub fn compute_calculated_results(order_id: i64, conn: &Connection) -> Result<(), AppError> {
     let mut statement = conn.prepare(
@@ -84,7 +86,7 @@ pub fn compute_calculated_results(order_id: i64, conn: &Connection) -> Result<()
          FROM lab_order_items i JOIN lab_tests t ON t.id = i.lab_test_id
          WHERE i.lab_order_id = ?1 AND i.refused_at IS NULL",
     )?;
-    let mut rows: Vec<(i64, Option<String>, Option<String>, Option<String>)> = statement
+    let mut rows: Vec<FormulaRow> = statement
         .query_map(params![order_id], |row| {
             Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
         })?

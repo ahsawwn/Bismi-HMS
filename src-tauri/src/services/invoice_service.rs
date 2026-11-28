@@ -20,7 +20,7 @@ pub fn get(db_path: &Path, id: i64) -> Result<VisitDetail, AppError> {
         .ok_or_else(|| AppError::NotFound(format!("visit {id}")))?;
     if detail.visit.invoice_number.is_none() {
         return Err(AppError::Domain {
-            code: "INVOICE_NOT_ISSUED".into(),
+            code: "INVOICE_NOT_ISSUED",
             message: "Invoice is assigned when the visit is completed".into(),
         });
     }

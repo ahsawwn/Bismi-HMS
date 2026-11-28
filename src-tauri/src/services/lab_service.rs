@@ -86,7 +86,7 @@ pub fn list_patient_orders_for(
     };
     Ok(list_patient_orders(db_path, patient_id)?
         .into_iter()
-        .filter(|order| visits.as_ref().map_or(true, |ids| ids.contains(&order.visit_id)))
+        .filter(|order| visits.as_ref().is_none_or(|ids| ids.contains(&order.visit_id)))
         .map(|order| redact_order(order, actor))
         .collect())
 }
@@ -580,15 +580,13 @@ pub fn refuse_item(
             Some(charge) if charge.paid_method.as_deref() != Some("unpaid") => {
                 paid_charge_retained = true;
             }
-            Some(_) => {
-                if !visit_repo::void_unpaid_charge(&transaction, charge_id, &input.reason)? {
-                    return Err(AppError::Domain {
-                        code: "CHARGE_ALREADY_CHANGED",
-                        message: "The linked charge was changed by someone else".into(),
-                    });
-                }
+            Some(_) if !visit_repo::void_unpaid_charge(&transaction, charge_id, &input.reason)? => {
+                return Err(AppError::Domain {
+                    code: "CHARGE_ALREADY_CHANGED",
+                    message: "The linked charge was changed by someone else".into(),
+                });
             }
-            None => {}
+            Some(_) | None => {}
         }
     }
     audit_service::record_in(
