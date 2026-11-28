@@ -40,6 +40,8 @@ There are **no seeded users**. First launch shows administrator setup; later lau
 27. Staff and doctors are deactivated, never hard-deleted.
 28. Daily-record totals are frozen at finalization. Late entries require an explicit reopen, edit, and re-finalize; finalized rows are never silently recomputed.
 
+**Money-row mutations.** A settled charge (`cash`/`card`/`online`) is never hard-deleted; only unpaid charges may be voided or removed. Queue cancellation refuses an invoiced visit with `INVOICE_ALREADY_ISSUED`, keeps paid charges on the ledger, and records `visit.cancel` plus one `visit_charge.void` per voided charge in the same transaction. Lab refusal applies the same invoice guard and audits its unpaid-charge void. Charge creates/deletes and visit deletion record `visit_charge.create`, `visit_charge.delete`, and `visit.delete` with the authenticated actor.
+
 ### Clinical, pharmacy, and records (29–37)
 
 29. Patients are picked, not typed into visits. Creation de-duplicates by phone when present and by CNIC when present; the same name without either identifier creates a new patient.

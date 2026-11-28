@@ -14,7 +14,7 @@ use crate::models::queue::{
     SetTokenStatus, TokenStatus, VisitToken,
 };
 use crate::models::user::{Role, SessionUser};
-use crate::services::audit_service;
+use crate::services::{audit_service, visit_service};
 
 const DESK_PROFILES: [Role; 2] = [Role::Admin, Role::Reception];
 const QUEUE_PROFILES: [Role; 3] = [Role::Admin, Role::Reception, Role::Doctor];
@@ -342,6 +342,8 @@ pub fn cancel(
             message: "Only a waiting token can be cancelled".into(),
         });
     }
+    // An invoiced visit is frozen even if its token is still waiting.
+    visit_service::assert_invoice_free(&transaction, token.visit_id)?;
     if !token_repo::set_status(
         &transaction,
         token.id,
@@ -354,11 +356,50 @@ pub fn cancel(
         });
     }
     visit_repo::set_status(&transaction, token.visit_id, "cancelled")?;
+    audit_service::record_in(
+        &transaction,
+        "visit.cancel",
+        "visit",
+        Some(&token.visit_id.to_string()),
+        &format!(
+            "Cancelled visit {} with token {}: {}",
+            token.visit_id,
+            token.token_label,
+            input.reason.trim()
+        ),
+        Some(&actor.username),
+    )?;
     if let Some(detail) = visit_repo::find_detail(&transaction, token.visit_id)? {
         for charge in detail.charges {
-            if charge.voided_at.is_none() {
-                visit_repo::void_unpaid_charge(&transaction, charge.id, &input.reason)?;
+            if charge.voided_at.is_some() {
+                continue;
             }
+            if charge
+                .paid_method
+                .as_deref()
+                .is_some_and(|method| method != "unpaid")
+            {
+                // Settled charges stay on the ledger; cancelling a visit must
+                // not silently erase income that was already recorded.
+                continue;
+            }
+            if !visit_repo::void_unpaid_charge(&transaction, charge.id, &input.reason)? {
+                return Err(AppError::Domain {
+                    code: "CHARGE_ALREADY_CHANGED",
+                    message: "A charge was changed by someone else".into(),
+                });
+            }
+            audit_service::record_in(
+                &transaction,
+                "visit_charge.void",
+                "visit_charge",
+                Some(&charge.id.to_string()),
+                &format!(
+                    "Voided {} charge of {} paisa on visit {}: {}",
+                    charge.category, charge.amount_paise, charge.visit_id, input.reason
+                ),
+                Some(&actor.username),
+            )?;
         }
     }
     audit_service::record_in(
@@ -985,6 +1026,7 @@ mod tests {
                 amount_paise: 50_000,
                 paid_method: None,
             },
+            "reception",
         )
         .expect("charge");
         let second = issue(
@@ -1019,6 +1061,84 @@ mod tests {
         assert_eq!(groups.len(), 1);
         assert_eq!(groups[0].doctor_id, doctor_id);
         assert_eq!(groups[0].recently_done.len(), 1);
+        std::fs::remove_file(db_path).ok();
+    }
+
+    #[test]
+    fn cancelling_an_invoiced_visit_is_refused_without_mutating_money_rows() {
+        let db_path = path();
+        let (doctor_id, visit_id) = seed(&db_path);
+        let reception = actor(Role::Reception, None);
+        let token = issue(
+            &db_path,
+            &reception,
+            IssueToken {
+                visit_id,
+                doctor_id,
+                business_date: "2026-11-27".into(),
+            },
+        )
+        .expect("token");
+        let charge = visit_service::add_charge(
+            &db_path,
+            crate::models::visit::CreateVisitCharge {
+                visit_id,
+                category: "doctor_fee".into(),
+                description: "Consultation fee".into(),
+                amount_paise: 50_000,
+                paid_method: Some("cash".into()),
+            },
+            "reception",
+        )
+        .expect("paid charge");
+        let invoiced = visit_service::set_status(
+            &db_path,
+            visit_id,
+            crate::models::visit::SetVisitStatus {
+                status: "completed".into(),
+            },
+            Some("cashier"),
+        )
+        .expect("invoice");
+
+        let error = cancel(
+            &db_path,
+            &reception,
+            CancelTokenInput {
+                id: token.id,
+                reason: "Patient changed their mind".into(),
+            },
+        )
+        .expect_err("an invoiced visit cannot be cancelled");
+        assert_eq!(error.code(), "INVOICE_ALREADY_ISSUED");
+
+        let connection = db::open(&db_path).expect("open");
+        let token_status: String = connection
+            .query_row(
+                "SELECT status FROM visit_tokens WHERE id = ?1",
+                [token.id],
+                |row| row.get(0),
+            )
+            .expect("token status");
+        assert_eq!(token_status, "waiting");
+        let (status, invoice): (String, Option<String>) = connection
+            .query_row(
+                "SELECT status, invoice_number FROM visits WHERE id = ?1",
+                [visit_id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .expect("visit");
+        assert_eq!(status, "completed");
+        assert_eq!(invoice, invoiced.invoice_number);
+        let voided: i64 = connection
+            .query_row(
+                "SELECT voided_at IS NOT NULL FROM visit_charges WHERE id = ?1",
+                [charge.id],
+                |row| row.get(0),
+            )
+            .expect("charge state");
+        assert_eq!(voided, 0);
+        drop(connection);
         std::fs::remove_file(db_path).ok();
     }
 

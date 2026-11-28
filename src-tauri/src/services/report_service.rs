@@ -1163,6 +1163,7 @@ mod tests {
                 amount_paise: 30_000,
                 paid_method: Some("cash".into()),
             },
+            "tester",
         )
         .expect("charge");
         visit_service::set_status(

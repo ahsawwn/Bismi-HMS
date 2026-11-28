@@ -545,6 +545,7 @@ mod tests {
                 amount_paise: 10_000,
                 paid_method: Some("cash".into()),
             },
+            "tester",
         )
         .expect("cash charge");
         let paid_card = visit_service::create(
@@ -566,6 +567,7 @@ mod tests {
                 amount_paise: 5_000,
                 paid_method: Some("card".into()),
             },
+            "tester",
         )
         .expect("card charge");
         let unpaid = visit_service::create(
@@ -587,6 +589,7 @@ mod tests {
                 amount_paise: 7_000,
                 paid_method: Some("unpaid".into()),
             },
+            "tester",
         )
         .expect("unpaid charge");
         shift_repo::close(
@@ -629,6 +632,7 @@ mod tests {
                 amount_paise: 9_000,
                 paid_method: Some("cash".into()),
             },
+            "tester",
         )
         .expect("other date charge");
         drop(connection);

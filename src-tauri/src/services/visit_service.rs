@@ -146,7 +146,11 @@ pub fn set_status(
     Ok(visit)
 }
 
-pub fn add_charge(db_path: &Path, input: CreateVisitCharge) -> Result<VisitCharge, AppError> {
+pub fn add_charge(
+    db_path: &Path,
+    input: CreateVisitCharge,
+    actor: &str,
+) -> Result<VisitCharge, AppError> {
     require_id(input.visit_id)?;
     if !matches!(
         input.category.as_str(),
@@ -168,28 +172,77 @@ pub fn add_charge(db_path: &Path, input: CreateVisitCharge) -> Result<VisitCharg
         }
     }
 
-    let connection = db::open(db_path)?;
+    let mut connection = db::open(db_path)?;
     assert_invoice_free(&connection, input.visit_id)?;
     require_mutable(&connection, input.visit_id)?;
-    visit_repo::add_charge(&connection, &input)
+    let transaction = connection.transaction()?;
+    let charge = visit_repo::add_charge(&transaction, &input)?;
+    audit_service::record_in(
+        &transaction,
+        "visit_charge.create",
+        "visit_charge",
+        Some(&charge.id.to_string()),
+        &format!(
+            "{} charge of {} paisa on visit {}: {}",
+            input.category, input.amount_paise, input.visit_id, input.description
+        ),
+        Some(actor),
+    )?;
+    transaction.commit()?;
+    Ok(charge)
 }
 
-pub fn delete_charge(db_path: &Path, id: i64) -> Result<bool, AppError> {
+pub fn delete_charge(db_path: &Path, id: i64, actor: &str) -> Result<bool, AppError> {
     require_id(id)?;
-    let connection = db::open(db_path)?;
+    let mut connection = db::open(db_path)?;
     let charge = visit_repo::find_charge(&connection, id)?
         .ok_or_else(|| AppError::NotFound(format!("charge {id}")))?;
     assert_invoice_free(&connection, charge.visit_id)?;
     require_mutable(&connection, charge.visit_id)?;
-    visit_repo::delete_charge(&connection, id)
+    if charge
+        .paid_method
+        .as_deref()
+        .is_some_and(|method| method != "unpaid")
+    {
+        return Err(AppError::Domain {
+            code: "CHARGE_ALREADY_PAID",
+            message: "A settled charge cannot be deleted; void it only when unpaid".into(),
+        });
+    }
+    let transaction = connection.transaction()?;
+    let deleted = visit_repo::delete_charge(&transaction, id)?;
+    audit_service::record_in(
+        &transaction,
+        "visit_charge.delete",
+        "visit_charge",
+        Some(&id.to_string()),
+        &format!(
+            "Deleted {} charge of {} paisa from visit {}",
+            charge.category, charge.amount_paise, charge.visit_id
+        ),
+        Some(actor),
+    )?;
+    transaction.commit()?;
+    Ok(deleted)
 }
 
-pub fn delete_visit(db_path: &Path, id: i64) -> Result<bool, AppError> {
+pub fn delete_visit(db_path: &Path, id: i64, actor: &str) -> Result<bool, AppError> {
     require_id(id)?;
-    let connection = db::open(db_path)?;
+    let mut connection = db::open(db_path)?;
     assert_invoice_free(&connection, id)?;
     require_mutable(&connection, id)?;
-    visit_repo::delete_visit(&connection, id)
+    let transaction = connection.transaction()?;
+    let deleted = visit_repo::delete_visit(&transaction, id)?;
+    audit_service::record_in(
+        &transaction,
+        "visit.delete",
+        "visit",
+        Some(&id.to_string()),
+        &format!("Deleted visit {id} and its charges"),
+        Some(actor),
+    )?;
+    transaction.commit()?;
+    Ok(deleted)
 }
 
 /// Shared guard for clinical records tied to a visit.
@@ -386,9 +439,10 @@ mod tests {
                 amount_paise: 30_000,
                 paid_method: Some("cash".into()),
             },
+            "tester",
         )
         .expect("charge");
-        assert!(delete_visit(&path, visit.id).expect("delete"));
+        assert!(delete_visit(&path, visit.id, "tester").expect("delete"));
         let remaining: i64 = connection
             .query_row("SELECT COUNT(*) FROM visit_charges", [], |row| row.get(0))
             .expect("count");
@@ -519,6 +573,7 @@ mod tests {
                 amount_paise: 10_000,
                 paid_method: Some("unpaid".into()),
             },
+            "tester",
         )
         .expect("charge");
         set_status(
@@ -550,19 +605,20 @@ mod tests {
                     amount_paise: 500,
                     paid_method: Some("unpaid".into()),
                 },
+                "tester",
             )
             .err()
             .map(|error| error.code()),
             Some("INVOICE_ALREADY_ISSUED")
         );
         assert_eq!(
-            delete_charge(&path, charge.id)
+            delete_charge(&path, charge.id, "tester")
                 .err()
                 .map(|error| error.code()),
             Some("INVOICE_ALREADY_ISSUED")
         );
         assert_eq!(
-            delete_visit(&path, visit.id)
+            delete_visit(&path, visit.id, "tester")
                 .err()
                 .map(|error| error.code()),
             Some("INVOICE_ALREADY_ISSUED")
@@ -643,6 +699,78 @@ mod tests {
         std::fs::remove_file(path).ok();
     }
 
+    #[test]
+    fn settled_charges_cannot_be_deleted_and_unpaid_deletes_are_audited() {
+        let path = test_db_path();
+        db::run_migrations(&path).expect("migrations");
+        let shift = crate::services::shift_service::open(
+            &path,
+            crate::models::shift::OpenShift {
+                shift_type: "morning".into(),
+                business_date: "2026-11-26".into(),
+                opened_by: None,
+                opening_cash_paise: 0,
+            },
+        )
+        .expect("shift");
+        let visit = create(
+            &path,
+            CreateVisit {
+                shift_id: shift.id,
+                patient_id: new_patient(&path, "Charge patient"),
+                doctor_id: None,
+                notes: None,
+            },
+        )
+        .expect("visit");
+        let paid = add_charge(
+            &path,
+            CreateVisitCharge {
+                visit_id: visit.id,
+                category: "doctor_fee".into(),
+                description: "Consultation".into(),
+                amount_paise: 50_000,
+                paid_method: Some("cash".into()),
+            },
+            "reception",
+        )
+        .expect("paid charge");
+        let unpaid = add_charge(
+            &path,
+            CreateVisitCharge {
+                visit_id: visit.id,
+                category: "other".into(),
+                description: "Saline".into(),
+                amount_paise: 5_000,
+                paid_method: Some("unpaid".into()),
+            },
+            "reception",
+        )
+        .expect("unpaid charge");
+
+        assert_eq!(
+            delete_charge(&path, paid.id, "reception")
+                .err()
+                .map(|error| error.code()),
+            Some("CHARGE_ALREADY_PAID")
+        );
+        assert!(delete_charge(&path, unpaid.id, "reception").expect("delete unpaid"));
+        let connection = db::open(&path).expect("open");
+        let count = |event: &str| -> i64 {
+            connection
+                .query_row(
+                    "SELECT COUNT(*) FROM audit_log WHERE event_type = ?1 AND actor = 'reception'",
+                    [event],
+                    |row| row.get(0),
+                )
+                .expect("audit count")
+        };
+        assert_eq!(count("visit_charge.create"), 2);
+        assert_eq!(count("visit_charge.delete"), 1);
+        drop(connection);
+        std::fs::remove_file(path).ok();
+    }
+
     fn actor(role: Role) -> SessionUser {
         SessionUser::test(role, None)
     }
@@ -680,6 +808,7 @@ mod tests {
                 amount_paise: 30_000,
                 paid_method: Some("cash".into()),
             },
+            "tester",
         )
         .expect("charge");
         set_status(

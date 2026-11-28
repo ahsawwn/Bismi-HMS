@@ -50,18 +50,18 @@ pub fn add_visit_charge(
     input: CreateVisitCharge,
     state: State<'_, AppState>,
 ) -> Result<VisitCharge, AppError> {
-    auth::require_any(&state, &auth::DESK_ROLES)?;
-    visit_service::add_charge(&state.db_path, input)
+    let actor = auth::require_any(&state, &auth::DESK_ROLES)?;
+    visit_service::add_charge(&state.db_path, input, &actor.username)
 }
 
 #[tauri::command]
 pub fn delete_visit_charge(id: i64, state: State<'_, AppState>) -> Result<bool, AppError> {
-    auth::require_any(&state, &auth::DESK_ROLES)?;
-    visit_service::delete_charge(&state.db_path, id)
+    let actor = auth::require_any(&state, &auth::DESK_ROLES)?;
+    visit_service::delete_charge(&state.db_path, id, &actor.username)
 }
 
 #[tauri::command]
 pub fn delete_visit(id: i64, state: State<'_, AppState>) -> Result<bool, AppError> {
-    auth::require_any(&state, &auth::DESK_ROLES)?;
-    visit_service::delete_visit(&state.db_path, id)
+    let actor = auth::require_any(&state, &auth::DESK_ROLES)?;
+    visit_service::delete_visit(&state.db_path, id, &actor.username)
 }

@@ -481,9 +481,17 @@ pub fn call(
             parse(&args)?,
             Some(&user.username),
         )),
-        "add_visit_charge" => ok(visit_service::add_charge(db, parse(&args)?)),
-        "delete_visit_charge" => ok(visit_service::delete_charge(db, arg_i64(&args, "id")?)),
-        "delete_visit" => ok(visit_service::delete_visit(db, arg_i64(&args, "id")?)),
+        "add_visit_charge" => ok(visit_service::add_charge(db, parse(&args)?, &user.username)),
+        "delete_visit_charge" => ok(visit_service::delete_charge(
+            db,
+            arg_i64(&args, "id")?,
+            &user.username,
+        )),
+        "delete_visit" => ok(visit_service::delete_visit(
+            db,
+            arg_i64(&args, "id")?,
+            &user.username,
+        )),
 
         _ => Err(ApiError::not_found()),
     }
