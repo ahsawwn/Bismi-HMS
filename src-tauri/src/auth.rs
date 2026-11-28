@@ -62,6 +62,8 @@ pub fn roles_for(command: &str) -> Option<&'static [Role]> {
 
         "create_lab_test" | "update_lab_test" | "create_lab_profile" | "update_lab_profile"
         | "set_lab_order_status" | "record_lab_result" | "refuse_lab_item" => &LAB_ROLES,
+        "request_print" | "poll_print_request" | "mark_printed" => &DESK_ROLES,
+        "list_pending_print_requests" | "approve_print_request" | "reject_print_request" => &LAB_ROLES,
 
         "list_lab_tests" | "list_lab_profiles" | "get_lab_profile" | "list_lab_orders"
         | "list_visit_lab_orders" | "list_patient_lab_orders" | "get_lab_order" => {

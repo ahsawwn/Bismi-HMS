@@ -10,6 +10,7 @@ pub mod ipd;
 pub mod daily_records;
 pub mod invoices;
 pub mod labs;
+pub mod print_requests;
 pub mod patients;
 pub mod pharmacy;
 pub mod queue;

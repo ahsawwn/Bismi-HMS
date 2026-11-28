@@ -4,6 +4,7 @@ pub mod dashboard;
 pub mod doctor;
 pub mod consultation;
 pub mod lab;
+pub mod print_request;
 pub mod patient;
 pub mod pharmacy;
 pub mod queue;

@@ -34,6 +34,10 @@ use crate::commands::ipd::{
 use crate::commands::invoices::{
     generate_invoice_pdf, get_invoice, list_invoices, print_packet,
 };
+use crate::commands::print_requests::{
+    approve_print_request, list_pending_print_requests, mark_printed, poll_print_request,
+    reject_print_request, request_print,
+};
 use crate::commands::labs::{
     create_lab_order, create_lab_profile, create_lab_test, get_lab_order, get_lab_profile,
     list_lab_orders, list_lab_profiles, list_lab_tests, list_patient_lab_orders,
@@ -164,6 +168,12 @@ pub fn run() {
             set_lab_order_status,
             record_lab_result,
             refuse_lab_item,
+            request_print,
+            list_pending_print_requests,
+            approve_print_request,
+            reject_print_request,
+            poll_print_request,
+            mark_printed,
             get_consultation,
             save_consultation,
             get_print_readiness,
