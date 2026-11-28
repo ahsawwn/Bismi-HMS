@@ -9,11 +9,18 @@ export const settingsMapSchema = z.array(settingEntrySchema).transform((entries)
 export type SettingsMap = z.infer<typeof settingsMapSchema>;
 
 export const settingsFormSchema = z.object({
-  hospitalName: z.string().trim().min(1, "Hospital name is required").max(100),
+  hospitalName: z.string().trim().min(1, "This field is required").max(100),
   hospitalAddress: z.string().trim().max(200),
   hospitalPhone: z.string().trim().max(200),
+  altPhone: z.string().trim().max(200),
+  email: z.string().trim().email("Enter a valid email address").or(z.literal("")),
+  website: z.string().trim().max(200),
   regNo: z.string().trim().max(200),
   gstNo: z.string().trim().max(200),
+  logoPath: z.string().trim().max(500),
+  brandColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Choose a brand colour"),
+  timeZone: z.string().trim().min(1, "This field is required").max(64),
+  businessCutover: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM"),
   invoicePrefix: z
     .string()
     .trim()
@@ -48,6 +55,23 @@ export const printingFormSchema = z.object({
   invoiceFormat: invoiceFormatSchema,
 });
 export type PrintingFormValues = z.infer<typeof printingFormSchema>;
+
+export const serverFormSchema = z.object({
+  enabled: z.boolean(),
+  port: z.number().int().min(1).max(65535),
+});
+export type ServerFormValues = z.infer<typeof serverFormSchema>;
+
+export const ivCatalogFormSchema = z.object({
+  fluids: z.string().trim().max(2000),
+  additives: z.string().trim().max(2000),
+});
+export type IvCatalogFormValues = z.infer<typeof ivCatalogFormSchema>;
+
+export const nightPharmacySchema = z.object({
+  defaults: z.string().trim().max(2000),
+});
+export type NightPharmacyFormValues = z.infer<typeof nightPharmacySchema>;
 
 export const auditLogSchema = z.object({
   id: z.number().int(),
