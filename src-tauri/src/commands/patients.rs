@@ -9,11 +9,7 @@ use crate::services::patient_service;
 #[tauri::command]
 pub fn list_patients(state: State<'_, AppState>) -> Result<Vec<PatientSummary>, AppError> {
     let actor = auth::require_any(&state, &auth::CLINICAL_READ_ROLES)?;
-    if matches!(actor.role, crate::models::user::Role::Doctor | crate::models::user::Role::Lab) {
-        patient_service::list_clinical(&state.db_path)
-    } else {
-        patient_service::list(&state.db_path)
-    }
+    patient_service::list_for(&state.db_path, &actor)
 }
 
 #[tauri::command]
@@ -21,14 +17,14 @@ pub fn search_patients(
     query: String,
     state: State<'_, AppState>,
 ) -> Result<Vec<Patient>, AppError> {
-    auth::require_any(&state, &auth::CLINICAL_READ_ROLES)?;
-    patient_service::search(&state.db_path, &query)
+    let actor = auth::require_any(&state, &auth::CLINICAL_READ_ROLES)?;
+    patient_service::search_for(&state.db_path, &query, &actor)
 }
 
 #[tauri::command]
 pub fn get_patient(id: i64, state: State<'_, AppState>) -> Result<Patient, AppError> {
-    auth::require_any(&state, &auth::CLINICAL_READ_ROLES)?;
-    patient_service::get(&state.db_path, id)
+    let actor = auth::require_any(&state, &auth::CLINICAL_READ_ROLES)?;
+    patient_service::get_for(&state.db_path, id, &actor)
 }
 
 #[tauri::command]

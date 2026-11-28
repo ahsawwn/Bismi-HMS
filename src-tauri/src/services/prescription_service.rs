@@ -10,7 +10,8 @@ use crate::errors::AppError;
 use crate::models::prescription::{
     CreatePrescription, PrescriptionDetail, PrescriptionItemInput, UpdatePrescription,
 };
-use crate::services::visit_service;
+use crate::models::user::SessionUser;
+use crate::services::{doctor_scope, visit_service};
 
 pub fn list_for_visit(db_path: &Path, visit_id: i64) -> Result<Vec<PrescriptionDetail>, AppError> {
     if visit_id <= 0 {
@@ -35,6 +36,37 @@ pub fn get(db_path: &Path, id: i64) -> Result<PrescriptionDetail, AppError> {
     }
     prescription_repo::find_by_id(&db::open(db_path)?, id)?
         .ok_or_else(|| AppError::NotFound(format!("prescription {id}")))
+}
+
+pub fn list_for_visit_for(
+    db_path: &Path,
+    visit_id: i64,
+    actor: &SessionUser,
+) -> Result<Vec<PrescriptionDetail>, AppError> {
+    doctor_scope::ensure_visit_access(&db::open(db_path)?, actor, visit_id)?;
+    list_for_visit(db_path, visit_id)
+}
+
+/// Doctors see only the prescriptions they wrote for a patient they treat.
+pub fn list_for_patient_for(
+    db_path: &Path,
+    patient_id: i64,
+    actor: &SessionUser,
+) -> Result<Vec<PrescriptionDetail>, AppError> {
+    let Some(doctor_id) = doctor_scope::scope(actor) else {
+        return list_for_patient(db_path, patient_id);
+    };
+    doctor_scope::ensure_patient_access(&db::open(db_path)?, actor, patient_id)?;
+    Ok(list_for_patient(db_path, patient_id)?
+        .into_iter()
+        .filter(|detail| detail.prescription.doctor_id == Some(doctor_id))
+        .collect())
+}
+
+pub fn get_for(db_path: &Path, id: i64, actor: &SessionUser) -> Result<PrescriptionDetail, AppError> {
+    let detail = get(db_path, id)?;
+    doctor_scope::ensure_visit_access(&db::open(db_path)?, actor, detail.prescription.visit_id)?;
+    Ok(detail)
 }
 
 pub fn create(db_path: &Path, input: CreatePrescription) -> Result<PrescriptionDetail, AppError> {

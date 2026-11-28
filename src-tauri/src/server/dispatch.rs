@@ -170,7 +170,7 @@ pub fn call(
             parse(&args)?,
             user,
         )),
-        "list_lab_orders" => ok(lab_service::list_orders(db)),
+        "list_lab_orders" => ok(lab_service::list_orders_for(db, user)),
         "list_visit_lab_orders" => {
             ok(lab_service::list_visit_orders_for(db, arg_i64(&args, "visitId")?, user))
         }
@@ -207,16 +207,13 @@ pub fn call(
         "mark_printed" => ok(print_request_service::mark_printed(db, arg_i64(&args, "id")?, user)),
 
         // Patients.
-        "list_patients" => ok(if matches!(user.role, Role::Doctor | Role::Lab) {
-            patient_service::list_clinical(db)
-        } else {
-            patient_service::list(db)
-        }),
-        "search_patients" => ok(patient_service::search(
+        "list_patients" => ok(patient_service::list_for(db, user)),
+        "search_patients" => ok(patient_service::search_for(
             db,
             &arg_string(&args, "query")?,
+            user,
         )),
-        "get_patient" => ok(patient_service::get(db, arg_i64(&args, "id")?)),
+        "get_patient" => ok(patient_service::get_for(db, arg_i64(&args, "id")?, user)),
         "create_patient" => ok(patient_service::create_from_desk(db, parse(&args)?)),
         "update_patient" => ok(patient_service::update(
             db,
@@ -245,12 +242,12 @@ pub fn call(
 
         // Prescriptions.
         "list_prescriptions" => {
-            ok(prescription_service::list_for_visit(db, arg_i64(&args, "visitId")?))
+            ok(prescription_service::list_for_visit_for(db, arg_i64(&args, "visitId")?, user))
         }
         "list_patient_prescriptions" => {
-            ok(prescription_service::list_for_patient(db, arg_i64(&args, "patientId")?))
+            ok(prescription_service::list_for_patient_for(db, arg_i64(&args, "patientId")?, user))
         }
-        "get_prescription" => ok(prescription_service::get(db, arg_i64(&args, "id")?)),
+        "get_prescription" => ok(prescription_service::get_for(db, arg_i64(&args, "id")?, user)),
         "create_prescription" => ok(prescription_service::create(db, parse(&args)?)),
         "update_prescription" => ok(prescription_service::update(
             db,
@@ -273,7 +270,7 @@ pub fn call(
 
         // Consultations and print readiness use the same clinical services.
         "get_consultation" => {
-            ok(consultation_service::get(db, arg_i64(&args, "visitId")?))
+            ok(consultation_service::get_for(db, arg_i64(&args, "visitId")?, user))
         }
         "save_consultation" => ok(consultation_service::save(db, user, parse(&args)?)),
         "get_print_readiness" => ok(consultation_service::readiness(
@@ -302,10 +299,7 @@ pub fn call(
         }
 
         // Search and shifts.
-        "global_search" => ok(search_service::search(
-            db,
-            &arg_string(&args, "query")?,
-        )),
+        "global_search" => ok(search_service::search_for(db, &arg_string(&args, "query")?, user)),
         "get_current_shift" => ok(shift_service::context(db)),
         "get_active_shift" => ok(shift_service::active(db)),
         "open_shift" => {

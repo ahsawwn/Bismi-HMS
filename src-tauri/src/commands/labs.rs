@@ -79,8 +79,8 @@ pub fn update_lab_profile(
 
 #[tauri::command]
 pub fn list_lab_orders(state: State<'_, AppState>) -> Result<Vec<LabOrderSummary>, AppError> {
-    auth::require_any(&state, &auth::LAB_READ_ROLES)?;
-    lab_service::list_orders(&state.db_path)
+    let actor = auth::require_any(&state, &auth::LAB_READ_ROLES)?;
+    lab_service::list_orders_for(&state.db_path, &actor)
 }
 
 #[tauri::command]

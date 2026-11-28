@@ -13,7 +13,7 @@ use crate::models::lab::{
 };
 use crate::models::visit::CreateVisitCharge;
 use crate::services::lab_test_rules::{self, TestDefinition};
-use crate::services::{audit_service, lab_ranges, visit_service};
+use crate::services::{audit_service, doctor_scope, lab_ranges, visit_service};
 
 const STATUSES: [&str; 4] = ["ordered", "in_progress", "completed", "cancelled"];
 
@@ -66,6 +66,7 @@ pub fn list_visit_orders_for(
     visit_id: i64,
     actor: &SessionUser,
 ) -> Result<Vec<LabOrder>, AppError> {
+    doctor_scope::ensure_visit_access(&db::open(db_path)?, actor, visit_id)?;
     Ok(list_visit_orders(db_path, visit_id)?
         .into_iter()
         .map(|order| redact_order(order, actor))
@@ -77,14 +78,31 @@ pub fn list_patient_orders_for(
     patient_id: i64,
     actor: &SessionUser,
 ) -> Result<Vec<LabOrder>, AppError> {
+    let conn = db::open(db_path)?;
+    doctor_scope::ensure_patient_access(&conn, actor, patient_id)?;
+    let visits = match doctor_scope::scope(actor) {
+        Some(id) => Some(doctor_scope::doctor_visit_ids(&conn, id)?),
+        None => None,
+    };
     Ok(list_patient_orders(db_path, patient_id)?
         .into_iter()
+        .filter(|order| visits.as_ref().map_or(true, |ids| ids.contains(&order.visit_id)))
         .map(|order| redact_order(order, actor))
         .collect())
 }
 
 pub fn get_order_for(db_path: &Path, id: i64, actor: &SessionUser) -> Result<LabOrder, AppError> {
-    Ok(redact_order(get_order(db_path, id)?, actor))
+    let order = get_order(db_path, id)?;
+    doctor_scope::ensure_visit_access(&db::open(db_path)?, actor, order.visit_id)?;
+    Ok(redact_order(order, actor))
+}
+
+pub fn list_orders_for(db_path: &Path, actor: &SessionUser) -> Result<Vec<LabOrderSummary>, AppError> {
+    let conn = db::open(db_path)?;
+    let orders = lab_repo::list_orders(&conn, 500)?;
+    let Some(doctor_id) = doctor_scope::scope(actor) else { return Ok(orders) };
+    let visits = doctor_scope::doctor_visit_ids(&conn, doctor_id)?;
+    Ok(orders.into_iter().filter(|o| visits.contains(&o.visit_id)).collect())
 }
 
 pub fn create_order_for(
@@ -315,10 +333,6 @@ pub fn update_profile_for(
     audit_profile(&transaction, "LAB_PROFILE_UPDATED", &profile, actor)?;
     transaction.commit()?;
     Ok(redact_profile(profile, actor))
-}
-
-pub fn list_orders(db_path: &Path) -> Result<Vec<LabOrderSummary>, AppError> {
-    lab_repo::list_orders(&db::open(db_path)?, 500)
 }
 
 pub fn list_visit_orders(db_path: &Path, visit_id: i64) -> Result<Vec<LabOrder>, AppError> {
@@ -1161,7 +1175,8 @@ mod tests {
             Some(25_000)
         );
 
-        for actor in [actor(Role::Doctor), actor(Role::Lab)] {
+        let doctor = doctor_scope::linked_doctor_for_visit(&path, visit_id);
+        for actor in [doctor, actor(Role::Lab)] {
             let tests = list_tests_for(&path, false, &actor).expect("tests");
             assert!(tests.iter().all(|test| test.price_paise.is_none()));
             assert!(serde_json::to_value(&tests[0])

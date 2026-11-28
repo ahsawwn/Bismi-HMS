@@ -11,8 +11,8 @@ pub fn get_consultation(
     visit_id: i64,
     state: State<'_, AppState>,
 ) -> Result<Option<Consultation>, AppError> {
-    auth::require_any(&state, &auth::CLINICAL_READ_ROLES)?;
-    consultation_service::get(&state.db_path, visit_id)
+    let actor = auth::require_any(&state, &auth::CLINICAL_READ_ROLES)?;
+    consultation_service::get_for(&state.db_path, visit_id, &actor)
 }
 
 #[tauri::command]
