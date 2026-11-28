@@ -1,0 +1,84 @@
+//! Lab-led walk-in flow: patient, visit, tests and a reception billing handoff.
+//! No prices or invoice numbers ever cross this boundary.
+
+use std::path::Path;
+
+use crate::db::{
+    self,
+    repositories::{print_request_repo, shift_repo},
+};
+use crate::errors::AppError;
+use crate::models::lab::CreateLabOrder;
+use crate::models::lab_intake::{LabIntakeResult, NewLabIntake};
+use crate::models::user::{Role, SessionUser};
+use crate::models::visit::CreateVisit;
+use crate::services::{audit_service, lab_service, patient_service, visit_service};
+
+const HANDOFF_NOTE: &str = "Lab intake — send to reception for invoice";
+
+pub fn create(
+    db_path: &Path,
+    actor: &SessionUser,
+    input: NewLabIntake,
+) -> Result<LabIntakeResult, AppError> {
+    if !matches!(actor.role, Role::Admin | Role::Lab) {
+        return Err(AppError::Domain {
+            code: "FORBIDDEN".into(),
+            message: "Your role cannot register lab patients".into(),
+        });
+    }
+    if input.test_ids.is_empty() && input.profile_ids.is_empty() {
+        return Err(AppError::Validation("select at least one lab test".into()));
+    }
+
+    let patient = patient_service::create_or_find(db_path, input.patient)?;
+    let mut connection = db::open(db_path)?;
+    let shift = shift_repo::active(&connection)?.ok_or_else(|| AppError::Domain {
+        code: "SHIFT_CLOSED".into(),
+        message: "Open a shift before registering a lab patient".into(),
+    })?;
+
+    let transaction = connection.transaction()?;
+    let visit = visit_service::create_in(
+        &transaction,
+        &CreateVisit {
+            shift_id: shift.id,
+            patient_id: patient.id,
+            doctor_id: None,
+            notes: Some(HANDOFF_NOTE.into()),
+        },
+    )?;
+    let order = lab_service::create_order_in(
+        &transaction,
+        CreateLabOrder {
+            visit_id: visit.id,
+            test_ids: input.test_ids,
+            profile_ids: input.profile_ids,
+            notes: input.notes,
+        },
+    )?;
+    let handoff_id = print_request_repo::insert(
+        &transaction,
+        visit.id,
+        Some(order.id),
+        "billing_handoff",
+        &actor.username,
+        "approved",
+    )?;
+    audit_service::record_in(
+        &transaction,
+        "lab_intake.created",
+        "visit",
+        Some(&visit.id.to_string()),
+        &format!("Sent {} to reception for billing", patient.name),
+        Some(&actor.username),
+    )?;
+    transaction.commit()?;
+
+    Ok(LabIntakeResult {
+        patient_id: patient.id,
+        visit_id: visit.id,
+        lab_order_id: order.id,
+        handoff_id,
+    })
+}

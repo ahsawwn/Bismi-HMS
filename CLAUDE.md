@@ -94,7 +94,7 @@ is in `src/features/auth/lib/roles.ts`. Never change role definitions casually.
 | admin | Everything: settings, users, audit, backup, close shift | `/` |
 | reception | Front desk (queue, visits, patients), open shift, charges, IPD admit, finance reads | `/queue` |
 | doctor | Clinical only: doctor desk (own tokens), visits/patients read, consultations, prescriptions, lab orders, IPD read. **No money.** | `/doctor/queue` |
-| lab | Lab orders/results/refusals, lab test reads. **No money.** | `/labs` |
+| lab | Lab orders/results/refusals, test catalog, and lab-led patient intake with a billing handoff to reception. **No money.** | `/labs` |
 | pharmacy | Pharmacy items, stock movements, low-stock | `/pharmacy` |
 | accountant | Dashboard, invoices, income, expenses, payroll, daily records, reports | `/dashboard` |
 

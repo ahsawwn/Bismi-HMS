@@ -103,6 +103,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     items: [
       { to: "/labs", label: "Lab Queue", shortLabel: "Labs", icon: FlaskConical },
       {
+        to: "/labs/intake",
+        label: "New Lab Patient",
+        shortLabel: "Intake",
+        icon: UserRound,
+        roles: ["admin", "lab"],
+      },
+      {
         to: "/labs/tests",
         label: "Test Catalog",
         shortLabel: "Tests",

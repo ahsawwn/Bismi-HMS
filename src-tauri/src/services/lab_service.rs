@@ -1,5 +1,7 @@
 use std::path::Path;
 
+use rusqlite::Connection;
+
 use crate::db::{
     self,
     repositories::{lab_repo, visit_repo},
@@ -412,15 +414,24 @@ pub fn get_order(db_path: &Path, id: i64) -> Result<LabOrder, AppError> {
 /// charge id so a refusal can void that exact unpaid charge. Cancelling an
 /// order still never removes charges.
 pub fn create_order(db_path: &Path, input: CreateLabOrder) -> Result<LabOrder, AppError> {
+    let mut connection = db::open(db_path)?;
+    let transaction = connection.transaction()?;
+    let order = create_order_in(&transaction, input)?;
+    transaction.commit()?;
+    Ok(order)
+}
+
+/// Transaction-safe order creation shared with the lab intake flow.
+pub(crate) fn create_order_in(
+    connection: &Connection,
+    input: CreateLabOrder,
+) -> Result<LabOrder, AppError> {
     if input.visit_id <= 0 {
         return Err(AppError::Validation("visitId must be positive".into()));
     }
     validate_optional(&input.notes, 500, "notes")?;
+    visit_service::assert_mutable_on(connection, input.visit_id)?;
 
-    let mut connection = db::open(db_path)?;
-    visit_service::assert_mutable_on(&connection, input.visit_id)?;
-
-    let transaction = connection.transaction()?;
     let mut items: Vec<lab_repo::NewOrderItem> = Vec::new();
     let covered = |items: &[lab_repo::NewOrderItem], id: i64| items.iter().any(|i| i.test_id == id);
     // Profiles are expanded server-side so prices, active flags and test
@@ -431,14 +442,14 @@ pub fn create_order(db_path: &Path, input: CreateLabOrder) -> Result<LabOrder, A
             continue;
         }
         seen_profiles.push(*profile_id);
-        let profile = lab_repo::find_profile(&transaction, *profile_id)?
+        let profile = lab_repo::find_profile(connection, *profile_id)?
             .ok_or_else(|| AppError::NotFound(format!("lab profile {profile_id}")))?;
-        let member_ids = lab_repo::expand_profiles(&transaction, &[*profile_id])?;
+        let member_ids = lab_repo::expand_profiles(connection, &[*profile_id])?;
         let bundle_price = profile.price_paise.unwrap_or(0);
         let bundled = bundle_price > 0;
         if bundled {
             let description = format!("Profile: {}", profile.name);
-            add_lab_charge(&transaction, input.visit_id, description, bundle_price)?;
+            add_lab_charge(connection, input.visit_id, description, bundle_price)?;
         }
         for test_id in member_ids {
             if covered(&items, test_id) {
@@ -447,7 +458,7 @@ pub fn create_order(db_path: &Path, input: CreateLabOrder) -> Result<LabOrder, A
             let charge_id = if bundled {
                 None
             } else {
-                Some(charge_for_test(&transaction, input.visit_id, test_id)?)
+                Some(charge_for_test(connection, input.visit_id, test_id)?)
             };
             items.push(lab_repo::NewOrderItem {
                 test_id,
@@ -463,7 +474,7 @@ pub fn create_order(db_path: &Path, input: CreateLabOrder) -> Result<LabOrder, A
         if covered(&items, *test_id) {
             continue;
         }
-        let charge_id = Some(charge_for_test(&transaction, input.visit_id, *test_id)?);
+        let charge_id = Some(charge_for_test(connection, input.visit_id, *test_id)?);
         items.push(lab_repo::NewOrderItem {
             test_id: *test_id,
             charge_id,
@@ -476,9 +487,7 @@ pub fn create_order(db_path: &Path, input: CreateLabOrder) -> Result<LabOrder, A
     if items.len() > 100 {
         return Err(AppError::Validation("at most 100 tests per order".into()));
     }
-    let order = lab_repo::create_order(&transaction, &input, &items)?;
-    transaction.commit()?;
-    Ok(order)
+    lab_repo::create_order(connection, &input, &items)
 }
 
 fn add_lab_charge(

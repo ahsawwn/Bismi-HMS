@@ -68,7 +68,9 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "delete_prescription" | "create_iv_recording" => &PRESCRIBER_ROLES,
 
         "create_lab_test" | "update_lab_test" | "create_lab_profile" | "update_lab_profile"
-        | "set_lab_order_status" | "record_lab_result" | "refuse_lab_item" => &LAB_ROLES,
+        | "create_lab_intake" | "set_lab_order_status" | "record_lab_result" | "refuse_lab_item" => {
+            &LAB_ROLES
+        }
         "request_print" => &PRINT_REQUEST_ROLES,
         "poll_print_request" | "mark_printed" | "list_print_inbox" | "generate_print_request_pdf"
         // These two are desktop-only Tauri commands. They have no HTTP dispatcher
@@ -132,6 +134,7 @@ mod tests {
             Some(&CONSULT_ROLES[..])
         );
         assert_eq!(capabilities_for("create_visit"), Some(&DESK_ROLES[..]));
+        assert_eq!(capabilities_for("create_lab_intake"), Some(&LAB_ROLES[..]));
         assert_eq!(capabilities_for("list_expenses"), Some(&FINANCE_ROLES[..]));
         assert_eq!(capabilities_for("list_invoices"), Some(&FINANCE_ROLES[..]));
         assert_eq!(capabilities_for("list_payroll"), Some(&ADMIN_ONLY[..]));

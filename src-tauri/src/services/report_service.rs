@@ -446,6 +446,9 @@ pub fn print_request_bytes(db_path: &Path, request_id: i64) -> Result<Vec<u8>, A
         }
         "invoice" => Ok(build_invoice(db_path, request.visit_id, false)?.into_bytes()?),
         "packet" => Ok(build_print_packet(db_path, request.visit_id)?.into_bytes()?),
+        "billing_handoff" => Err(AppError::Validation(
+            "Billing handoffs are opened as visits, not printed as PDFs".into(),
+        )),
         other => Err(AppError::Validation(format!("Unknown print kind: {other}"))),
     }
 }

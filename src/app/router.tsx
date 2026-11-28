@@ -16,6 +16,7 @@ const ExpensesPage = lazy(() => import("@/features/expenses/ExpensesPage"));
 const IncomePage = lazy(() => import("@/features/income/IncomePage"));
 const InvoicesPage = lazy(() => import("@/features/invoices/InvoicesPage"));
 const IpdPage = lazy(() => import("@/features/ipd/IpdPage"));
+const LabIntakePage = lazy(() => import("@/features/labs/LabIntakePage"));
 const LabProfilesPage = lazy(() => import("@/features/labs/LabProfilesPage"));
 const LabsPage = lazy(() => import("@/features/labs/LabsPage"));
 const LabTestsPage = lazy(() => import("@/features/labs/LabTestsPage"));
@@ -61,6 +62,7 @@ export const router = createBrowserRouter([
           { path: "patients", element: <PatientsPage /> },
           { path: "patients/:id", element: <PatientDetailPage /> },
           { path: "labs", element: <LabsPage /> },
+          { path: "labs/intake", element: <LabIntakePage /> },
           { path: "labs/tests", element: <LabTestsPage /> },
           { path: "labs/profiles", element: <LabProfilesPage /> },
           { path: "lab/print-approvals", element: <PrintApprovalsPage /> },

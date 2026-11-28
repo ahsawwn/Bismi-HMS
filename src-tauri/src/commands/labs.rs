@@ -8,7 +8,8 @@ use crate::models::lab::{
     LabProfile, LabTest, RecordLabResult, RefuseLabItem, SetLabOrderStatus, SetLabTestPrice,
     UpdateLabProfile, UpdateLabTest,
 };
-use crate::services::lab_service;
+use crate::models::lab_intake::{LabIntakeResult, NewLabIntake};
+use crate::services::{lab_intake_service, lab_service};
 
 #[tauri::command]
 pub fn list_lab_tests(state: State<'_, AppState>) -> Result<Vec<LabTest>, AppError> {
@@ -114,6 +115,16 @@ pub fn create_lab_order(
 ) -> Result<LabOrder, AppError> {
     let actor = auth::require_any(&state, &auth::PRESCRIBER_ROLES)?;
     lab_service::create_order_for(&state.db_path, input, &actor)
+}
+
+/// Lab-only intake: registers the patient and hands billing to reception.
+#[tauri::command]
+pub fn create_lab_intake(
+    input: NewLabIntake,
+    state: State<'_, AppState>,
+) -> Result<LabIntakeResult, AppError> {
+    let actor = auth::require_any(&state, &auth::LAB_ROLES)?;
+    lab_intake_service::create(&state.db_path, &actor, input)
 }
 
 #[tauri::command]
