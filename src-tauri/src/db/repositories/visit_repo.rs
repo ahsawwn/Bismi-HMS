@@ -182,6 +182,20 @@ pub fn delete_visit(connection: &Connection, id: i64) -> Result<bool, AppError> 
     Ok(connection.execute("DELETE FROM visits WHERE id = ?1", params![id])? > 0)
 }
 
+/// Keep admissions and stock movements as history, but drop their visit link so
+/// an admin can delete a bad visit without breaking foreign keys.
+pub fn unlink_external_references(connection: &Connection, id: i64) -> Result<(), AppError> {
+    connection.execute(
+        "UPDATE admissions SET visit_id = NULL WHERE visit_id = ?1",
+        params![id],
+    )?;
+    connection.execute(
+        "UPDATE pharmacy_movements SET visit_id = NULL WHERE visit_id = ?1",
+        params![id],
+    )?;
+    Ok(())
+}
+
 pub fn status(connection: &Connection, id: i64) -> Result<Option<String>, AppError> {
     Ok(connection
         .query_row("SELECT status FROM visits WHERE id = ?1", params![id], |row| row.get(0))

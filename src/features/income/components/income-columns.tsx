@@ -3,6 +3,7 @@ import { format, parseISO } from "date-fns";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { DataTableColumnHeader } from "@/shared/components/data-table/DataTableColumnHeader";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -16,6 +17,9 @@ import type { Income } from "../schemas/incomeSchema";
 
 function IncomeRowActions({ income }: { income: Income }) {
   const deleteIncome = useDeleteIncome();
+  const { canDelete } = usePermissions();
+
+  if (!canDelete) return null;
 
   return (
     <AlertDialog>

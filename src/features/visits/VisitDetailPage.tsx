@@ -38,7 +38,7 @@ export default function VisitDetailPage() {
   const navigate = useNavigate();
   const visitId = Number(id);
   const { user } = useAuth();
-  const { canViewBilling, canPrintPackets } = usePermissions();
+  const { canViewBilling, canPrintPackets, canDelete } = usePermissions();
   const canPrintReceipt = canAccess(user?.role, DESK_ROLES);
   const preferences = usePrintPreferences(canPrintReceipt);
   const visit = useVisit(visitId);
@@ -166,7 +166,7 @@ export default function VisitDetailPage() {
               ))}
             </>
           )}
-          {!readOnly && (
+          {canDelete && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button size="sm" variant="ghost" className="ml-auto text-destructive">
@@ -177,9 +177,7 @@ export default function VisitDetailPage() {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete this visit?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    {canViewBilling
-                      ? "All charges on this visit will be removed. This cannot be undone."
-                      : "This visit will be permanently removed. This cannot be undone."}
+                    "All charges and clinical records on this visit will be removed. This cannot be undone."
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -230,7 +228,7 @@ export default function VisitDetailPage() {
                 <span className="font-medium">{charge.description}</span>
                 <span className="text-xs capitalize text-muted-foreground">{charge.paidMethod ?? "unpaid"}</span>
                 <span className="ml-auto font-medium tabular-nums">{formatMoney(charge.amountPaise)}</span>
-                {!readOnly && (
+                {!readOnly && canDelete && (
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
                       <Button variant="ghost" size="icon-sm" aria-label={`Delete ${charge.description}`}>

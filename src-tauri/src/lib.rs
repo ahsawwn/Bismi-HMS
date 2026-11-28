@@ -80,8 +80,9 @@ use crate::commands::roles::{create_role, list_role_profiles, list_roles, update
 use crate::commands::search::global_search;
 use crate::commands::settings::{get_print_preferences, list_settings, set_setting};
 use crate::commands::shifts::{
-    close_shift, create_shift_definition, get_active_shift, get_current_shift,
-    list_shift_definitions, list_shifts, open_shift, update_shift_definition,
+    close_shift, create_shift_definition, delete_shift, delete_shift_definition,
+    get_active_shift, get_current_shift, list_shift_definitions, list_shifts, open_shift,
+    update_shift_definition,
 };
 use crate::commands::staff::{
     create_staff, deactivate_staff, list_staff, reactivate_staff, update_staff,
@@ -255,6 +256,8 @@ pub fn run() {
             list_shift_definitions,
             create_shift_definition,
             update_shift_definition,
+            delete_shift_definition,
+            delete_shift,
             list_staff,
             create_staff,
             update_staff,

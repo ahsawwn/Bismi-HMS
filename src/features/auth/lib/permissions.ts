@@ -22,3 +22,8 @@ export function canPrintPackets(user: SessionUser | null | undefined): boolean {
 export function canManageIpd(user: SessionUser | null | undefined): boolean {
   return hasCapability(user, "desk");
 }
+
+/** Destructive corrections are reserved for the administrator. */
+export function canDelete(user: SessionUser | null | undefined): boolean {
+  return hasCapability(user, "admin");
+}

@@ -453,6 +453,11 @@ pub fn call(
             ok(shift_service::close(db, input, &user.username))
         }
         "list_shifts" => ok(shift_service::list(db)),
+        "delete_shift" => ok(shift_service::delete(
+            db,
+            arg_i64(&args, "id")?,
+            &user.username,
+        )),
         "list_shift_definitions" => ok(shift_definition_service::list(db)),
         "create_shift_definition" => ok(shift_definition_service::create(
             db,
@@ -468,6 +473,11 @@ pub fn call(
                 &user.username,
             ))
         }
+        "delete_shift_definition" => ok(shift_definition_service::delete(
+            db,
+            arg_i64(&args, "id")?,
+            &user.username,
+        )),
 
         // Staff.
         "list_staff" => ok(staff_service::list(db)),
@@ -518,7 +528,7 @@ pub fn call(
             arg_i64(&args, "id")?,
             &user.username,
         )),
-        "delete_visit" => ok(visit_service::delete_visit(
+        "delete_visit" => ok(visit_service::delete_visit_as_admin(
             db,
             arg_i64(&args, "id")?,
             &user.username,

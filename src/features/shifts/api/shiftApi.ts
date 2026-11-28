@@ -40,6 +40,10 @@ export function listShifts(): Promise<Shift[]> {
   return apiCall("GET", "/list_shifts", undefined, z.array(shiftSchema));
 }
 
+export function deleteShift(id: number): Promise<boolean> {
+  return apiCall("POST", "/delete_shift", { id }, z.boolean());
+}
+
 export function listShiftDefinitions(): Promise<ShiftDefinition[]> {
   return apiCall("GET", "/list_shift_definitions", undefined, z.array(shiftDefinitionSchema));
 }
@@ -65,4 +69,8 @@ export function updateShiftDefinition(
     { id, input: updateShiftDefinitionSchema.parse(input) },
     shiftDefinitionSchema
   );
+}
+
+export function deleteShiftDefinition(id: number): Promise<boolean> {
+  return apiCall("POST", "/delete_shift_definition", { id }, z.boolean());
 }

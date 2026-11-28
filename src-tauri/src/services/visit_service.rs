@@ -15,6 +15,9 @@ use crate::models::visit::{
 };
 use crate::services::{audit_service, doctor_scope, settings_service};
 
+#[cfg(test)]
+mod admin_delete_tests;
+
 pub fn list(db_path: &Path, shift_id: Option<i64>) -> Result<Vec<Visit>, AppError> {
     let connection = db::open(db_path)?;
     match shift_id {
@@ -224,6 +227,7 @@ pub fn delete_charge(db_path: &Path, id: i64, actor: &str) -> Result<bool, AppEr
     Ok(deleted)
 }
 
+#[cfg(test)]
 pub fn delete_visit(db_path: &Path, id: i64, actor: &str) -> Result<bool, AppError> {
     require_id(id)?;
     let mut connection = db::open(db_path)?;
@@ -238,6 +242,32 @@ pub fn delete_visit(db_path: &Path, id: i64, actor: &str) -> Result<bool, AppErr
         &format!("Deleted visit {id} and its charges"),
         Some(actor),
     )?;
+    transaction.commit()?;
+    Ok(deleted)
+}
+
+/// Admin-only hard delete. Bypasses the desk-side freeze so a bad visit can be
+/// corrected, while preserving invoice sequence rows and non-visit history.
+pub fn delete_visit_as_admin(
+    db_path: &Path,
+    id: i64,
+    actor: &str,
+) -> Result<bool, AppError> {
+    require_id(id)?;
+    let mut connection = db::open(db_path)?;
+    let transaction = connection.transaction()?;
+    visit_repo::unlink_external_references(&transaction, id)?;
+    let deleted = visit_repo::delete_visit(&transaction, id)?;
+    if deleted {
+        audit_service::record_in(
+            &transaction,
+            "visit.delete_admin",
+            "visit",
+            Some(&id.to_string()),
+            &format!("Administrator deleted visit {id} and its linked records"),
+            Some(actor),
+        )?;
+    }
     transaction.commit()?;
     Ok(deleted)
 }

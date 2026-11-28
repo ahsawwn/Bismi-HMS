@@ -3,6 +3,7 @@ import { format, parseISO } from "date-fns";
 import { MoreHorizontal, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { DataTableColumnHeader } from "@/shared/components/data-table/DataTableColumnHeader";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -17,6 +18,9 @@ import type { Expense } from "../schemas/expenseSchema";
 
 function ExpenseRowActions({ expense }: { expense: Expense }) {
   const deleteExpense = useDeleteExpense();
+  const { canDelete } = usePermissions();
+
+  if (!canDelete) return null;
 
   return (
     <DropdownMenu>

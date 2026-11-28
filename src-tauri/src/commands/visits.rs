@@ -56,12 +56,12 @@ pub fn add_visit_charge(
 
 #[tauri::command]
 pub fn delete_visit_charge(id: i64, state: State<'_, AppState>) -> Result<bool, AppError> {
-    let actor = auth::require_any(&state, &auth::DESK_ROLES)?;
+    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
     visit_service::delete_charge(&state.db_path, id, &actor.username)
 }
 
 #[tauri::command]
 pub fn delete_visit(id: i64, state: State<'_, AppState>) -> Result<bool, AppError> {
-    let actor = auth::require_any(&state, &auth::DESK_ROLES)?;
-    visit_service::delete_visit(&state.db_path, id, &actor.username)
+    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    visit_service::delete_visit_as_admin(&state.db_path, id, &actor.username)
 }

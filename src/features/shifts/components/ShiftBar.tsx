@@ -5,7 +5,7 @@ import { format } from "date-fns";
 import { LogOut } from "lucide-react";
 import { toast } from "sonner";
 
-import { useAuthStatus } from "@/features/auth/hooks/useAuth";
+import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -16,6 +16,7 @@ import { Label } from "@/shared/components/ui/label";
 import { MoneyInput, moneyInputOptions } from "@/shared/components/ui/money-input";
 import { Badge } from "@/shared/components/ui/badge";
 import { useActiveShift, useCloseShift } from "../hooks/useShifts";
+import { DeleteShiftButton } from "./DeleteShiftButton";
 import {
   closeShiftSchema,
   type CloseShiftInput,
@@ -24,10 +25,7 @@ import {
 
 export function ShiftBar({ shift }: { shift: ShiftContext }) {
   const [open, setOpen] = useState(false);
-  const auth = useAuthStatus();
-  const canClose =
-    auth.data?.currentUser?.role === "admin" ||
-    auth.data?.currentUser?.role === "reception";
+  const { canDelete } = usePermissions();
 
   return (
     <div className="mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border bg-card px-4 py-3 text-sm">
@@ -38,16 +36,19 @@ export function ShiftBar({ shift }: { shift: ShiftContext }) {
       <span className="text-muted-foreground">
         Opened {format(new Date(shift.openedAt), "h:mm a")}
       </span>
-      {canClose && (
-        <AlertDialog open={open} onOpenChange={setOpen}>
-          <AlertDialogTrigger asChild>
-            <Button variant="outline" size="sm" className="ml-auto">
-              <LogOut /> Close shift
-            </Button>
-          </AlertDialogTrigger>
-          {open && <CloseShiftForm key={shift.id} shift={shift} onDone={() => setOpen(false)} />}
-        </AlertDialog>
-      )}
+      <div className="ml-auto flex items-center gap-2">
+        {canDelete && <DeleteShiftButton shiftId={shift.id} />}
+        {canDelete && (
+          <AlertDialog open={open} onOpenChange={setOpen}>
+            <AlertDialogTrigger asChild>
+              <Button variant="outline" size="sm">
+                <LogOut /> Close shift
+              </Button>
+            </AlertDialogTrigger>
+            {open && <CloseShiftForm key={shift.id} shift={shift} onDone={() => setOpen(false)} />}
+          </AlertDialog>
+        )}
+      </div>
     </div>
   );
 }
