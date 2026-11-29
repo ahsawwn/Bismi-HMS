@@ -1,10 +1,19 @@
-//! Send raw ESC/POS bytes to the default printer. No PDF reader or browser is
-//! involved: Windows receives a RAW print job, CUPS receives a raw `lp` job.
+//! Send raw ESC/POS bytes straight to a thermal printer. No PDF reader or
+//! browser is involved: Windows receives a RAW job, CUPS receives raw `lp`.
 
 use crate::errors::AppError;
 
+/// Print to the OS default printer.
 pub fn print(bytes: &[u8]) -> Result<(), AppError> {
-    platform::print(bytes)
+    platform::print(bytes, None)
+}
+
+/// Print to a configured printer name, falling back to the OS default.
+pub fn print_to(bytes: &[u8], printer: Option<&str>) -> Result<(), AppError> {
+    match printer.map(str::trim).filter(|name| !name.is_empty()) {
+        Some(name) => platform::print(bytes, Some(name)),
+        None => print(bytes),
+    }
 }
 
 fn raw_error(message: impl Into<String>) -> AppError {
@@ -86,13 +95,17 @@ mod platform {
         Ok(String::from_utf16_lossy(&buffer[..end]))
     }
 
-    pub(super) fn print(bytes: &[u8]) -> Result<(), AppError> {
-        let name = wide(&default_printer()?);
+    pub(super) fn print(bytes: &[u8], printer: Option<&str>) -> Result<(), AppError> {
+        let label = match printer.map(str::trim).filter(|name| !name.is_empty()) {
+            Some(name) => name.to_owned(),
+            None => default_printer()?,
+        };
+        let name = wide(&label);
         let mut handle = ptr::null_mut();
         if unsafe { OpenPrinterW(name.as_ptr(), &mut handle, ptr::null_mut()) } == 0 {
             let code = unsafe { GetLastError() };
             return Err(raw_error(format!(
-                "Windows could not open the default printer (error {code})."
+                "Windows could not open '{label}' (error {code}). Check the printer name in Settings."
             )));
         }
 
@@ -154,11 +167,15 @@ mod platform {
     use super::raw_error;
     use crate::errors::AppError;
 
-    pub(super) fn print(bytes: &[u8]) -> Result<(), AppError> {
+    pub(super) fn print(bytes: &[u8], printer: Option<&str>) -> Result<(), AppError> {
         let path = std::env::temp_dir().join(format!("bch-receipt-{}.bin", uuid::Uuid::new_v4()));
         std::fs::write(&path, bytes).map_err(|error| raw_error(error.to_string()))?;
-        let output = Command::new("lp")
-            .args(["-o", "raw"])
+        let mut command = Command::new("lp");
+        command.args(["-o", "raw"]);
+        if let Some(name) = printer.map(str::trim).filter(|name| !name.is_empty()) {
+            command.args(["-d", name]);
+        }
+        let output = command
             .arg(&path)
             .output()
             .map_err(|error| raw_error(error.to_string()))?;

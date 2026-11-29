@@ -33,6 +33,12 @@ export type SettingsFormValues = z.infer<typeof settingsFormSchema>;
 export const invoiceFormatSchema = z.enum(["80mm", "half-a4"]);
 export type InvoiceFormat = z.infer<typeof invoiceFormatSchema>;
 
+export const thermalHospitalFontSchema = z.enum(["regular", "bold", "double-height"]);
+export type ThermalHospitalFont = z.infer<typeof thermalHospitalFontSchema>;
+
+export const thermalPaperWidthSchema = z.enum(["80mm", "58mm"]);
+export type ThermalPaperWidth = z.infer<typeof thermalPaperWidthSchema>;
+
 export const printPreferencesSchema = z.object({
   autoTokenSlip: z.boolean(),
   autoInvoiceReceipt: z.boolean(),
@@ -45,6 +51,10 @@ export const printingFormSchema = z.object({
   autoTokenSlip: z.boolean(),
   autoInvoiceReceipt: z.boolean(),
   thermalPrinterName: z.string().trim().max(200),
+  thermalLogoEnabled: z.boolean(),
+  thermalHospitalFont: thermalHospitalFontSchema,
+  thermalPaperWidth: thermalPaperWidthSchema,
+  thermalLineGapDots: z.number().int().min(0, "Use 0-8 dots").max(8, "Use 0-8 dots"),
   thermalFooterMessage: z
     .string()
     .trim()

@@ -10,6 +10,16 @@ pub fn all(db_path: &Path) -> Result<Vec<(String, String)>, AppError> {
     settings_repo::all(&db::open(db_path)?)
 }
 
+/// Exact Windows/CUPS printer name selected in Settings. Blank means default.
+pub fn thermal_printer_name(db_path: &Path) -> Result<Option<String>, AppError> {
+    let connection = db::open(db_path)?;
+    Ok(
+        settings_repo::get(&connection, "print.thermal_printer_name")?
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty()),
+    )
+}
+
 /// Safe subset of settings needed by the front desk; no paths, ports or money.
 pub fn print_preferences(db_path: &Path) -> Result<PrintPreferences, AppError> {
     let connection = db::open(db_path)?;

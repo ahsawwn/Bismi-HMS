@@ -1,14 +1,12 @@
 //! Small ESC/POS writer: dithered logo, crisp text, aligned compact rows.
 
-/// POS-80 is an 80mm printer: 576 dots / 12-dot Font A = 48 columns.
-/// Using 32 columns (the 58mm width) leaves a third of the paper blank.
-pub const COLUMNS: usize = 48;
+use super::thermal_style::ThermalStyle;
+
 pub const ESC: u8 = 0x1b;
 pub const GS: u8 = 0x1d;
 
-/// Font A is 24 dots tall; four spare dots give a small readable gap.
+/// Font A is 24 dots tall; the saved gap adds breathing room between rows.
 const LINE_HEIGHT_DOTS: u8 = 24;
-const LINE_GAP_DOTS: u8 = 4;
 
 const LOGO: &[u8] = include_bytes!("logo_dithered.bin");
 const LOGO_BYTES_PER_ROW: u8 = 8;
@@ -16,11 +14,15 @@ const LOGO_ROWS: u8 = 64;
 
 pub struct EscPos {
     bytes: Vec<u8>,
+    style: ThermalStyle,
 }
 
 impl EscPos {
-    pub fn new() -> Self {
-        let mut receipt = Self { bytes: Vec::new() };
+    pub fn styled(style: ThermalStyle) -> Self {
+        let mut receipt = Self {
+            bytes: Vec::new(),
+            style,
+        };
         receipt.command(&[ESC, b'@']);
         receipt.command(&[ESC, b't', 0]);
         receipt.line_spacing(1);
@@ -34,7 +36,7 @@ impl EscPos {
     fn line_spacing(&mut self, height: u8) {
         let dots = LINE_HEIGHT_DOTS
             .saturating_mul(height)
-            .saturating_add(LINE_GAP_DOTS);
+            .saturating_add(self.style.line_gap_dots);
         self.command(&[ESC, b'3', dots]);
     }
 
@@ -65,11 +67,11 @@ impl EscPos {
 
     /// Centred header/footer text must not wrap onto a second row.
     pub fn fitted_line(&mut self, value: &str) {
-        self.line(&clean(value, COLUMNS));
+        self.line(&clean(value, self.style.columns));
     }
 
     pub fn rule(&mut self, character: char) {
-        self.line(&character.to_string().repeat(COLUMNS));
+        self.line(&character.to_string().repeat(self.style.columns));
     }
 
     pub fn section(&mut self, title: &str) {
@@ -83,10 +85,10 @@ impl EscPos {
     pub fn row(&mut self, left: &str, right: &str) {
         let right = clean(right, 16);
         let right_len = right.chars().count();
-        let left_limit = COLUMNS.saturating_sub(right_len + 1);
+        let left_limit = self.style.columns.saturating_sub(right_len + 1);
         let left = clean(left, left_limit);
         let left_len = left.chars().count();
-        let gap = COLUMNS.saturating_sub(left_len + right_len);
+        let gap = self.style.columns.saturating_sub(left_len + right_len);
         self.line(&format!("{left}{}{right}", " ".repeat(gap)));
     }
 
@@ -98,7 +100,7 @@ impl EscPos {
             } else {
                 format!("{line} {word}")
             };
-            if !line.is_empty() && candidate.chars().count() > COLUMNS {
+            if !line.is_empty() && candidate.chars().count() > self.style.columns {
                 self.line(&line);
                 line = word.to_owned();
             } else {
@@ -110,7 +112,11 @@ impl EscPos {
         }
     }
 
+    /// The raster logo is embedded, but staff can hide it from Settings.
     pub fn logo(&mut self) {
+        if !self.style.logo_enabled {
+            return;
+        }
         self.align(1);
         self.command(&[GS, b'v', b'0', 0, LOGO_BYTES_PER_ROW, 0, LOGO_ROWS, 0]);
         self.bytes.extend_from_slice(LOGO);
@@ -137,35 +143,5 @@ fn clean(value: &str, limit: usize) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn rows_keep_the_right_value_and_never_exceed_48_columns() {
-        // Skip init commands so the assertion measures the row alone.
-        let mut receipt = EscPos { bytes: Vec::new() };
-        receipt.row(
-            "A very long patient name that should be shortened",
-            "Rs 12,345.00",
-        );
-        let bytes = receipt.finish();
-        let text = String::from_utf8_lossy(&bytes);
-        let line = text.lines().next().unwrap();
-        assert_eq!(line.chars().count(), COLUMNS);
-        assert!(line.ends_with("Rs 12,345.00"));
-    }
-
-    #[test]
-    fn raster_logo_uses_a_complete_64_row_bitmap() {
-        let mut receipt = EscPos::new();
-        receipt.logo();
-        assert!(receipt
-            .bytes
-            .windows(8)
-            .any(|w| w == [GS, b'v', b'0', 0, 8, 0, 64, 0]));
-        assert_eq!(
-            LOGO.len(),
-            usize::from(LOGO_BYTES_PER_ROW) * usize::from(LOGO_ROWS)
-        );
-    }
-}
+#[path = "escpos_writer_tests.rs"]
+mod tests;

@@ -17,6 +17,7 @@ use crate::services::reports::html_receipt::{self, TokenReceipt};
 use crate::services::reports::pdf::pdf_thermal::{
     receipt_path, ThermalDoc, FONT_BODY, FONT_SMALL, FONT_SUBTITLE, FONT_TITLE, THERMAL_WIDTH_MM,
 };
+use crate::services::reports::thermal_style::ThermalStyle;
 use crate::services::{audit_service, doctor_scope};
 
 /// Records a thermal document being opened at the desk. No money is logged.
@@ -65,10 +66,12 @@ pub fn html(db_path: &Path, visit_id: i64) -> Result<String, AppError> {
 
 /// Raw hybrid logo/text stream for the default 80mm printer.
 pub fn escpos(db_path: &Path, visit_id: i64) -> Result<Vec<u8>, AppError> {
-    Ok(escpos_receipt::token_bytes(&model(
-        &db::open(db_path)?,
-        visit_id,
-    )?))
+    let connection = db::open(db_path)?;
+    let style = ThermalStyle::from_connection(&connection)?;
+    Ok(escpos_receipt::token_bytes_with_style(
+        &model(&connection, visit_id)?,
+        style,
+    ))
 }
 
 fn model(connection: &Connection, visit_id: i64) -> Result<TokenReceipt, AppError> {
