@@ -1,10 +1,8 @@
 import { useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
-import { Save } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
@@ -16,6 +14,7 @@ import { Textarea } from "@/shared/components/ui/textarea";
 import { printingFormSchema, type PrintingFormValues } from "../schemas/settingsSchema";
 import { useSettings, useUpdateSettings } from "../hooks/useSettings";
 import { SettingToggle } from "./SettingToggle";
+import { StickySaveBar } from "./StickySaveBar";
 
 type Field = keyof PrintingFormValues;
 
@@ -153,9 +152,12 @@ export function PrintingSettings() {
             name="displayShowFullName"
             label="Show full patient names on the waiting-screen display"
           />
-          <Button type="submit" disabled={update.isPending || !form.formState.isDirty}>
-            <Save /> {update.isPending ? "Saving…" : "Save printing settings"}
-          </Button>
+          <StickySaveBar
+            dirty={form.formState.isDirty}
+            saving={update.isPending}
+            onSave={() => void onSubmit()}
+            onReset={() => form.reset()}
+          />
         </form>
       </CardContent>
     </Card>
