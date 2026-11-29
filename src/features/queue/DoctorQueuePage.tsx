@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { format } from "date-fns";
 import { Megaphone, PhoneCall, Ticket } from "lucide-react";
 import { toast } from "sonner";
 
@@ -26,13 +25,14 @@ import {
   useQueue,
   useRecallToken,
 } from "./hooks/useQueue";
+import { useQueueBusinessDate } from "./hooks/useQueueBusinessDate";
 import type { VisitToken } from "./schemas/queueSchema";
 import { PageContainer } from "@/shared/components/layout/PageContainer";
 
 export default function DoctorQueuePage() {
   const { user } = useAuth();
   const doctors = useDoctors();
-  const [businessDate, setBusinessDate] = useState(() => format(new Date(), "yyyy-MM-dd"));
+  const [businessDate, setBusinessDate] = useQueueBusinessDate();
   const [doctorId, setDoctorId] = useState<number | null>(user?.doctorId ?? null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [calling, setCalling] = useState(false);

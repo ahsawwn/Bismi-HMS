@@ -73,7 +73,7 @@ export function FollowUpField({
                 key={chip.label}
                 type="button"
                 size="sm"
-                className="h-11 px-4 sm:h-8 sm:px-3"
+                className="h-11 px-4 sm:h-8 sm:px-3 sm:pointer-coarse:h-11 sm:pointer-coarse:px-4"
                 variant={active === chip.label ? "default" : "outline"}
                 aria-pressed={active === chip.label}
                 disabled={disabled}
@@ -88,7 +88,7 @@ export function FollowUpField({
             <Button
               type="button"
               size="sm"
-              className="h-11 px-4 sm:h-8 sm:px-3"
+              className="h-11 px-4 sm:h-8 sm:px-3 sm:pointer-coarse:h-11 sm:pointer-coarse:px-4"
               variant={active === "Custom" ? "default" : "outline"}
               aria-pressed={active === "Custom"}
               disabled={disabled}
