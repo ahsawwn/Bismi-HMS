@@ -13,7 +13,7 @@ import {
 } from "@/shared/components/ui/select";
 import type { LabIntakeInput } from "../../schemas/labIntakeSchema";
 
-const emptyToNull = { setValueAs: (value: unknown) => (value === "" ? null : String(value)) };
+const emptyToNull = { setValueAs: (value: unknown) => (value === "" || value === null || value === undefined ? null : String(value)) };
 
 /** Patient identity only — no billing fields live on this form. */
 export function PatientFields() {

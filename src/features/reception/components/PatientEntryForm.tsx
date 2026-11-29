@@ -115,7 +115,7 @@ export function PatientEntryForm({ onSuccess, onCancel }: PatientEntryFormProps)
         <Input
           id="reception-notes"
           placeholder="e.g. Walk-in, referred by clinic"
-          {...register("notes", { setValueAs: (value) => (value === "" ? null : String(value)) })}
+          {...register("notes", { setValueAs: (value) => (value === "" || value === null || value === undefined ? null : String(value)) })}
         />
       </div>
 

@@ -6,7 +6,7 @@ import { Label } from "@/shared/components/ui/label";
 import { ControlledMoneyInput } from "@/shared/components/ui/money-input";
 import type { UpdateLabTestInput } from "../../schemas/labSchema";
 
-const emptyToNull = (value: unknown) => (value === "" ? null : String(value));
+const emptyToNull = (value: unknown) => (value === "" || value === null || value === undefined ? null : String(value));
 
 function Field({
   id,

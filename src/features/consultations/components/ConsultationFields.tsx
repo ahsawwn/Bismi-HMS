@@ -5,7 +5,8 @@ import { Textarea } from "@/shared/components/ui/textarea";
 import type { SaveConsultationInput } from "../schemas/consultationSchema";
 import { FollowUpField } from "./FollowUpField";
 
-const emptyToNull = (value: unknown) => (value === "" ? null : String(value));
+const emptyToNull = (value: unknown) =>
+  value === "" || value === null || value === undefined ? null : String(value);
 
 const TEXT_FIELDS = [
   { name: "chiefComplaints", label: "Chief complaints (doctor)", hint: "In the patient's words, as told to you." },

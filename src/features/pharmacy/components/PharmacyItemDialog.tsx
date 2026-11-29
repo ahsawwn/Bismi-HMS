@@ -43,7 +43,7 @@ const defaults: CreatePharmacyItemInput = {
   expiryOn: null,
 };
 
-const emptyToNull = (value: unknown) => (value === "" ? null : String(value));
+const emptyToNull = (value: unknown) => (value === "" || value === null || value === undefined ? null : String(value));
 const numberValue = (value: unknown) =>
   value === "" || value === null || value === undefined ? 0 : Number(value);
 
