@@ -35,6 +35,14 @@ export function SettingsDirtyGuard({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  // Reload / window close can't be routed through useBlocker; ask the browser instead.
+  useEffect(() => {
+    if (!dirty) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [dirty]);
+
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname,
   );

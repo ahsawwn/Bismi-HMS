@@ -1,4 +1,5 @@
-import { NavLink } from "react-router-dom";
+import { useEffect, useRef } from "react";
+import { NavLink, useLocation } from "react-router-dom";
 
 import { cn } from "@/shared/lib/utils";
 import { SETTINGS_GROUPS, SETTINGS_TABS, type SettingsTab } from "../settings-tabs";
@@ -63,8 +64,20 @@ export function SettingsRail() {
 
 /** Mobile (<md): sticky, horizontally scrollable pill row. */
 export function SettingsPills() {
+  const ref = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
+
+  // Keep the active pill visible when the tab changes (deep links land far right).
+  useEffect(() => {
+    const nav = ref.current;
+    const active = nav?.querySelector<HTMLElement>('a[aria-current="page"]');
+    if (!nav || !active) return;
+    nav.scrollLeft = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+  }, [pathname]);
+
   return (
     <nav
+      ref={ref}
       aria-label="Settings sections"
       className="sticky top-14 z-20 -mx-4 overflow-x-auto border-b bg-background/95 px-4 py-2 backdrop-blur md:hidden"
     >
