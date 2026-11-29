@@ -18,6 +18,14 @@ pub fn get_lan_info(state: State<'_, AppState>) -> Result<LanInfo, AppError> {
     lan_guard::lan_info(&state.db_path)
 }
 
+/// Device-local and IPC-only (never dispatched over HTTP): the connect screen
+/// shows this device's own LAN address. It reads no hospital data, and it must
+/// work on Android where no session state is managed, so it has no role check.
+#[tauri::command]
+pub fn get_local_ip() -> Option<String> {
+    lan_guard::device_ip()
+}
+
 #[tauri::command]
 pub fn get_pdf_engine(
     kind: Option<String>,

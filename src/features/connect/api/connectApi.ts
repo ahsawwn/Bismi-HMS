@@ -1,8 +1,8 @@
-import { ApiError } from "@/shared/lib/api";
+import { ApiError, deviceCommand } from "@/shared/lib/api";
 import { httpProbe } from "@/shared/lib/http";
 import { getServerUrl, setServerUrl } from "@/shared/lib/serverConfig";
 import { writeToken } from "@/shared/lib/session";
-import { serverProbeSchema, serverUrlFromInput } from "../schemas/connectSchema";
+import { localIpSchema, serverProbeSchema, serverUrlFromInput } from "../schemas/connectSchema";
 
 export { getServerUrl };
 
@@ -36,4 +36,9 @@ export async function saveServer(address: string): Promise<string> {
   if (previous !== url) await writeToken(null);
   await setServerUrl(url);
   return url;
+}
+
+/** This phone's own LAN address (null in a browser or when not on Wi-Fi). */
+export async function getLocalIp(): Promise<string | null> {
+  return (await deviceCommand("get_local_ip", localIpSchema)) ?? null;
 }

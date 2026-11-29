@@ -94,6 +94,16 @@ fn resolve(override_ip: Override, detect: impl FnOnce() -> Vec<Ipv4Addr>) -> Vec
     }
 }
 
+/// This device's own private LAN address, from the same route probe the guard
+/// uses. Needs no database, so the Android client (no `AppState`) can call it
+/// to show staff which subnet the hospital server should be on.
+pub fn device_ip() -> Option<String> {
+    discover()
+        .into_iter()
+        .find(|ip| ip.is_private())
+        .map(|ip| ip.to_string())
+}
+
 /// Settings → Server & LAN: what was detected, what is stored, and what the
 /// guard actually uses.
 pub fn lan_info(db_path: &Path) -> Result<LanInfo, AppError> {

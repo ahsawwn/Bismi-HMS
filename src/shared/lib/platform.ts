@@ -6,7 +6,13 @@ import { isTauri } from "./tauri";
  * embedded server, so every call goes over HTTP to the configured server URL.
  */
 export function isAndroidApp(): boolean {
-  return isTauri() && typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
+  if (!isTauri()) return false;
+  const internals = (window as { __TAURI_INTERNALS__?: { metadata?: { currentPlatform?: string } } })
+    .__TAURI_INTERNALS__;
+  const platform = internals?.metadata?.currentPlatform;
+  if (platform) return platform === "android";
+  // Older runtimes may not expose metadata; the WebView user agent still says Android.
+  return typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
 }
 
 /** The phone shell needs a server address before anything else can work. */

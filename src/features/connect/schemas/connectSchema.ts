@@ -38,3 +38,11 @@ export type ConnectFormInput = z.infer<typeof connectFormSchema>;
  * exactly `{"ok":true}`, nothing that identifies the host or its data.
  */
 export const serverProbeSchema = z.object({ ok: z.literal(true) }).strict();
+
+/** `get_local_ip`: this device's private IPv4 address, or null. */
+export const localIpSchema = z.ipv4().nullable();
+
+/** "192.168.1.23" → "192.168.1." so staff only type the server's last number. */
+export function subnetPrefix(ip: string): string {
+  return ip.slice(0, ip.lastIndexOf(".") + 1);
+}
