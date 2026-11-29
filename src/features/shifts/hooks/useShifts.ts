@@ -63,7 +63,17 @@ export function useOpenShift() {
 
 export function useCloseShift() {
   const invalidate = useInvalidateShifts();
-  return useMutation({ mutationFn: closeShift, onSuccess: invalidate });
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: closeShift,
+    onSuccess: async () => {
+      // A non-admin close also checks the closer out with the same code.
+      await Promise.all([
+        invalidate(),
+        queryClient.invalidateQueries({ queryKey: ["attendance"] }),
+      ]);
+    },
+  });
 }
 
 export function useDeleteShift() {

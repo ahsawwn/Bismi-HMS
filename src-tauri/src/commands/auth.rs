@@ -5,7 +5,7 @@ use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::session::LoginResponse;
 use crate::models::user::{AuthStatus, ChangePassword, LoginInput, SessionUser, SetupAdmin};
-use crate::services::{auth_service, session_service};
+use crate::services::{auth_service, lan_guard, session_service};
 
 #[tauri::command]
 pub fn get_auth_status(state: State<'_, AppState>) -> Result<AuthStatus, AppError> {
@@ -34,14 +34,14 @@ pub fn setup_admin(
     input: SetupAdmin,
     state: State<'_, AppState>,
 ) -> Result<LoginResponse, AppError> {
-    let response = auth_service::setup_admin(&state.db_path, input)?;
+    let response = auth_service::setup_admin(&state.db_path, input, lan_guard::loopback())?;
     session_service::adopt(&state, &response.token)?;
     Ok(response)
 }
 
 #[tauri::command]
 pub fn login(input: LoginInput, state: State<'_, AppState>) -> Result<LoginResponse, AppError> {
-    let response = auth_service::login(&state.db_path, input)?;
+    let response = auth_service::login(&state.db_path, input, lan_guard::loopback())?;
     session_service::adopt(&state, &response.token)?;
     Ok(response)
 }

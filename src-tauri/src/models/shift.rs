@@ -41,6 +41,9 @@ pub struct CloseShift {
     pub shift_id: i64,
     pub actual_cash_paise: i64,
     pub notes: Option<String>,
+    /// Reception-issued 6-digit code; required for everyone except admin.
+    #[serde(default, alias = "otp_code")]
+    pub otp_code: Option<String>,
 }
 
 /// Admin-managed label shown in the shift picker. `code` is the stable key

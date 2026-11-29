@@ -1,3 +1,4 @@
+use std::net::IpAddr;
 use std::path::Path;
 
 use chrono::NaiveDate;
@@ -7,8 +8,10 @@ use crate::db::{
     repositories::{daily_record_repo, shift_repo},
 };
 use crate::errors::AppError;
+use crate::models::role::RoleProfile;
 use crate::models::shift::{CloseShift, OpenShift, Shift, ShiftContext};
-use crate::services::{audit_service, shift_definition_service};
+use crate::models::user::SessionUser;
+use crate::services::{attendance_service, audit_service, otp_service, shift_definition_service};
 
 #[cfg(test)]
 mod delete_tests;
@@ -63,7 +66,29 @@ pub fn open(db_path: &Path, input: OpenShift) -> Result<Shift, AppError> {
     Ok(shift)
 }
 
-pub fn close(db_path: &Path, input: CloseShift, closed_by: &str) -> Result<Shift, AppError> {
+/// Admin closes directly. Everyone else needs a reception-issued OTP, spent in
+/// the same transaction as the close; the closer is checked out with it too.
+pub fn close(
+    db_path: &Path,
+    input: CloseShift,
+    actor: &SessionUser,
+    client_ip: IpAddr,
+) -> Result<Shift, AppError> {
+    let result = close_inner(db_path, input, actor, client_ip);
+    otp_service::after_attempt(db_path, actor.id, result)
+}
+
+fn close_inner(
+    db_path: &Path,
+    input: CloseShift,
+    actor: &SessionUser,
+    client_ip: IpAddr,
+) -> Result<Shift, AppError> {
+    let closed_by = actor.username.as_str();
+    let needs_otp = actor.role != RoleProfile::Admin;
+    if needs_otp && input.otp_code.as_deref().is_none_or(|code| code.trim().is_empty()) {
+        return Err(otp_service::required());
+    }
     if input.shift_id <= 0 {
         return Err(AppError::Validation("shiftId must be positive".into()));
     }
@@ -91,7 +116,14 @@ pub fn close(db_path: &Path, input: CloseShift, closed_by: &str) -> Result<Shift
             message: format!("Complete or cancel these visits before closing the shift: {ids}"),
         });
     }
+    let otp_id = match (needs_otp, input.otp_code.as_deref()) {
+        (true, Some(code)) => Some(otp_service::consume_in(&transaction, actor.id, code)?),
+        _ => None,
+    };
     let shift = shift_repo::close(&transaction, &input, closed_by)?;
+    if let Some(otp_id) = otp_id {
+        attendance_service::check_out_in(&transaction, actor.id, client_ip, otp_id)?;
+    }
     audit_service::record_in(
         &transaction,
         "shift.close",
@@ -218,8 +250,10 @@ mod tests {
                 shift_id: shift.id,
                 actual_cash_paise: 100_000,
                 notes: None,
+                otp_code: None,
             },
-            "admin",
+            &crate::models::user::SessionUser::test_as(1, "admin", "Admin", crate::models::role::RoleProfile::Admin, None),
+            crate::services::lan_guard::loopback(),
         )
         .expect("close");
         let connection = db::open(&path).expect("open");

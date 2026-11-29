@@ -14,6 +14,7 @@ import {
   Printer,
   Receipt,
   Stethoscope,
+  UserCheck,
   UserRound,
   Users,
   Wallet,
@@ -55,6 +56,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     roles: ["admin", "reception"],
     items: [
       { to: "/queue", label: "Today", shortLabel: "Today", icon: Gauge },
+      { to: "/attendance", label: "Attendance", shortLabel: "Staff", icon: UserCheck },
     ],
   },
   {

@@ -1,3 +1,4 @@
+pub mod attendance_repo;
 pub mod audit_repo;
 pub mod backup_repo;
 pub mod consultation_repo;
@@ -11,6 +12,7 @@ pub mod ipd_repo;
 pub mod iv_repo;
 pub mod lab_repo;
 pub mod notification_repo;
+pub mod otp_repo;
 pub mod owner_repo;
 pub mod patient_repo;
 pub mod pdf_template_repo;

@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use axum::body::{Body, Bytes};
 use axum::extract::{Path, Query, State};
 use axum::http::{header, HeaderMap, StatusCode};
-use axum::middleware::from_fn_with_state;
+use axum::middleware::{from_fn, from_fn_with_state};
 use axum::response::Response;
 use axum::routing::{get, post};
 use axum::{Extension, Json, Router};
@@ -20,7 +20,7 @@ use crate::services::{
     auth_service, pdf_save_service, queue_service, report_service, session_service,
 };
 
-use super::auth::{bearer, require_auth, AuthUser};
+use super::auth::{bearer, lan_only, require_auth, AuthUser, ClientIp};
 use super::dispatch;
 use super::error::ApiError;
 
@@ -69,17 +69,21 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/{command}", get(dispatch_handler).post(dispatch_handler))
         .layer(from_fn_with_state(state.clone(), require_auth));
 
-    Router::new()
+    // Public: the connect-screen probe and the waiting-room display. Every
+    // other route, login included, is LAN-only.
+    let public = Router::new()
         .route("/auth/status", get(auth_status))
+        // Public waiting-room feed: named separately so it never passes through
+        // bearer auth or the generic command dispatcher.
+        .route("/queue/display", get(queue_display));
+
+    let lan = Router::new()
         .route("/auth/setup", post(setup))
         .route("/auth/login", post(login))
         .route("/auth/restore", post(restore))
         .route("/auth/logout", post(logout))
         .route("/auth/change-password", post(change_password))
         .route("/pdf/save", post(save_pdf_bytes_route))
-        // Public waiting-room feed: named separately so it never passes through
-        // bearer auth or the generic command dispatcher.
-        .route("/queue/display", get(queue_display))
         .route("/print-packet/{visit_id}", get(print_packet_download))
         .route("/print-request/{id}/pdf", get(print_request_download))
         .route("/thermal/token/{visit_id}", get(token_slip_download))
@@ -89,7 +93,9 @@ pub fn router(state: AppState) -> Router<AppState> {
             get(invoice_document_download),
         )
         .merge(commands)
-        .fallback(api_not_found)
+        .layer(from_fn(lan_only));
+
+    public.merge(lan).fallback(api_not_found)
 }
 
 pub async fn auth_status(
@@ -126,21 +132,25 @@ async fn save_pdf_bytes_route(
 
 pub async fn setup(
     State(state): State<AppState>,
+    Extension(ClientIp(client_ip)): Extension<ClientIp>,
     Json(body): Json<InputBody<SetupAdmin>>,
 ) -> Result<Json<LoginResponse>, ApiError> {
     Ok(Json(auth_service::setup_admin(
         &state.db_path,
         body.into_inner(),
+        client_ip,
     )?))
 }
 
 pub async fn login(
     State(state): State<AppState>,
+    Extension(ClientIp(client_ip)): Extension<ClientIp>,
     Json(body): Json<InputBody<LoginInput>>,
 ) -> Result<Json<LoginResponse>, ApiError> {
     Ok(Json(auth_service::login(
         &state.db_path,
         body.into_inner(),
+        client_ip,
     )?))
 }
 
@@ -271,6 +281,7 @@ fn pdf_response(bytes: Vec<u8>, filename: &str) -> Result<Response, ApiError> {
 async fn dispatch_handler(
     State(state): State<AppState>,
     Extension(user): Extension<AuthUser>,
+    Extension(ClientIp(client_ip)): Extension<ClientIp>,
     Path(command): Path<String>,
     Query(query): Query<HashMap<String, String>>,
     body: Bytes,
@@ -291,6 +302,7 @@ async fn dispatch_handler(
     Ok(Json(dispatch::call(
         &state,
         &user.0,
+        client_ip,
         &command,
         Value::Object(args),
     )?))

@@ -35,7 +35,7 @@ const LAB_ADMIN_PATHS = [
   "/labs/tests",
   "/labs/profiles",
 ];
-const DESK_PATHS = ["/print-inbox"];
+const DESK_PATHS = ["/print-inbox", "/attendance"];
 const IPD_PATHS = ["/ipd"];
 const PHARMACY_PATHS = ["/pharmacy"];
 const QUEUE_PATHS = ["/queue"];

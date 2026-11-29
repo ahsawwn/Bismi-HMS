@@ -419,6 +419,7 @@ mod tests {
                 shift_id: shift.id,
                 actual_cash_paise: 35_000,
                 notes: None,
+                otp_code: None,
             },
             "manager-1",
         )
@@ -700,6 +701,7 @@ mod tests {
                 shift_id: shift.id,
                 actual_cash_paise: 10_000,
                 notes: None,
+                otp_code: None,
             },
             "manager",
         )

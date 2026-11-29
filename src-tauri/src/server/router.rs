@@ -49,7 +49,7 @@ pub async fn serve(state: AppState, dist: PathBuf, port: u16) -> Result<(), io::
         Some(tls) => {
             eprintln!("LAN server listening on https://bismi.local:{port} (custom CA required)");
             axum_server::bind_rustls(address, tls)
-                .serve(app.into_make_service())
+                .serve(app.into_make_service_with_connect_info::<SocketAddr>())
                 .await
         }
         None => {
@@ -57,7 +57,12 @@ pub async fn serve(state: AppState, dist: PathBuf, port: u16) -> Result<(), io::
                 "LAN server listening on http://0.0.0.0:{port} (no tls/cert.pem + tls/key.pem)"
             );
             let listener = tokio::net::TcpListener::bind(address).await?;
-            axum::serve(listener, app).await
+            // Peer addresses feed the LAN-only middleware and attendance IPs.
+            axum::serve(
+                listener,
+                app.into_make_service_with_connect_info::<SocketAddr>(),
+            )
+            .await
         }
     }
 }

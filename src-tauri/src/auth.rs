@@ -2,7 +2,7 @@ use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::role::Capability;
 use crate::models::user::SessionUser;
-use crate::services::session_service;
+use crate::services::{lan_guard, session_service};
 
 /// Capability groups mirror the editable permission sets in `role_permissions`.
 /// A command maps to one group; a role's stored permissions decide membership.
@@ -39,7 +39,7 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "deactivate_doctor" | "set_lab_test_price" | "list_staff"
         | "create_staff" | "update_staff" | "deactivate_staff" | "reactivate_staff"
         | "list_users" | "create_user" | "update_user" | "deactivate_user"
-        | "reset_user_password" | "close_shift" | "get_owner_ops"
+        | "reset_user_password" | "get_owner_ops" | "list_attendance"
         | "create_shift_definition" | "update_shift_definition" | "delete_shift_definition"
         | "delete_shift" | "delete_visit_charge" | "delete_visit" | "delete_expense"
         | "delete_income" | "list_roles" | "list_role_profiles" | "create_role"
@@ -50,7 +50,9 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "add_visit_charge" | "open_shift" | "create_ward" | "update_ward"
         | "create_bed" | "update_bed" | "admit_patient" | "discharge_patient"
         | "transfer_patient" | "get_print_preferences" | "list_pending_iv_recordings"
-        | "convert_iv_to_ipd" => &DESK_ROLES,
+        | "convert_iv_to_ipd"
+        // Non-admins need a reception-issued OTP; enforced in shift_service.
+        | "close_shift" | "attendance_roster" | "create_shift_close_otp" => &DESK_ROLES,
 
         "list_daily_records" | "get_daily_record" | "get_dashboard_summary" | "list_expenses"
         | "create_expense" | "list_incomes" | "create_income"
@@ -101,7 +103,8 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         "skip_token" | "unskip_token" | "cancel_token" | "generate_token_slip"
         | "mark_thermal_printed" | "print_token_slip" => &DESK_ROLES,
 
-        "list_doctors" | "change_password" => &ALL_ROLES,
+        "list_doctors" | "change_password" | "check_in" | "check_out"
+        | "get_my_attendance" => &ALL_ROLES,
         "list_on_duty_doctors" => &DESK_ROLES,
         "set_doctor_duty" => &DUTY_ROLES,
         "list_doctor_notifications" | "mark_doctor_notification_read" => &DOCTOR_READ_ROLES,
@@ -110,8 +113,12 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
     Some(capabilities)
 }
 
+/// Tauri front door. The session's stored client address must pass the same
+/// LAN check the Axum middleware applies per request (desktop IPC = loopback).
 pub fn require_any(state: &AppState, allowed: &[Capability]) -> Result<SessionUser, AppError> {
-    session_service::authenticate(&state.db_path, &state.session, allowed)
+    let user = session_service::authenticate(&state.db_path, &state.session, allowed)?;
+    lan_guard::ensure_lan(session_service::client_ip(state)?)?;
+    Ok(user)
 }
 
 pub fn require_authenticated(state: &AppState) -> Result<SessionUser, AppError> {
@@ -144,6 +151,13 @@ mod tests {
             Some(&ADMIN_ONLY[..])
         );
         assert_eq!(capabilities_for("delete_shift"), Some(&ADMIN_ONLY[..]));
+        assert_eq!(capabilities_for("close_shift"), Some(&DESK_ROLES[..]));
+        assert_eq!(
+            capabilities_for("create_shift_close_otp"),
+            Some(&DESK_ROLES[..])
+        );
+        assert_eq!(capabilities_for("check_in"), Some(&ALL_ROLES[..]));
+        assert_eq!(capabilities_for("list_attendance"), Some(&ADMIN_ONLY[..]));
         assert_eq!(
             capabilities_for("delete_shift_definition"),
             Some(&ADMIN_ONLY[..])
