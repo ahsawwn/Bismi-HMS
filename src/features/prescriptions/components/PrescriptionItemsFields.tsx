@@ -1,0 +1,86 @@
+import { useFieldArray, type UseFormReturn } from "react-hook-form";
+import { Plus, Trash2 } from "lucide-react";
+
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
+import { Label } from "@/shared/components/ui/label";
+import { emptyItem, emptyToNull, numberOrNull } from "../lib/prescriptionForm";
+import type { CreatePrescriptionInput } from "../schemas/prescriptionSchema";
+
+export function PrescriptionItemsFields({ form }: { form: UseFormReturn<CreatePrescriptionInput> }) {
+  const { fields, append, remove } = useFieldArray({ control: form.control, name: "items" });
+  const errors = form.formState.errors.items;
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <Label>Medicines</Label>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          onClick={() => append({ ...emptyItem })}
+          disabled={fields.length >= 100}
+        >
+          <Plus /> Add medicine
+        </Button>
+      </div>
+      {fields.map((field, index) => {
+        const n = index + 1;
+        return (
+          <div key={field.id} className="space-y-2 rounded-md border p-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-muted-foreground">Medicine {n}</span>
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="ghost"
+                aria-label={`Remove medicine ${n}`}
+                onClick={() => remove(index)}
+                disabled={fields.length === 1}
+              >
+                <Trash2 />
+              </Button>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <Input
+                  placeholder="Medicine name"
+                  aria-label={`Medicine ${n} name`}
+                  {...form.register(`items.${index}.medicineName`)}
+                />
+                {errors?.[index]?.medicineName && (
+                  <p role="alert" className="mt-1.5 text-sm text-destructive">
+                    {errors[index]?.medicineName?.message}
+                  </p>
+                )}
+              </div>
+              <Input
+                placeholder="Dosage (e.g. 1-0-1)"
+                aria-label={`Medicine ${n} dosage`}
+                {...form.register(`items.${index}.dosage`, { setValueAs: emptyToNull })}
+              />
+              <Input
+                placeholder="Frequency"
+                aria-label={`Medicine ${n} frequency`}
+                {...form.register(`items.${index}.frequency`, { setValueAs: emptyToNull })}
+              />
+              <Input
+                type="number"
+                min={0}
+                placeholder="Duration (days)"
+                aria-label={`Medicine ${n} duration`}
+                {...form.register(`items.${index}.durationDays`, { setValueAs: numberOrNull })}
+              />
+            </div>
+            <Input
+              placeholder="Instructions"
+              aria-label={`Medicine ${n} instructions`}
+              {...form.register(`items.${index}.instructions`, { setValueAs: emptyToNull })}
+            />
+          </div>
+        );
+      })}
+    </div>
+  );
+}

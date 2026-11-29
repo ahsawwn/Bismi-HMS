@@ -111,7 +111,7 @@ export function PatientEntryForm({ onSuccess, onCancel }: PatientEntryFormProps)
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="reception-notes">Notes (optional)</Label>
+        <Label htmlFor="reception-notes">Reception notes (optional)</Label>
         <Input
           id="reception-notes"
           placeholder="e.g. Walk-in, referred by clinic"

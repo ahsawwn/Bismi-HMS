@@ -210,6 +210,7 @@ export default function DoctorQueuePage() {
           key={prescribing.visitId}
           visitId={prescribing.visitId}
           patientName={prescribing.patientName}
+          doctorId={prescribing.doctorId}
           open
           onOpenChange={(open) => {
             if (!open) setPrescribing(null);
