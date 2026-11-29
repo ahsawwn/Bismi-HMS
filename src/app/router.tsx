@@ -1,56 +1,71 @@
-import { lazy, Suspense, type ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { createBrowserRouter } from "react-router-dom";
 
 import { RequireAuth } from "@/features/auth/components/RequireAuth";
 import { RoleGate } from "@/features/auth/components/RoleGate";
 import { RouteSkeleton } from "@/shared/components/layout/RouteSkeleton";
+import { lazyWithRetry } from "./lazyWithRetry";
 import { MainLayout } from "./layouts/MainLayout";
+import RouteError from "./RouteError";
 
-const ChangePasswordPage = lazy(() => import("@/features/auth/ChangePasswordPage"));
-const DailyRecordDetailPage = lazy(() => import("@/features/daily-records/DailyRecordDetailPage"));
-const DailyRecordsPage = lazy(() => import("@/features/daily-records/DailyRecordsPage"));
-const DashboardPage = lazy(() => import("@/features/dashboard/DashboardPage"));
-const DoctorsPage = lazy(() => import("@/features/doctors/DoctorsPage"));
-const DoctorQueuePage = lazy(() => import("@/features/queue/DoctorQueuePage"));
-const ExpensesPage = lazy(() => import("@/features/expenses/ExpensesPage"));
-const IncomePage = lazy(() => import("@/features/income/IncomePage"));
-const InvoicesPage = lazy(() => import("@/features/invoices/InvoicesPage"));
-const IpdPage = lazy(() => import("@/features/ipd/IpdPage"));
-const LabIntakePage = lazy(() => import("@/features/labs/LabIntakePage"));
-const LabProfilesPage = lazy(() => import("@/features/labs/LabProfilesPage"));
-const LabsPage = lazy(() => import("@/features/labs/LabsPage"));
-const LabTestsPage = lazy(() => import("@/features/labs/LabTestsPage"));
-const LoginPage = lazy(() => import("@/features/auth/LoginPage"));
-const OwnerPage = lazy(() => import("@/features/owner/OwnerPage"));
-const PatientDetailPage = lazy(() => import("@/features/patients/PatientDetailPage"));
-const PatientsPage = lazy(() => import("@/features/patients/PatientsPage"));
-const PayrollPage = lazy(() => import("@/features/payroll/PayrollPage"));
-const PharmacyPage = lazy(() => import("@/features/pharmacy/PharmacyPage"));
-const PrintApprovalsPage = lazy(() => import("@/features/print-requests/PrintApprovalsPage"));
-const PrintInboxPage = lazy(() => import("@/features/print-requests/PrintInboxPage"));
-const PdfTemplateEditorPage = lazy(
+const ChangePasswordPage = lazyWithRetry(() => import("@/features/auth/ChangePasswordPage"));
+const DailyRecordDetailPage = lazyWithRetry(() => import("@/features/daily-records/DailyRecordDetailPage"));
+const DailyRecordsPage = lazyWithRetry(() => import("@/features/daily-records/DailyRecordsPage"));
+const DashboardPage = lazyWithRetry(() => import("@/features/dashboard/DashboardPage"));
+const DoctorsPage = lazyWithRetry(() => import("@/features/doctors/DoctorsPage"));
+const DoctorQueuePage = lazyWithRetry(() => import("@/features/queue/DoctorQueuePage"));
+const ExpensesPage = lazyWithRetry(() => import("@/features/expenses/ExpensesPage"));
+const IncomePage = lazyWithRetry(() => import("@/features/income/IncomePage"));
+const InvoicesPage = lazyWithRetry(() => import("@/features/invoices/InvoicesPage"));
+const IpdPage = lazyWithRetry(() => import("@/features/ipd/IpdPage"));
+const LabIntakePage = lazyWithRetry(() => import("@/features/labs/LabIntakePage"));
+const LabProfilesPage = lazyWithRetry(() => import("@/features/labs/LabProfilesPage"));
+const LabsPage = lazyWithRetry(() => import("@/features/labs/LabsPage"));
+const LabTestsPage = lazyWithRetry(() => import("@/features/labs/LabTestsPage"));
+const LoginPage = lazyWithRetry(() => import("@/features/auth/LoginPage"));
+const OwnerPage = lazyWithRetry(() => import("@/features/owner/OwnerPage"));
+const PatientDetailPage = lazyWithRetry(() => import("@/features/patients/PatientDetailPage"));
+const PatientsPage = lazyWithRetry(() => import("@/features/patients/PatientsPage"));
+const PayrollPage = lazyWithRetry(() => import("@/features/payroll/PayrollPage"));
+const PharmacyPage = lazyWithRetry(() => import("@/features/pharmacy/PharmacyPage"));
+const PrintApprovalsPage = lazyWithRetry(() => import("@/features/print-requests/PrintApprovalsPage"));
+const PrintInboxPage = lazyWithRetry(() => import("@/features/print-requests/PrintInboxPage"));
+const PdfTemplateEditorPage = lazyWithRetry(
   () => import("@/features/settings/PdfTemplateEditorPage"),
 );
-const QueueDisplayPage = lazy(() => import("@/features/queue/QueueDisplayPage"));
-const QueuePage = lazy(() => import("@/features/queue/QueuePage"));
-const ReportsPage = lazy(() => import("@/features/reports/ReportsPage"));
-const SettingsPage = lazy(() => import("@/features/settings/SettingsPage"));
-const SetupPage = lazy(() => import("@/features/auth/SetupPage"));
-const StaffPage = lazy(() => import("@/features/staff/StaffPage"));
-const UsersPage = lazy(() => import("@/features/users/UsersPage"));
-const VisitDetailPage = lazy(() => import("@/features/visits/VisitDetailPage"));
-const VisitsPage = lazy(() => import("@/features/visits/VisitsPage"));
+const QueueDisplayPage = lazyWithRetry(() => import("@/features/queue/QueueDisplayPage"));
+const QueuePage = lazyWithRetry(() => import("@/features/queue/QueuePage"));
+const ReportsPage = lazyWithRetry(() => import("@/features/reports/ReportsPage"));
+const SettingsPage = lazyWithRetry(() => import("@/features/settings/SettingsPage"));
+const SetupPage = lazyWithRetry(() => import("@/features/auth/SetupPage"));
+const StaffPage = lazyWithRetry(() => import("@/features/staff/StaffPage"));
+const UsersPage = lazyWithRetry(() => import("@/features/users/UsersPage"));
+const VisitDetailPage = lazyWithRetry(() => import("@/features/visits/VisitDetailPage"));
+const VisitsPage = lazyWithRetry(() => import("@/features/visits/VisitsPage"));
 
 const withSuspense = (element: ReactNode) => (
   <Suspense fallback={<RouteSkeleton />}>{element}</Suspense>
 );
 
 export const router = createBrowserRouter([
-  { path: "/setup", element: withSuspense(<SetupPage />) },
-  { path: "/login", element: withSuspense(<LoginPage />) },
-  { path: "/queue-display", element: withSuspense(<QueueDisplayPage />) },
+  {
+    path: "/setup",
+    element: withSuspense(<SetupPage />),
+    errorElement: <RouteError />,
+  },
+  {
+    path: "/login",
+    element: withSuspense(<LoginPage />),
+    errorElement: <RouteError />,
+  },
+  {
+    path: "/queue-display",
+    element: withSuspense(<QueueDisplayPage />),
+    errorElement: <RouteError />,
+  },
   {
     element: <RequireAuth />,
+    errorElement: <RouteError />,
     children: [
       { path: "/change-password", element: withSuspense(<ChangePasswordPage />) },
       {
