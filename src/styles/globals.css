@@ -183,6 +183,25 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Keep the embedded pdfme antd UI on the hospital theme tokens. */
+@layer components {
+  .pdfme-designer .ant-layout-header,
+  .pdfme-viewer .ant-layout-header {
+    background: var(--card) !important;
+    border-bottom: 1px solid var(--border) !important;
+  }
+
+  .pdfme-designer .ant-layout-sider,
+  .pdfme-viewer .ant-layout-sider {
+    background: var(--card) !important;
+  }
+
+  .pdfme-designer .ant-card,
+  .pdfme-viewer .ant-card {
+    border-radius: var(--radius-lg) !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

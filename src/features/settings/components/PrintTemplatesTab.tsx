@@ -1,56 +1,50 @@
 import { useMemo } from "react";
-import { Copy, Pencil, RotateCcw } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { toast } from "sonner";
 import type { ColumnDef } from "@tanstack/react-table";
 
-import { usePdfTemplates, useResetPdfTemplate } from "../hooks/usePdfTemplates";
-import { PdfEngineSelect } from "./PdfEngineSelect";
+import { usePdfEngines, usePdfTemplates } from "../hooks/usePdfTemplates";
 import type { PdfTemplate } from "../schemas/pdfTemplateSchema";
 import { DataTable } from "@/shared/components/data-table/DataTable";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/shared/components/ui/alert-dialog";
 import { Badge } from "@/shared/components/ui/badge";
-import { Button } from "@/shared/components/ui/button";
-
-function downloadCopy(template: PdfTemplate): void {
-  const blob = new Blob([template.templateJson], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = `${template.kind}-copy.json`;
-  anchor.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
-  toast.success("Template JSON downloaded");
-}
+import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/card";
+import { PdfEngineSelect } from "./PdfEngineSelect";
+import { PrintTemplateActions } from "./PrintTemplateActions";
+import { PrintTemplatesIntro } from "./PrintTemplatesIntro";
+import { HIDDEN_TEMPLATE_KINDS, paperLabel } from "./pdfTemplatePaper";
 
 export function PrintTemplatesTab() {
   const templates = usePdfTemplates();
-  const reset = useResetPdfTemplate();
-  const navigate = useNavigate();
+  const engines = usePdfEngines();
+  const visible = useMemo(
+    () =>
+      (templates.data ?? []).filter(
+        (template) => !HIDDEN_TEMPLATE_KINDS.includes(template.kind as (typeof HIDDEN_TEMPLATE_KINDS)[number]),
+      ),
+    [templates.data],
+  );
 
   const columns = useMemo<ColumnDef<PdfTemplate>[]>(
     () => [
       {
         accessorKey: "name",
-        header: "Name",
+        header: "Template",
         cell: ({ row }) => (
-          <div className="flex items-center gap-2">
-            <span className="font-medium">{row.original.name}</span>
-            {row.original.isBuiltin && <Badge variant="secondary">Built-in</Badge>}
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-medium">{row.original.name}</span>
+              <Badge variant={row.original.isBuiltin ? "secondary" : "default"}>
+                {row.original.isBuiltin ? "Built-in" : "Customised"}
+              </Badge>
+            </div>
+            <code className="text-xs text-muted-foreground">{row.original.kind}</code>
           </div>
         ),
       },
-      { accessorKey: "kind", header: "Kind", cell: ({ row }) => <code className="text-xs">{row.original.kind}</code> },
       {
         id: "paper",
         header: "Paper",
         cell: ({ row }) => (
           <span className="tabular text-xs">
-            {row.original.paperWidthMm} × {row.original.paperHeightMm} mm
+            {paperLabel(row.original.paperWidthMm, row.original.paperHeightMm)}
           </span>
         ),
       },
@@ -61,71 +55,53 @@ export function PrintTemplatesTab() {
           <PdfEngineSelect kind={row.original.kind} name={row.original.name} />
         ),
       },
-      { accessorKey: "version", header: "Version", cell: ({ row }) => <span className="tabular">{row.original.version}</span> },
+      {
+        accessorKey: "version",
+        header: "Version",
+        cell: ({ row }) => <span className="tabular text-xs">v{row.original.version}</span>,
+      },
+      {
+        accessorKey: "updatedAt",
+        header: "Updated",
+        cell: ({ row }) => (
+          <span className="tabular text-xs text-muted-foreground">
+            {row.original.updatedAt.slice(0, 10)}
+          </span>
+        ),
+      },
       {
         id: "actions",
         header: "Actions",
-        cell: ({ row }) => (
-          <div className="flex justify-end gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={`Edit ${row.original.name}`}
-              onClick={() => navigate(`/settings/templates/${row.original.kind}/edit`)}
-            >
-              <Pencil />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={`Duplicate ${row.original.name}`}
-              onClick={() => downloadCopy(row.original)}
-            >
-              <Copy />
-            </Button>
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label={`Reset ${row.original.name}`}>
-                  <RotateCcw />
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Reset this template?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Your edits to {row.original.name} will be discarded and the built-in layout restored.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Cancel</AlertDialogCancel>
-                  <AlertDialogAction
-                    disabled={reset.isPending}
-                    onClick={() =>
-                      reset.mutate(row.original.kind, {
-                        onSuccess: () => toast.success("Template reset to built-in"),
-                        onError: (error) => toast.error(error.message),
-                      })
-                    }
-                  >
-                    Reset
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
-          </div>
-        ),
+        cell: ({ row }) => <PrintTemplateActions template={row.original} />,
       },
     ],
-    [navigate, reset],
+    [],
   );
 
   return (
-    <DataTable
-      columns={columns}
-      data={templates.data ?? []}
-      isLoading={templates.isPending}
-      searchKey="name"
-      searchPlaceholder="Search templates…"
-    />
+    <div className="space-y-4">
+      <PrintTemplatesIntro
+        total={visible.length}
+        customised={visible.filter((template) => !template.isBuiltin).length}
+        onPdfme={visible.filter((template) => engines.data?.[template.kind] === "pdfme").length}
+      />
+      <Card className="overflow-hidden shadow-sm">
+        <CardHeader className="border-b bg-muted/25 py-3">
+          <CardTitle className="text-base">A4 &amp; A5 document templates</CardTitle>
+          <p className="text-xs text-muted-foreground">
+            Edit the built-in layout, compare the sample, then switch only that kind to pdfme.
+          </p>
+        </CardHeader>
+        <CardContent className="p-0">
+          <DataTable
+            columns={columns}
+            data={visible}
+            isLoading={templates.isPending}
+            searchKey="name"
+            searchPlaceholder="Search A4 and A5 templates…"
+          />
+        </CardContent>
+      </Card>
+    </div>
   );
 }
