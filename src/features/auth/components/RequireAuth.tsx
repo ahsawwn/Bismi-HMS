@@ -1,6 +1,7 @@
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { RefreshCw } from "lucide-react";
 
+import { ChangeServerLink } from "@/features/connect/components/ChangeServerLink";
 import { Button } from "@/shared/components/ui/button";
 import { useAuth } from "../providers/AuthProvider";
 
@@ -15,6 +16,7 @@ export function RequireAuth() {
         <Button variant="outline" onClick={auth.refetch}>
           <RefreshCw /> Try again
         </Button>
+        <ChangeServerLink />
       </div>
     );
   }

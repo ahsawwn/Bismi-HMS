@@ -3,6 +3,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { ChangeServerLink } from "@/features/connect/components/ChangeServerLink";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
@@ -26,7 +27,13 @@ export default function LoginPage() {
   const requested = (location.state as { from?: string } | null)?.from;
 
   if (auth.isError) {
-    return <div className="flex min-h-screen items-center justify-center text-sm text-destructive">{auth.error?.message ?? "Unable to load session"}</div>;
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">
+        <p className="text-sm text-destructive">{auth.error?.message ?? "Unable to load session"}</p>
+        <Button variant="outline" onClick={auth.refetch}>Try again</Button>
+        <ChangeServerLink />
+      </div>
+    );
   }
   if (!auth.hasUsers) return <Navigate to="/setup" replace />;
   if (auth.user) return <Navigate to={safeDestination(auth.user.role, requested)} replace />;
@@ -59,6 +66,7 @@ export default function LoginPage() {
         <Button type="submit" className="w-full" loading={login.isPending}>
           {login.isPending ? "Signing in…" : "Sign in"}
         </Button>
+        <ChangeServerLink className="w-full" />
       </form>
     </AuthShell>
   );

@@ -1,6 +1,8 @@
 import type { CommandError, CommandResult } from "./tauri";
+import { requiresServerUrl } from "./platform";
 import { readToken } from "./session";
 import { getServerUrl } from "./serverConfig";
+import { transportFetch } from "./transport";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -47,6 +49,18 @@ async function requestError(response: Response): Promise<CommandError> {
   return errorFrom(payload, response.status);
 }
 
+const NO_SERVER: CommandError = {
+  code: "SERVER_NOT_CONFIGURED",
+  message: "No hospital server is set. Enter the server address first.",
+};
+
+/** "" means same-origin (browser served by Axum); null means unusable. */
+async function resolveOrigin(): Promise<string | null> {
+  const url = await getServerUrl();
+  if (url) return url;
+  return requiresServerUrl() ? null : "";
+}
+
 function networkError(error: unknown): CommandError {
   return {
     code: "NETWORK_ERROR",
@@ -64,10 +78,11 @@ export async function httpCall(
   if (token) headers.Authorization = `Bearer ${token}`;
   if (method !== "GET" && body !== undefined) headers["Content-Type"] = "application/json";
 
-  const origin = (await getServerUrl()) ?? "";
+  const origin = await resolveOrigin();
+  if (origin === null) return { ok: false, error: NO_SERVER };
   const url = method === "GET" ? withQuery(`${origin}/api${path}`, body) : `${origin}/api${path}`;
   try {
-    const response = await fetch(url, {
+    const response = await transportFetch(url, {
       method,
       headers,
       body: method === "GET" || body === undefined ? undefined : JSON.stringify(body),
@@ -93,11 +108,23 @@ export async function httpDownload(path: string): Promise<CommandResult<Blob>> {
   const token = await readToken();
   const headers: Record<string, string> = {};
   if (token) headers.Authorization = `Bearer ${token}`;
-  const origin = (await getServerUrl()) ?? "";
+  const origin = await resolveOrigin();
+  if (origin === null) return { ok: false, error: NO_SERVER };
   try {
-    const response = await fetch(`${origin}/api${path}`, { headers });
+    const response = await transportFetch(`${origin}/api${path}`, { headers });
     if (!response.ok) return { ok: false, error: await requestError(response) };
     return { ok: true, data: await response.blob() };
+  } catch (error) {
+    return { ok: false, error: networkError(error) };
+  }
+}
+
+/** Probes an unsaved server address (connect screen) with no bearer token. */
+export async function httpProbe(origin: string, path: string): Promise<CommandResult<unknown>> {
+  try {
+    const response = await transportFetch(`${origin}/api${path}`, { method: "GET" });
+    if (!response.ok) return { ok: false, error: await requestError(response) };
+    return { ok: true, data: (await response.json()) as unknown };
   } catch (error) {
     return { ok: false, error: networkError(error) };
   }

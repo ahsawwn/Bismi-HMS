@@ -1,6 +1,7 @@
 import type { ZodType } from "zod";
 
 import { httpCall, httpDownload } from "./http";
+import { isAndroidApp } from "./platform";
 import { writeToken } from "./session";
 import { getServerUrl } from "./serverConfig";
 import { invokeCommand, isTauri } from "./tauri";
@@ -63,7 +64,8 @@ export async function apiCall<T>(
   const normalized = `/${path.replace(/^\/+/, "")}`;
   // A desktop client configured with a LAN server uses HTTP like a browser so
   // every machine reads and writes the same database. Local desktops keep IPC.
-  const useHttp = !isTauri() || (await getServerUrl()) !== null;
+  // Android has no local database, so it always uses HTTP.
+  const useHttp = !isTauri() || isAndroidApp() || (await getServerUrl()) !== null;
   const result = useHttp
     ? await httpCall(method, PUBLIC_HTTP_PATHS[normalized] ?? path, body)
     : await invokeCommand<unknown>(commandForPath(path), body);

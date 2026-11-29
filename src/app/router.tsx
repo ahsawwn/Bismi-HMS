@@ -8,7 +8,8 @@ import { lazyWithRetry } from "./lazyWithRetry";
 import { MainLayout } from "./layouts/MainLayout";
 import RouteError from "./RouteError";
 
-const ChangePasswordPage = lazyWithRetry(() => import("@/features/auth/ChangePasswordPage"));
+const ConnectPage = lazyWithRetry(() => import("@/features/connect/ConnectPage"));
+const ChangePasswordPage =lazyWithRetry(() => import("@/features/auth/ChangePasswordPage"));
 const DailyRecordDetailPage = lazyWithRetry(() => import("@/features/daily-records/DailyRecordDetailPage"));
 const DailyRecordsPage = lazyWithRetry(() => import("@/features/daily-records/DailyRecordsPage"));
 const DashboardPage = lazyWithRetry(() => import("@/features/dashboard/DashboardPage"));
@@ -48,6 +49,11 @@ export const router = createBrowserRouter([
   {
     path: "/setup",
     element: withSuspense(<SetupPage />),
+    errorElement: <RouteError />,
+  },
+  {
+    path: "/connect",
+    element: withSuspense(<ConnectPage />),
     errorElement: <RouteError />,
   },
   {
