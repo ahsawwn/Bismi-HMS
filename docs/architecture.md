@@ -272,6 +272,29 @@ The first command creates a private CA (`ca.crt`, `ca.key`, `ca.pfx`) and a serv
 
 Distribute only `ca.crt` to staff and doctor devices and install it as a trusted root CA (Windows: double-click → Local Machine → Trusted Root Certification Authorities; Android: Security → Encryption & credentials → Install from storage; iOS: open the file → Settings → General → VPN & Device Management → Trust). Then open `https://bismi.local:3777/login`. The mDNS responder answers `bismi.local` A queries on UDP 5353 to devices on the same LAN; it does not publish anything externally. Set `BCH_LAN_IP` if it chooses a virtual adapter instead of the real LAN address. If mDNS is blocked, add `bismi.local <host-ip>` to each device's hosts file or use the router's local DNS — the certificate already includes the IP SAN. Keep `node scripts/advertise-bismi-local.mjs` running (or register it as a startup task) for name resolution.
 
+## Android client
+
+The Android app (Tauri v2 mobile target, setup in `docs/android-setup.md`) is a **pure LAN
+client**: the same SPA, no local SQLite and no embedded Axum (`lib.rs` setup returns early
+under `cfg!(mobile)`). `isAndroidApp()` (`shared/lib/platform.ts`) makes `apiCall()` always use
+HTTP, through the native HTTP plugin (`shared/lib/transport.ts`) so WebView CORS and
+mixed-content rules never block a plain-http LAN address. `ServerGate` shows the connect screen
+until a tested server address is saved in `client.json`; the bearer token lives in
+`session.json` (tauri-plugin-store) on both desktop and Android. `get_local_ip` is the one
+device-local command: IPC-only via `deviceCommand()`, never dispatched over HTTP, no role check
+(it reads no hospital data and Android manages no `AppState`).
+
+### Android limitations (v1)
+
+- **No printing.** Phones only view PDFs; reception prints from the desktop. Physical print
+  spooling stays on the host's Rust engine.
+- **PDF viewing** on Android needs a native `save_pdf_and_open` (cache dir → `content://` URI →
+  system viewer intent). Not built yet: it needs the generated Android project.
+- **Background delivery** relies on a foreground service; nothing reaches the app after the user
+  force-stops it (swipe from recents), by Android design.
+- **No mDNS discovery.** Staff type the server's LAN IP; the connect screen shows the phone's
+  own IP to hint at the subnet.
+
 ## v1 deferrals
 
 - Appointments and scheduling: deferred. Visits remain walk-in/token based.

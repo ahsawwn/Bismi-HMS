@@ -54,14 +54,16 @@ export function FollowUpField({
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-2">
+      <div className="flex min-h-11 items-center gap-2 sm:min-h-0">
         <Checkbox
           id={`${id}-needed`}
           checked={needed}
           onCheckedChange={(checked) => toggle(checked === true)}
           disabled={disabled}
         />
-        <Label htmlFor={`${id}-needed`}>Needs follow-up</Label>
+        <Label htmlFor={`${id}-needed`} className="flex-1 self-stretch sm:flex-none">
+          Needs follow-up
+        </Label>
       </div>
       {needed && (
         <div className="space-y-2 pl-6">
@@ -71,6 +73,7 @@ export function FollowUpField({
                 key={chip.label}
                 type="button"
                 size="sm"
+                className="h-11 px-4 sm:h-8 sm:px-3"
                 variant={active === chip.label ? "default" : "outline"}
                 aria-pressed={active === chip.label}
                 disabled={disabled}
@@ -85,6 +88,7 @@ export function FollowUpField({
             <Button
               type="button"
               size="sm"
+              className="h-11 px-4 sm:h-8 sm:px-3"
               variant={active === "Custom" ? "default" : "outline"}
               aria-pressed={active === "Custom"}
               disabled={disabled}
