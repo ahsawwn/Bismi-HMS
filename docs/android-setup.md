@@ -57,6 +57,67 @@ no server fails with "Server unreachable" after the 6 s probe deadline, no CSP/C
 `adb logcat`. Back on the first screen parks the app (see `MainActivity.kt`) instead of
 finishing it, which aborted the process. `adjustResize` keeps buttons above the keyboard.
 
+## Doctors' Chromebooks (same APK)
+
+Doctors run this APK on hospital Chromebooks; other staff run it on their phones. There is no
+separate build: the manifest already tells ChromeOS what it needs.
+
+- `android.hardware.touchscreen` is optional, so it installs on Chromebooks without one.
+- ChromeOS opens it maximized in landscape (`WindowManagerPreference:FreeformWindowSize` /
+  `FreeformWindowOrientation`), 1280×800dp when freely resized, and resizing or moving the
+  window never restarts the activity (`configChanges` includes `density`), so an open consult
+  survives.
+- The SPA shows its desktop layout at Chromebook widths. Ctrl+S saves a consult draft,
+  Ctrl+Enter completes it, Esc closes dialogs. PDFs open in the ChromeOS viewer through the
+  same `save_pdf_and_open` intent as on phones.
+
+### Which APK
+
+Built APKs are copied to `dist-apk/` (git-ignored):
+
+| Device | APK |
+| --- | --- |
+| Most phones from the last ~5 years, ARM Chromebooks | `Bismi-arm64.apk` |
+| Budget phones running 32-bit Android | `Bismi-arm32.apk` |
+| Not sure, or Intel/AMD Chromebooks | `Bismi-universal.apk` (all three CPU types, larger) |
+
+"App not installed — app isn't compatible with your device" means the wrong CPU type (for
+example the emulator's x86_64 APK on a phone). `adb shell getprop ro.product.cpu.abilist` shows
+what a device accepts; on a Chromebook `chrome://version` shows `x86_64` or `aarch64`/`arm`.
+
+Debug builds carry full Rust debug info (~280 MB per ABI). Strip each `jniLibs/<abi>/*.so` with
+the NDK's `llvm-strip --strip-debug` before `gradlew assemble…Debug`, and delete old APKs
+first: Gradle's incremental packager otherwise reuses the old file and keeps its dead space.
+Flavors are `arm` (armeabi-v7a), `arm64`, `x86_64` and `universal`.
+
+### Installing on a Chromebook
+
+1. **Unmanaged Chromebooks (no Google Admin):** Settings → About ChromeOS → Developers → turn
+   on the **Linux development environment**, then **Develop Android apps → Enable ADB
+   debugging** (the Chromebook restarts once and shows a notice). In the Linux terminal:
+   `sudo apt install -y adb`, `adb connect arc`, accept the prompt on screen, then
+   `adb install Bismi-universal.apk` (copy the APK into "Linux files" first). Developer mode
+   is **not** needed and should not be used (it wipes the device and weakens its security).
+2. **Managed Chromebooks (Google Admin / Chrome Education or Enterprise):** the admin publishes
+   the app as a private app through managed Google Play and force-installs it to the doctors'
+   organisational unit. That needs a **release** build signed with the hospital's own key.
+3. First launch: enter the server's LAN address on the connect screen. The Chromebook must be
+   on the same Wi-Fi subnet as the server (the LAN guard admits that /24 only).
+
+### Debug vs release signing
+
+The debug APKs install fine by sideloading, but every developer machine has its own debug key,
+and Android refuses an update signed with a different key. For a fleet, create one release
+keystore, keep it backed up off the build machine, and sign every release with it. Managed
+Google Play requires a release build.
+
+### Verified (2026-11-30, emulator)
+
+- Esc in the APK closes an open dialog and otherwise does nothing; it is not turned into Back
+  (which would navigate away).
+- Not yet run on a real Chromebook: ChromeOS window sizing, a physical keyboard's Ctrl
+  shortcuts, and the ChromeOS PDF viewer.
+
 ## Install the prerequisites (Windows)
 
 1. **JDK 17**: install Temurin 17 (`winget install EclipseAdoptium.Temurin.17.JDK`).
