@@ -2,6 +2,7 @@ import type { CommandError, CommandResult } from "./tauri";
 import { requiresServerUrl } from "./platform";
 import { readToken } from "./session";
 import { getServerUrl } from "./serverConfig";
+import { isTauri } from "./tauri";
 import { transportFetch } from "./transport";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -117,6 +118,20 @@ export async function httpDownload(path: string): Promise<CommandResult<Blob>> {
   } catch (error) {
     return { ok: false, error: networkError(error) };
   }
+}
+
+/**
+ * URL for the SSE stream. `EventSource` cannot send headers, so the token
+ * travels as `?token=` (the server accepts either). A desktop on local IPC
+ * has no server URL, so it reaches its own embedded server on loopback.
+ */
+export async function eventStreamUrl(localFallback: string): Promise<string | null> {
+  const token = await readToken();
+  if (!token) return null;
+  const configured = await getServerUrl();
+  const origin = configured ?? (isTauri() ? localFallback : requiresServerUrl() ? null : "");
+  if (origin === null) return null;
+  return `${origin}/api/events?token=${encodeURIComponent(token)}`;
 }
 
 /** Probes an unsaved server address (connect screen) with no bearer token. */

@@ -16,7 +16,8 @@ use crate::services::{
     attendance_service, audit_service, backup_service, consultation_service, daily_record_service,
     lan_guard,
     dashboard_service, doctor_service, expense_service, income_service, invoice_service,
-    ipd_service, iv_service, lab_intake_service, lab_service, notification_service, otp_service,
+    ipd_service, iv_service, lab_intake_service, lab_service, notification_center_service,
+    notification_service, otp_service,
     owner_service, patient_service, pdf_save_service, pdf_template_service, pharmacy_service,
     prescription_service, print_request_service, queue_service, reception_service, report_service,
     reports::pdf::{invoice_receipt as invoice_receipt_service, token_slip as token_slip_service},
@@ -336,6 +337,22 @@ pub fn call(
             db,
             user,
             arg_i64(&args, "id")?,
+        )),
+
+        // Notification center (own rows only) and doctor "Call Staff".
+        "list_notifications" => ok(notification_center_service::list(db, user, parse(&args)?)),
+        "notification_unread_count" => ok(notification_center_service::unread_count(db, user)),
+        "mark_notification_read" => ok(notification_center_service::mark_read(
+            db,
+            user,
+            arg_i64(&args, "id")?,
+        )),
+        "list_call_targets" => ok(notification_center_service::call_targets(db, user)),
+        "call_staff" => ok(notification_center_service::call_staff(
+            db,
+            &state.events,
+            user,
+            parse(&args)?,
         )),
 
         // Patients.
@@ -824,6 +841,7 @@ mod tests {
         AppState {
             db_path: std::env::temp_dir().join(format!("bismi-dispatch-{unique}.db")),
             session: Arc::new(Mutex::new(None)),
+            events: crate::services::events::EventBus::new(),
         }
     }
 

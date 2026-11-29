@@ -3,8 +3,10 @@ use tauri::State;
 use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
-use crate::models::notification::DoctorNotification;
-use crate::services::notification_service;
+use crate::models::notification::{
+    AppNotification, CallStaffInput, CallTarget, DoctorNotification, NotificationListQuery,
+};
+use crate::services::{notification_center_service, notification_service};
 
 #[tauri::command]
 pub fn list_doctor_notifications(
@@ -21,4 +23,45 @@ pub fn mark_doctor_notification_read(
 ) -> Result<bool, AppError> {
     let actor = auth::require_any(&state, &auth::DOCTOR_READ_ROLES)?;
     notification_service::mark_read(&state.db_path, &actor, id)
+}
+
+#[tauri::command]
+pub fn list_notifications(
+    limit: Option<i64>,
+    before_id: Option<i64>,
+    state: State<'_, AppState>,
+) -> Result<Vec<AppNotification>, AppError> {
+    let actor = auth::require_authenticated(&state)?;
+    notification_center_service::list(
+        &state.db_path,
+        &actor,
+        NotificationListQuery { limit, before_id },
+    )
+}
+
+#[tauri::command]
+pub fn notification_unread_count(state: State<'_, AppState>) -> Result<i64, AppError> {
+    let actor = auth::require_authenticated(&state)?;
+    notification_center_service::unread_count(&state.db_path, &actor)
+}
+
+#[tauri::command]
+pub fn mark_notification_read(id: i64, state: State<'_, AppState>) -> Result<bool, AppError> {
+    let actor = auth::require_authenticated(&state)?;
+    notification_center_service::mark_read(&state.db_path, &actor, id)
+}
+
+#[tauri::command]
+pub fn list_call_targets(state: State<'_, AppState>) -> Result<Vec<CallTarget>, AppError> {
+    let actor = auth::require_any(&state, &auth::CONSULT_ROLES)?;
+    notification_center_service::call_targets(&state.db_path, &actor)
+}
+
+#[tauri::command]
+pub fn call_staff(
+    input: CallStaffInput,
+    state: State<'_, AppState>,
+) -> Result<AppNotification, AppError> {
+    let actor = auth::require_any(&state, &auth::CONSULT_ROLES)?;
+    notification_center_service::call_staff(&state.db_path, &state.events, &actor, input)
 }

@@ -48,7 +48,10 @@ use crate::commands::labs::{
     list_visit_lab_orders, record_lab_result, refuse_lab_item, set_lab_order_status,
     set_lab_test_price, update_lab_profile, update_lab_test,
 };
-use crate::commands::notifications::{list_doctor_notifications, mark_doctor_notification_read};
+use crate::commands::notifications::{
+    call_staff, list_call_targets, list_doctor_notifications, list_notifications,
+    mark_doctor_notification_read, mark_notification_read, notification_unread_count,
+};
 use crate::commands::owner::get_owner_ops;
 use crate::commands::patients::{
     create_patient, get_patient, list_patients, search_patients, update_patient,
@@ -127,6 +130,7 @@ pub fn run() {
             let state = AppState {
                 db_path,
                 session: Arc::new(Mutex::new(None)),
+                events: services::events::EventBus::new(),
             };
             server::spawn(state.clone())?;
             app.manage(state);
@@ -278,6 +282,11 @@ pub fn run() {
             set_doctor_duty,
             list_doctor_notifications,
             mark_doctor_notification_read,
+            list_notifications,
+            notification_unread_count,
+            mark_notification_read,
+            list_call_targets,
+            call_staff,
             get_current_shift,
             get_active_shift,
             open_shift,

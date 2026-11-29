@@ -31,7 +31,8 @@ uuid = { version = "1", features = ["v4", "serde"] }
 axum = "0.8"
 axum-server = { version = "0.7", features = ["tls-rustls"] }
 tower-http = { version = "0.6", features = ["fs", "cors"] }
-tokio = { version = "1", features = ["net", "rt-multi-thread", "macros", "sync"] }
+tokio = { version = "1", features = ["net", "rt-multi-thread", "macros", "sync", "time"] }
+futures-util = { version = "0.3", default-features = false }
 evalexpr = "12"
 tauri-plugin-http = "2"
 

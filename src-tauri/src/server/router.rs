@@ -36,6 +36,11 @@ async fn tls_config(db_path: &Path) -> io::Result<Option<RustlsConfig>> {
 }
 
 pub async fn serve(state: AppState, dist: PathBuf, port: u16) -> Result<(), io::Error> {
+    // Delivers scheduled notifications onto the SSE broadcast channel.
+    tokio::spawn(crate::services::notification_worker::run(
+        state.db_path.clone(),
+        state.events.clone(),
+    ));
     let app = Router::new()
         .nest(
             "/api",

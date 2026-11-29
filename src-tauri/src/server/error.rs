@@ -58,6 +58,7 @@ impl From<AppError> for ApiError {
                 StatusCode::FORBIDDEN
             }
             "NOT_FOUND" => StatusCode::NOT_FOUND,
+            "RATE_LIMITED" => StatusCode::TOO_MANY_REQUESTS,
             "PATIENT_CONFLICT"
             | "PHONE_IN_USE"
             | "CNIC_IN_USE"

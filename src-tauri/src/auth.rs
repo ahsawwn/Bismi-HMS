@@ -108,6 +108,11 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         "list_on_duty_doctors" => &DESK_ROLES,
         "set_doctor_duty" => &DUTY_ROLES,
         "list_doctor_notifications" | "mark_doctor_notification_read" => &DOCTOR_READ_ROLES,
+        // Every signed-in user reads only their own notification center.
+        "list_notifications" | "mark_notification_read" | "notification_unread_count" => {
+            &ALL_ROLES
+        }
+        "call_staff" | "list_call_targets" => &CONSULT_ROLES,
         _ => return None,
     };
     Some(capabilities)
@@ -181,6 +186,8 @@ mod tests {
             capabilities_for("print_print_request_pdf"),
             Some(&DESK_ROLES[..])
         );
+        assert_eq!(capabilities_for("call_staff"), Some(&CONSULT_ROLES[..]));
+        assert_eq!(capabilities_for("list_notifications"), Some(&ALL_ROLES[..]));
         assert_eq!(capabilities_for("drop_database"), None);
     }
 

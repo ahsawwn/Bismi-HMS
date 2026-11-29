@@ -350,6 +350,7 @@ mod tests {
         let fake_state = AppState {
             db_path: path.clone(),
             session: slot.clone(),
+            events: crate::services::events::EventBus::new(),
         };
         restore(&fake_state, &response.token).expect("restore");
 
@@ -384,6 +385,7 @@ mod tests {
         let fake_state = AppState {
             db_path: path.clone(),
             session: slot.clone(),
+            events: crate::services::events::EventBus::new(),
         };
         restore(&fake_state, &response.token)
             .expect("restore")
