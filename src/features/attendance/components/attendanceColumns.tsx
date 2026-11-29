@@ -13,12 +13,25 @@ const STATUS_BADGE = {
   absent: { status: "inactive", label: "Not in" },
 } as const;
 
-/** Reception may issue a code to anyone who has not checked out yet. */
-export function canIssueOtp(row: RosterRow): boolean {
-  return dutyStatus(row.attendance) !== "checked-out";
+export interface IssuerContext {
+  currentUserId: number | null;
+  isAdmin: boolean;
 }
 
-export function attendanceColumns(onIssue: (row: RosterRow) => void): ColumnDef<RosterRow>[] {
+/**
+ * Codes go to anyone who has not checked out yet. Reception never issues to
+ * itself (another receptionist or an admin must); admin may. Mirrors
+ * `otp_service::ensure_may_issue`.
+ */
+export function canIssueOtp(row: RosterRow, issuer: IssuerContext): boolean {
+  if (dutyStatus(row.attendance) === "checked-out") return false;
+  return issuer.isAdmin || row.userId !== issuer.currentUserId;
+}
+
+export function attendanceColumns(
+  onIssue: (row: RosterRow) => void,
+  issuer: IssuerContext,
+): ColumnDef<RosterRow>[] {
   return [
     {
       accessorKey: "fullName",
@@ -69,7 +82,7 @@ export function attendanceColumns(onIssue: (row: RosterRow) => void): ColumnDef<
       id: "actions",
       header: () => <span className="sr-only">Actions</span>,
       cell: ({ row }) =>
-        canIssueOtp(row.original) ? (
+        canIssueOtp(row.original, issuer) ? (
           <Button
             size="sm"
             variant="outline"

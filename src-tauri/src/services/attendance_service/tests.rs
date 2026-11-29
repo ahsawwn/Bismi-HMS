@@ -82,7 +82,10 @@ fn check_in_once_then_check_out_with_reception_code() {
         from: today.clone(),
         to: today,
     };
-    assert_eq!(list_for_date_range(&path, range).expect("range").len(), 2);
+    let rows = list_for_date_range(&path, range).expect("range");
+    assert_eq!(rows.len(), 2);
+    let used: Vec<bool> = rows.iter().map(|row| row.shift_close_otp_used).collect();
+    assert!(used.contains(&true) && used.contains(&false), "OTP flag per record");
     std::fs::remove_file(path).ok();
 }
 
@@ -107,6 +110,15 @@ fn only_the_newest_code_works_and_self_issue_is_refused() {
     let own = otp_service::create_shift_close_otp(&path, &reception, reception.id);
     assert_eq!(code(own.unwrap_err()), "OTP_SELF_ISSUE");
     otp_service::create_shift_close_otp(&path, &admin, admin.id).expect("admin may self-issue");
+
+    let colleague = user(&path, "desk2", RoleProfile::Reception);
+    otp_service::create_shift_close_otp(&path, &reception, colleague.id)
+        .expect("reception may release another receptionist");
+    otp_service::create_shift_close_otp(&path, &colleague, reception.id)
+        .expect("and the other way round");
+    let doctor = user(&path, "doc-issuer", RoleProfile::Doctor);
+    let refused = otp_service::create_shift_close_otp(&path, &doctor, lab.id);
+    assert_eq!(code(refused.unwrap_err()), "FORBIDDEN");
     std::fs::remove_file(path).ok();
 }
 

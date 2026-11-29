@@ -3,13 +3,19 @@ use tauri::State;
 use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
-use crate::models::settings::PrintPreferences;
-use crate::services::{backup_service, pdf_template_service, settings_service};
+use crate::models::settings::{LanInfo, PrintPreferences};
+use crate::services::{backup_service, lan_guard, pdf_template_service, settings_service};
 
 #[tauri::command]
 pub fn list_settings(state: State<'_, AppState>) -> Result<Vec<(String, String)>, AppError> {
     auth::require_any(&state, &auth::ADMIN_ONLY)?;
     settings_service::all(&state.db_path)
+}
+
+#[tauri::command]
+pub fn get_lan_info(state: State<'_, AppState>) -> Result<LanInfo, AppError> {
+    auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    lan_guard::lan_info(&state.db_path)
 }
 
 #[tauri::command]

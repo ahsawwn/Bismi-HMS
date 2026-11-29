@@ -85,7 +85,7 @@ use crate::commands::reports::{
 use crate::commands::roles::{create_role, list_role_profiles, list_roles, update_role};
 use crate::commands::search::global_search;
 use crate::commands::settings::{
-    get_pdf_engine, get_print_preferences, list_pdf_engines, list_settings, set_pdf_engine,
+    get_lan_info, get_pdf_engine, get_print_preferences, list_pdf_engines, list_settings, set_pdf_engine,
     set_setting,
 };
 use crate::commands::shifts::{
@@ -123,6 +123,7 @@ pub fn run() {
             }
             let db_path = db::database_path()?;
             db::run_migrations(&db_path)?;
+            services::lan_guard::init(&db_path);
             let state = AppState {
                 db_path,
                 session: Arc::new(Mutex::new(None)),
@@ -141,6 +142,7 @@ pub fn run() {
             list_attendance,
             create_shift_close_otp,
             list_settings,
+            get_lan_info,
             get_print_preferences,
             get_pdf_engine,
             set_pdf_engine,

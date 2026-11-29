@@ -33,7 +33,8 @@ export const connectFormSchema = z.object({
 
 export type ConnectFormInput = z.infer<typeof connectFormSchema>;
 
-/** What a Bismi server answers on `GET /api/auth/status` without a token. */
-export const serverProbeSchema = z.object({
-  hasUsers: z.boolean(),
-});
+/**
+ * What a Bismi server answers on `GET /api/auth/status` without a token:
+ * exactly `{"ok":true}`, nothing that identifies the host or its data.
+ */
+export const serverProbeSchema = z.object({ ok: z.literal(true) }).strict();

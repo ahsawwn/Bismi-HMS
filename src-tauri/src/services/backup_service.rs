@@ -8,7 +8,7 @@ use crate::db::{
 };
 use crate::errors::AppError;
 use crate::models::backup::RestoreResult;
-use crate::services::audit_service;
+use crate::services::{audit_service, lan_guard};
 
 fn stamp() -> String {
     Local::now().format("%Y%m%d_%H%M%S_%3f").to_string()
@@ -136,6 +136,7 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
                 )));
             }
         }
+        lan_guard::OVERRIDE_KEY => lan_guard::validate_override(trimmed)?,
         "hospital.brand_color" => {
             let valid = trimmed.len() == 7
                 && trimmed.starts_with('#')
@@ -298,6 +299,10 @@ pub fn set_setting(
         actor,
     )?;
     transaction.commit()?;
+    if key == lan_guard::OVERRIDE_KEY {
+        // Applies to the next request; no server restart needed.
+        lan_guard::invalidate();
+    }
     Ok(())
 }
 

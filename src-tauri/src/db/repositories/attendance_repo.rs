@@ -91,7 +91,8 @@ pub fn list_range(
     to: &str,
 ) -> Result<Vec<AttendanceRecord>, AppError> {
     let sql = format!(
-        "SELECT {COLUMNS}, u.display_name, COALESCE(r.label, u.role) \
+        "SELECT {COLUMNS}, u.display_name, COALESCE(r.label, u.role), \
+                a.shift_close_otp_id IS NOT NULL \
          FROM attendance a JOIN users u ON u.id = a.user_id \
          LEFT JOIN roles r ON r.code = u.role \
          WHERE a.business_date BETWEEN ?1 AND ?2 \
@@ -103,6 +104,7 @@ pub fn list_range(
             attendance: map_row(row)?,
             full_name: row.get(8)?,
             role_label: row.get(9)?,
+            shift_close_otp_used: row.get(10)?,
         })
     })?;
     Ok(rows.collect::<Result<Vec<_>, _>>()?)

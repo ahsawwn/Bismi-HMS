@@ -12,6 +12,7 @@ import { Label } from "@/shared/components/ui/label";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { serverFormSchema, type ServerFormValues } from "../schemas/settingsSchema";
 import { useSettings, useUpdateSettings } from "../hooks/useSettings";
+import { LanAddressCard } from "./LanAddressCard";
 import { SettingsField } from "./SettingsField";
 import { StickySaveBar } from "./StickySaveBar";
 
@@ -22,7 +23,7 @@ export function ServerSettingsTab() {
   const form = useForm<ServerFormValues>({
     resolver: zodResolver(serverFormSchema),
     mode: "onBlur",
-    defaultValues: { enabled: true, port: 3777 },
+    defaultValues: { enabled: true, port: 3777, lanOverrideIp: "" },
   });
 
   useEffect(() => {
@@ -31,6 +32,7 @@ export function ServerSettingsTab() {
     form.reset({
       enabled: (settings.data["server.enabled"] ?? "true") === "true",
       port: Number(settings.data["server.port"] ?? "3777"),
+      lanOverrideIp: settings.data["lan_override_ip"] ?? "",
     });
   }, [settings.data, form]);
 
@@ -44,15 +46,22 @@ export function ServerSettingsTab() {
     const entries = [
       { key: "server.enabled", value: String(next.enabled) },
       { key: "server.port", value: String(next.port) },
+      { key: "lan_override_ip", value: next.lanOverrideIp },
     ].filter((entry) => (settings.data?.[entry.key] ?? "") !== entry.value);
     if (entries.length === 0) {
       toast.info("No changes to save");
       return;
     }
+    // The LAN override applies on the next request; port/enable need a restart.
+    const needsRestart = entries.some((entry) => entry.key.startsWith("server."));
     update.mutate(entries, {
       onSuccess: () => {
         form.reset(next);
-        toast.success("Server settings saved. Restart the desktop app to apply them.");
+        toast.success(
+          needsRestart
+            ? "Server settings saved. Restart the desktop app to apply them."
+            : "LAN override saved and applied.",
+        );
       },
       onError: (error) => toast.error(error.message),
     });
@@ -82,6 +91,8 @@ export function ServerSettingsTab() {
           <p className="text-xs text-muted-foreground">Default 3777. Never expose this port to the internet.</p>
         </CardContent>
       </Card>
+
+      <LanAddressCard form={form} />
 
       <Card>
         <CardHeader>

@@ -69,15 +69,16 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/{command}", get(dispatch_handler).post(dispatch_handler))
         .layer(from_fn_with_state(state.clone(), require_auth));
 
-    // Public: the connect-screen probe and the waiting-room display. Every
-    // other route, login included, is LAN-only.
+    // Public: the liveness probe and the waiting-room display. Every other
+    // route, the session status and login included, is LAN-only.
     let public = Router::new()
-        .route("/auth/status", get(auth_status))
+        .route("/auth/status", get(liveness))
         // Public waiting-room feed: named separately so it never passes through
         // bearer auth or the generic command dispatcher.
         .route("/queue/display", get(queue_display));
 
     let lan = Router::new()
+        .route("/auth/session", get(auth_status))
         .route("/auth/setup", post(setup))
         .route("/auth/login", post(login))
         .route("/auth/restore", post(restore))
@@ -98,6 +99,18 @@ pub fn router(state: AppState) -> Router<AppState> {
     public.merge(lan).fallback(api_not_found)
 }
 
+/// Public probe for the connect screen and the LAN self-test. The body is
+/// exactly `{"ok":true}`: no address, version, user count or schema details
+/// reach a caller that has not passed the LAN guard.
+pub async fn liveness() -> Json<Value> {
+    Json(liveness_body())
+}
+
+fn liveness_body() -> Value {
+    serde_json::json!({ "ok": true })
+}
+
+/// Session status for the SPA's boot (setup needed? who is signed in?).
 pub async fn auth_status(
     State(state): State<AppState>,
     headers: HeaderMap,
@@ -343,5 +356,13 @@ mod tests {
         let payload = serde_json::json!({ "username": "owner", "password": "secret" });
         let body: InputBody<LoginInput> = serde_json::from_value(payload).expect("direct body");
         assert_eq!(body.into_inner().username, "owner");
+    }
+
+    #[test]
+    fn public_status_probe_is_exactly_ok_true() {
+        assert_eq!(
+            serde_json::to_string(&liveness_body()).expect("json"),
+            r#"{"ok":true}"#
+        );
     }
 }

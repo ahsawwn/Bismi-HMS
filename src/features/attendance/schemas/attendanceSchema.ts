@@ -49,3 +49,22 @@ export function dutyStatus(attendance: Attendance | null): DutyStatus {
   if (!attendance) return "absent";
   return attendance.checkOutAt ? "checked-out" : "on-duty";
 }
+
+/** One row of the admin attendance history (`list_attendance`). */
+export const attendanceRecordSchema = attendanceSchema.extend({
+  fullName: z.string(),
+  roleLabel: z.string(),
+  shiftCloseOtpUsed: z.boolean(),
+});
+
+export type AttendanceRecord = z.infer<typeof attendanceRecordSchema>;
+
+/** Inclusive ISO business-date range. */
+export const attendanceRangeSchema = z
+  .object({
+    from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  })
+  .refine((range) => range.from <= range.to, { message: "From must be on or before To" });
+
+export type AttendanceRange = z.infer<typeof attendanceRangeSchema>;

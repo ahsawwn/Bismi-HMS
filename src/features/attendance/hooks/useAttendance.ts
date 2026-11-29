@@ -6,12 +6,15 @@ import {
   createShiftCloseOtp,
   getAttendanceRoster,
   getMyAttendance,
+  listAttendance,
 } from "../api/attendanceApi";
+import type { AttendanceRange } from "../schemas/attendanceSchema";
 
 export const attendanceKeys = {
   all: ["attendance"] as const,
   me: () => [...attendanceKeys.all, "me"] as const,
   roster: () => [...attendanceKeys.all, "roster"] as const,
+  history: (range: AttendanceRange) => [...attendanceKeys.all, "history", range] as const,
 };
 
 export function useMyAttendance(enabled = true) {
@@ -24,6 +27,15 @@ export function useAttendanceRoster() {
     queryFn: getAttendanceRoster,
     // Reception watches staff arrive and leave from other devices.
     refetchInterval: 30_000,
+  });
+}
+
+/** Admin-only history (mounted only for admins); idle while the range is inverted. */
+export function useAttendanceHistory(range: AttendanceRange) {
+  return useQuery({
+    queryKey: attendanceKeys.history(range),
+    queryFn: () => listAttendance(range),
+    enabled: range.from <= range.to,
   });
 }
 

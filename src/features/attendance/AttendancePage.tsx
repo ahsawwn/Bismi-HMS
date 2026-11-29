@@ -7,6 +7,8 @@ import { PageContainer } from "@/shared/components/layout/PageContainer";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import { Button } from "@/shared/components/ui/button";
+import { useAuth } from "@/features/auth/providers/AuthProvider";
+import { AttendanceHistory } from "./components/AttendanceHistory";
 import { attendanceColumns } from "./components/attendanceColumns";
 import { OtpCodeDialog } from "./components/OtpCodeDialog";
 import { useAttendanceRoster, useCreateShiftCloseOtp } from "./hooks/useAttendance";
@@ -22,24 +24,31 @@ const STATUS_FILTER = {
   ],
 };
 
-/** `/attendance` (admin, reception): today's board and shift-close codes. */
+/**
+ * `/attendance` (admin, reception): today's board and shift-close codes.
+ * Admins also get the date-range history below it.
+ */
 export default function AttendancePage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const roster = useAttendanceRoster();
   const { mutate: issueOtp } = useCreateShiftCloseOtp();
   const [issued, setIssued] = useState<{ otp: ShiftCloseOtp; name: string } | null>(null);
 
   const columns = useMemo(
     () =>
-      attendanceColumns((row: RosterRow) =>
-        issueOtp(row.userId, {
-          onSuccess: (otp) => {
-            setIssued({ otp, name: row.fullName });
-            toast.success("Share this with the staff member — expires in 5 min.");
-          },
-          onError: (error) => toast.error(error.message),
-        }),
+      attendanceColumns(
+        (row: RosterRow) =>
+          issueOtp(row.userId, {
+            onSuccess: (otp) => {
+              setIssued({ otp, name: row.fullName });
+              toast.success("Share this with the staff member — expires in 5 min.");
+            },
+            onError: (error) => toast.error(error.message),
+          }),
+        { currentUserId: user?.id ?? null, isAdmin },
       ),
-    [issueOtp],
+    [issueOtp, user?.id, isAdmin],
   );
 
   return (
@@ -77,6 +86,11 @@ export default function AttendancePage() {
           searchPlaceholder="Search staff…"
           facetedFilters={[STATUS_FILTER]}
         />
+      )}
+      {isAdmin && (
+        <div className="mt-8">
+          <AttendanceHistory />
+        </div>
       )}
       <OtpCodeDialog
         otp={issued?.otp ?? null}

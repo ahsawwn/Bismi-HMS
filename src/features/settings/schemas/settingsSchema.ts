@@ -66,9 +66,24 @@ export const printingFormSchema = z.object({
 });
 export type PrintingFormValues = z.infer<typeof printingFormSchema>;
 
+/** 10/8, 172.16/12 or 192.168/16 — mirrors `lan_guard::validate_override`. */
+export function isPrivateIpv4(value: string): boolean {
+  const match = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(value);
+  if (!match) return false;
+  const [a, b, c, d] = match.slice(1).map(Number);
+  if ([a, b, c, d].some((octet) => octet > 255)) return false;
+  return a === 10 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
+}
+
 export const serverFormSchema = z.object({
   enabled: z.boolean(),
   port: z.number().int().min(1).max(65535),
+  lanOverrideIp: z
+    .string()
+    .trim()
+    .refine((value) => value === "" || isPrivateIpv4(value), {
+      message: "Use a private IPv4 address such as 192.168.1.10, or leave blank",
+    }),
 });
 export type ServerFormValues = z.infer<typeof serverFormSchema>;
 
@@ -109,3 +124,11 @@ export const restoreResultSchema = z.object({
   safetyBackup: z.string(),
 });
 export type RestoreResult = z.infer<typeof restoreResultSchema>;
+
+/** Admin-only LAN diagnostics; `effectiveIp` null ⇒ only this PC can connect. */
+export const lanInfoSchema = z.object({
+  detectedIps: z.array(z.string()),
+  overrideIp: z.string(),
+  effectiveIp: z.string().nullable(),
+});
+export type LanInfo = z.infer<typeof lanInfoSchema>;
