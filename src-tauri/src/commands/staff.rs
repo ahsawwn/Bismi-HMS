@@ -13,10 +13,7 @@ pub fn list_staff(state: State<'_, AppState>) -> Result<Vec<Staff>, AppError> {
 }
 
 #[tauri::command]
-pub fn create_staff(
-    input: CreateStaff,
-    state: State<'_, AppState>,
-) -> Result<Staff, AppError> {
+pub fn create_staff(input: CreateStaff, state: State<'_, AppState>) -> Result<Staff, AppError> {
     auth::require_any(&state, &auth::ADMIN_ONLY)?;
     staff_service::create(&state.db_path, input)
 }

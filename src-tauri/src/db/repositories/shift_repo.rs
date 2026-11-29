@@ -23,13 +23,16 @@ fn map_row(row: &Row<'_>) -> rusqlite::Result<Shift> {
 }
 
 pub fn active(connection: &Connection) -> Result<Option<Shift>, AppError> {
-    let sql = format!("SELECT {COLUMNS} FROM shifts WHERE closed_at IS NULL ORDER BY id DESC LIMIT 1");
+    let sql =
+        format!("SELECT {COLUMNS} FROM shifts WHERE closed_at IS NULL ORDER BY id DESC LIMIT 1");
     Ok(connection.query_row(&sql, [], map_row).optional()?)
 }
 
 pub fn find_by_id(connection: &Connection, id: i64) -> Result<Option<Shift>, AppError> {
     let sql = format!("SELECT {COLUMNS} FROM shifts WHERE id = ?1");
-    Ok(connection.query_row(&sql, params![id], map_row).optional()?)
+    Ok(connection
+        .query_row(&sql, params![id], map_row)
+        .optional()?)
 }
 
 pub fn list(connection: &Connection) -> Result<Vec<Shift>, AppError> {
@@ -134,9 +137,8 @@ pub fn delete(connection: &Connection, shift_id: i64) -> Result<bool, AppError> 
 }
 
 pub fn open_visit_ids(connection: &Connection, shift_id: i64) -> Result<Vec<i64>, AppError> {
-    let mut statement = connection.prepare(
-        "SELECT id FROM visits WHERE shift_id = ?1 AND status = 'open' ORDER BY id",
-    )?;
+    let mut statement = connection
+        .prepare("SELECT id FROM visits WHERE shift_id = ?1 AND status = 'open' ORDER BY id")?;
     let ids = statement.query_map(params![shift_id], |row| row.get(0))?;
     Ok(ids.collect::<Result<Vec<_>, _>>()?)
 }

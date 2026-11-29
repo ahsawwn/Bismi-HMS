@@ -45,7 +45,9 @@ pub fn evaluate(formula: &str, values: &HashMap<String, f64>) -> Result<f64, App
     let result = evalexpr::eval_float(&expr)
         .map_err(|error| AppError::Validation(format!("Invalid formula: {error}")))?;
     if !result.is_finite() {
-        return Err(AppError::Validation("Formula result is not a number".into()));
+        return Err(AppError::Validation(
+            "Formula result is not a number".into(),
+        ));
     }
     Ok(result)
 }
@@ -105,10 +107,15 @@ pub fn compute_calculated_results(order_id: i64, conn: &Connection) -> Result<()
             let Some(formula) = row.2.as_deref().filter(|f| !f.trim().is_empty()) else {
                 continue;
             };
-            if !parse_dependencies(formula).iter().all(|d| values.contains_key(d)) {
+            if !parse_dependencies(formula)
+                .iter()
+                .all(|d| values.contains_key(d))
+            {
                 continue;
             }
-            let Ok(result) = evaluate(formula, &values) else { continue };
+            let Ok(result) = evaluate(formula, &values) else {
+                continue;
+            };
             let text = format!("{:.1}", (result * 10.0).round() / 10.0);
             if row.3.as_deref() == Some(text.as_str()) {
                 continue;
@@ -133,7 +140,11 @@ mod tests {
     use super::*;
 
     fn values() -> HashMap<String, f64> {
-        HashMap::from([("HGB".into(), 10.0), ("RBC".into(), 4.0), ("HCT".into(), 30.0)])
+        HashMap::from([
+            ("HGB".into(), 10.0),
+            ("RBC".into(), 4.0),
+            ("HCT".into(), 30.0),
+        ])
     }
 
     #[test]

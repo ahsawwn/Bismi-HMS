@@ -55,7 +55,8 @@ pub fn create(
 }
 
 pub fn find_by_visit(connection: &Connection, visit_id: i64) -> Result<Vec<IvRecording>, AppError> {
-    let mut statement = connection.prepare(&format!("{SELECT} WHERE i.visit_id = ?1 ORDER BY i.id"))?;
+    let mut statement =
+        connection.prepare(&format!("{SELECT} WHERE i.visit_id = ?1 ORDER BY i.id"))?;
     let rows = statement.query_map(params![visit_id], map)?;
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }

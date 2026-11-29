@@ -44,14 +44,7 @@ pub fn record_in(
     summary: &str,
     actor: Option<&str>,
 ) -> Result<(), AppError> {
-    audit_repo::create(
-        connection,
-        event_type,
-        entity,
-        entity_id,
-        summary,
-        actor,
-    )?;
+    audit_repo::create(connection, event_type, entity, entity_id, summary, actor)?;
     Ok(())
 }
 

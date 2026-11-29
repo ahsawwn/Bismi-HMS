@@ -109,7 +109,9 @@ export function PrintingSettings() {
             <Label htmlFor="thermal-printer">Thermal printer name</Label>
             <Input id="thermal-printer" {...form.register("thermalPrinterName")} />
             <p className="text-xs text-muted-foreground">
-              Label only. PDFs are generated in Rust; no raw printer commands are sent.
+              Label only. 80mm token and invoice receipts are sent straight to the default
+              printer as ESC/POS jobs with a dithered logo and crisp text — no print dialog and
+              no PDF reader needed. Other PDFs still open for manual printing.
             </p>
           </div>
           <div className="space-y-1.5">

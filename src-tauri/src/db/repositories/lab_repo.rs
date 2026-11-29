@@ -39,7 +39,9 @@ pub fn list_tests(connection: &Connection, active_only: bool) -> Result<Vec<LabT
 
 pub fn find_test(connection: &Connection, id: i64) -> Result<Option<LabTest>, AppError> {
     let sql = format!("SELECT {TEST_COLUMNS} FROM lab_tests WHERE id = ?1");
-    Ok(connection.query_row(&sql, params![id], map_test).optional()?)
+    Ok(connection
+        .query_row(&sql, params![id], map_test)
+        .optional()?)
 }
 
 pub fn create_test(connection: &Connection, input: &CreateLabTest) -> Result<LabTest, AppError> {
@@ -104,11 +106,7 @@ pub fn find_test_id_by_code(connection: &Connection, code: &str) -> Result<Optio
         .optional()?)
 }
 
-pub fn set_price(
-    connection: &Connection,
-    id: i64,
-    price_paise: i64,
-) -> Result<LabTest, AppError> {
+pub fn set_price(connection: &Connection, id: i64, price_paise: i64) -> Result<LabTest, AppError> {
     connection.execute(
         "UPDATE lab_tests SET price_paise = ?2 WHERE id = ?1",
         params![id, price_paise],
@@ -120,9 +118,8 @@ const PROFILE_COLUMNS: &str =
     "id, name, description, category, sample_type, active, created_at, code, price_paise";
 
 fn profile_test_ids(connection: &Connection, profile_id: i64) -> Result<Vec<i64>, AppError> {
-    let mut statement = connection.prepare(
-        "SELECT lab_test_id FROM lab_profile_items WHERE profile_id = ?1 ORDER BY id",
-    )?;
+    let mut statement = connection
+        .prepare("SELECT lab_test_id FROM lab_profile_items WHERE profile_id = ?1 ORDER BY id")?;
     let ids = statement
         .query_map(params![profile_id], |row| row.get::<_, i64>(0))?
         .collect::<Result<Vec<_>, _>>()?;
@@ -164,12 +161,16 @@ pub fn list_profiles(
     let rows = statement
         .query_map([], profile_from_row)?
         .collect::<Result<Vec<_>, _>>()?;
-    rows.into_iter().map(|p| with_tests(connection, p)).collect()
+    rows.into_iter()
+        .map(|p| with_tests(connection, p))
+        .collect()
 }
 
 pub fn find_profile(connection: &Connection, id: i64) -> Result<Option<LabProfile>, AppError> {
     let sql = format!("SELECT {PROFILE_COLUMNS} FROM lab_profiles WHERE id = ?1");
-    let raw = connection.query_row(&sql, params![id], profile_from_row).optional()?;
+    let raw = connection
+        .query_row(&sql, params![id], profile_from_row)
+        .optional()?;
     raw.map(|p| with_tests(connection, p)).transpose()
 }
 
@@ -461,9 +462,7 @@ pub fn record_result(
     item_id: i64,
     input: &RecordLabResult,
 ) -> Result<LabOrderItem, AppError> {
-    let completed_at = chrono::Local::now()
-        .format("%Y-%m-%d %H:%M:%S")
-        .to_string();
+    let completed_at = chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
     connection.execute(
         "UPDATE lab_order_items SET result_value = ?2, result_notes = ?3, completed_at = ?4 \
          WHERE id = ?1 AND refused_at IS NULL",
@@ -487,12 +486,9 @@ pub fn refuse_item(
     item_id: i64,
     input: &RefuseLabItem,
 ) -> Result<bool, AppError> {
-    let reason = normalized(Some(input.reason.as_str())).ok_or_else(|| {
-        AppError::Validation("refusal reason must not be empty".into())
-    })?;
-    let refused_at = chrono::Local::now()
-        .format("%Y-%m-%d %H:%M:%S")
-        .to_string();
+    let reason = normalized(Some(input.reason.as_str()))
+        .ok_or_else(|| AppError::Validation("refusal reason must not be empty".into()))?;
+    let refused_at = chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
     Ok(connection.execute(
         "UPDATE lab_order_items SET refused_at = ?2, refused_reason = ?3, \
          result_value = NULL, result_notes = NULL, completed_at = NULL \

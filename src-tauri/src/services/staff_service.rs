@@ -7,7 +7,13 @@ use crate::errors::AppError;
 use crate::models::staff::{CreateStaff, Staff, UpdateStaff};
 
 const ROLES: [&str; 7] = [
-    "doctor", "nurse", "receptionist", "technician", "admin", "cleaner", "other",
+    "doctor",
+    "nurse",
+    "receptionist",
+    "technician",
+    "admin",
+    "cleaner",
+    "other",
 ];
 
 pub fn list(db_path: &Path) -> Result<Vec<Staff>, AppError> {
@@ -80,7 +86,9 @@ fn validate_salary(paise: i64) -> Result<(), AppError> {
 
 fn validate_optional(value: &Option<String>, max: usize, label: &str) -> Result<(), AppError> {
     if value.as_deref().is_some_and(|value| value.len() > max) {
-        Err(AppError::Validation(format!("{label} must be at most {max} characters")))
+        Err(AppError::Validation(format!(
+            "{label} must be at most {max} characters"
+        )))
     } else {
         Ok(())
     }

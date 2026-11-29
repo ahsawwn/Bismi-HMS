@@ -53,7 +53,10 @@ pub fn create(
         "visit.create",
         "visit",
         Some(&visit.id.to_string()),
-        &format!("Registered {} for {}", visit.patient_name, token.token_label),
+        &format!(
+            "Registered {} for {}",
+            visit.patient_name, token.token_label
+        ),
         Some(&actor.username),
     )?;
     transaction.commit()?;
@@ -157,7 +160,10 @@ mod tests {
         assert_eq!(result.visit.doctor_id, Some(doctor_id));
         assert_eq!(result.token.visit_id, result.visit.id);
         assert_eq!(result.token.token_label, "T-001");
-        assert_eq!(visit_service::list(&db_path, None).expect("visits").len(), 1);
+        assert_eq!(
+            visit_service::list(&db_path, None).expect("visits").len(),
+            1
+        );
         std::fs::remove_file(db_path).ok();
     }
 
@@ -179,7 +185,9 @@ mod tests {
         )
         .expect_err("doctor is off duty");
         assert_eq!(error.code(), "DOCTOR_NOT_ON_DUTY");
-        assert!(visit_service::list(&db_path, None).expect("visits").is_empty());
+        assert!(visit_service::list(&db_path, None)
+            .expect("visits")
+            .is_empty());
         std::fs::remove_file(db_path).ok();
     }
 }

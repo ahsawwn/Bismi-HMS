@@ -33,7 +33,11 @@ pub fn list_items(
 ) -> Result<Vec<PharmacyItem>, AppError> {
     let sql = format!(
         "SELECT {ITEM_COLUMNS} FROM pharmacy_items {WHERE} ORDER BY name COLLATE NOCASE",
-        WHERE = if include_inactive { "" } else { "WHERE active = 1" }
+        WHERE = if include_inactive {
+            ""
+        } else {
+            "WHERE active = 1"
+        }
     );
     let mut statement = connection.prepare(&sql)?;
     let rows = statement.query_map([], map_item)?;
@@ -42,7 +46,9 @@ pub fn list_items(
 
 pub fn find_item(connection: &Connection, id: i64) -> Result<Option<PharmacyItem>, AppError> {
     let sql = format!("SELECT {ITEM_COLUMNS} FROM pharmacy_items WHERE id = ?1");
-    Ok(connection.query_row(&sql, params![id], map_item).optional()?)
+    Ok(connection
+        .query_row(&sql, params![id], map_item)
+        .optional()?)
 }
 
 pub fn low_stock_count(connection: &Connection) -> Result<i64, AppError> {

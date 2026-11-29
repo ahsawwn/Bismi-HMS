@@ -49,7 +49,11 @@ pub fn ensure_active(connection: &Connection, code: &str) -> Result<RoleDefiniti
     }
 }
 
-pub fn create(db_path: &Path, mut input: CreateRole, actor: &str) -> Result<RoleDefinition, AppError> {
+pub fn create(
+    db_path: &Path,
+    mut input: CreateRole,
+    actor: &str,
+) -> Result<RoleDefinition, AppError> {
     if input.profile == RoleProfile::Admin {
         return Err(AppError::Domain {
             code: "ROLE_ADMIN_RESERVED",
@@ -117,7 +121,10 @@ pub fn update(
         "role.updated",
         "role",
         Some(code),
-        &format!("Updated role '{}' ({}) · active={}", input.label, code, input.active),
+        &format!(
+            "Updated role '{}' ({}) · active={}",
+            input.label, code, input.active
+        ),
         Some(actor),
     )?;
     let role = role_repo::get(&transaction, code)?

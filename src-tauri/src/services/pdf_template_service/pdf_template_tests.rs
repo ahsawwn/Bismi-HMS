@@ -55,7 +55,8 @@ fn save_and_reset_round_trip() {
     let path = test_db_path();
     db::run_migrations(&path).expect("migrations");
     let original = get(&path, "token_80mm").expect("builtin");
-    let mut edited: serde_json::Value = serde_json::from_str(&original.template_json).expect("json");
+    let mut edited: serde_json::Value =
+        serde_json::from_str(&original.template_json).expect("json");
     edited["sampledata"][0]["tokenNumber"] = serde_json::json!("CUSTOM-1");
     let saved = save(
         &path,

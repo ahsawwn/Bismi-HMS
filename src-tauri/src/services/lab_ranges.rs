@@ -39,11 +39,16 @@ pub fn replace_ranges(
     test_id: i64,
     ranges: &[LabReferenceRange],
 ) -> Result<(), AppError> {
-    conn.execute("DELETE FROM lab_reference_ranges WHERE lab_test_id = ?1", params![test_id])?;
+    conn.execute(
+        "DELETE FROM lab_reference_ranges WHERE lab_test_id = ?1",
+        params![test_id],
+    )?;
     for (index, r) in ranges.iter().enumerate() {
         if let (Some(min), Some(max)) = (r.age_min_months, r.age_max_months) {
             if min > max {
-                return Err(AppError::Validation("Age range minimum exceeds maximum".into()));
+                return Err(AppError::Validation(
+                    "Age range minimum exceeds maximum".into(),
+                ));
             }
         }
         conn.execute(
@@ -106,7 +111,12 @@ pub fn resolve_reference_range(
 mod tests {
     use super::*;
 
-    fn range(gender: Option<&str>, min: Option<i64>, max: Option<i64>, lo: f64) -> LabReferenceRange {
+    fn range(
+        gender: Option<&str>,
+        min: Option<i64>,
+        max: Option<i64>,
+        lo: f64,
+    ) -> LabReferenceRange {
         LabReferenceRange {
             id: 0,
             lab_test_id: 0,
@@ -150,23 +160,31 @@ mod tests {
     #[test]
     fn gender_match_beats_generic() {
         let (conn, id) = setup();
-        let r = resolve_reference_range(&conn, id, Some("Female"), Some(400)).unwrap().unwrap();
+        let r = resolve_reference_range(&conn, id, Some("Female"), Some(400))
+            .unwrap()
+            .unwrap();
         assert_eq!(r.min_value, Some(35.0));
     }
 
     #[test]
     fn narrow_age_band_beats_open_range() {
         let (conn, id) = setup();
-        let r = resolve_reference_range(&conn, id, Some("male"), Some(60)).unwrap().unwrap();
+        let r = resolve_reference_range(&conn, id, Some("male"), Some(60))
+            .unwrap()
+            .unwrap();
         assert_eq!(r.min_value, Some(100.0));
-        let adult = resolve_reference_range(&conn, id, Some("male"), Some(400)).unwrap().unwrap();
+        let adult = resolve_reference_range(&conn, id, Some("male"), Some(400))
+            .unwrap()
+            .unwrap();
         assert_eq!(adult.min_value, Some(40.0));
     }
 
     #[test]
     fn unknown_age_uses_ageless_range() {
         let (conn, id) = setup();
-        let r = resolve_reference_range(&conn, id, None, None).unwrap().unwrap();
+        let r = resolve_reference_range(&conn, id, None, None)
+            .unwrap()
+            .unwrap();
         assert_eq!(r.min_value, Some(40.0));
     }
 }

@@ -25,10 +25,20 @@ fn forbidden(what: &str) -> AppError {
     }
 }
 
-pub fn ensure_visit_access(conn: &Connection, actor: &SessionUser, visit_id: i64) -> Result<(), AppError> {
-    let Some(doctor_id) = scope(actor) else { return Ok(()) };
+pub fn ensure_visit_access(
+    conn: &Connection,
+    actor: &SessionUser,
+    visit_id: i64,
+) -> Result<(), AppError> {
+    let Some(doctor_id) = scope(actor) else {
+        return Ok(());
+    };
     let owner: Option<Option<i64>> = conn
-        .query_row("SELECT doctor_id FROM visits WHERE id = ?1", params![visit_id], |r| r.get(0))
+        .query_row(
+            "SELECT doctor_id FROM visits WHERE id = ?1",
+            params![visit_id],
+            |r| r.get(0),
+        )
         .optional()?;
     match owner {
         None => Err(AppError::NotFound(format!("visit {visit_id}"))),
@@ -37,8 +47,14 @@ pub fn ensure_visit_access(conn: &Connection, actor: &SessionUser, visit_id: i64
     }
 }
 
-pub fn ensure_patient_access(conn: &Connection, actor: &SessionUser, patient_id: i64) -> Result<(), AppError> {
-    let Some(doctor_id) = scope(actor) else { return Ok(()) };
+pub fn ensure_patient_access(
+    conn: &Connection,
+    actor: &SessionUser,
+    patient_id: i64,
+) -> Result<(), AppError> {
+    let Some(doctor_id) = scope(actor) else {
+        return Ok(());
+    };
     if doctor_patient_ids(conn, doctor_id)?.contains(&patient_id) {
         Ok(())
     } else {
@@ -76,7 +92,10 @@ pub fn linked_doctor_for_visit(db_path: &std::path::Path, visit_id: i64) -> Sess
     .expect("doctor");
     crate::db::open(db_path)
         .expect("connection")
-        .execute("UPDATE visits SET doctor_id = ?1 WHERE id = ?2", params![doctor.id, visit_id])
+        .execute(
+            "UPDATE visits SET doctor_id = ?1 WHERE id = ?2",
+            params![doctor.id, visit_id],
+        )
         .expect("assign doctor");
     SessionUser::test_as(99, "doc", "Doc", Role::Doctor, Some(doctor.id))
 }

@@ -1,8 +1,8 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use crate::db::repositories::{pdf_template_repo, settings_repo, user_repo};
 use crate::db;
+use crate::db::repositories::{pdf_template_repo, settings_repo, user_repo};
 use crate::errors::AppError;
 use crate::models::pdf_template::{PdfTemplate, SavePdfTemplate};
 use crate::services::audit_service;
@@ -158,12 +158,7 @@ pub fn list(db_path: &Path) -> Result<Vec<PdfTemplate>, AppError> {
     let saved = pdf_template_repo::all(&connection)?;
     KINDS
         .iter()
-        .map(|(kind, _, _, _)| {
-            merged(
-                saved.iter().find(|item| item.kind == *kind).cloned(),
-                kind,
-            )
-        })
+        .map(|(kind, _, _, _)| merged(saved.iter().find(|item| item.kind == *kind).cloned(), kind))
         .collect()
 }
 

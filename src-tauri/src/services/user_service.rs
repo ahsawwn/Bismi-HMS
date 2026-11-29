@@ -1,6 +1,9 @@
 use std::path::Path;
 
-use crate::db::{self, repositories::{doctor_repo, user_repo}};
+use crate::db::{
+    self,
+    repositories::{doctor_repo, user_repo},
+};
 use crate::errors::AppError;
 use crate::models::user::{CreateUser, Role, UpdateUser, User};
 use crate::services::auth_service::{

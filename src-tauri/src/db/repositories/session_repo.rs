@@ -56,10 +56,7 @@ pub fn delete(connection: &Connection, token: &str) -> Result<(), AppError> {
 }
 
 pub fn delete_for_user(connection: &Connection, user_id: i64) -> Result<(), AppError> {
-    connection.execute(
-        "DELETE FROM sessions WHERE user_id = ?1",
-        params![user_id],
-    )?;
+    connection.execute("DELETE FROM sessions WHERE user_id = ?1", params![user_id])?;
     Ok(())
 }
 

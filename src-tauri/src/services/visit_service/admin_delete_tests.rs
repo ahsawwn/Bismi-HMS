@@ -93,9 +93,11 @@ fn admin_deletes_invoiced_visit_and_keeps_invoice_sequence() {
 
     let connection = db::open(&path).expect("open");
     let visits: i64 = connection
-        .query_row("SELECT COUNT(*) FROM visits WHERE id = ?1", [visit.id], |row| {
-            row.get(0)
-        })
+        .query_row(
+            "SELECT COUNT(*) FROM visits WHERE id = ?1",
+            [visit.id],
+            |row| row.get(0),
+        )
         .expect("visit count");
     assert_eq!(visits, 0);
     let last_seq: i64 = connection

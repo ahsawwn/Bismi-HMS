@@ -7,7 +7,10 @@ use crate::models::salary_payment::{CreateSalaryPayment, SalaryPayment};
 use crate::services::salary_service;
 
 #[tauri::command]
-pub fn list_payroll(month: String, state: State<'_, AppState>) -> Result<Vec<SalaryPayment>, AppError> {
+pub fn list_payroll(
+    month: String,
+    state: State<'_, AppState>,
+) -> Result<Vec<SalaryPayment>, AppError> {
     auth::require_any(&state, &auth::ADMIN_ONLY)?;
     salary_service::list(&state.db_path, &month)
 }

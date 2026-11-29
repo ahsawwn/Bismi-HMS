@@ -7,9 +7,7 @@ use crate::db::{
     repositories::{shift_definition_repo, shift_repo},
 };
 use crate::errors::AppError;
-use crate::models::shift::{
-    CreateShiftDefinition, ShiftDefinition, UpdateShiftDefinition,
-};
+use crate::models::shift::{CreateShiftDefinition, ShiftDefinition, UpdateShiftDefinition};
 use crate::services::{audit_service, shift_definition_rules as rules};
 
 #[cfg(test)]
@@ -86,8 +84,7 @@ pub fn update(
         .ok_or_else(|| AppError::NotFound(format!("shift definition {id}")))?;
 
     if !input.active {
-        if shift_repo::active(&transaction)?
-            .is_some_and(|shift| shift.shift_type == existing.code)
+        if shift_repo::active(&transaction)?.is_some_and(|shift| shift.shift_type == existing.code)
         {
             return Err(AppError::Domain {
                 code: "SHIFT_DEFINITION_IN_USE",
@@ -122,7 +119,8 @@ pub fn delete(db_path: &Path, id: i64, actor: &str) -> Result<bool, AppError> {
     rules::require_id(id)?;
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction()?;
-    let definition = shift_definition_repo::find_by_id(&transaction, id)?.ok_or_else(|| AppError::NotFound(format!("shift definition {id}")))?;
+    let definition = shift_definition_repo::find_by_id(&transaction, id)?
+        .ok_or_else(|| AppError::NotFound(format!("shift definition {id}")))?;
     if shift_definition_repo::usage_count(&transaction, &definition.code)? > 0 {
         return Err(AppError::Domain {
             code: "SHIFT_DEFINITION_IN_USE",
@@ -147,4 +145,3 @@ pub fn delete(db_path: &Path, id: i64, actor: &str) -> Result<bool, AppError> {
     transaction.commit()?;
     Ok(deleted)
 }
-

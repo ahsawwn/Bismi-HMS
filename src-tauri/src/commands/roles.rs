@@ -13,9 +13,7 @@ pub fn list_roles(state: State<'_, AppState>) -> Result<Vec<RoleDefinition>, App
 }
 
 #[tauri::command]
-pub fn list_role_profiles(
-    state: State<'_, AppState>,
-) -> Result<Vec<RoleProfileInfo>, AppError> {
+pub fn list_role_profiles(state: State<'_, AppState>) -> Result<Vec<RoleProfileInfo>, AppError> {
     auth::require_any(&state, &auth::ADMIN_ONLY)?;
     Ok(role_service::profiles())
 }

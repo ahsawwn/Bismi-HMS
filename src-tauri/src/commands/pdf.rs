@@ -29,7 +29,10 @@ pub fn save_pdf_template(
 }
 
 #[tauri::command]
-pub fn reset_pdf_template(kind: String, state: State<'_, AppState>) -> Result<PdfTemplate, AppError> {
+pub fn reset_pdf_template(
+    kind: String,
+    state: State<'_, AppState>,
+) -> Result<PdfTemplate, AppError> {
     let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
     pdf_template_service::reset_to_builtin(&state.db_path, &kind, &actor.username)
 }

@@ -13,7 +13,9 @@ pub fn create(db_path: &Path, input: CreateDoctor) -> Result<Doctor, AppError> {
     validate_name(&input.name)?;
     validate_specialty(input.specialty.as_deref())?;
     if input.default_fee_paise < 0 {
-        return Err(AppError::Validation("default fee cannot be negative".into()));
+        return Err(AppError::Validation(
+            "default fee cannot be negative".into(),
+        ));
     }
     doctor_repo::create(&db::open(db_path)?, &input)
 }
@@ -23,7 +25,9 @@ pub fn update(db_path: &Path, id: i64, input: UpdateDoctor) -> Result<Doctor, Ap
     validate_name(&input.name)?;
     validate_specialty(input.specialty.as_deref())?;
     if input.default_fee_paise < 0 {
-        return Err(AppError::Validation("default fee cannot be negative".into()));
+        return Err(AppError::Validation(
+            "default fee cannot be negative".into(),
+        ));
     }
     doctor_repo::update(&db::open(db_path)?, id, &input)
 }
@@ -86,7 +90,9 @@ fn validate_name(name: &str) -> Result<(), AppError> {
 
 fn validate_specialty(specialty: Option<&str>) -> Result<(), AppError> {
     if specialty.is_some_and(|value| value.len() > 100) {
-        return Err(AppError::Validation("specialty must be at most 100 characters".into()));
+        return Err(AppError::Validation(
+            "specialty must be at most 100 characters".into(),
+        ));
     }
     Ok(())
 }

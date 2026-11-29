@@ -4,8 +4,7 @@ use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::pharmacy::{
-    CreatePharmacyItem, CreatePharmacyMovement, PharmacyItem, PharmacyMovement,
-    UpdatePharmacyItem,
+    CreatePharmacyItem, CreatePharmacyMovement, PharmacyItem, PharmacyMovement, UpdatePharmacyItem,
 };
 use crate::services::pharmacy_service;
 

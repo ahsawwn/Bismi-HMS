@@ -36,12 +36,11 @@ use crate::commands::ipd::{
     list_bed_transfers, list_beds, list_wards, transfer_patient, update_bed, update_ward,
 };
 use crate::commands::iv::{
-    convert_iv_to_ipd, create_iv_recording, list_pending_iv_recordings,
-    list_visit_iv_recordings,
+    convert_iv_to_ipd, create_iv_recording, list_pending_iv_recordings, list_visit_iv_recordings,
 };
 use crate::commands::labs::{
-    create_lab_intake, create_lab_order, create_lab_profile, create_lab_test, get_lab_order, get_lab_profile,
-    list_lab_orders, list_lab_profiles, list_lab_tests, list_patient_lab_orders,
+    create_lab_intake, create_lab_order, create_lab_profile, create_lab_test, get_lab_order,
+    get_lab_profile, list_lab_orders, list_lab_profiles, list_lab_tests, list_patient_lab_orders,
     list_visit_lab_orders, record_lab_result, refuse_lab_item, set_lab_order_status,
     set_lab_test_price, update_lab_profile, update_lab_test,
 };
@@ -50,10 +49,10 @@ use crate::commands::owner::get_owner_ops;
 use crate::commands::patients::{
     create_patient, get_patient, list_patients, search_patients, update_patient,
 };
+use crate::commands::payroll::{create_salary_payment, delete_salary_payment, list_payroll};
 use crate::commands::pdf::{
     get_pdf_template, list_pdf_templates, reset_pdf_template, save_pdf_bytes, save_pdf_template,
 };
-use crate::commands::payroll::{create_salary_payment, delete_salary_payment, list_payroll};
 use crate::commands::pharmacy::{
     create_pharmacy_item, list_pharmacy_items, list_pharmacy_movements, pharmacy_low_stock_count,
     record_pharmacy_movement, update_pharmacy_item,
@@ -62,13 +61,13 @@ use crate::commands::prescriptions::{
     create_prescription, delete_prescription, get_prescription, list_patient_prescriptions,
     list_prescriptions, update_prescription,
 };
-use crate::commands::printing::{
-    generate_invoice_document, print_invoice_document, print_invoice_receipt, print_token_slip,
-};
 use crate::commands::print_requests::{
     approve_print_request, generate_print_request_pdf, list_pending_print_requests,
     list_print_inbox, mark_printed, poll_print_request, print_print_request_pdf,
     reject_print_request, request_print, save_print_request_pdf,
+};
+use crate::commands::printing::{
+    generate_invoice_document, print_invoice_document, print_invoice_receipt, print_token_slip,
 };
 use crate::commands::queue::{
     call_next_token, get_queue_display, issue_token, list_queue, set_token_status,
@@ -86,9 +85,8 @@ use crate::commands::settings::{
     set_setting,
 };
 use crate::commands::shifts::{
-    close_shift, create_shift_definition, delete_shift, delete_shift_definition,
-    get_active_shift, get_current_shift, list_shift_definitions, list_shifts, open_shift,
-    update_shift_definition,
+    close_shift, create_shift_definition, delete_shift, delete_shift_definition, get_active_shift,
+    get_current_shift, list_shift_definitions, list_shifts, open_shift, update_shift_definition,
 };
 use crate::commands::staff::{
     create_staff, deactivate_staff, list_staff, reactivate_staff, update_staff,

@@ -80,7 +80,9 @@ fn validate(input: &CreateExpense) -> Result<(), AppError> {
         return Err(AppError::Validation("unknown expense category".into()));
     }
     if input.description.trim().is_empty() || input.description.len() > 200 {
-        return Err(AppError::Validation("description must be 1-200 characters".into()));
+        return Err(AppError::Validation(
+            "description must be 1-200 characters".into(),
+        ));
     }
     if input.amount_paise < 0 {
         return Err(AppError::Validation("amount cannot be negative".into()));

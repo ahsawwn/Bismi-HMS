@@ -14,7 +14,7 @@ const engineSchema = z.enum(["pdfme", "printpdf"]);
 export type PdfData = Record<string, unknown>;
 
 /** pdfme inputs are flat; complex values are serialised for text fields. */
-function normalizeInput(data: PdfData): Record<string, string | number> {
+export function normalizePdfInput(data: PdfData): Record<string, string | number> {
   return Object.fromEntries(
     Object.entries(data).map(([key, value]) => [
       key,
@@ -27,7 +27,7 @@ function normalizeInput(data: PdfData): Record<string, string | number> {
   );
 }
 
-function pluginMap(plugins: typeof import("@pdfme/schemas")) {
+export function pdfmePluginMap(plugins: typeof import("@pdfme/schemas")) {
   return {
     text: plugins.text,
     image: plugins.image,
@@ -47,8 +47,8 @@ export async function generatePdfBytes(
   ]);
   return generate({
     template: template as Parameters<typeof generate>[0]["template"],
-    inputs: [normalizeInput(data)],
-    plugins: pluginMap(schemas),
+    inputs: [normalizePdfInput(data)],
+    plugins: pdfmePluginMap(schemas),
   });
 }
 

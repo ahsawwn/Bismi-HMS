@@ -2,6 +2,7 @@ import { openPath } from "@tauri-apps/plugin-opener";
 import { z } from "zod";
 
 import { apiCall, apiDownload } from "@/shared/lib/api";
+import { withPrintFallback } from "./printFallback";
 import { renderPdf } from "@/shared/lib/pdf";
 import { getServerUrl } from "@/shared/lib/serverConfig";
 import { isTauri } from "@/shared/lib/tauri";
@@ -25,8 +26,8 @@ function openBlob(blob: Blob, filename: string): void {
 }
 
 /**
- * Desktop opens the host-generated file in the system print dialog. Phone/LAN
- * clients receive the same PDF bytes from an authenticated named route.
+ * Desktop opens the host-generated PDF for manual printing. Phone/LAN clients
+ * receive the same bytes from an authenticated named route.
  */
 export async function openThermalDocument(
   visitId: number,
@@ -47,8 +48,20 @@ export async function openThermalDocument(
 }
 
 /**
- * Physical printing is desktop-only. A local Tauri host spools the generated
- * PDF; a LAN phone still receives the same PDF to print from its own device.
+ * A failed direct print opens the generated PDF for manual printing without
+ * marking it as printed; only a successful print changes the printed flag.
+ */
+async function openGeneratedPdf(
+  command: string,
+  body: Record<string, unknown>,
+): Promise<void> {
+  const path = await apiCall("POST", command, body, pathSchema);
+  await openPath(path);
+}
+
+/**
+ * Physical printing is desktop-only. A local Tauri host sends a raw ESC/POS
+ * receipt straight to the default printer; a LAN phone downloads the PDF.
  */
 export async function printThermalDocument(
   visitId: number,
@@ -56,8 +69,21 @@ export async function printThermalDocument(
 ): Promise<void> {
   const id = idSchema.parse(visitId);
   if (isTauri() && (await getServerUrl()) === null) {
-    const command = kind === "token" ? "/print_token_slip" : "/print_invoice_receipt";
-    await apiCall("POST", command, { visitId: id }, z.boolean());
+    const token = kind === "token";
+    await withPrintFallback(
+      () =>
+        apiCall(
+          "POST",
+          token ? "/print_token_slip" : "/print_invoice_receipt",
+          { visitId: id },
+          z.boolean(),
+        ),
+      () =>
+        openGeneratedPdf(
+          token ? "/generate_token_slip" : "/generate_invoice_receipt",
+          { visitId: id },
+        ),
+    );
     return;
   }
   await openThermalDocument(id, kind);
@@ -75,7 +101,16 @@ export async function printInvoiceDocument(
   const id = idSchema.parse(visitId);
   const paper = invoiceFormatSchema.parse(format ?? "80mm");
   if (isTauri() && (await getServerUrl()) === null) {
-    await apiCall("POST", "/print_invoice_document", { visitId: id, format: paper }, z.boolean());
+    await withPrintFallback(
+      () =>
+        apiCall(
+          "POST",
+          "/print_invoice_document",
+          { visitId: id, format: paper },
+          z.boolean(),
+        ),
+      () => openGeneratedPdf("/generate_invoice_document", { visitId: id, format: paper }),
+    );
     return;
   }
   const blob = await apiDownload(`/invoice/${id}/document/${paper}`);

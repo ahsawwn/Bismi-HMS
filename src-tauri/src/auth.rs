@@ -139,7 +139,10 @@ mod tests {
         );
         assert_eq!(capabilities_for("create_visit"), Some(&DESK_ROLES[..]));
         assert_eq!(capabilities_for("delete_visit"), Some(&ADMIN_ONLY[..]));
-        assert_eq!(capabilities_for("delete_visit_charge"), Some(&ADMIN_ONLY[..]));
+        assert_eq!(
+            capabilities_for("delete_visit_charge"),
+            Some(&ADMIN_ONLY[..])
+        );
         assert_eq!(capabilities_for("delete_shift"), Some(&ADMIN_ONLY[..]));
         assert_eq!(
             capabilities_for("delete_shift_definition"),
@@ -147,7 +150,10 @@ mod tests {
         );
         assert_eq!(capabilities_for("delete_expense"), Some(&ADMIN_ONLY[..]));
         assert_eq!(capabilities_for("delete_income"), Some(&ADMIN_ONLY[..]));
-        assert_eq!(capabilities_for("list_pdf_templates"), Some(&ADMIN_ONLY[..]));
+        assert_eq!(
+            capabilities_for("list_pdf_templates"),
+            Some(&ADMIN_ONLY[..])
+        );
         assert_eq!(capabilities_for("save_pdf_bytes"), Some(&ALL_ROLES[..]));
         assert_eq!(capabilities_for("create_lab_intake"), Some(&LAB_ROLES[..]));
         assert_eq!(capabilities_for("list_expenses"), Some(&FINANCE_ROLES[..]));

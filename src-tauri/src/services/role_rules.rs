@@ -13,7 +13,8 @@ pub fn validate_code(value: &str) -> Result<String, AppError> {
         || bytes.iter().any(|byte| !valid(byte))
     {
         return Err(AppError::Validation(
-            "code must be 1-40 lowercase letters, digits, '_' or '-', starting with a letter".into(),
+            "code must be 1-40 lowercase letters, digits, '_' or '-', starting with a letter"
+                .into(),
         ));
     }
     Ok(code.to_owned())
@@ -45,7 +46,10 @@ pub fn validate_permissions(
     profile: RoleProfile,
     permissions: &[Capability],
 ) -> Result<Vec<Capability>, AppError> {
-    if permissions.iter().any(|item| !Capability::allowed_for(profile, *item)) {
+    if permissions
+        .iter()
+        .any(|item| !Capability::allowed_for(profile, *item))
+    {
         return Err(AppError::Domain {
             code: "ROLE_PERMISSION_NOT_ALLOWED",
             message: "That permission is not available to this role profile".into(),

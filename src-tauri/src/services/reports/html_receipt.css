@@ -1,0 +1,41 @@
+@page { size: 80mm 160mm; margin: 0; }
+* { box-sizing: border-box; }
+html, body { width: 80mm; margin: 0; padding: 0; }
+body {
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 9pt;
+  line-height: 1.35;
+  color: #111;
+  -webkit-print-color-adjust: exact;
+}
+.sheet { padding: 5mm 6mm 6mm; }
+header { text-align: center; border-bottom: 1.5px solid #111; padding-bottom: 3mm; }
+.brand { font-size: 12pt; font-weight: 800; letter-spacing: .02em; }
+.sub { font-size: 7.5pt; margin-top: .8mm; }
+.hero { text-align: center; padding: 2.5mm 0 3mm; border-bottom: 1px solid #111; }
+.eyebrow { font-size: 7pt; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #444; }
+.headline { font-size: 20pt; font-weight: 800; letter-spacing: .01em; margin: 1mm 0 2mm; }
+.headline.small { font-size: 15pt; }
+section { margin-top: 3mm; }
+.section-title {
+  font-size: 7pt; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+  color: #333; border-bottom: 1px solid #bbb; padding-bottom: .8mm; margin-bottom: 1.5mm;
+}
+.row { display: flex; justify-content: space-between; gap: 3mm; align-items: baseline; margin: .9mm 0; }
+.k { font-size: 7pt; letter-spacing: .08em; text-transform: uppercase; color: #555; white-space: nowrap; }
+.v { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.emphasis {
+  margin-top: 2.5mm; padding: 1.6mm 0; border-top: 1.5px solid #111; border-bottom: 1.5px solid #111;
+  display: flex; justify-content: space-between; align-items: baseline; font-weight: 800;
+}
+.emphasis .amount { font-size: 10pt; }
+.item { margin-bottom: 2mm; }
+.item-main { display: grid; grid-template-columns: 1fr auto 22mm; gap: 2mm; align-items: baseline; }
+.item .name { font-weight: 600; overflow-wrap: anywhere; }
+.item .meta { font-size: 7pt; color: #555; white-space: nowrap; }
+.amount { text-align: right; font-weight: 700; }
+.tests { font-size: 7pt; color: #555; padding-left: 2mm; margin-top: .6mm; }
+.summary { margin-top: 3mm; }
+.total { border-top: 1.5px solid #111; margin-top: 2mm; padding-top: 2mm; display: flex; justify-content: space-between; font-size: 10pt; font-weight: 800; }
+footer { margin-top: 4mm; border-top: 1px solid #111; padding-top: 2mm; text-align: center; font-size: 8pt; }
+.footnote { font-size: 7pt; color: #444; margin-top: 1mm; }

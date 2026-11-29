@@ -24,7 +24,10 @@ pub fn save(bytes: &[u8], default_name: &str) -> Result<String, AppError> {
 fn print_directory() -> PathBuf {
     std::env::var_os("APPDATA")
         .map(PathBuf::from)
-        .or_else(|| std::env::var_os("USERPROFILE").map(|home| PathBuf::from(home).join("AppData").join("Roaming")))
+        .or_else(|| {
+            std::env::var_os("USERPROFILE")
+                .map(|home| PathBuf::from(home).join("AppData").join("Roaming"))
+        })
         .unwrap_or_else(std::env::temp_dir)
         .join("bismi-complex-hospital")
         .join("prints")
@@ -47,7 +50,14 @@ fn safe_file_name(input: &str) -> String {
         .take(80)
         .collect();
     let cleaned = filtered.trim_matches('-');
-    format!("{}.pdf", if cleaned.is_empty() { "document" } else { cleaned })
+    format!(
+        "{}.pdf",
+        if cleaned.is_empty() {
+            "document"
+        } else {
+            cleaned
+        }
+    )
 }
 
 #[cfg(test)]

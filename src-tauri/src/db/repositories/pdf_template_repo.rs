@@ -77,9 +77,6 @@ pub fn save(
 }
 
 pub fn delete(connection: &Connection, kind: &str) -> Result<(), AppError> {
-    connection.execute(
-        "DELETE FROM pdf_templates WHERE kind = ?1",
-        params![kind],
-    )?;
+    connection.execute("DELETE FROM pdf_templates WHERE kind = ?1", params![kind])?;
     Ok(())
 }

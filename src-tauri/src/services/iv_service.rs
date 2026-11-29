@@ -50,7 +50,9 @@ pub fn create(
     }
     let doctor_id = doctor_scope::scope(actor)
         .or(visit.doctor_id)
-        .ok_or_else(|| AppError::Validation("Assign a doctor before recording IV medication".into()))?;
+        .ok_or_else(|| {
+            AppError::Validation("Assign a doctor before recording IV medication".into())
+        })?;
     if doctor_scope::scope(actor).is_none() {
         let doctor = crate::db::repositories::doctor_repo::find_by_id(&connection, doctor_id)?
             .ok_or_else(|| AppError::NotFound(format!("doctor {doctor_id}")))?;
@@ -105,7 +107,9 @@ pub fn convert_to_ipd(
     input: ConvertIvToIpd,
 ) -> Result<crate::models::ipd::Admission, AppError> {
     if input.visit_id <= 0 || input.bed_id <= 0 {
-        return Err(AppError::Validation("visitId and bedId must be positive".into()));
+        return Err(AppError::Validation(
+            "visitId and bedId must be positive".into(),
+        ));
     }
     let notes = clean("Notes", input.notes, 300)?;
     let connection = db::open(db_path)?;

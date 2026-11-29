@@ -13,7 +13,10 @@ pub fn list_settings(state: State<'_, AppState>) -> Result<Vec<(String, String)>
 }
 
 #[tauri::command]
-pub fn get_pdf_engine(kind: Option<String>, state: State<'_, AppState>) -> Result<String, AppError> {
+pub fn get_pdf_engine(
+    kind: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<String, AppError> {
     auth::require_any(&state, &auth::ALL_ROLES)?;
     pdf_template_service::engine_for(&state.db_path, kind.as_deref())
 }
@@ -37,19 +40,13 @@ pub fn list_pdf_engines(
 }
 
 #[tauri::command]
-pub fn get_print_preferences(
-    state: State<'_, AppState>,
-) -> Result<PrintPreferences, AppError> {
+pub fn get_print_preferences(state: State<'_, AppState>) -> Result<PrintPreferences, AppError> {
     auth::require_any(&state, &auth::DESK_ROLES)?;
     settings_service::print_preferences(&state.db_path)
 }
 
 #[tauri::command]
-pub fn set_setting(
-    key: String,
-    value: String,
-    state: State<'_, AppState>,
-) -> Result<(), AppError> {
+pub fn set_setting(key: String, value: String, state: State<'_, AppState>) -> Result<(), AppError> {
     let user = auth::require_any(&state, &auth::ADMIN_ONLY)?;
     backup_service::set_setting(&state.db_path, &key, &value, Some(&user.username))
 }

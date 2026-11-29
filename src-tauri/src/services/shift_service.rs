@@ -19,12 +19,14 @@ pub fn active(db_path: &Path) -> Result<Option<Shift>, AppError> {
 
 /// Money-free view of the open shift for the shared app shell.
 pub fn context(db_path: &Path) -> Result<Option<ShiftContext>, AppError> {
-    Ok(shift_repo::active(&db::open(db_path)?)?.map(|shift| ShiftContext {
-        id: shift.id,
-        shift_type: shift.shift_type,
-        business_date: shift.business_date,
-        opened_at: shift.opened_at,
-    }))
+    Ok(
+        shift_repo::active(&db::open(db_path)?)?.map(|shift| ShiftContext {
+            id: shift.id,
+            shift_type: shift.shift_type,
+            business_date: shift.business_date,
+            opened_at: shift.opened_at,
+        }),
+    )
 }
 
 pub fn list(db_path: &Path) -> Result<Vec<Shift>, AppError> {
@@ -133,7 +135,10 @@ pub fn delete(db_path: &Path, id: i64, actor: &str) -> Result<bool, AppError> {
         "shift.delete",
         "shift",
         Some(&id.to_string()),
-        &format!("Deleted {} shift for {}", shift.shift_type, shift.business_date),
+        &format!(
+            "Deleted {} shift for {}",
+            shift.shift_type, shift.business_date
+        ),
         Some(actor),
     )?;
     transaction.commit()?;
@@ -144,7 +149,9 @@ fn validate_date(value: &str) -> Result<(), AppError> {
     if NaiveDate::parse_from_str(value, "%Y-%m-%d").is_ok() {
         Ok(())
     } else {
-        Err(AppError::Validation("businessDate must be YYYY-MM-DD".into()))
+        Err(AppError::Validation(
+            "businessDate must be YYYY-MM-DD".into(),
+        ))
     }
 }
 
@@ -200,7 +207,10 @@ mod tests {
         );
         assert!(matches!(
             second,
-            Err(AppError::Domain { code: "SHIFT_ALREADY_OPEN", .. })
+            Err(AppError::Domain {
+                code: "SHIFT_ALREADY_OPEN",
+                ..
+            })
         ));
         close(
             &path,

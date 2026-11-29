@@ -1,5 +1,5 @@
-//! 80mm token slip. Reception opens the generated PDF through the system
-//! print dialog; no ESC/POS bytes are emitted here.
+//! 80mm token slip. The desk prints raw ESC/POS bytes; the PDF remains the
+//! fallback for LAN clients and manual printing.
 
 use std::path::{Path, PathBuf};
 
@@ -12,9 +12,10 @@ use crate::db::{
 };
 use crate::errors::AppError;
 use crate::reports::pdf::format_pkr;
+use crate::services::reports::escpos_receipt;
+use crate::services::reports::html_receipt::{self, TokenReceipt};
 use crate::services::reports::pdf::pdf_thermal::{
-    receipt_path, ThermalDoc, FONT_BODY, FONT_SMALL, FONT_SUBTITLE, FONT_TITLE,
-    THERMAL_WIDTH_MM,
+    receipt_path, ThermalDoc, FONT_BODY, FONT_SMALL, FONT_SUBTITLE, FONT_TITLE, THERMAL_WIDTH_MM,
 };
 use crate::services::{audit_service, doctor_scope};
 
@@ -53,11 +54,28 @@ pub fn bytes(db_path: &Path, visit_id: i64) -> Result<Vec<u8>, AppError> {
     build(&db::open(db_path)?, visit_id)?.into_bytes()
 }
 
-fn build(connection: &Connection, visit_id: i64) -> Result<ThermalDoc, AppError> {
+/// Premium HTML kept for manual side-by-side verification of the 80mm layout.
+#[allow(dead_code)]
+pub fn html(db_path: &Path, visit_id: i64) -> Result<String, AppError> {
+    Ok(html_receipt::token_html(&model(
+        &db::open(db_path)?,
+        visit_id,
+    )?))
+}
+
+/// Raw hybrid logo/text stream for the default 80mm printer.
+pub fn escpos(db_path: &Path, visit_id: i64) -> Result<Vec<u8>, AppError> {
+    Ok(escpos_receipt::token_bytes(&model(
+        &db::open(db_path)?,
+        visit_id,
+    )?))
+}
+
+fn model(connection: &Connection, visit_id: i64) -> Result<TokenReceipt, AppError> {
     let visit = visit_repo::find_summary(connection, visit_id)?
         .ok_or_else(|| AppError::NotFound(format!("visit {visit_id}")))?;
-    let token = token_repo::find_by_visit(connection, visit_id)?
-        .ok_or_else(|| AppError::Domain {
+    let token =
+        token_repo::find_by_visit(connection, visit_id)?.ok_or_else(|| AppError::Domain {
             code: "TOKEN_NOT_ISSUED",
             message: "Generate a token before printing its slip".into(),
         })?;
@@ -71,86 +89,82 @@ fn build(connection: &Connection, visit_id: i64) -> Result<ThermalDoc, AppError>
     let setting = |key: &str| -> Result<String, AppError> {
         Ok(settings_repo::get(connection, key)?.unwrap_or_default())
     };
+    let footer = setting("print.thermal_footer_message")?;
+    Ok(TokenReceipt {
+        hospital: setting("hospital.name")?,
+        address: setting("hospital.address")?,
+        phone: setting("hospital.phone")?,
+        token: token.token_label,
+        date: display_date(&token.business_date),
+        time: display_time(token.called_at.as_deref().or(Some(&token.created_at))),
+        patient: token.patient_name,
+        cnic: patient
+            .as_ref()
+            .and_then(|value| value.cnic.as_deref())
+            .unwrap_or("no CNIC")
+            .to_owned(),
+        patient_phone: patient
+            .as_ref()
+            .and_then(|value| value.phone.as_deref())
+            .or(visit.patient_phone.as_deref())
+            .unwrap_or("-")
+            .to_owned(),
+        doctor: doctor.name,
+        specialty: doctor.specialty.filter(|value| !value.is_empty()),
+        shift: shift.map(|value| value.shift_type),
+        fee: format_pkr(doctor.default_fee_paise),
+        footer: if footer.trim().is_empty() {
+            "Kindly keep this slip safe.".to_owned()
+        } else {
+            footer
+        },
+    })
+}
 
+fn build(connection: &Connection, visit_id: i64) -> Result<ThermalDoc, AppError> {
+    let r = model(connection, visit_id)?;
     let mut doc = ThermalDoc::new(THERMAL_WIDTH_MM);
     doc.draw_double_divider();
-    let hospital = setting("hospital.name")?;
     doc.draw_centered(
-        if hospital.trim().is_empty() {
+        if r.hospital.trim().is_empty() {
             "BISMI COMPLEX HOSPITAL"
         } else {
-            &hospital
+            &r.hospital
         },
         FONT_TITLE,
         true,
     );
-    let address = setting("hospital.address")?;
-    if !address.trim().is_empty() {
-        doc.draw_centered(&address, FONT_SUBTITLE, false);
+    if !r.address.trim().is_empty() {
+        doc.draw_centered(&r.address, FONT_SUBTITLE, false);
     }
-    let phone = setting("hospital.phone")?;
-    if !phone.trim().is_empty() {
-        doc.draw_centered(&format!("Tel: {phone}"), FONT_SMALL, false);
+    if !r.phone.trim().is_empty() {
+        doc.draw_centered(&format!("Tel: {}", r.phone), FONT_SMALL, false);
     }
-    doc.draw_double_divider();
-    doc.draw_row("Token No.", &token.token_label, FONT_BODY, true);
-    doc.draw_row(
-        "Date",
-        &display_date(&token.business_date),
-        FONT_BODY,
-        false,
-    );
-    doc.draw_row(
-        "Time",
-        &display_time(token.called_at.as_deref().or(Some(&token.created_at))),
-        FONT_BODY,
-        false,
-    );
-    doc.draw_divider();
-    doc.draw_row("Patient", &token.patient_name, FONT_BODY, true);
-    doc.draw_row(
-        "CNIC",
-        patient
-            .as_ref()
-            .and_then(|value| value.cnic.as_deref())
-            .unwrap_or("no CNIC"),
-        FONT_BODY,
-        false,
-    );
-    doc.draw_row(
-        "Phone",
-        patient
-            .as_ref()
-            .and_then(|value| value.phone.as_deref())
-            .or(visit.patient_phone.as_deref())
-            .unwrap_or("-"),
-        FONT_BODY,
-        false,
-    );
-    doc.draw_divider();
-    doc.draw_row("Doctor", &doctor.name, FONT_BODY, true);
-    if let Some(specialty) = doctor.specialty.as_deref().filter(|value| !value.is_empty()) {
-        doc.draw_centered(specialty, FONT_SMALL, false);
-    }
-    if let Some(shift) = shift {
-        doc.draw_row("Shift", &shift.shift_type, FONT_SMALL, false);
-    }
-    doc.draw_row("Fee", &format_pkr(doctor.default_fee_paise), FONT_BODY, true);
-    doc.draw_double_divider();
-    doc.blank(2.0);
-    doc.draw_paragraph("Please wait until called.", FONT_BODY);
-    let footer = setting("print.thermal_footer_message")?;
-    doc.draw_centered(
-        if footer.trim().is_empty() {
-            "Kindly keep this slip safe."
-        } else {
-            &footer
-        },
-        FONT_SMALL,
-        false,
-    );
     doc.draw_double_divider();
 
+    doc.draw_section("Your token");
+    doc.draw_emphasis(&r.token, 14.0, true);
+    doc.draw_row("Date", &r.date, FONT_SMALL, false);
+    doc.draw_row("Time", &r.time, FONT_SMALL, false);
+    doc.draw_section("Patient");
+    doc.draw_label_value("Name", &r.patient, FONT_BODY);
+    doc.draw_row("CNIC", &r.cnic, FONT_SMALL, false);
+    doc.draw_row("Phone", &r.patient_phone, FONT_SMALL, false);
+    doc.draw_section("Consultant");
+    doc.draw_label_value("Doctor", &r.doctor, FONT_BODY);
+    if let Some(specialty) = r.specialty.as_deref() {
+        doc.draw_paragraph(specialty, FONT_SMALL);
+    }
+    if let Some(shift) = r.shift.as_deref() {
+        doc.draw_row("Shift", shift, FONT_SMALL, false);
+    }
+    doc.draw_row("Consultation fee", &r.fee, FONT_BODY, true);
+
+    doc.draw_solid_divider();
+    doc.blank(0.5);
+    doc.draw_centered("Please wait until called.", FONT_BODY, true);
+    doc.draw_centered(&r.footer, FONT_SMALL, false);
+    doc.draw_double_divider();
     Ok(doc)
 }
 
@@ -165,7 +179,10 @@ fn display_time(value: Option<&str>) -> String {
         return "-".into();
     };
     if let Ok(parsed) = value.parse::<DateTime<Utc>>() {
-        return parsed.with_timezone(&chrono::Local).format("%I:%M %p").to_string();
+        return parsed
+            .with_timezone(&chrono::Local)
+            .format("%I:%M %p")
+            .to_string();
     }
     if let Ok(parsed) = NaiveDateTime::parse_from_str(value, "%Y-%m-%d %H:%M:%S") {
         return parsed.format("%I:%M %p").to_string();
@@ -184,12 +201,17 @@ mod tests {
     use crate::models::shift::OpenShift;
     use crate::models::user::{Role, SessionUser};
     use crate::models::visit::CreateVisit;
-    use crate::services::{doctor_service, patient_service, queue_service, shift_service, visit_service};
+    use crate::services::{
+        doctor_service, patient_service, queue_service, shift_service, visit_service,
+    };
 
     use super::*;
 
     fn test_db() -> PathBuf {
-        let nanos = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos();
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
         std::env::temp_dir().join(format!("bismi-token-slip-{nanos}.db"))
     }
 
@@ -259,7 +281,11 @@ mod tests {
         .expect("token");
         let output = generate(&path, visit.id).expect("slip");
         assert!(output.is_file());
-        assert!(output.file_name().unwrap().to_string_lossy().starts_with("token_"));
+        assert!(output
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .starts_with("token_"));
         std::fs::remove_file(output).ok();
         std::fs::remove_file(&path).ok();
     }

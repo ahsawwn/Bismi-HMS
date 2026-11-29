@@ -122,17 +122,32 @@ pub fn call(
         "finalize_daily_record" => {
             let date = arg_string(&args, "date")?;
             let input = parse(&args)?;
-            ok(daily_record_service::finalize(db, &date, input, &user.username))
+            ok(daily_record_service::finalize(
+                db,
+                &date,
+                input,
+                &user.username,
+            ))
         }
         "reopen_daily_record" => {
             let date = arg_string(&args, "date")?;
             let input = parse(&args)?;
-            ok(daily_record_service::reopen(db, &date, input, &user.username))
+            ok(daily_record_service::reopen(
+                db,
+                &date,
+                input,
+                &user.username,
+            ))
         }
         "update_daily_record_notes" => {
             let date = arg_string(&args, "date")?;
             let notes = arg_optional_string(&args, "notes")?;
-            ok(daily_record_service::update_notes(db, &date, notes, &user.username))
+            ok(daily_record_service::update_notes(
+                db,
+                &date,
+                notes,
+                &user.username,
+            ))
         }
         "get_dashboard_summary" => ok(dashboard_service::summary(db)),
         "get_owner_ops" => ok(owner_service::ops(db)),
@@ -191,10 +206,7 @@ pub fn call(
         "list_bed_transfers" => ok(ipd_service::list_transfers_for(db, user)),
         "get_ipd_summary" => ok(ipd_service::summary(db)),
         "list_pending_iv_recordings" => ok(iv_service::pending(db)),
-        "list_visit_iv_recordings" => ok(iv_service::for_visit(
-            db,
-            arg_i64(&args, "visitId")?,
-        )),
+        "list_visit_iv_recordings" => ok(iv_service::for_visit(db, arg_i64(&args, "visitId")?)),
         "create_iv_recording" => ok(iv_service::create(db, user, parse(&args)?)),
         "convert_iv_to_ipd" => ok(iv_service::convert_to_ipd(db, user, parse(&args)?)),
         "admit_patient" => ok(ipd_service::admit(db, parse(&args)?, &user.username)),
@@ -622,10 +634,9 @@ fn arg_i64(args: &Value, name: &str) -> Result<i64, ApiError> {
 }
 
 fn arg_bytes(args: &Value, name: &str) -> Result<Vec<u8>, ApiError> {
-    let values = arg(args, name)?
-        .as_array()
-        .cloned()
-        .ok_or_else(|| ApiError::bad_request("INVALID_ARGUMENT", format!("{name} must be an array")))?;
+    let values = arg(args, name)?.as_array().cloned().ok_or_else(|| {
+        ApiError::bad_request("INVALID_ARGUMENT", format!("{name} must be an array"))
+    })?;
     values
         .into_iter()
         .map(|value| {

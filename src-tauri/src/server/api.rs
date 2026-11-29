@@ -128,14 +128,20 @@ pub async fn setup(
     State(state): State<AppState>,
     Json(body): Json<InputBody<SetupAdmin>>,
 ) -> Result<Json<LoginResponse>, ApiError> {
-    Ok(Json(auth_service::setup_admin(&state.db_path, body.into_inner())?))
+    Ok(Json(auth_service::setup_admin(
+        &state.db_path,
+        body.into_inner(),
+    )?))
 }
 
 pub async fn login(
     State(state): State<AppState>,
     Json(body): Json<InputBody<LoginInput>>,
 ) -> Result<Json<LoginResponse>, ApiError> {
-    Ok(Json(auth_service::login(&state.db_path, body.into_inner())?))
+    Ok(Json(auth_service::login(
+        &state.db_path,
+        body.into_inner(),
+    )?))
 }
 
 pub async fn restore(
@@ -257,7 +263,9 @@ fn pdf_response(bytes: Vec<u8>, filename: &str) -> Result<Response, ApiError> {
             format!("inline; filename=\"{filename}\""),
         )
         .body(Body::from(bytes))
-        .map_err(|_| ApiError::bad_request("PDF_RESPONSE_FAILED", "Could not build the PDF response"))
+        .map_err(|_| {
+            ApiError::bad_request("PDF_RESPONSE_FAILED", "Could not build the PDF response")
+        })
 }
 
 async fn dispatch_handler(
@@ -273,7 +281,9 @@ async fn dispatch_handler(
         serde_json::from_slice::<Value>(&body)?
             .as_object()
             .cloned()
-            .ok_or_else(|| ApiError::bad_request("INVALID_ARGUMENT", "Body must be a JSON object"))?
+            .ok_or_else(|| {
+                ApiError::bad_request("INVALID_ARGUMENT", "Body must be a JSON object")
+            })?
     };
     for (key, value) in query {
         args.insert(key, query_value(value));

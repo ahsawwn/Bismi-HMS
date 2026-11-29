@@ -9,10 +9,7 @@ use crate::models::queue::{
 use crate::services::queue_service;
 
 #[tauri::command]
-pub fn issue_token(
-    input: IssueToken,
-    state: State<'_, AppState>,
-) -> Result<VisitToken, AppError> {
+pub fn issue_token(input: IssueToken, state: State<'_, AppState>) -> Result<VisitToken, AppError> {
     let actor = auth::require_any(&state, &auth::DESK_ROLES)?;
     queue_service::issue(&state.db_path, &actor, input)
 }

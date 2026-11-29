@@ -55,7 +55,10 @@ pub fn generate_expense_report(
 }
 
 #[tauri::command]
-pub fn generate_day_book_report(date: String, state: State<'_, AppState>) -> Result<String, AppError> {
+pub fn generate_day_book_report(
+    date: String,
+    state: State<'_, AppState>,
+) -> Result<String, AppError> {
     auth::require_any(&state, &auth::ADMIN_ONLY)?;
     report_service::day_book_report(&state.db_path, &date).map(path_string)
 }

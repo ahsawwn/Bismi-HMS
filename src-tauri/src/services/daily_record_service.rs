@@ -62,12 +62,11 @@ pub fn detail(db_path: &Path, date: &str) -> Result<DailyRecordDetail, AppError>
 pub fn snapshot(db_path: &Path, date: &str) -> Result<DailyRecordDetail, AppError> {
     validate_date(date)?;
     let connection = db::open(db_path)?;
-    let record = daily_record_repo::find_by_date(&connection, date)?.ok_or_else(|| {
-        AppError::Domain {
+    let record =
+        daily_record_repo::find_by_date(&connection, date)?.ok_or_else(|| AppError::Domain {
             code: "DAY_RECORD_NOT_FOUND",
             message: format!("No daily record for {date}. Open Daily Records first."),
-        }
-    })?;
+        })?;
     assemble(&connection, record, date)
 }
 
@@ -152,7 +151,9 @@ pub fn reopen(
     validate_date(date)?;
     let reason = input.reason.trim();
     if reason.is_empty() || reason.len() > 300 {
-        return Err(AppError::Validation("reason must be 1-300 characters".into()));
+        return Err(AppError::Validation(
+            "reason must be 1-300 characters".into(),
+        ));
     }
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction()?;
@@ -266,7 +267,10 @@ fn assert_balanced(totals: &Totals) -> Result<(), AppError> {
     if expected == Some(totals.closing) {
         return Ok(());
     }
-    debug_assert!(false, "opening + income - expense - payroll must equal closing");
+    debug_assert!(
+        false,
+        "opening + income - expense - payroll must equal closing"
+    );
     Err(AppError::InvariantViolated(
         "opening + income - expense - payroll must equal closing".into(),
     ))
@@ -303,13 +307,13 @@ mod tests {
     use crate::db::repositories::{shift_repo, staff_repo};
     use crate::models::expense::CreateExpense;
     use crate::models::income::CreateIncome;
+    use crate::models::patient::CreatePatient;
+    use crate::models::salary_payment::CreateSalaryPayment;
     use crate::models::shift::{CloseShift, OpenShift};
     use crate::models::staff::CreateStaff;
     use crate::models::visit::{CreateVisit, CreateVisitCharge};
-    use crate::services::visit_service;
-    use crate::models::salary_payment::CreateSalaryPayment;
-    use crate::models::patient::CreatePatient;
     use crate::services::patient_service;
+    use crate::services::visit_service;
 
     fn new_patient(path: &std::path::Path, name: &str) -> i64 {
         patient_service::create_or_find(
@@ -545,8 +549,7 @@ mod tests {
             "admin",
         )
         .expect("reopen");
-        update_notes(&path, "2026-11-26", Some("Rechecked".into()), "admin")
-            .expect("notes");
+        update_notes(&path, "2026-11-26", Some("Rechecked".into()), "admin").expect("notes");
         finalize(
             &path,
             "2026-11-26",
