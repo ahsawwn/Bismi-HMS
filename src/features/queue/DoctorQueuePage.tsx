@@ -146,7 +146,7 @@ export default function DoctorQueuePage() {
               )}
               <Button
                 size="sm"
-                className="sm:hidden"
+                className="h-11 sm:hidden"
                 onClick={handleCallNext}
                 disabled={doctorId === null || calling}
               >

@@ -79,6 +79,7 @@ export function DoctorQueueCards({
                   <Button
                     size="sm"
                     variant="outline"
+                    className="h-11"
                     disabled={token.status !== "in_consult"}
                     onClick={() => onRecall(token)}
                   >
@@ -87,6 +88,7 @@ export function DoctorQueueCards({
                   <Button
                     size="sm"
                     variant="outline"
+                    className="h-11"
                     disabled={!actionable}
                     onClick={() => onRecordConsultation(token)}
                   >
@@ -95,6 +97,7 @@ export function DoctorQueueCards({
                   <Button
                     size="sm"
                     variant="outline"
+                    className="h-11"
                     disabled={!actionable}
                     onClick={() => onPrescribe(token)}
                   >
@@ -103,6 +106,7 @@ export function DoctorQueueCards({
                   <Button
                     size="sm"
                     variant="outline"
+                    className="h-11"
                     disabled={!actionable}
                     onClick={() => onRecordIv(token)}
                   >
@@ -111,6 +115,7 @@ export function DoctorQueueCards({
                   <Button
                     size="sm"
                     variant="outline"
+                    className="h-11"
                     disabled={!actionable}
                     onClick={() => onSendPrescription(token)}
                   >
@@ -118,7 +123,7 @@ export function DoctorQueueCards({
                   </Button>
                   <Button
                     size="sm"
-                    className="col-span-2"
+                    className="col-span-2 h-11"
                     disabled={busyId === token.id || token.status !== "in_consult"}
                     onClick={() => onMarkDone(token)}
                   >

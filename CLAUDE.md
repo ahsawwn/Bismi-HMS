@@ -166,6 +166,8 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 | Duty rosters (CRUD, bulk assign, week/my/today reads, roster notifications) | `src-tauri/src/services/roster_service.rs` (+ `roster_service/notify.rs`); UI `src/features/roster/` (`/roster`, `/my-roster`) |
 | Shift-reminder task (every 15 min, shifts starting in 20–35 min, `duty_rosters.reminder_sent_at`) | `notification_worker::run_shift_reminders` → `roster_service::send_shift_reminders` |
 | De-duplicating enqueue (`payload.mergeKey`, 10-min window) | `notification_worker::enqueue_or_merge` |
+| Android PDF viewing (`save_pdf_and_open`, FileProvider + ACTION_VIEW) | `src/shared/lib/pdf.ts` (`previewPdfBytes`/`openPdfBlob`) → `services/pdf_open_service.rs` → `src-tauri/src/pdf_viewer.rs` + `gen/android/.../PdfViewerPlugin.kt` |
+| Offline strip (NETWORK_ERROR → banner, auto-retry 10s) | `shared/lib/queryClient.ts` + `connectivity.ts`; UI `features/connect/components/OfflineBanner.tsx` mounted in `app/AppShell.tsx` |
 
 ## Common pitfalls
 
@@ -212,6 +214,11 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
     user/kind/`payload.mergeKey` from the last 10 minutes and otherwise calls
     `enqueue_and_broadcast`. Staff reach their login through `users.staff_id`; staff with no
     linked active user get roster rows but no notifications. Roster deletes are admin-only.
+
+15. **Android PDF viewing uses `save_pdf_and_open`, not tauri-plugin-opener.** On Android the
+    opener plugin only opens URLs and WebViews ignore blob downloads. Open PDFs on the phone
+    through `shared/lib/pdf.ts` (`openPdfBlob` / `previewPdfBytes`), never a hand-rolled
+    `<a download>` or `openPath`.
 
 ## Known tech debt
 

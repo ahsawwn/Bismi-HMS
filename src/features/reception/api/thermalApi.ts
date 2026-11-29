@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { apiCall, apiDownload } from "@/shared/lib/api";
 import { withPrintFallback } from "./printFallback";
-import { renderPdf } from "@/shared/lib/pdf";
+import { openPdfBlob, renderPdf } from "@/shared/lib/pdf";
 import { getServerUrl } from "@/shared/lib/serverConfig";
 import { isTauri } from "@/shared/lib/tauri";
 import { idSchema } from "@/shared/schemas/primitives";
@@ -11,19 +11,6 @@ import { idSchema } from "@/shared/schemas/primitives";
 export type ThermalKind = "token" | "invoice";
 
 const pathSchema = z.string().min(1);
-
-function openBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.target = "_blank";
-  anchor.rel = "noopener,noreferrer";
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
-}
 
 /**
  * Desktop opens the host-generated PDF for manual printing. Phone/LAN clients
@@ -43,7 +30,7 @@ export async function openThermalDocument(
       return;
     }
     const blob = await apiDownload(`/thermal/${kind}/${id}`);
-    openBlob(blob, `${kind}-${id}.pdf`);
+    await openPdfBlob(blob, `${kind}-${id}.pdf`);
   });
 }
 
@@ -114,7 +101,7 @@ export async function printInvoiceDocument(
     return;
   }
   const blob = await apiDownload(`/invoice/${id}/document/${paper}`);
-  openBlob(blob, `invoice-${id}-${paper}.pdf`);
+  await openPdfBlob(blob, `invoice-${id}-${paper}.pdf`);
 }
 
 /** Desktop save/open helper; web clients get the same bytes to download. */

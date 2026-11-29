@@ -3,6 +3,8 @@ import { openPath } from "@tauri-apps/plugin-opener";
 import { z } from "zod";
 
 import { ApiError, apiCall, apiDownload } from "@/shared/lib/api";
+import { openPdfBlob } from "@/shared/lib/pdf";
+import { isAndroidApp } from "@/shared/lib/platform";
 import { getServerUrl } from "@/shared/lib/serverConfig";
 import { isTauri } from "@/shared/lib/tauri";
 import { idSchema } from "@/shared/schemas/primitives";
@@ -28,7 +30,12 @@ function fileName(request: PrintRequest): string {
   return `${prefix}-visit-${request.visitId}.pdf`;
 }
 
-function downloadBlob(blob: Blob, name: string): void {
+/** Android has no blob downloads: the system viewer opens it and can save/share. */
+async function downloadBlob(blob: Blob, name: string): Promise<void> {
+  if (isAndroidApp()) {
+    await openPdfBlob(blob, name);
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
@@ -76,7 +83,7 @@ export async function openPrintRequest(id: number): Promise<void> {
     return;
   }
   const blob = await apiDownload(`/print-request/${parsed}/pdf`);
-  downloadBlob(blob, `print-request-${parsed}.pdf`);
+  await downloadBlob(blob, `print-request-${parsed}.pdf`);
 }
 
 /** Save a released A4 document: native dialog on desktop, browser download on LAN. */
@@ -89,7 +96,7 @@ export async function savePrintRequest(request: PrintRequest): Promise<void> {
     return;
   }
   const blob = await apiDownload(`/print-request/${id}/pdf`);
-  downloadBlob(blob, fileName(request));
+  await downloadBlob(blob, fileName(request));
 }
 
 /** Physical printing runs only through the desktop host, never through HTTP. */

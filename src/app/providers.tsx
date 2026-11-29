@@ -6,6 +6,8 @@ import { AuthProvider, useAuth } from "@/features/auth/providers/AuthProvider";
 import { ServerGate } from "@/features/connect/components/ServerGate";
 import { Toaster } from "@/shared/components/ui/sonner";
 import { useNotificationStream } from "@/shared/hooks/useNotificationStream";
+// queryClient carries the global onError/onSuccess that drive the offline
+// strip (rendered by app/AppShell.tsx inside the router).
 import { queryClient } from "@/shared/lib/queryClient";
 
 /** One SSE connection per signed-in session (see useNotificationStream). */

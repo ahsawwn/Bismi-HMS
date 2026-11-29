@@ -26,6 +26,7 @@ pub mod notification_worker;
 pub mod otp_service;
 pub mod owner_service;
 pub mod patient_service;
+pub mod pdf_open_service;
 pub mod pdf_save_service;
 pub mod pdf_spool;
 pub mod pdf_template_service;
