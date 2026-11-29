@@ -177,6 +177,10 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 9. **PageContainer controls max width — don't set max-w-* on the page root directly.**
    Settings/forms `narrow`, lists and detail pages `wide`, dashboards `full`. Page padding
    comes from `MainLayout`.
+10. **Settings tabs are URL-driven (`/settings/:tab`) — never use `navigate(-1)` inside settings.**
+    Tabs are defined in `src/features/settings/settings-tabs.tsx` (slug + rail group); `/settings`
+    redirects to `/settings/hospital`. Unsaved-form guarding works through `StickySaveBar`, which
+    reports its dirty flag to `SettingsDirtyGuard` (a `useBlocker` "Discard changes?" dialog).
 
 ## Session handoff
 

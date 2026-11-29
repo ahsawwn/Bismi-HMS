@@ -1,54 +1,60 @@
-import { Settings } from "lucide-react";
+import { ChevronRight, Settings } from "lucide-react";
+import { Link, Navigate, useParams } from "react-router-dom";
 
 import { useAuthStatus } from "@/features/auth/hooks/useAuth";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
-import { PageHeader } from "@/shared/components/layout/PageHeader";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
-import { SettingsTabShell } from "./components/SettingsTabShell";
-import { SETTINGS_TABS } from "./settings-tabs";
 import { PageContainer } from "@/shared/components/layout/PageContainer";
+import { PageHeader } from "@/shared/components/layout/PageHeader";
+import { SettingsDirtyGuard } from "./components/SettingsDirtyGuard";
+import { SettingsPills, SettingsRail } from "./components/SettingsRail";
+import { SettingsTabShell } from "./components/SettingsTabShell";
+import { DEFAULT_SETTINGS_TAB, findSettingsTab } from "./settings-tabs";
 
+/**
+ * Settings is URL-driven: /settings/:tab. It is not a drill-down, so there is
+ * no back arrow and never navigate(-1) — the rail is the navigation.
+ */
 export default function SettingsPage() {
+  const { tab: slug } = useParams<{ tab: string }>();
   const auth = useAuthStatus();
   const isAdmin = auth.data?.currentUser?.role === "admin";
+  const tab = findSettingsTab(slug);
 
-  return (
-    <PageContainer max="narrow">
-      <PageHeader
-        title="Settings"
-        description="Hospital configuration, catalogs, backups and the audit log."
-      />
-      {!isAdmin ? (
+  if (!tab) return <Navigate to={`/settings/${DEFAULT_SETTINGS_TAB}`} replace />;
+
+  if (!isAdmin) {
+    return (
+      <PageContainer max="narrow">
+        <PageHeader title="Settings" description="Hospital configuration, catalogs, backups and the audit log." />
         <EmptyState
           icon={Settings}
           title="Admin access required"
           description="Ask an administrator to open hospital settings or manage backups."
         />
-      ) : (
-        <Tabs defaultValue="hospital" orientation="vertical" className="flex flex-col gap-6 md:flex-row">
-          <TabsList className="flex h-auto w-full shrink-0 flex-row gap-1 overflow-x-auto md:w-52 md:flex-col md:items-stretch md:overflow-visible">
-            {SETTINGS_TABS.map(({ value, label, icon: Icon }) => (
-              <TabsTrigger
-                key={value}
-                value={value}
-                className="h-9 shrink-0 justify-start gap-2 px-3 text-sm data-[state=active]:bg-primary/10 data-[state=active]:text-primary"
-              >
-                <Icon className="size-4 shrink-0" aria-hidden="true" />
-                <span className="whitespace-nowrap">{label}</span>
-              </TabsTrigger>
-            ))}
-          </TabsList>
+      </PageContainer>
+    );
+  }
+
+  return (
+    <PageContainer max="full">
+      <SettingsDirtyGuard>
+        <SettingsPills />
+        <div className="flex gap-8 2xl:gap-12">
+          <SettingsRail />
           <div className="min-w-0 flex-1">
-            {SETTINGS_TABS.map((tab) => (
-              <TabsContent key={tab.value} value={tab.value} className="mt-0">
-                <SettingsTabShell title={tab.title} description={tab.description}>
-                  {tab.content}
-                </SettingsTabShell>
-              </TabsContent>
-            ))}
+            <div className="mx-auto w-full max-w-3xl space-y-4">
+              <nav aria-label="Breadcrumb" className="flex items-center gap-1 text-sm text-muted-foreground">
+                <Link to="/settings" className="hover:text-foreground">Settings</Link>
+                <ChevronRight className="size-3.5" aria-hidden="true" />
+                <span className="text-foreground">{tab.label}</span>
+              </nav>
+              <SettingsTabShell key={tab.value} title={tab.title} description={tab.description}>
+                {tab.content}
+              </SettingsTabShell>
+            </div>
           </div>
-        </Tabs>
-      )}
+        </div>
+      </SettingsDirtyGuard>
     </PageContainer>
   );
 }

@@ -1,22 +1,8 @@
 import type { ReactNode } from "react";
 import {
-  BadgeCheck,
-  Banknote,
-  BedDouble,
-  Building2,
-  Database,
-  FlaskConical,
-  Globe2,
-  History,
-  Info,
-  LayoutTemplate,
-  Pill,
-  Printer,
-  ShieldCheck,
-  Stethoscope,
-  UserRound,
-  UsersRound,
-  type LucideIcon,
+  BadgeCheck, Banknote, BedDouble, Building2, Database, FlaskConical, Globe2, History, Info,
+  Layers3, LayoutTemplate, MonitorDown, MoonStar, Pill, Printer, ShieldCheck, Stethoscope,
+  TestTubes, UserRound, UsersRound, type LucideIcon,
 } from "lucide-react";
 
 import { RolesSettings } from "@/features/roles/components/RolesSettings";
@@ -26,9 +12,13 @@ import { UsersTable } from "@/features/users/components/UsersTable";
 import { AboutSettingsTab } from "./components/AboutSettingsTab";
 import { AuditLogTable } from "./components/AuditLogTable";
 import { BackupPanel } from "./components/BackupPanel";
+import { ExternalLabsSettingsTab } from "./components/ExternalLabsSettingsTab";
 import { HospitalSettingsTab } from "./components/HospitalSettingsTab";
+import { InstallationSettingsTab } from "./components/InstallationSettingsTab";
 import { IvCatalogSettingsTab } from "./components/IvCatalogSettingsTab";
+import { LabProfilesSettingsTab } from "./components/LabProfilesSettingsTab";
 import { LabSettingsTab } from "./components/LabSettingsTab";
+import { NightPharmacySettingsTab } from "./components/NightPharmacySettingsTab";
 import { PharmacySettingsTab } from "./components/PharmacySettingsTab";
 import { PrintTemplatesTab } from "./components/PrintTemplatesTab";
 import { PrintingSettings } from "./components/PrintingSettings";
@@ -36,8 +26,16 @@ import { ServerSettingsTab } from "./components/ServerSettingsTab";
 import { ShiftDefinitions } from "./components/ShiftDefinitions";
 import { WardsBedsSettingsTab } from "./components/WardsBedsSettingsTab";
 
+export type SettingsGroup = "Hospital" | "Clinical" | "Lab & Pharmacy" | "Operations" | "System";
+
+export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
+  "Hospital", "Clinical", "Lab & Pharmacy", "Operations", "System",
+];
+
 export interface SettingsTab {
+  /** URL slug: the tab lives at /settings/:value. */
   value: string;
+  group: SettingsGroup;
   label: string;
   icon: LucideIcon;
   title: string;
@@ -45,85 +43,62 @@ export interface SettingsTab {
   content: ReactNode;
 }
 
+export const DEFAULT_SETTINGS_TAB = "hospital";
+
+function tab(
+  value: string, group: SettingsGroup, label: string, icon: LucideIcon,
+  title: string, description: string, content: ReactNode,
+): SettingsTab {
+  return { value, group, label, icon, title, description, content };
+}
+
 export const SETTINGS_TABS: SettingsTab[] = [
-  {
-    value: "hospital", label: "Hospital", icon: Building2,
-    title: "Hospital details", description: "Identity, branding and the business date cutover.",
-    content: <HospitalSettingsTab />,
-  },
-  {
-    value: "users", label: "Users", icon: UserRound,
-    title: "Users", description: "Accounts, roles, passwords and deactivation.",
-    content: <UsersTable />,
-  },
-  {
-    value: "doctors", label: "Doctors", icon: Stethoscope,
-    title: "Doctors", description: "The doctor catalog and default consultation fees.",
-    content: <DoctorsTable />,
-  },
-  {
-    value: "staff", label: "Staff", icon: UsersRound,
-    title: "Staff", description: "Employees and monthly salaries — deactivate, never delete.",
-    content: <StaffTable />,
-  },
-  {
-    value: "printing", label: "Printing", icon: Printer,
-    title: "Printing & display", description: "Paper formats, receipt footer and waiting-screen text.",
-    content: <PrintingSettings />,
-  },
-  {
-    value: "templates", label: "Templates", icon: LayoutTemplate,
-    title: "Print templates", description: "Design every PDF with pdfme, then reset back to the built-in layout.",
-    content: <PrintTemplatesTab />,
-  },
-  {
-    value: "lab", label: "Lab", icon: FlaskConical,
-    title: "Laboratory", description: "Tests, profiles and reference ranges.",
-    content: <LabSettingsTab />,
-  },
-  {
-    value: "pharmacy", label: "Pharmacy", icon: Pill,
-    title: "Pharmacy", description: "Main catalog and night-pharmacy stock defaults.",
-    content: <PharmacySettingsTab />,
-  },
-  {
-    value: "wards", label: "Wards & Beds", icon: BedDouble,
-    title: "Wards & beds", description: "Indoor bed inventory used by the IPD board.",
-    content: <WardsBedsSettingsTab />,
-  },
-  {
-    value: "iv", label: "IV Catalog", icon: BadgeCheck,
-    title: "IV catalog", description: "Reference fluids and additives for IV notes.",
-    content: <IvCatalogSettingsTab />,
-  },
-  {
-    value: "backup", label: "Backup", icon: Database,
-    title: "Backup & restore", description: "Consistent SQLite copies and safe restores.",
-    content: <BackupPanel />,
-  },
-  {
-    value: "audit", label: "Audit Log", icon: History,
-    title: "Audit log", description: "Every consequential action with actor and timestamp.",
-    content: <AuditLogTable />,
-  },
-  {
-    value: "server", label: "Server & LAN", icon: Globe2,
-    title: "Server & LAN", description: "Trusted-network access for phones and reception PCs.",
-    content: <ServerSettingsTab />,
-  },
-  {
-    value: "about", label: "About", icon: Info,
-    title: "About", description: "Build details and update status.",
-    content: <AboutSettingsTab />,
-  },
-  {
-    value: "roles", label: "Roles", icon: ShieldCheck,
-    title: "Roles", description: "Custom labels and capabilities within fixed safety profiles.",
-    content: <RolesSettings />,
-  },
-  {
-    value: "shifts", label: "Shift types", icon: Banknote,
-    title: "Shift types", description: "Labels and ordering for the operating day.",
-    content: <ShiftDefinitions />,
-  },
+  tab("hospital", "Hospital", "Hospital", Building2, "Hospital details",
+    "Identity, branding and the business date cutover.", <HospitalSettingsTab />),
+  tab("installation", "Hospital", "Installation", MonitorDown, "Installation",
+    "How this device runs the app and which server it talks to.", <InstallationSettingsTab />),
+  tab("users", "Hospital", "Users", UserRound, "Users",
+    "Accounts, roles, passwords and deactivation.", <UsersTable />),
+  tab("roles", "Hospital", "Roles", ShieldCheck, "Roles",
+    "Custom labels and capabilities within fixed safety profiles.", <RolesSettings />),
+
+  tab("doctors", "Clinical", "Doctors", Stethoscope, "Doctors",
+    "The doctor catalog and default consultation fees.", <DoctorsTable />),
+  tab("staff", "Clinical", "Staff", UsersRound, "Staff",
+    "Employees and monthly salaries — deactivate, never delete.", <StaffTable />),
+  tab("iv", "Clinical", "IV Catalog", BadgeCheck, "IV catalog",
+    "Reference fluids and additives for IV notes.", <IvCatalogSettingsTab />),
+
+  tab("lab", "Lab & Pharmacy", "Lab", FlaskConical, "Laboratory",
+    "Tests and reference ranges.", <LabSettingsTab />),
+  tab("lab-profiles", "Lab & Pharmacy", "Lab Profiles", Layers3, "Lab profiles",
+    "Group frequently ordered tests into reusable panels.", <LabProfilesSettingsTab />),
+  tab("external-labs", "Lab & Pharmacy", "External Labs", TestTubes, "External labs",
+    "Partner laboratories for send-out tests.", <ExternalLabsSettingsTab />),
+  tab("pharmacy", "Lab & Pharmacy", "Pharmacy", Pill, "Pharmacy",
+    "The main pharmacy item catalog.", <PharmacySettingsTab />),
+  tab("night-pharmacy", "Lab & Pharmacy", "Night Pharmacy", MoonStar, "Night pharmacy",
+    "Default stock levels for the night pharmacy.", <NightPharmacySettingsTab />),
+
+  tab("printing", "Operations", "Printing", Printer, "Printing & display",
+    "Paper formats, receipt footer and waiting-screen text.", <PrintingSettings />),
+  tab("templates", "Operations", "Print Templates", LayoutTemplate, "Print templates",
+    "Design every PDF with pdfme, then reset back to the built-in layout.", <PrintTemplatesTab />),
+  tab("wards", "Operations", "Wards & Beds", BedDouble, "Wards & beds",
+    "Indoor bed inventory used by the IPD board.", <WardsBedsSettingsTab />),
+  tab("shifts", "Operations", "Shift Types", Banknote, "Shift types",
+    "Labels and ordering for the operating day.", <ShiftDefinitions />),
+
+  tab("backup", "System", "Backup", Database, "Backup & restore",
+    "Consistent SQLite copies and safe restores.", <BackupPanel />),
+  tab("audit", "System", "Audit Log", History, "Audit log",
+    "Every consequential action with actor and timestamp.", <AuditLogTable />),
+  tab("server", "System", "Server & LAN", Globe2, "Server & LAN",
+    "Trusted-network access for phones and reception PCs.", <ServerSettingsTab />),
+  tab("about", "System", "About", Info, "About",
+    "Build details and update status.", <AboutSettingsTab />),
 ];
+
+export function findSettingsTab(value: string | undefined): SettingsTab | undefined {
+  return SETTINGS_TABS.find((t) => t.value === value);
+}

@@ -1,5 +1,5 @@
 import { Suspense, type ReactNode } from "react";
-import { createBrowserRouter } from "react-router-dom";
+import { Navigate, createBrowserRouter } from "react-router-dom";
 
 import { RequireAuth } from "@/features/auth/components/RequireAuth";
 import { RoleGate } from "@/features/auth/components/RoleGate";
@@ -12,7 +12,6 @@ const ChangePasswordPage = lazyWithRetry(() => import("@/features/auth/ChangePas
 const DailyRecordDetailPage = lazyWithRetry(() => import("@/features/daily-records/DailyRecordDetailPage"));
 const DailyRecordsPage = lazyWithRetry(() => import("@/features/daily-records/DailyRecordsPage"));
 const DashboardPage = lazyWithRetry(() => import("@/features/dashboard/DashboardPage"));
-const DoctorsPage = lazyWithRetry(() => import("@/features/doctors/DoctorsPage"));
 const DoctorQueuePage = lazyWithRetry(() => import("@/features/queue/DoctorQueuePage"));
 const ExpensesPage = lazyWithRetry(() => import("@/features/expenses/ExpensesPage"));
 const IncomePage = lazyWithRetry(() => import("@/features/income/IncomePage"));
@@ -38,8 +37,6 @@ const QueuePage = lazyWithRetry(() => import("@/features/queue/QueuePage"));
 const ReportsPage = lazyWithRetry(() => import("@/features/reports/ReportsPage"));
 const SettingsPage = lazyWithRetry(() => import("@/features/settings/SettingsPage"));
 const SetupPage = lazyWithRetry(() => import("@/features/auth/SetupPage"));
-const StaffPage = lazyWithRetry(() => import("@/features/staff/StaffPage"));
-const UsersPage = lazyWithRetry(() => import("@/features/users/UsersPage"));
 const VisitDetailPage = lazyWithRetry(() => import("@/features/visits/VisitDetailPage"));
 const VisitsPage = lazyWithRetry(() => import("@/features/visits/VisitsPage"));
 
@@ -98,12 +95,10 @@ export const router = createBrowserRouter([
           { path: "expenses", element: <ExpensesPage /> },
           { path: "income", element: <IncomePage /> },
           { path: "payroll", element: <PayrollPage /> },
-          { path: "settings", element: <SettingsPage /> },
+          { path: "settings", element: <Navigate to="/settings/hospital" replace /> },
+          { path: "settings/:tab", element: <SettingsPage /> },
           { path: "queue", element: <QueuePage /> },
           { path: "doctor/queue", element: <DoctorQueuePage /> },
-          { path: "settings/doctors", element: <DoctorsPage /> },
-          { path: "settings/staff", element: <StaffPage /> },
-          { path: "settings/users", element: <UsersPage /> },
           {
             path: "settings/templates/:kind/edit",
             element: withSuspense(<PdfTemplateEditorPage />),

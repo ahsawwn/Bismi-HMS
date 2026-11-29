@@ -34,7 +34,7 @@ export function PdfTemplateEditorHeader({
 
   return (
     <header className="sticky top-0 z-20 flex flex-wrap items-end gap-3 border-b bg-card px-4 py-3">
-      <Button variant="ghost" size="sm" onClick={() => navigate("/settings")}>
+      <Button variant="ghost" size="sm" onClick={() => navigate("/settings/templates")}>
         <ArrowLeft /> Back
       </Button>
       <div className="min-w-48 flex-1 space-y-1">
