@@ -5,12 +5,13 @@ import { Skeleton } from "@/shared/components/ui/skeleton";
 import { DoctorTokensCard } from "./components/DoctorTokensCard";
 import { StatTile } from "./components/StatTile";
 import { useOwnerOps } from "./hooks/useOwnerOps";
+import { PageContainer } from "@/shared/components/layout/PageContainer";
 
 export default function OwnerPage() {
   const ops = useOwnerOps();
 
   return (
-    <div className="flex flex-col gap-6">
+    <PageContainer max="full">
       <PageHeader title="Owner ops" description="Live view of the hospital floor. Refreshes every 15 seconds." />
       {ops.isPending ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -40,6 +41,6 @@ export default function OwnerPage() {
           <DoctorTokensCard doctors={ops.data.doctors} />
         </>
       )}
-    </div>
+    </PageContainer>
   );
 }

@@ -34,6 +34,7 @@ import {
   useWards,
 } from "./hooks/useIpd";
 import type { Admission, Bed, Ward } from "./schemas/ipdSchema";
+import { PageContainer } from "@/shared/components/layout/PageContainer";
 
 export default function IpdPage() {
   const { canManageIpd, canViewBilling } = usePermissions();
@@ -47,7 +48,7 @@ export default function IpdPage() {
   const [action, setAction] = useState<{ mode: AdmissionAction; admission: Admission } | null>(null);
 
   return (
-    <div className="space-y-6">
+    <PageContainer max="wide">
       <PageHeader
         title="Inpatient care"
         description="Wards, beds and indoor stays. Discharge or transfer from the admissions board."
@@ -234,6 +235,6 @@ export default function IpdPage() {
           onOpenChange={(next) => { if (!next) setAction(null); }}
         />
       )}
-    </div>
+    </PageContainer>
   );
 }

@@ -24,7 +24,8 @@ const groups: Array<{ kind: SearchKind; heading: string }> = [
   { kind: "pharmacy_item", heading: "Pharmacy" },
 ];
 
-export function CommandPalette() {
+/** `compact` renders an icon-only trigger for the collapsed sidebar. */
+export function CommandPalette({ compact = false }: { compact?: boolean } = {}) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
@@ -72,11 +73,15 @@ export function CommandPalette() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+        aria-label="Search"
+        className={cn(
+          "flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
+          compact && "justify-center px-0",
+        )}
       >
         <Search className="size-4" aria-hidden="true" />
-        Search
-        <kbd className="ml-auto rounded border bg-background/50 px-1.5 py-0.5 text-[10px] font-normal">
+        {!compact && "Search"}
+        <kbd className={cn("ml-auto rounded border bg-background/50 px-1.5 py-0.5 text-[10px] font-normal", compact && "hidden")}>
           Ctrl K
         </kbd>
       </button>

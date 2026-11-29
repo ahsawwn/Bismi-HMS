@@ -10,6 +10,7 @@ import { invoiceColumns } from "./components/invoice-columns";
 import { useInvoices } from "./hooks/useInvoices";
 import { formatMoney } from "@/shared/lib/utils";
 import type { Invoice } from "./schemas/invoiceSchema";
+import { PageContainer } from "@/shared/components/layout/PageContainer";
 
 export default function InvoicesPage() {
   const invoices = useInvoices();
@@ -18,7 +19,7 @@ export default function InvoicesPage() {
   const total = (invoices.data ?? []).reduce((sum, invoice) => sum + invoice.totalPaise, 0);
 
   return (
-    <div className="space-y-6">
+    <PageContainer max="wide">
       <PageHeader
         title="Invoices"
         description="Numbers are assigned once when a visit is completed. Open an invoice to print its PDF."
@@ -55,6 +56,6 @@ export default function InvoicesPage() {
           if (!next) setSelected(null);
         }}
       />
-    </div>
+    </PageContainer>
   );
 }

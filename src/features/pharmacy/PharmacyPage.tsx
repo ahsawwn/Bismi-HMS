@@ -24,6 +24,7 @@ import {
   usePharmacyMovements,
 } from "./hooks/usePharmacy";
 import type { PharmacyItem } from "./schemas/pharmacySchema";
+import { PageContainer } from "@/shared/components/layout/PageContainer";
 
 export default function PharmacyPage() {
   const items = usePharmacyItems();
@@ -35,7 +36,7 @@ export default function PharmacyPage() {
     auth.data?.currentUser?.role === "admin" || auth.data?.currentUser?.role === "pharmacy";
 
   return (
-    <div className="space-y-6">
+    <PageContainer max="wide">
       <PageHeader
         title="Pharmacy"
         description="Stock, purchases and sales. Purchases post expenses and sales post income."
@@ -121,6 +122,6 @@ export default function PharmacyPage() {
           }}
         />
       )}
-    </div>
+    </PageContainer>
   );
 }

@@ -123,7 +123,7 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
   - Label above the field, `gap-1.5`, error `text-sm text-destructive mt-1.5`.
 - **UI:**
   - Use shadcn primitives from `shared/components/ui`.
-  - Page title via `PageHeader`.
+  - Page root via `PageContainer`; page title via `PageHeader`.
   - Empty states via `EmptyState`.
   - Tables via `DataTable`.
   - Loading via `Skeleton`.
@@ -143,6 +143,8 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 | Money input | `src/shared/components/ui/money-input.tsx` |
 | DataTable | `src/shared/components/data-table/DataTable.tsx` |
 | Page header / empty state | `src/shared/components/layout/` |
+| PageContainer (page max width: narrow/default/wide/full) | `src/shared/components/layout/PageContainer.tsx` |
+| Sidebar collapse (`sidebar.collapsed`, Ctrl/⌘+B) | `src/app/layouts/useSidebarCollapsed.ts` |
 | API bridge (`apiCall`, `apiDownload`) | `src/shared/lib/api.ts` |
 | PDF builders | `src-tauri/src/reports/pdf.rs` |
 | PDF templates / engine | `src-tauri/src/services/pdf_template_service.rs` |
@@ -172,6 +174,9 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 7. **Bypassing the shift gate.** No feature may render or mutate cash data when no shift is open.
 8. **New migrations out of order.** Append a new version to `migrations.rs`. Never
    edit a shipped migration.
+9. **PageContainer controls max width — don't set max-w-* on the page root directly.**
+   Settings/forms `narrow`, lists and detail pages `wide`, dashboards `full`. Page padding
+   comes from `MainLayout`.
 
 ## Session handoff
 

@@ -16,6 +16,7 @@ import { QueueFilters } from "./components/QueueFilters";
 import { openQueueDisplayWindow } from "./lib/openQueueDisplay";
 import { useQueueActions } from "./hooks/useQueueActions";
 import { useQueueGroups } from "./hooks/useQueue";
+import { PageContainer } from "@/shared/components/layout/PageContainer";
 
 export default function QueuePage() {
   const { user } = useAuth();
@@ -32,7 +33,7 @@ export default function QueuePage() {
   }
 
   return (
-    <div className="space-y-6">
+    <PageContainer max="wide">
       <PageHeader
         title="Queue"
         description="Register patients and manage the live token board."
@@ -93,6 +94,6 @@ export default function QueuePage() {
         onConfirm={actions.confirmCancel}
         onClose={actions.clearCancel}
       />
-    </div>
+    </PageContainer>
   );
 }

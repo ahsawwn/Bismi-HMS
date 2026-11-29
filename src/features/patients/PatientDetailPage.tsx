@@ -20,6 +20,7 @@ import { useVisits } from "@/features/visits/hooks/useVisits";
 import type { Invoice } from "@/features/invoices/schemas/invoiceSchema";
 import { usePatient } from "./hooks/usePatients";
 import { EditPatientButton } from "./components/EditPatientButton";
+import { PageContainer } from "@/shared/components/layout/PageContainer";
 
 function ProfileRow({ label, value }: { label: string; value: string | null }) {
   return (
@@ -68,7 +69,7 @@ export default function PatientDetailPage() {
   const lastVisit = patientVisits[0]?.createdAt ?? null;
 
   return (
-    <div className="space-y-6">
+    <PageContainer max="wide">
       <PageHeader
         title={current.name}
         description="Patient profile and complete clinical history."
@@ -188,6 +189,6 @@ export default function PatientDetailPage() {
           }}
         />
       )}
-    </div>
+    </PageContainer>
   );
 }

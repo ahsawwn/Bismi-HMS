@@ -25,6 +25,7 @@ import {
   useRecallToken,
 } from "./hooks/useQueue";
 import type { VisitToken } from "./schemas/queueSchema";
+import { PageContainer } from "@/shared/components/layout/PageContainer";
 
 export default function DoctorQueuePage() {
   const { user } = useAuth();
@@ -97,7 +98,7 @@ export default function DoctorQueuePage() {
   }
 
   return (
-    <div className="space-y-6">
+    <PageContainer max="wide">
       <PageHeader
         title="My queue"
         description="Call the next patient and close out consultations."
@@ -227,6 +228,6 @@ export default function DoctorQueuePage() {
           }}
         />
       )}
-    </div>
+    </PageContainer>
   );
 }

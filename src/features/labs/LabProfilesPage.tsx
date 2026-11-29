@@ -4,6 +4,7 @@ import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { LabProfileDialog } from "./components/LabProfileDialog";
 import { LabProfilesPanel } from "./components/LabProfilesPanel";
 import { useLabProfiles } from "./hooks/useLabs";
+import { PageContainer } from "@/shared/components/layout/PageContainer";
 
 export default function LabProfilesPage() {
   const profiles = useLabProfiles();
@@ -12,7 +13,7 @@ export default function LabProfilesPage() {
   const canManage = auth.data?.currentUser?.role === "admin" || auth.data?.currentUser?.role === "lab";
 
   return (
-    <div className="space-y-6">
+    <PageContainer max="wide">
       <PageHeader
         title="Test profiles"
         description="Group frequently ordered tests into reusable panels and keep them up to date."
@@ -24,6 +25,6 @@ export default function LabProfilesPage() {
         canViewBilling={canViewBilling}
         showAddButton={false}
       />
-    </div>
+    </PageContainer>
   );
 }
