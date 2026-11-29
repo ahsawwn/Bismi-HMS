@@ -22,6 +22,7 @@ use crate::services::{
 
 use super::auth::{bearer, lan_only, require_auth, AuthUser, ClientIp};
 use super::dispatch;
+use super::{notification_routes, sse};
 use super::error::ApiError;
 
 #[derive(Debug, Deserialize)]
@@ -66,6 +67,10 @@ struct QueueDisplayQuery {
 
 pub fn router(state: AppState) -> Router<AppState> {
     let commands = Router::new()
+        .route("/notifications", get(notification_routes::list))
+        .route("/notifications/unread-count", get(notification_routes::unread_count))
+        .route("/notifications/{id}/read", post(notification_routes::mark_read))
+        .route("/call-staff", post(notification_routes::call_staff))
         .route("/{command}", get(dispatch_handler).post(dispatch_handler))
         .layer(from_fn_with_state(state.clone(), require_auth));
 
@@ -85,6 +90,9 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/auth/logout", post(logout))
         .route("/auth/change-password", post(change_password))
         .route("/pdf/save", post(save_pdf_bytes_route))
+        // SSE authenticates itself (header or ?token=), so it sits outside
+        // the bearer-only command layer but still behind the LAN guard.
+        .route("/events", get(sse::events))
         .route("/print-packet/{visit_id}", get(print_packet_download))
         .route("/print-request/{id}/pdf", get(print_request_download))
         .route("/thermal/token/{visit_id}", get(token_slip_download))

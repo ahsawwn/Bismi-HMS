@@ -8,11 +8,14 @@ use rusqlite::Connection;
 
 use crate::errors::AppError;
 use crate::models::session::Session;
+use crate::services::events::EventBus;
 
 #[derive(Debug, Clone)]
 pub struct AppState {
     pub db_path: PathBuf,
     pub session: Arc<Mutex<Option<Session>>>,
+    /// Real-time event channel feeding `GET /api/events` (created once at boot).
+    pub events: EventBus,
 }
 
 pub fn database_path() -> Result<PathBuf, AppError> {

@@ -2,8 +2,10 @@ mod api;
 mod auth;
 mod dispatch;
 mod error;
+mod notification_routes;
 mod router;
 mod spa;
+mod sse;
 
 use std::path::{Path, PathBuf};
 

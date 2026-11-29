@@ -158,6 +158,11 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 | Shift gate | `src/app/layouts/MainLayout.tsx` |
 | Theme tokens / utilities | `src/styles/globals.css` |
 | LAN override | Settings → Server & LAN (`LanAddressCard.tsx`; backend `services/lan_guard.rs`) |
+| SSE endpoint (`GET /api/events`, header or `?token=`) | `src-tauri/src/server/sse.rs` |
+| Broadcast channel (`EventBus` on `AppState`) | `src-tauri/src/db/mod.rs` (`AppState.events`), `services/events.rs` (`AppEvent`) |
+| Notification creation + scheduled delivery | `src-tauri/src/services/notification_worker.rs` (`enqueue_and_broadcast`, `deliver_due`) |
+| Notification center / call staff | `services/notification_center_service.rs`; UI `src/features/notifications/components/` |
+| EventSource hook | `src/shared/hooks/useNotificationStream.ts` (mounted once in `app/providers.tsx`) |
 
 ## Common pitfalls
 
@@ -193,6 +198,11 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
     address, else loopback only (fail closed; an invalid stored override also fails closed).
     Saving it applies on the next request. Public `GET /api/auth/status` returns exactly
     `{"ok":true}` — never add fields; session status is LAN-only `GET /api/auth/session`.
+13. **All notification creation goes through `enqueue_and_broadcast`.** Never insert into
+    `notification_queue` from a command directly. It writes the row and pushes due rows on the
+    `AppState.events` broadcast at once; future `scheduled_for` rows are pushed by the 30s
+    worker. SSE clients only receive events whose `is_for(user_id)` matches. (The older
+    `doctor_notifications` token-handoff feed is separate and unchanged.)
 
 ## Session handoff
 

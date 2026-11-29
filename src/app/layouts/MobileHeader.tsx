@@ -8,6 +8,7 @@ import { useLogout } from "@/features/auth/hooks/useAuth";
 import { useInstallPrompt } from "@/shared/hooks/useInstallPrompt";
 import { canAccess, roleLabel, rolesForPath } from "@/features/auth/lib/roles";
 import { useAuth } from "@/features/auth/providers/AuthProvider";
+import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { ConnectionDialog } from "@/features/settings/components/ConnectionDialog";
 import {
   DropdownMenu,
@@ -53,6 +54,7 @@ export function MobileHeader() {
         </p>
       </div>
       <DutyStatusButton className="max-w-[11rem]" />
+      <NotificationBell />
       <ThemeToggle />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>

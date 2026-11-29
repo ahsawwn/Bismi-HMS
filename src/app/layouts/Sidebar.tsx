@@ -8,6 +8,7 @@ import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { ConnectionDialog } from "@/features/settings/components/ConnectionDialog";
 import { CommandPalette } from "@/features/search/components/CommandPalette";
 import { Button } from "@/shared/components/ui/button";
+import { NotificationBell } from "@/features/notifications/components/NotificationBell";
 import { ThemeToggle } from "@/shared/components/ui/theme-toggle";
 import { cn } from "@/shared/lib/utils";
 import { SidebarNav } from "./SidebarNav";
@@ -90,6 +91,7 @@ export function Sidebar() {
               )}
             </div>
           )}
+          <NotificationBell />
           <ThemeToggle />
           <Button
             variant="ghost"
