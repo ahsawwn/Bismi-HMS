@@ -92,8 +92,8 @@ is in `src/features/auth/lib/roles.ts`. Never change role definitions casually.
 
 | Role | Sees / can do | Lands on |
 | --- | --- | --- |
-| admin | Everything: settings, users, audit, backup, shift close/delete, all deletions/corrections | `/` |
-| reception | Front desk (queue, visits, patients), open shift, add charges, IPD admit, finance reads. No deletes. | `/queue` |
+| admin | Everything: settings, users, audit, backup, shift close (no OTP)/delete, all deletions/corrections | `/` |
+| reception | Front desk (queue, visits, patients), open shift, close shift with an OTP, attendance board + OTP issuing, add charges, IPD admit, finance reads. No deletes. | `/queue` |
 | doctor | Clinical only: doctor desk (own tokens), visits/patients read, consultations, prescriptions, lab orders, IPD read. **No money.** | `/doctor/queue` |
 | lab | Lab orders/results/refusals, test catalog, and lab-led patient intake with a billing handoff to reception. **No money.** | `/labs` |
 | pharmacy | Pharmacy items, stock movements, low-stock | `/pharmacy` |

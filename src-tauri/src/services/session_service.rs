@@ -1,3 +1,4 @@
+use std::net::IpAddr;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
@@ -9,6 +10,7 @@ use crate::errors::AppError;
 use crate::models::role::Capability;
 use crate::models::session::{LoginResponse, Session, SessionRecord};
 use crate::models::user::{SessionUser, User};
+use crate::services::lan_guard;
 
 const INACTIVITY_HOURS: i64 = 12;
 const MAX_LIFETIME_DAYS: i64 = 7;
@@ -64,7 +66,11 @@ fn lock_slot(slot: &SessionSlot) -> Result<std::sync::MutexGuard<'_, Option<Sess
 
 /// Creates a 12-hour session, hard-capped at 7 days, and returns the token that
 /// Tauri stores in tauri-plugin-store or the browser stores in localStorage.
-pub fn issue(db_path: &Path, user: &SessionUser) -> Result<LoginResponse, AppError> {
+pub fn issue(
+    db_path: &Path,
+    user: &SessionUser,
+    client_ip: IpAddr,
+) -> Result<LoginResponse, AppError> {
     let connection = db::open(db_path)?;
     session_repo::delete_expired(&connection, &stamp())?;
     let now = stamp();
@@ -80,6 +86,7 @@ pub fn issue(db_path: &Path, user: &SessionUser) -> Result<LoginResponse, AppErr
         last_seen_at: now,
     };
     session_repo::create(&connection, &record)?;
+    session_repo::set_client_ip(&connection, &record.token, &client_ip.to_string())?;
     Ok(LoginResponse {
         user: user.clone(),
         token: record.token,
@@ -171,6 +178,20 @@ pub fn status_for_token(
         }
         Err(error) => Err(error),
     }
+}
+
+/// The address stored when the Tauri-held session was created. Desktop IPC
+/// sessions are local, so this is loopback unless something odd happened.
+pub fn client_ip(state: &AppState) -> Result<IpAddr, AppError> {
+    let token = {
+        let guard = lock_slot(&state.session)?;
+        guard.as_ref().map(|session| session.token.clone())
+    };
+    let Some(token) = token else {
+        return Err(unauthorized());
+    };
+    let stored = session_repo::client_ip(&db::open(&state.db_path)?, &token)?;
+    Ok(lan_guard::parse_stored(stored.as_deref()))
 }
 
 pub fn revoke_token(db_path: &Path, token: &str) -> Result<(), AppError> {
@@ -324,7 +345,7 @@ mod tests {
             Capability::Finance,
             Capability::Lab,
         ];
-        let response = issue(&path, &actor).expect("issue");
+        let response = issue(&path, &actor, crate::services::lan_guard::loopback()).expect("issue");
         let slot: SessionSlot = Arc::new(Mutex::new(None));
         let fake_state = AppState {
             db_path: path.clone(),
@@ -353,7 +374,12 @@ mod tests {
             .expect("user");
         drop(connection);
 
-        let response = issue(&path, &seeded_user()).expect("issue");
+        let response = issue(
+            &path,
+            &seeded_user(),
+            crate::services::lan_guard::loopback(),
+        )
+        .expect("issue");
         let slot: SessionSlot = Arc::new(Mutex::new(None));
         let fake_state = AppState {
             db_path: path.clone(),

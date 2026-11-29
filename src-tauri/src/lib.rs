@@ -11,6 +11,10 @@ use std::sync::{Arc, Mutex};
 
 use tauri::Manager;
 
+use crate::commands::attendance::{
+    attendance_roster, check_in, check_out, create_shift_close_otp, get_my_attendance,
+    list_attendance,
+};
 use crate::commands::audit::{list_audit_log, search_audit_log};
 use crate::commands::auth::{
     change_password, get_auth_status, login, logout, restore_session, setup_admin,
@@ -130,6 +134,12 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_auth_status,
             restore_session,
+            check_in,
+            check_out,
+            get_my_attendance,
+            attendance_roster,
+            list_attendance,
+            create_shift_close_otp,
             list_settings,
             get_print_preferences,
             get_pdf_engine,

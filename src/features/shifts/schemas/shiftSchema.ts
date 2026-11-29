@@ -46,9 +46,29 @@ export const closeShiftSchema = z.object({
   shiftId: idSchema,
   actualCashPaise: moneyPaiseSchema,
   notes: z.string().nullable(),
+  /** Reception-issued 6-digit code; the backend requires it for non-admins. */
+  otpCode: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Enter the 6-digit code from reception")
+    .nullable()
+    .optional(),
 });
 
 export type CloseShiftInput = z.infer<typeof closeShiftSchema>;
+
+/** Form variant: the code is required up front when the closer is not admin. */
+export function closeShiftFormSchema(needsOtp: boolean) {
+  return closeShiftSchema.superRefine((values, ctx) => {
+    if (needsOtp && !values.otpCode) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["otpCode"],
+        message: "Enter the 6-digit code from reception",
+      });
+    }
+  });
+}
 
 export const shiftDefinitionSchema = z.object({
   id: idSchema,

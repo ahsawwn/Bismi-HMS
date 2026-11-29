@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Download, Globe2, KeyRound, LogOut, Menu, Settings } from "lucide-react";
 import { toast } from "sonner";
 
+import { DutyStatusButton } from "@/features/attendance/components/DutyStatusButton";
 import { useLogout } from "@/features/auth/hooks/useAuth";
 import { useInstallPrompt } from "@/shared/hooks/useInstallPrompt";
 import { canAccess, roleLabel, rolesForPath } from "@/features/auth/lib/roles";
@@ -51,6 +52,7 @@ export function MobileHeader() {
           {user ? `${user.fullName} · ${roleLabel(user.role)}` : "Hospital"}
         </p>
       </div>
+      <DutyStatusButton className="max-w-[11rem]" />
       <ThemeToggle />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>

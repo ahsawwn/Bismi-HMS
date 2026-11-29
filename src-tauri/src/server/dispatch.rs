@@ -1,3 +1,5 @@
+use std::net::IpAddr;
+
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::{Map, Value};
@@ -6,15 +8,16 @@ use crate::auth;
 use crate::commands::users::ResetUserPassword;
 use crate::db::AppState;
 use crate::errors::AppError;
+use crate::models::attendance::{CheckOut, CreateShiftCloseOtp};
 use crate::models::role::Capability;
 use crate::models::shift::{CloseShift, OpenShift};
 use crate::models::user::SessionUser;
 use crate::services::{
-    audit_service, backup_service, consultation_service, daily_record_service, dashboard_service,
-    doctor_service, expense_service, income_service, invoice_service, ipd_service, iv_service,
-    lab_intake_service, lab_service, notification_service, owner_service, patient_service,
-    pdf_save_service, pdf_template_service, pharmacy_service, prescription_service,
-    print_request_service, queue_service, reception_service, report_service,
+    attendance_service, audit_service, backup_service, consultation_service, daily_record_service,
+    dashboard_service, doctor_service, expense_service, income_service, invoice_service,
+    ipd_service, iv_service, lab_intake_service, lab_service, notification_service, otp_service,
+    owner_service, patient_service, pdf_save_service, pdf_template_service, pharmacy_service,
+    prescription_service, print_request_service, queue_service, reception_service, report_service,
     reports::pdf::{invoice_receipt as invoice_receipt_service, token_slip as token_slip_service},
     role_service, salary_service, search_service, settings_service, shift_definition_service,
     shift_service, staff_service, user_service, visit_service,
@@ -27,6 +30,7 @@ use super::error::ApiError;
 pub fn call(
     state: &AppState,
     user: &SessionUser,
+    client_ip: IpAddr,
     command: &str,
     args: Value,
 ) -> Result<Value, ApiError> {
@@ -490,7 +494,26 @@ pub fn call(
         }
         "close_shift" => {
             let input: CloseShift = parse(&args)?;
-            ok(shift_service::close(db, input, &user.username))
+            ok(shift_service::close(db, input, user, client_ip))
+        }
+
+        // Attendance and shift-close OTPs.
+        "check_in" => ok(attendance_service::check_in(db, user, client_ip)),
+        "check_out" => {
+            let input: CheckOut = parse(&args)?;
+            ok(attendance_service::check_out(
+                db,
+                user,
+                &input.otp_code,
+                client_ip,
+            ))
+        }
+        "get_my_attendance" => ok(attendance_service::get_today(db, user.id)),
+        "attendance_roster" => ok(attendance_service::roster(db)),
+        "list_attendance" => ok(attendance_service::list_for_date_range(db, parse(&args)?)),
+        "create_shift_close_otp" => {
+            let input: CreateShiftCloseOtp = parse(&args)?;
+            ok(otp_service::create_shift_close_otp(db, user, input.user_id))
         }
         "list_shifts" => ok(shift_service::list(db)),
         "delete_shift" => ok(shift_service::delete(
@@ -759,6 +782,22 @@ mod tests {
     use crate::services::{patient_service, shift_service, visit_service};
 
     use super::*;
+
+    /// Matrix tests run as a local (loopback) client.
+    fn call(
+        state: &AppState,
+        user: &SessionUser,
+        command: &str,
+        args: Value,
+    ) -> Result<Value, ApiError> {
+        super::call(
+            state,
+            user,
+            crate::services::lan_guard::loopback(),
+            command,
+            args,
+        )
+    }
 
     fn user(role: Role) -> SessionUser {
         SessionUser {

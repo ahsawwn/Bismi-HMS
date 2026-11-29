@@ -1,3 +1,4 @@
+use std::net::IpAddr;
 use std::path::Path;
 
 use argon2::password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
@@ -21,7 +22,11 @@ pub fn hash_password(password: &str) -> Result<String, AppError> {
         .to_string())
 }
 
-pub fn setup_admin(db_path: &Path, input: SetupAdmin) -> Result<LoginResponse, AppError> {
+pub fn setup_admin(
+    db_path: &Path,
+    input: SetupAdmin,
+    client_ip: IpAddr,
+) -> Result<LoginResponse, AppError> {
     validate_username(&input.username)?;
     validate_full_name(&input.full_name)?;
     validate_password(&input.password)?;
@@ -46,10 +51,14 @@ pub fn setup_admin(db_path: &Path, input: SetupAdmin) -> Result<LoginResponse, A
         },
         &hash,
     )?;
-    session_service::issue(db_path, &session_from(user))
+    session_service::issue(db_path, &session_from(user), client_ip)
 }
 
-pub fn login(db_path: &Path, input: LoginInput) -> Result<LoginResponse, AppError> {
+pub fn login(
+    db_path: &Path,
+    input: LoginInput,
+    client_ip: IpAddr,
+) -> Result<LoginResponse, AppError> {
     let username = input.username.trim();
     let connection = db::open(db_path)?;
     let Some(user) = user_repo::find_by_username(&connection, username)? else {
@@ -71,7 +80,7 @@ pub fn login(db_path: &Path, input: LoginInput) -> Result<LoginResponse, AppErro
     }
 
     user_repo::touch_login(&connection, user.id)?;
-    session_service::issue(db_path, &session_from(user))
+    session_service::issue(db_path, &session_from(user), client_ip)
 }
 
 pub fn change_password(
@@ -195,6 +204,7 @@ mod tests {
                 full_name: "Clinic Admin".into(),
                 password: "change-me-123".into(),
             },
+            crate::services::lan_guard::loopback(),
         )
         .expect("setup");
         assert_eq!(admin.user.role, crate::models::user::Role::Admin);
@@ -206,6 +216,7 @@ mod tests {
                 username: "ADMIN".into(),
                 password: "change-me-123".into(),
             },
+            crate::services::lan_guard::loopback(),
         )
         .expect("login");
         assert_eq!(session.user.id, admin.user.id);
@@ -216,6 +227,7 @@ mod tests {
                 username: "admin".into(),
                 password: "wrong-password".into(),
             },
+            crate::services::lan_guard::loopback(),
         )
         .is_err());
 
@@ -234,6 +246,7 @@ mod tests {
                 username: "admin".into(),
                 password: "a-better-password2".into(),
             },
+            crate::services::lan_guard::loopback(),
         )
         .is_ok());
         assert!(validate_password("letters-only").is_err());

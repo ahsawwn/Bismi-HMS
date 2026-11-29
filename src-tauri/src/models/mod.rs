@@ -1,3 +1,4 @@
+pub mod attendance;
 pub mod audit_log;
 pub mod backup;
 pub mod consultation;

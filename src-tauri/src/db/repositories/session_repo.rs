@@ -67,3 +67,22 @@ pub fn delete_expired(connection: &Connection, now: &str) -> Result<(), AppError
     )?;
     Ok(())
 }
+
+pub fn set_client_ip(connection: &Connection, token: &str, ip: &str) -> Result<(), AppError> {
+    connection.execute(
+        "UPDATE sessions SET last_client_ip = ?2 WHERE token = ?1",
+        params![token, ip],
+    )?;
+    Ok(())
+}
+
+pub fn client_ip(connection: &Connection, token: &str) -> Result<Option<String>, AppError> {
+    Ok(connection
+        .query_row(
+            "SELECT last_client_ip FROM sessions WHERE token = ?1",
+            params![token],
+            |row| row.get::<_, Option<String>>(0),
+        )
+        .optional()?
+        .flatten())
+}

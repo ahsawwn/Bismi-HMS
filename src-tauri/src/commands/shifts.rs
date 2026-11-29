@@ -7,7 +7,7 @@ use crate::models::shift::{
     CloseShift, CreateShiftDefinition, OpenShift, Shift, ShiftContext, ShiftDefinition,
     UpdateShiftDefinition,
 };
-use crate::services::{shift_definition_service, shift_service};
+use crate::services::{session_service, shift_definition_service, shift_service};
 
 /// Money-free shift status needed by every role to open the app shell.
 #[tauri::command]
@@ -32,8 +32,9 @@ pub fn open_shift(input: OpenShift, state: State<'_, AppState>) -> Result<Shift,
 
 #[tauri::command]
 pub fn close_shift(input: CloseShift, state: State<'_, AppState>) -> Result<Shift, AppError> {
-    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
-    shift_service::close(&state.db_path, input, &actor.username)
+    let actor = auth::require_any(&state, &auth::DESK_ROLES)?;
+    let ip = session_service::client_ip(&state)?;
+    shift_service::close(&state.db_path, input, &actor, ip)
 }
 
 #[tauri::command]

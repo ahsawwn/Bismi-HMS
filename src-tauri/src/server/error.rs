@@ -54,7 +54,9 @@ impl From<AppError> for ApiError {
             "UNAUTHORIZED" | "SESSION_EXPIRED" | "INVALID_CREDENTIALS" | "INVALID_PASSWORD" => {
                 StatusCode::UNAUTHORIZED
             }
-            "FORBIDDEN" | "ACCOUNT_INACTIVE" => StatusCode::FORBIDDEN,
+            "FORBIDDEN" | "ACCOUNT_INACTIVE" | "LAN_ONLY" | "OTP_SELF_ISSUE" => {
+                StatusCode::FORBIDDEN
+            }
             "NOT_FOUND" => StatusCode::NOT_FOUND,
             "PATIENT_CONFLICT"
             | "PHONE_IN_USE"
@@ -78,7 +80,9 @@ impl From<AppError> for ApiError {
             | "PATIENT_ALREADY_ADMITTED"
             | "BED_NOT_AVAILABLE"
             | "BED_OCCUPIED"
-            | "WARD_HAS_ACTIVE_ADMISSIONS" => StatusCode::CONFLICT,
+            | "WARD_HAS_ACTIVE_ADMISSIONS"
+            | "ALREADY_CHECKED_IN"
+            | "NOT_CHECKED_IN" => StatusCode::CONFLICT,
             "VALIDATION_ERROR"
             | "INVALID_ARGUMENT"
             | "SHIFT_CLOSED"
@@ -101,7 +105,9 @@ impl From<AppError> for ApiError {
             | "SAME_BED"
             | "DOCTOR_INACTIVE"
             | "DOCTOR_NOT_ON_DUTY"
-            | "VISIT_PATIENT_MISMATCH" => StatusCode::BAD_REQUEST,
+            | "VISIT_PATIENT_MISMATCH"
+            | "OTP_INVALID"
+            | "OTP_REQUIRED" => StatusCode::BAD_REQUEST,
             _ => StatusCode::INTERNAL_SERVER_ERROR,
         };
         let mut api = Self::new(status, error.code(), error.to_string());

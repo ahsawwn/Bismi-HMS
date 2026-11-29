@@ -9,7 +9,8 @@ import { MainLayout } from "./layouts/MainLayout";
 import RouteError from "./RouteError";
 
 const ConnectPage = lazyWithRetry(() => import("@/features/connect/ConnectPage"));
-const ChangePasswordPage =lazyWithRetry(() => import("@/features/auth/ChangePasswordPage"));
+const AttendancePage = lazyWithRetry(() => import("@/features/attendance/AttendancePage"));
+const ChangePasswordPage = lazyWithRetry(() => import("@/features/auth/ChangePasswordPage"));
 const DailyRecordDetailPage = lazyWithRetry(() => import("@/features/daily-records/DailyRecordDetailPage"));
 const DailyRecordsPage = lazyWithRetry(() => import("@/features/daily-records/DailyRecordsPage"));
 const DashboardPage = lazyWithRetry(() => import("@/features/dashboard/DashboardPage"));
@@ -88,6 +89,7 @@ export const router = createBrowserRouter([
           { path: "labs/profiles", element: <LabProfilesPage /> },
           { path: "lab/print-approvals", element: <PrintApprovalsPage /> },
           { path: "print-inbox", element: <PrintInboxPage /> },
+          { path: "attendance", element: <AttendancePage /> },
           { path: "owner", element: <OwnerPage /> },
           { path: "ipd", element: <IpdPage /> },
           { path: "pharmacy", element: <PharmacyPage /> },

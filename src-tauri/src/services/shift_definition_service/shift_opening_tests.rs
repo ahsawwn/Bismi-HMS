@@ -36,8 +36,10 @@ fn shift_opening_uses_active_definitions() {
             shift_id: shift.id,
             actual_cash_paise: 0,
             notes: None,
+            otp_code: None,
         },
-        "admin",
+        &crate::models::user::SessionUser::test(crate::models::role::RoleProfile::Admin, None),
+        crate::services::lan_guard::loopback(),
     )
     .expect("closed");
 
