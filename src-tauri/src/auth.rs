@@ -33,7 +33,7 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "generate_doctor_performance_report" | "generate_expense_report"
         | "generate_day_book_report" | "generate_payslip_report"
         | "generate_payroll_summary_report" | "list_audit_log" | "search_audit_log"
-        | "list_settings" | "set_setting" | "backup_database" | "restore_database"
+        | "list_settings" | "get_lan_info" | "set_setting" | "backup_database" | "restore_database"
         | "finalize_daily_record" | "reopen_daily_record"
         | "update_daily_record_notes" | "create_doctor" | "update_doctor"
         | "deactivate_doctor" | "set_lab_test_price" | "list_staff"

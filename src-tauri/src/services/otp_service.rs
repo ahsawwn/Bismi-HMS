@@ -35,20 +35,32 @@ pub fn required() -> AppError {
     }
 }
 
-/// Issues a fresh code for `user_id`, expiring any earlier live code. Staff
-/// other than admin cannot issue a code for themselves; that would make the
-/// second-person check meaningless.
+/// Who may issue a code for `user_id`: admin for anyone (themselves
+/// included); reception for anyone except themselves, so one receptionist can
+/// release another at handover. Everyone else is refused.
+pub fn ensure_may_issue(actor: &SessionUser, user_id: i64) -> Result<(), AppError> {
+    match actor.role {
+        RoleProfile::Admin => Ok(()),
+        RoleProfile::Reception if actor.id != user_id => Ok(()),
+        RoleProfile::Reception => Err(AppError::Domain {
+            code: "OTP_SELF_ISSUE",
+            message: "Another receptionist or an admin must issue your code.".into(),
+        }),
+        _ => Err(AppError::Domain {
+            code: "FORBIDDEN",
+            message: "Only reception or an admin can issue shift-close codes.".into(),
+        }),
+    }
+}
+
+/// Issues a fresh code for `user_id`, expiring any earlier live code. Self-issue
+/// is refused for non-admins; it would make the second-person check meaningless.
 pub fn create_shift_close_otp(
     db_path: &Path,
     actor: &SessionUser,
     user_id: i64,
 ) -> Result<ShiftCloseOtp, AppError> {
-    if actor.role != RoleProfile::Admin && actor.id == user_id {
-        return Err(AppError::Domain {
-            code: "OTP_SELF_ISSUE",
-            message: "Another staff member or an admin must issue your code.".into(),
-        });
-    }
+    ensure_may_issue(actor, user_id)?;
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction()?;
     let user = user_repo::find_by_id(&transaction, user_id)?

@@ -23,6 +23,8 @@ pub struct AttendanceRecord {
     pub attendance: Attendance,
     pub full_name: String,
     pub role_label: String,
+    /// True when the check-out was released with a shift-close code.
+    pub shift_close_otp_used: bool,
 }
 
 /// One active user and their latest attendance for a date (none = not in).

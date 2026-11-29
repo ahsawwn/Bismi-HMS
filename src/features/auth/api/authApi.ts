@@ -21,7 +21,7 @@ export async function getAuthStatus() {
     restoreStarted = true;
     await restorePersistedSession();
   }
-  const status = await apiCall("GET", "/auth/status", undefined, authStatusSchema);
+  const status = await apiCall("GET", "/auth/session", undefined, authStatusSchema);
   writeCachedAuthStatus(status);
   return status;
 }

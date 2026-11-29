@@ -14,6 +14,7 @@ use crate::models::shift::{CloseShift, OpenShift};
 use crate::models::user::SessionUser;
 use crate::services::{
     attendance_service, audit_service, backup_service, consultation_service, daily_record_service,
+    lan_guard,
     dashboard_service, doctor_service, expense_service, income_service, invoice_service,
     ipd_service, iv_service, lab_intake_service, lab_service, notification_service, otp_service,
     owner_service, patient_service, pdf_save_service, pdf_template_service, pharmacy_service,
@@ -61,6 +62,7 @@ pub fn call(
         "list_audit_log" => ok(audit_service::list(db)),
         "search_audit_log" => ok(audit_service::search(db, parse(&args)?)),
         "list_settings" => ok(settings_service::all(db)),
+        "get_lan_info" => ok(lan_guard::lan_info(db)),
         "list_pdf_templates" => ok(pdf_template_service::list(db)),
         "get_pdf_template" => ok(pdf_template_service::get(db, &arg_string(&args, "kind")?)),
         "save_pdf_template" => ok(pdf_template_service::save(

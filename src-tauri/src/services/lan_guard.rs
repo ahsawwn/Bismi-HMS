@@ -1,12 +1,19 @@
 //! LAN restriction. A client is allowed when it is the machine itself
-//! (loopback: the desktop app) or sits in the same /24 subnet as one of the
-//! server's own LAN addresses. Everything else gets `LAN_ONLY`.
+//! (loopback: the desktop app) or sits in the same /24 subnet as the server's
+//! LAN address. That address is `settings.lan_override_ip` when set, else
+//! auto-detected; with neither (or a bad override) only loopback gets in.
+//! Everything else gets `LAN_ONLY`.
 
 use std::net::{IpAddr, Ipv4Addr, UdpSocket};
-use std::sync::Mutex;
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
+use crate::db::{self, repositories::settings_repo};
 use crate::errors::AppError;
+use crate::models::settings::LanInfo;
+
+pub const OVERRIDE_KEY: &str = "lan_override_ip";
 
 /// Server addresses change with DHCP, so the lookup is cached briefly.
 const CACHE_FOR: Duration = Duration::from_secs(30);
@@ -22,6 +29,84 @@ const ROUTE_PROBES: [&str; 4] = [
 ];
 
 static CACHE: Mutex<Option<(Instant, Vec<Ipv4Addr>)>> = Mutex::new(None);
+
+/// Set once at boot so the guard can read the override without every caller
+/// passing a database path. Unset (tests, mobile) means auto-detect only.
+static DB_PATH: OnceLock<PathBuf> = OnceLock::new();
+
+pub fn init(db_path: &Path) {
+    let _ = DB_PATH.set(db_path.to_path_buf());
+    invalidate();
+}
+
+/// Drops the cached address so a saved override applies to the next request.
+pub fn invalidate() {
+    if let Ok(mut cache) = CACHE.lock() {
+        *cache = None;
+    }
+}
+
+/// What the override setting resolves to.
+#[derive(Debug, PartialEq, Eq)]
+enum Override {
+    Unset,
+    Valid(Ipv4Addr),
+    Invalid,
+}
+
+fn parse_override(raw: Option<&str>) -> Override {
+    match raw.map(str::trim).filter(|value| !value.is_empty()) {
+        None => Override::Unset,
+        Some(value) => match value.parse::<Ipv4Addr>() {
+            Ok(ip) if ip.is_private() => Override::Valid(ip),
+            _ => Override::Invalid,
+        },
+    }
+}
+
+/// Only a private IPv4 address (10/8, 172.16/12, 192.168/16) may be set; a
+/// public one would open its whole /24 to the API. Blank clears it.
+pub fn validate_override(value: &str) -> Result<(), AppError> {
+    match parse_override(Some(value)) {
+        Override::Invalid => Err(AppError::Validation(
+            "LAN override must be a private IPv4 address such as 192.168.1.10, or blank".into(),
+        )),
+        _ => Ok(()),
+    }
+}
+
+fn read_override(db_path: &Path) -> Override {
+    let stored = db::open(db_path)
+        .and_then(|connection| settings_repo::get(&connection, OVERRIDE_KEY));
+    match stored {
+        Ok(value) => parse_override(value.as_deref()),
+        // An unreadable setting must not silently widen access.
+        Err(_) => Override::Invalid,
+    }
+}
+
+/// Override first, then auto-detect, then nothing (fail closed: loopback only).
+fn resolve(override_ip: Override, detect: impl FnOnce() -> Vec<Ipv4Addr>) -> Vec<Ipv4Addr> {
+    match override_ip {
+        Override::Valid(ip) => vec![ip],
+        Override::Invalid => Vec::new(),
+        Override::Unset => detect(),
+    }
+}
+
+/// Settings → Server & LAN: what was detected, what is stored, and what the
+/// guard actually uses.
+pub fn lan_info(db_path: &Path) -> Result<LanInfo, AppError> {
+    let connection = db::open(db_path)?;
+    let stored = settings_repo::get(&connection, OVERRIDE_KEY)?.unwrap_or_default();
+    let detected = discover();
+    let effective = resolve(parse_override(Some(&stored)), || detected.clone());
+    Ok(LanInfo {
+        detected_ips: detected.iter().map(ToString::to_string).collect(),
+        override_ip: stored.trim().to_owned(),
+        effective_ip: effective.first().map(ToString::to_string),
+    })
+}
 
 pub fn loopback() -> IpAddr {
     IpAddr::V4(Ipv4Addr::LOCALHOST)
@@ -89,54 +174,28 @@ fn discover() -> Vec<Ipv4Addr> {
     found
 }
 
+fn current_ips() -> Vec<Ipv4Addr> {
+    let override_ip = DB_PATH
+        .get()
+        .map(|path| read_override(path))
+        .unwrap_or(Override::Unset);
+    resolve(override_ip, discover)
+}
+
+/// The server's LAN address(es), cached for `CACHE_FOR`.
 fn server_lan_ips() -> Vec<Ipv4Addr> {
     let Ok(mut cache) = CACHE.lock() else {
-        return discover();
+        return current_ips();
     };
     if let Some((at, ips)) = cache.as_ref() {
         if at.elapsed() < CACHE_FOR {
             return ips.clone();
         }
     }
-    let ips = discover();
+    let ips = current_ips();
     *cache = Some((Instant::now(), ips.clone()));
     ips
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const SERVER: [Ipv4Addr; 1] = [Ipv4Addr::new(192, 168, 1, 10)];
-
-    fn ip(raw: &str) -> IpAddr {
-        raw.parse().expect("ip")
-    }
-
-    #[test]
-    fn same_slash_24_is_allowed() {
-        assert!(is_on_same_lan_with(ip("192.168.1.55"), &SERVER));
-        assert!(is_on_same_lan_with(ip("::ffff:192.168.1.200"), &SERVER));
-    }
-
-    #[test]
-    fn other_subnets_and_public_addresses_are_refused() {
-        assert!(!is_on_same_lan_with(ip("192.168.2.55"), &SERVER));
-        assert!(!is_on_same_lan_with(ip("8.8.8.8"), &SERVER));
-        assert!(!is_on_same_lan_with(ip("fe80::1"), &SERVER));
-    }
-
-    #[test]
-    fn loopback_is_always_allowed_even_without_a_lan() {
-        assert!(is_on_same_lan_with(ip("127.0.0.1"), &[]));
-        assert!(is_on_same_lan_with(ip("::1"), &[]));
-        assert!(!is_on_same_lan_with(ip("192.168.1.55"), &[]));
-    }
-
-    #[test]
-    fn missing_stored_address_counts_as_local() {
-        assert_eq!(parse_stored(None), loopback());
-        assert_eq!(parse_stored(Some("garbage")), loopback());
-        assert_eq!(parse_stored(Some("192.168.1.9")), ip("192.168.1.9"));
-    }
-}
+mod tests;

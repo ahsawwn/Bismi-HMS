@@ -2,8 +2,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   backupDatabase,
+  getLanInfo,
   getPrintPreferences,
   listAuditLog,
+  probeLanServer,
   listSettings,
   restoreDatabase,
   searchAuditLog,
@@ -15,12 +17,24 @@ export const settingsKeys = {
   all: ["settings"] as const,
   values: () => [...settingsKeys.all, "values"] as const,
   printPreferences: () => [...settingsKeys.all, "print-preferences"] as const,
+  lanInfo: () => [...settingsKeys.all, "lan-info"] as const,
   audit: (filter?: AuditFilter) =>
     [...settingsKeys.all, "audit", filter ?? {}] as const,
 };
 
 export function useSettings() {
   return useQuery({ queryKey: settingsKeys.values(), queryFn: listSettings });
+}
+
+export function useLanInfo() {
+  return useQuery({ queryKey: settingsKeys.lanInfo(), queryFn: getLanInfo });
+}
+
+/** One-off reachability test of the address phones use; nothing is cached. */
+export function useLanProbe() {
+  return useMutation({
+    mutationFn: ({ host, port }: { host: string; port: number }) => probeLanServer(host, port),
+  });
 }
 
 export function usePrintPreferences(enabled = true) {
@@ -48,6 +62,7 @@ export function useUpdateSettings() {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: settingsKeys.values() });
+      void queryClient.invalidateQueries({ queryKey: settingsKeys.lanInfo() });
       void queryClient.invalidateQueries({ queryKey: settingsKeys.printPreferences() });
       void queryClient.invalidateQueries({ queryKey: settingsKeys.audit() });
     },

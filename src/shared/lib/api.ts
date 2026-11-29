@@ -23,7 +23,9 @@ export class ApiError extends Error {
 }
 
 const AUTH_COMMANDS: Record<string, string> = {
-  "/auth/status": "get_auth_status",
+  // `/auth/status` is only the public `{"ok":true}` probe (see httpProbe);
+  // the session status lives behind the LAN guard.
+  "/auth/session": "get_auth_status",
   "/auth/setup": "setup_admin",
   "/auth/login": "login",
   "/auth/logout": "logout",

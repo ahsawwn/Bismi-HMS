@@ -1,9 +1,13 @@
 import { z } from "zod";
 
+import { serverProbeSchema } from "@/features/connect/schemas/connectSchema";
 import { apiCall } from "@/shared/lib/api";
+import { httpProbe } from "@/shared/lib/http";
 import {
   auditFilterSchema,
   auditLogSchema,
+  lanInfoSchema,
+  type LanInfo,
   printPreferencesSchema,
   restoreResultSchema,
   settingsMapSchema,
@@ -43,4 +47,35 @@ export function backupDatabase(destination: string): Promise<string> {
 
 export function restoreDatabase(source: string): Promise<RestoreResult> {
   return apiCall("POST", "/restore_database", { source }, restoreResultSchema);
+}
+
+export function getLanInfo(): Promise<LanInfo> {
+  return apiCall("GET", "/get_lan_info", undefined, lanInfoSchema);
+}
+
+export interface LanProbeResult {
+  url: string;
+  ok: boolean;
+  detail: string;
+}
+
+/**
+ * Hits the public `/api/auth/status` probe at the address phones use. Tries
+ * plain HTTP, then HTTPS (the server switches to TLS when certificates exist).
+ */
+export async function probeLanServer(host: string, port: number): Promise<LanProbeResult> {
+  let last: LanProbeResult | null = null;
+  for (const scheme of ["http", "https"]) {
+    const url = `${scheme}://${host}:${port}`;
+    const result = await httpProbe(url, "/auth/status");
+    if (result.ok) {
+      const parsed = serverProbeSchema.safeParse(result.data);
+      return parsed.success
+        ? { url, ok: true, detail: 'Answered {"ok":true}' }
+        : { url, ok: false, detail: `Unexpected reply: ${JSON.stringify(result.data)}` };
+    }
+    last = { url, ok: false, detail: `${result.error.code}: ${result.error.message}` };
+    if (result.error.code !== "NETWORK_ERROR") return last;
+  }
+  return last ?? { url: host, ok: false, detail: "No response" };
 }

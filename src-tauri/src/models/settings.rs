@@ -22,3 +22,13 @@ pub fn normalize_invoice_format(value: Option<&str>) -> String {
         _ => INVOICE_FORMAT_THERMAL.to_owned(),
     }
 }
+
+/// Admin-only LAN diagnostics. `effective_ip` is the address whose /24 the
+/// guard admits; `None` means only this machine (loopback) can connect.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LanInfo {
+    pub detected_ips: Vec<String>,
+    pub override_ip: String,
+    pub effective_ip: Option<String>,
+}
