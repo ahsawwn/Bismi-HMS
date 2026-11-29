@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 
 import { SESSION_EXPIRED_EVENT } from "@/shared/lib/api";
 import { authKeys, useAuthStatus } from "../hooks/useAuth";
@@ -24,6 +25,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const onExpired = () => {
+      // A wrong password also returns UNAUTHORIZED; only a live session expires.
+      if (queryClient.getQueryData<AuthStatus>(authKeys.status())?.currentUser) {
+        toast.error("Session expired — please log in again.", { id: "session-expired" });
+      }
       queryClient.setQueryData<AuthStatus>(authKeys.status(), (current) =>
         current ? { ...current, currentUser: null, mustChangePassword: false } : current,
       );

@@ -32,6 +32,7 @@ axum-server = { version = "0.7", features = ["tls-rustls"] }
 tower-http = { version = "0.6", features = ["fs", "cors"] }
 tokio = { version = "1", features = ["net", "rt-multi-thread", "macros", "sync"] }
 evalexpr = "12"
+tauri-plugin-http = "2"
 
 [profile.release]
 codegen-units = 1
