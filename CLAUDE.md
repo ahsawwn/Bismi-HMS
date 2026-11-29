@@ -175,9 +175,19 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 
 ## Session handoff
 
-Last completed: **Session 1, Group 0** — commits `1aedb71`, `e0bdb57`, `dba42d0`,
-`8fb11e0`, `a6516e7` on `feat/role-panels-pwa` (nothing pushed). Next: **Session 1,
-Group 1**, only if explicitly requested — this session stops at the Group 0 boundary.
+Last completed: **Session 1, Group 0** plus a dev-loader fix — commits `1aedb71`,
+`e0bdb57`, `dba42d0`, `8fb11e0`, `a6516e7`, `0f4011b` on `feat/role-panels-pwa`
+(nothing pushed). Next: **Session 1, Group 1**, only if explicitly requested — this
+session stops at the Group 0 boundary.
+
+### Dev loader fix (`0f4011b`)
+
+A Tauri/Vite dev restart can briefly invalidate optimized-dependency URLs, making a lazy
+route import fail with "Failed to fetch dynamically imported module" (reported for
+`VisitsPage.tsx`). All route imports now use `src/app/lazyWithRetry.ts` (one retry after
+400ms), and `src/app/RouteError.tsx` replaces React Router's crash screen with an
+`EmptyState` plus a reload button. The module graph itself was verified healthy (101
+Vite modules, zero failed requests).
 
 ### Group 0 delivered
 
@@ -214,4 +224,5 @@ Group 1**, only if explicitly requested — this session stops at the Group 0 bo
 ### Checks
 
 `pnpm tsc --noEmit`, `pnpm build`, `cargo test --lib` (148 passed), and
-`cargo clippy --all-targets -- -D warnings` all pass at `a6516e7`.
+`cargo clippy --all-targets -- -D warnings` all pass; frontend checks re-run clean at
+`0f4011b` (no Rust changes).
