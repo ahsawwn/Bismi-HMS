@@ -305,7 +305,25 @@ it covers login too) appears when the last query or mutation failed with `NETWOR
 (global `QueryCache`/`MutationCache` callbacks in `shared/lib/queryClient.ts`), refetches the
 active queries every 10s while shown, and clears on the next successful call.
 
-### Android limitations (v1)
+### Devices: doctors on Chromebooks, staff on phones
+
+Doctors use hospital Chromebooks (≈1280–1536 CSS px wide, 650–760 px tall, keyboard and
+trackpad, often a touchscreen); other staff use their own Android phones. Rules for the doctor
+side:
+
+- Touch targets: phone-first `h-11 sm:h-9` controls also get `sm:pointer-coarse:h-11`, so a
+  touch Chromebook keeps 44px at desktop width (consult bar, follow-up chips, date picker,
+  dialog close). The doctor queue table enlarges row actions under `pointer-coarse`.
+- Consult shortcuts: Ctrl/⌘+S saves a draft, Ctrl/⌘+Enter completes (`ConsultActionBar`); the
+  hint shows only with a fine pointer at `sm`+.
+- Handoff alerts are in-app (toast + bell), so a plain-http Chrome tab works. If the tab is
+  hidden when a patient is assigned, the toast stays until dismissed and the tab title reads
+  "(n) New patient · …" until the doctor returns.
+- Both queues default to the **open shift's business date** (`useQueueBusinessDate`), not the
+  calendar date: after midnight tokens still go to the open shift's date.
+- Check doctor screens at 1366×657 (1366×768 screen) and 1536×730 (1080p at 125%).
+
+
 
 - **No printing.** Phones only view PDFs; reception prints from the desktop. Physical print
   spooling stays on the host's Rust engine.

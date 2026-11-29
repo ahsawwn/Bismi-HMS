@@ -1,5 +1,3 @@
-import { useState } from "react";
-import { format } from "date-fns";
 import { MonitorPlay, Ticket } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
@@ -15,12 +13,13 @@ import { QueueBoard } from "./components/QueueBoard";
 import { QueueFilters } from "./components/QueueFilters";
 import { openQueueDisplayWindow } from "./lib/openQueueDisplay";
 import { useQueueActions } from "./hooks/useQueueActions";
+import { useQueueBusinessDate } from "./hooks/useQueueBusinessDate";
 import { useQueueGroups } from "./hooks/useQueue";
 import { PageContainer } from "@/shared/components/layout/PageContainer";
 
 export default function QueuePage() {
   const { user } = useAuth();
-  const [businessDate, setBusinessDate] = useState(() => format(new Date(), "yyyy-MM-dd"));
+  const [businessDate, setBusinessDate] = useQueueBusinessDate();
   const groups = useQueueGroups(businessDate);
   const actions = useQueueActions();
 

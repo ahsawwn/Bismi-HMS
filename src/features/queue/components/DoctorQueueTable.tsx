@@ -42,14 +42,14 @@ export function DoctorQueueTable({
   const menuRole = role === "admin" ? "doctor" : role;
   return (
     <div className="max-h-[65vh] overflow-y-auto">
-      <Table className="[&_td]:h-10 [&_th]:h-10">
+      <Table className="[&_td]:h-10 [&_th]:h-10 pointer-coarse:[&_td_button]:h-10 pointer-coarse:[&_td_button]:px-3">
         <TableHeader>
           <TableRow>
             <TableHead className="w-28">Token</TableHead>
             <TableHead>Patient</TableHead>
             <TableHead className="w-32">Status</TableHead>
             <TableHead className="w-24">Called</TableHead>
-            <TableHead className="w-72 text-right">Actions</TableHead>
+            <TableHead className="w-[26rem] text-right">Actions</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
