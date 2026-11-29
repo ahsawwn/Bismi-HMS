@@ -1,16 +1,17 @@
 use rusqlite::{params, Connection, OptionalExtension, Row};
 
 use crate::errors::AppError;
-use crate::models::patient::{
-    CreatePatient, Patient, PatientSummary, UpdatePatient,
-};
+use crate::models::patient::{CreatePatient, Patient, PatientSummary, UpdatePatient};
 
-const COLUMNS: &str = "id, name, phone, alt_phone, cnic, cnic_reason, gender, date_of_birth, age_years, \
+const COLUMNS: &str =
+    "id, name, phone, alt_phone, cnic, cnic_reason, gender, date_of_birth, age_years, \
                       address, blood_group, allergies, chronic_conditions, notes, \
                       created_at, updated_at";
 
 fn normalize(value: Option<String>) -> Option<String> {
-    value.map(|value| value.trim().to_owned()).filter(|value| !value.is_empty())
+    value
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty())
 }
 
 fn map_row(row: &Row<'_>) -> rusqlite::Result<Patient> {
@@ -70,16 +71,13 @@ const SUMMARY_COLUMNS: &str = "p.id, p.name, p.phone, p.alt_phone, p.cnic, p.cni
      WHERE v.patient_id = p.id AND c.voided_at IS NULL) AS total_billed_paise";
 
 pub fn list(connection: &Connection) -> Result<Vec<PatientSummary>, AppError> {
-    let sql = format!(
-        "SELECT {SUMMARY_COLUMNS} FROM patients p ORDER BY p.name COLLATE NOCASE"
-    );
+    let sql = format!("SELECT {SUMMARY_COLUMNS} FROM patients p ORDER BY p.name COLLATE NOCASE");
     let mut statement = connection.prepare(&sql)?;
     let rows = statement.query_map([], map_summary_row)?;
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 
-const PHONE_KEY: &str =
-    "REPLACE(REPLACE(REPLACE(COALESCE(phone, ''), '-', ''), ' ', ''), '+', '')";
+const PHONE_KEY: &str = "REPLACE(REPLACE(REPLACE(COALESCE(phone, ''), '-', ''), ' ', ''), '+', '')";
 const CNIC_KEY: &str = "REPLACE(COALESCE(cnic, ''), '-', '')";
 
 pub fn search(connection: &Connection, query: &str, limit: i64) -> Result<Vec<Patient>, AppError> {
@@ -110,21 +108,26 @@ pub fn search(connection: &Connection, query: &str, limit: i64) -> Result<Vec<Pa
 
 pub fn find_by_id(connection: &Connection, id: i64) -> Result<Option<Patient>, AppError> {
     let sql = format!("SELECT {COLUMNS} FROM patients WHERE id = ?1");
-    Ok(connection.query_row(&sql, params![id], map_row).optional()?)
+    Ok(connection
+        .query_row(&sql, params![id], map_row)
+        .optional()?)
 }
 
-pub fn find_by_phone(connection: &Connection, phone_key: &str) -> Result<Option<Patient>, AppError> {
-    let sql = format!(
-        "SELECT {COLUMNS} FROM patients WHERE {PHONE_KEY} = ?1 ORDER BY id LIMIT 1"
-    );
-    Ok(connection.query_row(&sql, params![phone_key], map_row).optional()?)
+pub fn find_by_phone(
+    connection: &Connection,
+    phone_key: &str,
+) -> Result<Option<Patient>, AppError> {
+    let sql = format!("SELECT {COLUMNS} FROM patients WHERE {PHONE_KEY} = ?1 ORDER BY id LIMIT 1");
+    Ok(connection
+        .query_row(&sql, params![phone_key], map_row)
+        .optional()?)
 }
 
 pub fn find_by_cnic(connection: &Connection, cnic_key: &str) -> Result<Option<Patient>, AppError> {
-    let sql = format!(
-        "SELECT {COLUMNS} FROM patients WHERE {CNIC_KEY} = ?1 ORDER BY id LIMIT 1"
-    );
-    Ok(connection.query_row(&sql, params![cnic_key], map_row).optional()?)
+    let sql = format!("SELECT {COLUMNS} FROM patients WHERE {CNIC_KEY} = ?1 ORDER BY id LIMIT 1");
+    Ok(connection
+        .query_row(&sql, params![cnic_key], map_row)
+        .optional()?)
 }
 
 pub fn create(connection: &Connection, input: &CreatePatient) -> Result<Patient, AppError> {
@@ -152,7 +155,11 @@ pub fn create(connection: &Connection, input: &CreatePatient) -> Result<Patient,
         .ok_or_else(|| AppError::NotFound("created patient".into()))
 }
 
-pub fn update(connection: &Connection, id: i64, input: &UpdatePatient) -> Result<Patient, AppError> {
+pub fn update(
+    connection: &Connection,
+    id: i64,
+    input: &UpdatePatient,
+) -> Result<Patient, AppError> {
     connection.execute(
         "UPDATE patients SET name = ?2, phone = ?3, alt_phone = ?4, cnic = ?5, \
          cnic_reason = ?6, gender = ?7, date_of_birth = ?8, age_years = ?9, \

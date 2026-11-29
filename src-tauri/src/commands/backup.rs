@@ -28,9 +28,5 @@ pub fn restore_database(
     state: State<'_, AppState>,
 ) -> Result<RestoreResult, AppError> {
     let user = auth::require_any(&state, &auth::ADMIN_ONLY)?;
-    backup_service::restore(
-        &state.db_path,
-        &PathBuf::from(source),
-        Some(&user.username),
-    )
+    backup_service::restore(&state.db_path, &PathBuf::from(source), Some(&user.username))
 }

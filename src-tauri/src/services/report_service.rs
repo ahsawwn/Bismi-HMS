@@ -179,7 +179,11 @@ pub fn invoice_document(
     let format = normalize_invoice_format(format.or(Some(&invoice_format(db_path)?)));
     let half_a4 = format == INVOICE_FORMAT_HALF_A4;
     let pdf = build_invoice(db_path, visit_id, half_a4)?;
-    let prefix = if half_a4 { "invoice_a5" } else { "invoice_80mm" };
+    let prefix = if half_a4 {
+        "invoice_a5"
+    } else {
+        "invoice_80mm"
+    };
     finish_in(pdf, prefix, None)
 }
 
@@ -215,12 +219,22 @@ fn build_invoice(db_path: &Path, visit_id: i64, half_a4: bool) -> Result<PdfRepo
         ("Invoice No", invoice_number.to_owned()),
         (
             "Issued",
-            detail.visit.invoice_generated_at.as_deref().unwrap_or("—").to_owned(),
+            detail
+                .visit
+                .invoice_generated_at
+                .as_deref()
+                .unwrap_or("—")
+                .to_owned(),
         ),
         ("Patient", detail.visit.patient_name.clone()),
         (
             "Doctor",
-            detail.visit.doctor_name.as_deref().unwrap_or("—").to_owned(),
+            detail
+                .visit
+                .doctor_name
+                .as_deref()
+                .unwrap_or("—")
+                .to_owned(),
         ),
         (
             "Visit",
@@ -468,10 +482,7 @@ fn build_prescription(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
             "Doctor",
             visit.doctor_name.as_deref().unwrap_or("—").to_owned(),
         ),
-        (
-            "Visit",
-            format!("#{} · {}", visit.id, visit.created_at),
-        ),
+        ("Visit", format!("#{} · {}", visit.id, visit.created_at)),
     ]);
     let prescriptions = prescription_repo::list_for_visit(&connection, visit_id)?;
     if prescriptions.is_empty() {

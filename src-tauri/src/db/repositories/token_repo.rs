@@ -37,8 +37,13 @@ fn map_row(row: &Row<'_>) -> rusqlite::Result<VisitToken> {
         token_number: number,
         token_label: format!("T-{number:03}"),
         business_date: row.get(7)?,
-        status: status(&row.get::<_, String>(8)?)
-            .map_err(|error| rusqlite::Error::FromSqlConversionFailure(8, rusqlite::types::Type::Text, Box::new(error)))?,
+        status: status(&row.get::<_, String>(8)?).map_err(|error| {
+            rusqlite::Error::FromSqlConversionFailure(
+                8,
+                rusqlite::types::Type::Text,
+                Box::new(error),
+            )
+        })?,
         called_at: row.get(9)?,
         completed_at: row.get(10)?,
         created_at: row.get(11)?,
@@ -47,7 +52,9 @@ fn map_row(row: &Row<'_>) -> rusqlite::Result<VisitToken> {
 
 pub fn find_by_id(connection: &Connection, id: i64) -> Result<Option<VisitToken>, AppError> {
     let sql = format!("SELECT {COLUMNS} {FROM} WHERE t.id = ?1");
-    Ok(connection.query_row(&sql, params![id], map_row).optional()?)
+    Ok(connection
+        .query_row(&sql, params![id], map_row)
+        .optional()?)
 }
 
 pub fn find_by_visit(
@@ -55,7 +62,9 @@ pub fn find_by_visit(
     visit_id: i64,
 ) -> Result<Option<VisitToken>, AppError> {
     let sql = format!("SELECT {COLUMNS} {FROM} WHERE t.visit_id = ?1");
-    Ok(connection.query_row(&sql, params![visit_id], map_row).optional()?)
+    Ok(connection
+        .query_row(&sql, params![visit_id], map_row)
+        .optional()?)
 }
 
 pub fn list(
@@ -97,7 +106,12 @@ pub fn issue(
     connection.execute(
         "INSERT INTO visit_tokens (visit_id, doctor_id, token_number, business_date, status) \
          VALUES (?1, ?2, ?3, ?4, 'waiting')",
-        params![input.visit_id, input.doctor_id, token_number, input.business_date],
+        params![
+            input.visit_id,
+            input.doctor_id,
+            token_number,
+            input.business_date
+        ],
     )?;
     find_by_id(connection, connection.last_insert_rowid())?
         .ok_or_else(|| AppError::NotFound("created token".into()))

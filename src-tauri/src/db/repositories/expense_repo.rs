@@ -3,8 +3,7 @@ use rusqlite::{params, Connection, OptionalExtension, Row};
 use crate::errors::AppError;
 use crate::models::expense::{CreateExpense, Expense};
 
-const COLUMNS: &str =
-    "id, shift_id, category, description, amount_paise, spent_on, created_at";
+const COLUMNS: &str = "id, shift_id, category, description, amount_paise, spent_on, created_at";
 
 fn map_row(row: &Row<'_>) -> rusqlite::Result<Expense> {
     Ok(Expense {

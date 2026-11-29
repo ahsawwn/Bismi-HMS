@@ -3,7 +3,8 @@ use rusqlite::{params, Connection, OptionalExtension, Row};
 use crate::errors::AppError;
 use crate::models::print_request::PrintRequest;
 
-const SELECT: &str = "SELECT pr.id, pr.visit_id, pr.lab_order_id, pr.kind, pr.requested_by, pr.status,
+const SELECT: &str =
+    "SELECT pr.id, pr.visit_id, pr.lab_order_id, pr.kind, pr.requested_by, pr.status,
         pr.reason, pr.created_at, pr.resolved_at, pr.resolved_by, pr.printed_at, v.patient_name
      FROM print_requests pr JOIN visits v ON v.id = pr.visit_id";
 
@@ -56,7 +57,11 @@ pub fn insert(
     requested_by: &str,
     status: &str,
 ) -> Result<i64, AppError> {
-    let resolved = if status == "approved" { Some(requested_by) } else { None };
+    let resolved = if status == "approved" {
+        Some(requested_by)
+    } else {
+        None
+    };
     conn.execute(
         "INSERT INTO print_requests (visit_id, lab_order_id, kind, requested_by, status, resolved_by, resolved_at)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, CASE WHEN ?6 IS NULL THEN NULL ELSE datetime('now') END)",
@@ -85,7 +90,13 @@ pub fn list_for_inbox(conn: &Connection) -> Result<Vec<PrintRequest>, AppError> 
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 
-pub fn resolve(conn: &Connection, id: i64, status: &str, by: &str, reason: Option<&str>) -> Result<(), AppError> {
+pub fn resolve(
+    conn: &Connection,
+    id: i64,
+    status: &str,
+    by: &str,
+    reason: Option<&str>,
+) -> Result<(), AppError> {
     conn.execute(
         "UPDATE print_requests SET status = ?2, resolved_by = ?3, reason = ?4, resolved_at = datetime('now')
          WHERE id = ?1",
@@ -103,9 +114,17 @@ pub fn mark_printed(conn: &Connection, id: i64) -> Result<(), AppError> {
 }
 
 pub fn count_pending(conn: &Connection) -> Result<i64, AppError> {
-    Ok(conn.query_row("SELECT COUNT(*) FROM print_requests WHERE status = 'pending'", [], |r| r.get(0))?)
+    Ok(conn.query_row(
+        "SELECT COUNT(*) FROM print_requests WHERE status = 'pending'",
+        [],
+        |r| r.get(0),
+    )?)
 }
 
 pub fn visit_exists(conn: &Connection, visit_id: i64) -> Result<bool, AppError> {
-    Ok(conn.query_row("SELECT EXISTS(SELECT 1 FROM visits WHERE id = ?1)", [visit_id], |r| r.get(0))?)
+    Ok(conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM visits WHERE id = ?1)",
+        [visit_id],
+        |r| r.get(0),
+    )?)
 }

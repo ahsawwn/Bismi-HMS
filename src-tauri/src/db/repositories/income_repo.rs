@@ -69,5 +69,7 @@ pub fn by_source(
 
 pub fn find_by_id(connection: &Connection, id: i64) -> Result<Option<Income>, AppError> {
     let sql = format!("SELECT {COLUMNS} FROM incomes WHERE id = ?1");
-    Ok(connection.query_row(&sql, params![id], map_row).optional()?)
+    Ok(connection
+        .query_row(&sql, params![id], map_row)
+        .optional()?)
 }

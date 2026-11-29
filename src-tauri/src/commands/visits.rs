@@ -37,12 +37,7 @@ pub fn set_visit_status(
     state: State<'_, AppState>,
 ) -> Result<Visit, AppError> {
     let actor = auth::require_any(&state, &auth::DESK_ROLES)?;
-    visit_service::set_status(
-        &state.db_path,
-        id,
-        input,
-        Some(&actor.username),
-    )
+    visit_service::set_status(&state.db_path, id, input, Some(&actor.username))
 }
 
 #[tauri::command]

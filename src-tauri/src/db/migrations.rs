@@ -172,13 +172,18 @@ mod tests {
         let connection = Connection::open(&path).expect("open");
         let value = |key: &str| -> String {
             connection
-                .query_row("SELECT value FROM settings WHERE key = ?1", [key], |row| row.get(0))
+                .query_row("SELECT value FROM settings WHERE key = ?1", [key], |row| {
+                    row.get(0)
+                })
                 .expect("setting")
         };
         assert_eq!(value("print.auto_token_slip"), "true");
         assert_eq!(value("print.auto_invoice_receipt"), "false");
         assert_eq!(value("print.invoice_format"), "80mm");
-        assert_eq!(value("print.thermal_footer_message"), "Thank you for visiting!");
+        assert_eq!(
+            value("print.thermal_footer_message"),
+            "Thank you for visiting!"
+        );
         assert_eq!(value("queue.display_show_full_name"), "false");
         drop(connection);
         std::fs::remove_file(path).ok();
@@ -209,8 +214,9 @@ mod tests {
             for sql in MIGRATIONS.iter().take(15) {
                 connection.execute_batch(sql).expect("v15 migration");
             }
-            connection.execute_batch(
-                "INSERT INTO doctors (id, name) VALUES (1, 'Dr One'), (2, 'Dr Two'); \
+            connection
+                .execute_batch(
+                    "INSERT INTO doctors (id, name) VALUES (1, 'Dr One'), (2, 'Dr Two'); \
                  INSERT INTO shifts (id, shift_type, business_date) \
                    VALUES (1, 'morning', '2026-11-28'); \
                  INSERT INTO visits (id, shift_id, patient_name, doctor_id) \
@@ -219,8 +225,8 @@ mod tests {
                    VALUES (1, 1, 1, 1, '2026-11-28'); \
                  INSERT INTO doctor_notifications (id, doctor_id, token_id, kind, title, body) \
                    VALUES (1, 1, 1, 'token_issued', 'New patient', 'T-001');",
-            )
-            .expect("v15 queue data");
+                )
+                .expect("v15 queue data");
             connection
                 .pragma_update(None, "user_version", 15_u32)
                 .expect("version");
@@ -263,7 +269,9 @@ mod tests {
         db::run_migrations(&path).expect("migrations to run");
         let connection = Connection::open(&path).expect("open");
         let count: i64 = connection
-            .query_row("SELECT COUNT(*) FROM shift_definitions", [], |row| row.get(0))
+            .query_row("SELECT COUNT(*) FROM shift_definitions", [], |row| {
+                row.get(0)
+            })
             .expect("definition count");
         assert_eq!(count, 3);
         let label: String = connection
@@ -321,11 +329,17 @@ mod tests {
         db::run_migrations(&path).expect("upgrade to v17");
         let connection = Connection::open(&path).expect("open");
         let shift_type: String = connection
-            .query_row("SELECT shift_type FROM shifts WHERE id = 1", [], |row| row.get(0))
+            .query_row("SELECT shift_type FROM shifts WHERE id = 1", [], |row| {
+                row.get(0)
+            })
             .expect("preserved shift");
         assert_eq!(shift_type, "morning");
         let visits: i64 = connection
-            .query_row("SELECT COUNT(*) FROM visits WHERE shift_id = 1", [], |row| row.get(0))
+            .query_row(
+                "SELECT COUNT(*) FROM visits WHERE shift_id = 1",
+                [],
+                |row| row.get(0),
+            )
             .expect("preserved visits");
         assert_eq!(visits, 1);
         let expenses: i64 = connection
@@ -337,11 +351,9 @@ mod tests {
             .expect("preserved expenses");
         assert_eq!(expenses, 1);
         let violations: i64 = connection
-            .query_row(
-                "SELECT COUNT(*) FROM pragma_foreign_key_check",
-                [],
-                |row| row.get(0),
-            )
+            .query_row("SELECT COUNT(*) FROM pragma_foreign_key_check", [], |row| {
+                row.get(0)
+            })
             .expect("foreign key check");
         assert_eq!(violations, 0);
         drop(connection);

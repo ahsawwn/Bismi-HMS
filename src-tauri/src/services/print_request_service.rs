@@ -20,9 +20,24 @@ fn load(conn: &rusqlite::Connection, id: i64) -> Result<PrintRequest, AppError> 
     repo::get(conn, id)?.ok_or_else(|| AppError::NotFound(format!("Print request {id}")))
 }
 
-fn audit(conn: &rusqlite::Connection, event: &str, request: &PrintRequest, actor: &SessionUser) -> Result<(), AppError> {
-    let summary = format!("{} for visit {} ({})", request.kind, request.visit_id, request.status);
-    audit_service::record_in(conn, event, ENTITY, Some(&request.id.to_string()), &summary, Some(&actor.username))
+fn audit(
+    conn: &rusqlite::Connection,
+    event: &str,
+    request: &PrintRequest,
+    actor: &SessionUser,
+) -> Result<(), AppError> {
+    let summary = format!(
+        "{} for visit {} ({})",
+        request.kind, request.visit_id, request.status
+    );
+    audit_service::record_in(
+        conn,
+        event,
+        ENTITY,
+        Some(&request.id.to_string()),
+        &summary,
+        Some(&actor.username),
+    )
 }
 
 fn kind_allowed(actor: &SessionUser, kind: &str) -> bool {
@@ -33,9 +48,16 @@ fn kind_allowed(actor: &SessionUser, kind: &str) -> bool {
     }
 }
 
-pub fn request(db_path: &Path, input: RequestPrint, actor: &SessionUser) -> Result<PrintRequest, AppError> {
+pub fn request(
+    db_path: &Path,
+    input: RequestPrint,
+    actor: &SessionUser,
+) -> Result<PrintRequest, AppError> {
     if !PRINT_KINDS.contains(&input.kind.as_str()) {
-        return Err(AppError::Validation(format!("Unknown print kind: {}", input.kind)));
+        return Err(AppError::Validation(format!(
+            "Unknown print kind: {}",
+            input.kind
+        )));
     }
     if !kind_allowed(actor, &input.kind) {
         return Err(AppError::Domain {
@@ -52,18 +74,29 @@ pub fn request(db_path: &Path, input: RequestPrint, actor: &SessionUser) -> Resu
         let order_visit = lab_repo::visit_id_for(&tx, order_id)?
             .ok_or_else(|| AppError::NotFound(format!("Lab order {order_id}")))?;
         if order_visit != input.visit_id {
-            return Err(AppError::Validation("lab order belongs to another visit".into()));
+            return Err(AppError::Validation(
+                "lab order belongs to another visit".into(),
+            ));
         }
     }
     doctor_scope::ensure_visit_access(&tx, actor, input.visit_id)?;
     let approval = needs_approval(&input.kind);
     if approval {
-        if let Some(id) = repo::find_recent_pending(&tx, input.visit_id, &input.kind, input.lab_order_id)? {
+        if let Some(id) =
+            repo::find_recent_pending(&tx, input.visit_id, &input.kind, input.lab_order_id)?
+        {
             return load(&tx, id);
         }
     }
     let status = if approval { "pending" } else { "approved" };
-    let id = repo::insert(&tx, input.visit_id, input.lab_order_id, &input.kind, &actor.username, status)?;
+    let id = repo::insert(
+        &tx,
+        input.visit_id,
+        input.lab_order_id,
+        &input.kind,
+        &actor.username,
+        status,
+    )?;
     let created = load(&tx, id)?;
     audit(&tx, "print_request.created", &created, actor)?;
     tx.commit()?;
@@ -121,16 +154,27 @@ pub fn approve(db_path: &Path, id: i64, actor: &SessionUser) -> Result<PrintRequ
     resolve(db_path, id, "approved", None, actor)
 }
 
-pub fn reject(db_path: &Path, id: i64, input: RejectPrintRequest, actor: &SessionUser) -> Result<PrintRequest, AppError> {
+pub fn reject(
+    db_path: &Path,
+    id: i64,
+    input: RejectPrintRequest,
+    actor: &SessionUser,
+) -> Result<PrintRequest, AppError> {
     let reason = input.reason.trim();
     let len = reason.chars().count();
     if !(5..=500).contains(&len) {
-        return Err(AppError::Validation("Rejection reason must be 5 to 500 characters".into()));
+        return Err(AppError::Validation(
+            "Rejection reason must be 5 to 500 characters".into(),
+        ));
     }
     resolve(db_path, id, "rejected", Some(reason), actor)
 }
 
-pub fn mark_printed(db_path: &Path, id: i64, actor: &SessionUser) -> Result<PrintRequest, AppError> {
+pub fn mark_printed(
+    db_path: &Path,
+    id: i64,
+    actor: &SessionUser,
+) -> Result<PrintRequest, AppError> {
     let mut conn = db::open(db_path)?;
     let tx = conn.transaction()?;
     let current = load(&tx, id)?;

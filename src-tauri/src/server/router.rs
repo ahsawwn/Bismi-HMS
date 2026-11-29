@@ -37,7 +37,10 @@ async fn tls_config(db_path: &Path) -> io::Result<Option<RustlsConfig>> {
 
 pub async fn serve(state: AppState, dist: PathBuf, port: u16) -> Result<(), io::Error> {
     let app = Router::new()
-        .nest("/api", api::router(state.clone()).layer(CorsLayer::permissive()))
+        .nest(
+            "/api",
+            api::router(state.clone()).layer(CorsLayer::permissive()),
+        )
         .with_state(state.clone())
         .fallback_service(spa::router(dist));
     let address = SocketAddr::from(([0, 0, 0, 0], port));
@@ -50,7 +53,9 @@ pub async fn serve(state: AppState, dist: PathBuf, port: u16) -> Result<(), io::
                 .await
         }
         None => {
-            eprintln!("LAN server listening on http://0.0.0.0:{port} (no tls/cert.pem + tls/key.pem)");
+            eprintln!(
+                "LAN server listening on http://0.0.0.0:{port} (no tls/cert.pem + tls/key.pem)"
+            );
             let listener = tokio::net::TcpListener::bind(address).await?;
             axum::serve(listener, app).await
         }

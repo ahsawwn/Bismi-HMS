@@ -13,10 +13,7 @@ pub fn list_doctors(state: State<'_, AppState>) -> Result<Vec<Doctor>, AppError>
 }
 
 #[tauri::command]
-pub fn create_doctor(
-    input: CreateDoctor,
-    state: State<'_, AppState>,
-) -> Result<Doctor, AppError> {
+pub fn create_doctor(input: CreateDoctor, state: State<'_, AppState>) -> Result<Doctor, AppError> {
     auth::require_any(&state, &auth::ADMIN_ONLY)?;
     doctor_service::create(&state.db_path, input)
 }

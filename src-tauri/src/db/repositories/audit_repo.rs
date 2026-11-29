@@ -3,8 +3,7 @@ use rusqlite::{params, params_from_iter, types::Value, Connection, Row};
 use crate::errors::AppError;
 use crate::models::audit_log::{AuditFilter, AuditLog};
 
-const COLUMNS: &str =
-    "id, event_type, entity, entity_id, summary, actor, created_at";
+const COLUMNS: &str = "id, event_type, entity, entity_id, summary, actor, created_at";
 
 fn map_row(row: &Row<'_>) -> rusqlite::Result<AuditLog> {
     Ok(AuditLog {
@@ -46,10 +45,7 @@ pub fn list(connection: &Connection) -> Result<Vec<AuditLog>, AppError> {
 
 /// Every predicate is a fixed SQL fragment with a bound value; no caller text
 /// is concatenated into the statement.
-pub fn search(
-    connection: &Connection,
-    filter: &AuditFilter,
-) -> Result<Vec<AuditLog>, AppError> {
+pub fn search(connection: &Connection, filter: &AuditFilter) -> Result<Vec<AuditLog>, AppError> {
     let mut sql = format!("SELECT {COLUMNS} FROM audit_log WHERE 1 = 1");
     let mut values: Vec<Value> = Vec::new();
 

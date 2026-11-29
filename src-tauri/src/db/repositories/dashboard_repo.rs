@@ -7,10 +7,7 @@ pub fn local_today(connection: &Connection) -> Result<String, AppError> {
     Ok(connection.query_row("SELECT date('now', 'localtime')", [], |row| row.get(0))?)
 }
 
-pub fn visit_totals(
-    connection: &Connection,
-    date: &str,
-) -> Result<(i64, i64, i64, i64), AppError> {
+pub fn visit_totals(connection: &Connection, date: &str) -> Result<(i64, i64, i64, i64), AppError> {
     Ok(connection.query_row(
         "SELECT COUNT(*), \
          COALESCE(SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END), 0), \
@@ -48,10 +45,7 @@ pub fn expenses_on(connection: &Connection, date: &str) -> Result<i64, AppError>
     )?)
 }
 
-pub fn category_split(
-    connection: &Connection,
-    date: &str,
-) -> Result<Vec<(String, i64)>, AppError> {
+pub fn category_split(connection: &Connection, date: &str) -> Result<Vec<(String, i64)>, AppError> {
     let mut statement = connection.prepare(
         "SELECT c.category, COALESCE(SUM(c.amount_paise), 0) \
          FROM visit_charges c JOIN visits v ON v.id = c.visit_id \

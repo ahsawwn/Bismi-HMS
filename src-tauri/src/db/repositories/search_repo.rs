@@ -7,7 +7,9 @@ use crate::models::search::SearchResult;
 fn pattern(raw: &str) -> String {
     format!(
         "%{}%",
-        raw.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_")
+        raw.replace('\\', "\\\\")
+            .replace('%', "\\%")
+            .replace('_', "\\_")
     )
 }
 
@@ -161,7 +163,10 @@ mod tests {
         assert!(kinds.contains(&"doctor"));
         assert!(kinds.contains(&"lab_test"));
         assert!(kinds.contains(&"pharmacy_item"));
-        let patient = results.iter().find(|result| result.kind == "patient").expect("patient");
+        let patient = results
+            .iter()
+            .find(|result| result.kind == "patient")
+            .expect("patient");
         assert_eq!(patient.route, format!("/patients/{}", patient.id));
         drop(connection);
         std::fs::remove_file(path).ok();
@@ -178,9 +183,7 @@ mod tests {
         {
             let connection = db::open(&path).expect("open");
             connection
-                .execute_batch(
-                    "INSERT INTO patients (name) VALUES ('Ali Khan'), ('Ali_ Khan');",
-                )
+                .execute_batch("INSERT INTO patients (name) VALUES ('Ali Khan'), ('Ali_ Khan');")
                 .expect("seed");
         }
         let connection = db::open(&path).expect("open");

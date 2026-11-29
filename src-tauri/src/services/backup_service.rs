@@ -21,7 +21,11 @@ fn same_path(left: &Path, right: &Path) -> bool {
 /// Copies the live database using SQLite's VACUUM INTO so the backup is
 /// consistent even while the app is running. Filenames contain only a
 /// timestamp — never patient data or user-supplied text.
-pub fn backup(db_path: &Path, destination: &Path, actor: Option<&str>) -> Result<PathBuf, AppError> {
+pub fn backup(
+    db_path: &Path,
+    destination: &Path,
+    actor: Option<&str>,
+) -> Result<PathBuf, AppError> {
     let target = if destination.is_dir() {
         destination.join(format!("bismi_backup_{}.db", stamp()))
     } else {
@@ -45,7 +49,10 @@ pub fn backup(db_path: &Path, destination: &Path, actor: Option<&str>) -> Result
         "backup.created",
         "database",
         None,
-        &format!("Backup created: {}", target.file_name().unwrap_or_default().to_string_lossy()),
+        &format!(
+            "Backup created: {}",
+            target.file_name().unwrap_or_default().to_string_lossy()
+        ),
         actor,
     )?;
     Ok(target)
@@ -124,7 +131,9 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
         "hospital.address" | "hospital.phone" | "hospital.alt_phone" | "hospital.email"
         | "hospital.website" | "hospital.reg_no" | "hospital.gst_no" | "hospital.timezone" => {
             if trimmed.len() > 200 {
-                return Err(AppError::Validation(format!("{key} must be at most 200 characters")));
+                return Err(AppError::Validation(format!(
+                    "{key} must be at most 200 characters"
+                )));
             }
         }
         "hospital.brand_color" => {
@@ -157,7 +166,9 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
         }
         "iv.catalog_fluids" | "iv.catalog_additives" | "pharmacy.night_defaults" => {
             if trimmed.len() > 2000 {
-                return Err(AppError::Validation(format!("{key} must be at most 2000 characters")));
+                return Err(AppError::Validation(format!(
+                    "{key} must be at most 2000 characters"
+                )));
             }
         }
         "hospital.logo_path" => {
@@ -197,8 +208,11 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
                 ));
             }
         }
-        "server.enabled" | "queue.show_full_name" | "queue.display_show_full_name"
-        | "print.auto_token_slip" | "print.auto_invoice_receipt" => {
+        "server.enabled"
+        | "queue.show_full_name"
+        | "queue.display_show_full_name"
+        | "print.auto_token_slip"
+        | "print.auto_invoice_receipt" => {
             if trimmed != "true" && trimmed != "false" {
                 return Err(AppError::Validation(format!("{key} must be true or false")));
             }

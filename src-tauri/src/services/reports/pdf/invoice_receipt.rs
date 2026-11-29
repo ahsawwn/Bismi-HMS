@@ -3,6 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
+use chrono::NaiveDateTime;
 use rusqlite::Connection;
 
 use crate::db::{
@@ -12,9 +13,10 @@ use crate::db::{
 use crate::errors::AppError;
 use crate::models::visit::VisitCharge;
 use crate::reports::pdf::format_pkr;
+use crate::services::reports::escpos_receipt;
+use crate::services::reports::html_receipt::{self, InvoiceItem, InvoiceReceipt};
 use crate::services::reports::pdf::pdf_thermal::{
-    receipt_path, ThermalDoc, FONT_BODY, FONT_SMALL, FONT_SUBTITLE, FONT_TITLE,
-    THERMAL_WIDTH_MM,
+    receipt_path, ThermalDoc, FONT_BODY, FONT_SMALL, FONT_SUBTITLE, FONT_TITLE, THERMAL_WIDTH_MM,
 };
 
 pub fn generate(db_path: &Path, visit_id: i64) -> Result<PathBuf, AppError> {
@@ -30,15 +32,34 @@ pub fn bytes(db_path: &Path, visit_id: i64) -> Result<Vec<u8>, AppError> {
     build(&db::open(db_path)?, visit_id)?.into_bytes()
 }
 
-fn build(connection: &Connection, visit_id: i64) -> Result<ThermalDoc, AppError> {
+/// Premium HTML kept for manual side-by-side verification of the 80mm layout.
+#[allow(dead_code)]
+pub fn html(db_path: &Path, visit_id: i64) -> Result<String, AppError> {
+    Ok(html_receipt::invoice_html(&model(
+        &db::open(db_path)?,
+        visit_id,
+    )?))
+}
+
+/// Raw hybrid logo/text stream for the default 80mm printer.
+pub fn escpos(db_path: &Path, visit_id: i64) -> Result<Vec<u8>, AppError> {
+    Ok(escpos_receipt::invoice_bytes(&model(
+        &db::open(db_path)?,
+        visit_id,
+    )?))
+}
+
+fn model(connection: &Connection, visit_id: i64) -> Result<InvoiceReceipt, AppError> {
     let detail = visit_repo::find_detail(connection, visit_id)?
         .ok_or_else(|| AppError::NotFound(format!("visit {visit_id}")))?;
-    let Some(invoice_number) = detail.visit.invoice_number.as_deref() else {
-        return Err(AppError::Domain {
+    let invoice_number = detail
+        .visit
+        .invoice_number
+        .clone()
+        .ok_or_else(|| AppError::Domain {
             code: "INVOICE_NOT_ISSUED",
             message: "Complete the visit and issue its invoice before printing a receipt".into(),
-        });
-    };
+        })?;
     let patient = detail
         .visit
         .patient_id
@@ -53,13 +74,6 @@ fn build(connection: &Connection, visit_id: i64) -> Result<ThermalDoc, AppError>
     let setting = |key: &str, fallback: &str| -> Result<String, AppError> {
         Ok(settings_repo::get(connection, key)?.unwrap_or_else(|| fallback.to_owned()))
     };
-    let hospital = setting("hospital.name", "BISMI COMPLEX HOSPITAL")?;
-    let address = setting("hospital.address", "")?;
-    let phone = setting("hospital.phone", "")?;
-    let reg_no = setting("hospital.reg_no", "")?;
-    let gst_no = setting("hospital.gst_no", "")?;
-    let footer = setting("print.thermal_footer_message", "Thank you for visiting!")?;
-
     let charges: Vec<VisitCharge> = detail
         .charges
         .into_iter()
@@ -67,72 +81,29 @@ fn build(connection: &Connection, visit_id: i64) -> Result<ThermalDoc, AppError>
         .collect();
     let subtotal: i64 = charges.iter().map(|charge| charge.amount_paise).sum();
     let profiles = profile_lines(connection, visit_id)?;
-
-    let mut doc = ThermalDoc::new(THERMAL_WIDTH_MM);
-    doc.draw_double_divider();
-    doc.draw_centered(&hospital, FONT_TITLE, true);
-    if !address.trim().is_empty() {
-        doc.draw_centered(&address, FONT_SUBTITLE, false);
-    }
-    if !phone.trim().is_empty() {
-        doc.draw_centered(&format!("Tel: {phone}"), FONT_SMALL, false);
-    }
-    let registration = [reg_no, gst_no]
-        .into_iter()
-        .filter(|value| !value.trim().is_empty())
-        .collect::<Vec<_>>()
-        .join("  ");
-    if !registration.is_empty() {
-        doc.draw_centered(&registration, FONT_SMALL, false);
-    }
-    doc.draw_double_divider();
-    doc.draw_row("Invoice", invoice_number, FONT_BODY, true);
-    doc.draw_row("Date", &detail.visit.invoice_generated_at.unwrap_or_default(), FONT_BODY, false);
-    doc.draw_divider();
-    doc.draw_row("Patient", &detail.visit.patient_name, FONT_BODY, true);
-    doc.draw_row(
-        "CNIC",
-        patient.as_ref().and_then(|value| value.cnic.as_deref()).unwrap_or("no CNIC"),
-        FONT_BODY,
-        false,
-    );
-    doc.draw_row(
-        "Phone",
-        patient.as_ref().and_then(|value| value.phone.as_deref()).unwrap_or("-"),
-        FONT_BODY,
-        false,
-    );
-    if let Some(doctor) = doctor {
-        doc.draw_row("Doctor", &doctor.name, FONT_BODY, false);
-    }
-    doc.draw_divider();
-    doc.draw_row("ITEM", "AMOUNT", FONT_BODY, true);
-    doc.draw_divider();
-
-    for charge in &charges {
-        if let Some(profile) = profiles.iter().find(|line| line.name == charge.description) {
-            doc.draw_item_row(&profile.name, "1", &format_pkr(charge.amount_paise));
-            for test in &profile.tests {
-                doc.draw_indented(&format!("- {test}"), FONT_SMALL, 3.0);
+    let items = charges
+        .iter()
+        .map(|charge| {
+            let profile = profiles.iter().find(|line| line.name == charge.description);
+            InvoiceItem {
+                name: profile.map_or_else(|| charge.description.clone(), |line| line.name.clone()),
+                qty: "1".into(),
+                amount: format_pkr(charge.amount_paise),
+                tests: profile.map_or_else(Vec::new, |line| line.tests.clone()),
             }
-        } else {
-            doc.draw_item_row(&charge.description, "1", &format_pkr(charge.amount_paise));
-        }
-    }
-
-    doc.draw_divider();
-    doc.draw_row("SUBTOTAL", &format_pkr(subtotal), FONT_BODY, true);
-    for method in ["cash", "card", "online"] {
-        let paid: i64 = charges
-            .iter()
-            .filter(|charge| charge.paid_method.as_deref() == Some(method))
-            .map(|charge| charge.amount_paise)
-            .sum();
-        if paid > 0 {
-            let label = format!("PAID ({})", capitalize(method));
-            doc.draw_row(&label, &format_pkr(paid), FONT_BODY, false);
-        }
-    }
+        })
+        .collect();
+    let payments = ["cash", "card", "online"]
+        .into_iter()
+        .filter_map(|method| {
+            let paid: i64 = charges
+                .iter()
+                .filter(|charge| charge.paid_method.as_deref() == Some(method))
+                .map(|charge| charge.amount_paise)
+                .sum();
+            (paid > 0).then(|| (format!("Paid ({})", capitalize(method)), format_pkr(paid)))
+        })
+        .collect();
     let balance: i64 = charges
         .iter()
         .filter(|charge| {
@@ -143,26 +114,115 @@ fn build(connection: &Connection, visit_id: i64) -> Result<ThermalDoc, AppError>
         })
         .map(|charge| charge.amount_paise)
         .sum();
-    if balance > 0 {
-        doc.blank(1.0);
-        doc.draw_double_divider();
-        doc.draw_row("BALANCE DUE", &format_pkr(balance), FONT_BODY, true);
-        doc.draw_double_divider();
+    let registration = [
+        setting("hospital.reg_no", "")?,
+        setting("hospital.gst_no", "")?,
+    ]
+    .into_iter()
+    .filter(|value| !value.trim().is_empty())
+    .collect::<Vec<_>>()
+    .join("  ");
+    let shift_type = shift.as_ref().map(|value| value.shift_type.clone());
+    let cashier = shift.and_then(|value| value.opened_by);
+    Ok(InvoiceReceipt {
+        hospital: setting("hospital.name", "BISMI COMPLEX HOSPITAL")?,
+        address: setting("hospital.address", "")?,
+        phone: setting("hospital.phone", "")?,
+        registration,
+        invoice_number,
+        date: display_invoice_date(
+            detail
+                .visit
+                .invoice_generated_at
+                .as_deref()
+                .unwrap_or_default(),
+        ),
+        patient: detail.visit.patient_name,
+        cnic: patient
+            .as_ref()
+            .and_then(|value| value.cnic.as_deref())
+            .unwrap_or("no CNIC")
+            .to_owned(),
+        patient_phone: patient
+            .as_ref()
+            .and_then(|value| value.phone.as_deref())
+            .unwrap_or("-")
+            .to_owned(),
+        doctor: doctor.map(|value| value.name),
+        shift: shift_type,
+        items,
+        payments,
+        subtotal: format_pkr(subtotal),
+        amount_due: (balance > 0).then(|| format_pkr(balance)),
+        cashier,
+        footer: setting("print.thermal_footer_message", "Thank you for visiting!")?
+            .replace("\\n", "\n"),
+    })
+}
+
+fn build(connection: &Connection, visit_id: i64) -> Result<ThermalDoc, AppError> {
+    let r = model(connection, visit_id)?;
+    let mut doc = ThermalDoc::new(THERMAL_WIDTH_MM);
+    doc.draw_double_divider();
+    doc.draw_centered(&r.hospital, FONT_TITLE, true);
+    if !r.address.trim().is_empty() {
+        doc.draw_centered(&r.address, FONT_SUBTITLE, false);
     }
-    doc.draw_divider();
-    if let Some(shift) = shift {
-        doc.draw_row("Cashier", shift.opened_by.as_deref().unwrap_or("-"), FONT_SMALL, false);
-        doc.draw_row("Shift", &shift.shift_type, FONT_SMALL, false);
+    if !r.phone.trim().is_empty() {
+        doc.draw_centered(&format!("Tel: {}", r.phone), FONT_SMALL, false);
+    }
+    if !r.registration.is_empty() {
+        doc.draw_centered(&r.registration, FONT_SMALL, false);
     }
     doc.draw_double_divider();
-    doc.blank(2.0);
-    for line in footer.replace("\\n", "\n").lines() {
+
+    doc.draw_section("Invoice");
+    doc.draw_emphasis(&r.invoice_number, 10.5, true);
+    doc.draw_row("Date", &r.date, FONT_SMALL, false);
+    doc.draw_section("Bill to");
+    doc.draw_label_value("Patient", &r.patient, FONT_BODY);
+    doc.draw_row("CNIC", &r.cnic, FONT_SMALL, false);
+    doc.draw_row("Phone", &r.patient_phone, FONT_SMALL, false);
+    if let Some(doctor) = r.doctor.as_deref() {
+        doc.draw_label_value("Doctor", doctor, FONT_BODY);
+    }
+    if let Some(shift) = r.shift.as_deref() {
+        doc.draw_row("Shift", shift, FONT_SMALL, false);
+    }
+
+    doc.draw_section("Charges");
+    for item in &r.items {
+        doc.draw_item_row(&item.name, &item.qty, &item.amount);
+        for test in &item.tests {
+            doc.draw_indented(&format!("- {test}"), FONT_SMALL, 3.0);
+        }
+    }
+
+    doc.draw_section("Summary");
+    doc.draw_row("Subtotal", &r.subtotal, FONT_BODY, true);
+    for (label, amount) in &r.payments {
+        doc.draw_row(label, amount, FONT_BODY, false);
+    }
+    match &r.amount_due {
+        Some(due) => doc.draw_emphasis(&format!("DUE {due}"), 10.0, true),
+        None => doc.draw_emphasis("PAID IN FULL", 9.5, true),
+    }
+
+    doc.draw_solid_divider();
+    if let Some(cashier) = r.cashier.as_deref() {
+        doc.draw_row("Cashier", cashier, FONT_SMALL, false);
+    }
+    if let Some(shift) = r.shift.as_deref() {
+        doc.draw_row("Shift", shift, FONT_SMALL, false);
+    }
+    doc.draw_double_divider();
+    doc.blank(0.5);
+    for line in r.footer.lines() {
         if !line.trim().is_empty() {
             doc.draw_centered(line, FONT_BODY, false);
         }
     }
     doc.draw_double_divider();
-
     Ok(doc)
 }
 
@@ -171,7 +231,10 @@ struct ProfileLine {
     tests: Vec<String>,
 }
 
-fn profile_lines(connection: &rusqlite::Connection, visit_id: i64) -> Result<Vec<ProfileLine>, AppError> {
+fn profile_lines(
+    connection: &rusqlite::Connection,
+    visit_id: i64,
+) -> Result<Vec<ProfileLine>, AppError> {
     let mut lines: Vec<ProfileLine> = Vec::new();
     for order in lab_repo::list_visit_orders(connection, visit_id)? {
         let profile_ids: Vec<i64> = order
@@ -209,6 +272,13 @@ fn capitalize(value: &str) -> String {
     }
 }
 
+/// Keep the date short enough for the right column of a compact 80mm row.
+fn display_invoice_date(value: &str) -> String {
+    NaiveDateTime::parse_from_str(value, "%Y-%m-%d %H:%M:%S")
+        .map(|date| date.format("%d %b %Y").to_string())
+        .unwrap_or_else(|_| value.to_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use std::path::PathBuf;
@@ -223,7 +293,10 @@ mod tests {
     use super::*;
 
     fn test_db() -> PathBuf {
-        let nanos = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos();
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
         std::env::temp_dir().join(format!("bismi-invoice-receipt-{nanos}.db"))
     }
 

@@ -46,7 +46,9 @@ impl RoleProfile {
     }
 
     pub fn parse(value: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|profile| profile.as_str() == value)
+        Self::ALL
+            .into_iter()
+            .find(|profile| profile.as_str() == value)
     }
 }
 
@@ -108,7 +110,9 @@ impl Capability {
     }
 
     pub fn parse(value: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|capability| capability.as_str() == value)
+        Self::ALL
+            .into_iter()
+            .find(|capability| capability.as_str() == value)
     }
 
     /// The ceiling a role may never exceed. Clinical profiles cannot gain
@@ -117,15 +121,31 @@ impl Capability {
         match profile {
             RoleProfile::Admin => &Self::ALL,
             RoleProfile::Reception => &[
-                Self::Authenticated, Self::Desk, Self::Finance, Self::ClinicalRead,
-                Self::Prescriber, Self::LabRead, Self::Queue, Self::PrintRequest,
+                Self::Authenticated,
+                Self::Desk,
+                Self::Finance,
+                Self::ClinicalRead,
+                Self::Prescriber,
+                Self::LabRead,
+                Self::Queue,
+                Self::PrintRequest,
             ],
             RoleProfile::Doctor => &[
-                Self::Authenticated, Self::ClinicalRead, Self::Prescriber, Self::LabRead,
-                Self::Queue, Self::Consult, Self::Duty, Self::DoctorRead, Self::PrintRequest,
+                Self::Authenticated,
+                Self::ClinicalRead,
+                Self::Prescriber,
+                Self::LabRead,
+                Self::Queue,
+                Self::Consult,
+                Self::Duty,
+                Self::DoctorRead,
+                Self::PrintRequest,
             ],
             RoleProfile::Lab => &[
-                Self::Authenticated, Self::Lab, Self::LabRead, Self::PrintRequest,
+                Self::Authenticated,
+                Self::Lab,
+                Self::LabRead,
+                Self::PrintRequest,
             ],
             RoleProfile::Pharmacy => &[Self::Authenticated, Self::Pharmacy],
             RoleProfile::Accountant => &[Self::Authenticated, Self::Finance],

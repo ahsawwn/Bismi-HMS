@@ -4,9 +4,7 @@ use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::session::LoginResponse;
-use crate::models::user::{
-    AuthStatus, ChangePassword, LoginInput, SessionUser, SetupAdmin,
-};
+use crate::models::user::{AuthStatus, ChangePassword, LoginInput, SessionUser, SetupAdmin};
 use crate::services::{auth_service, session_service};
 
 #[tauri::command]
@@ -24,12 +22,18 @@ pub fn get_auth_status(state: State<'_, AppState>) -> Result<AuthStatus, AppErro
 }
 
 #[tauri::command]
-pub fn restore_session(token: String, state: State<'_, AppState>) -> Result<Option<SessionUser>, AppError> {
+pub fn restore_session(
+    token: String,
+    state: State<'_, AppState>,
+) -> Result<Option<SessionUser>, AppError> {
     session_service::restore(&state, &token)
 }
 
 #[tauri::command]
-pub fn setup_admin(input: SetupAdmin, state: State<'_, AppState>) -> Result<LoginResponse, AppError> {
+pub fn setup_admin(
+    input: SetupAdmin,
+    state: State<'_, AppState>,
+) -> Result<LoginResponse, AppError> {
     let response = auth_service::setup_admin(&state.db_path, input)?;
     session_service::adopt(&state, &response.token)?;
     Ok(response)

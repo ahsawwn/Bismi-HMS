@@ -15,9 +15,15 @@ pub fn search(db_path: &Path, raw: &str) -> Result<Vec<SearchResult>, AppError> 
 }
 
 /// Doctors only get hits for their own patients and visits (plus reference data).
-pub fn search_for(db_path: &Path, raw: &str, actor: &SessionUser) -> Result<Vec<SearchResult>, AppError> {
+pub fn search_for(
+    db_path: &Path,
+    raw: &str,
+    actor: &SessionUser,
+) -> Result<Vec<SearchResult>, AppError> {
     let results = search(db_path, raw)?;
-    let Some(doctor_id) = doctor_scope::scope(actor) else { return Ok(results) };
+    let Some(doctor_id) = doctor_scope::scope(actor) else {
+        return Ok(results);
+    };
     let conn = db::open(db_path)?;
     let patients = doctor_scope::doctor_patient_ids(&conn, doctor_id)?;
     let visits = doctor_scope::doctor_visit_ids(&conn, doctor_id)?;

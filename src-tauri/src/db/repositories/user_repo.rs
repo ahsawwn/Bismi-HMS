@@ -6,8 +6,7 @@ use crate::db::repositories::role_repo;
 use crate::errors::AppError;
 use crate::models::user::{CreateUser, Role, UpdateUser, User};
 
-const COLUMNS: &str =
-    "u.id, u.username, u.display_name AS full_name, u.password_hash, r.profile, \
+const COLUMNS: &str = "u.id, u.username, u.display_name AS full_name, u.password_hash, r.profile, \
      u.role AS role_code, r.label AS role_label, u.staff_id, u.doctor_id, \
      u.active, r.active AS role_active, u.must_change_password, \
      u.created_at, u.last_login_at";
@@ -88,7 +87,10 @@ pub fn count(connection: &Connection) -> Result<i64, AppError> {
 pub fn list(connection: &Connection) -> Result<Vec<User>, AppError> {
     let mut roles = HashMap::new();
     for role in role_repo::list(connection)? {
-        roles.insert(role.code.clone(), role_repo::permissions(connection, &role.code)?);
+        roles.insert(
+            role.code.clone(),
+            role_repo::permissions(connection, &role.code)?,
+        );
     }
     let sql = format!("SELECT {COLUMNS} {FROM} ORDER BY u.username ASC");
     let mut statement = connection.prepare(&sql)?;
@@ -117,7 +119,9 @@ pub fn list(connection: &Connection) -> Result<Vec<User>, AppError> {
 
 pub fn find_by_id(connection: &Connection, id: i64) -> Result<Option<User>, AppError> {
     let sql = format!("SELECT {COLUMNS} {FROM} WHERE u.id = ?1");
-    let row = connection.query_row(&sql, params![id], map_row).optional()?;
+    let row = connection
+        .query_row(&sql, params![id], map_row)
+        .optional()?;
     row.map(|row| hydrate(connection, row)).transpose()
 }
 

@@ -102,7 +102,12 @@ pub fn create(connection: &Connection, input: &CreateRole) -> Result<(), AppErro
 pub fn update(connection: &Connection, code: &str, input: &UpdateRole) -> Result<(), AppError> {
     connection.execute(
         "UPDATE roles SET label = ?2, active = ?3, sort_order = ?4 WHERE code = ?1",
-        params![code, input.label.trim(), i64::from(input.active), input.sort_order],
+        params![
+            code,
+            input.label.trim(),
+            i64::from(input.active),
+            input.sort_order
+        ],
     )?;
     replace_permissions(connection, code, &input.permissions)
 }
@@ -116,9 +121,8 @@ pub fn replace_permissions(
         "DELETE FROM role_permissions WHERE role_code = ?1",
         params![code],
     )?;
-    let mut statement = connection.prepare(
-        "INSERT INTO role_permissions (role_code, permission) VALUES (?1, ?2)",
-    )?;
+    let mut statement = connection
+        .prepare("INSERT INTO role_permissions (role_code, permission) VALUES (?1, ?2)")?;
     for capability in permissions {
         statement.execute(params![code, capability.as_str()])?;
     }

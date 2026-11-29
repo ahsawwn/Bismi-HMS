@@ -5,7 +5,9 @@ use rusqlite::Connection;
 
 use crate::db::{
     self,
-    repositories::{doctor_repo, notification_repo, settings_repo, shift_repo, token_repo, visit_repo},
+    repositories::{
+        doctor_repo, notification_repo, settings_repo, shift_repo, token_repo, visit_repo,
+    },
 };
 use crate::errors::AppError;
 use crate::models::notification::CreateDoctorNotification;
@@ -20,7 +22,11 @@ const DESK_PROFILES: [Role; 2] = [Role::Admin, Role::Reception];
 const QUEUE_PROFILES: [Role; 3] = [Role::Admin, Role::Reception, Role::Doctor];
 const CONSULT_PROFILES: [Role; 2] = [Role::Admin, Role::Doctor];
 
-pub fn issue(db_path: &Path, actor: &SessionUser, input: IssueToken) -> Result<VisitToken, AppError> {
+pub fn issue(
+    db_path: &Path,
+    actor: &SessionUser,
+    input: IssueToken,
+) -> Result<VisitToken, AppError> {
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction()?;
     let token = issue_in(&transaction, actor, &input)?;
@@ -69,7 +75,9 @@ pub fn issue_in(
         });
     }
     if visit.shift_id != shift.id {
-        return Err(AppError::Validation("visit does not belong to the open shift".into()));
+        return Err(AppError::Validation(
+            "visit does not belong to the open shift".into(),
+        ));
     }
     if token_repo::find_by_visit(connection, input.visit_id)?.is_some() {
         return Err(AppError::Domain {
@@ -210,8 +218,10 @@ pub fn set_status(
     let from = token.status;
     let valid = matches!(
         (from, input.status),
-        (TokenStatus::Waiting, TokenStatus::InConsult | TokenStatus::Skipped | TokenStatus::Cancelled)
-            | (TokenStatus::InConsult, TokenStatus::Done)
+        (
+            TokenStatus::Waiting,
+            TokenStatus::InConsult | TokenStatus::Skipped | TokenStatus::Cancelled
+        ) | (TokenStatus::InConsult, TokenStatus::Done)
     );
     if !valid {
         return Err(AppError::Domain {
@@ -248,11 +258,7 @@ pub fn set_status(
 }
 
 /// Re-announces the current in-consult token without changing its state.
-pub fn recall(
-    db_path: &Path,
-    actor: &SessionUser,
-    token_id: i64,
-) -> Result<VisitToken, AppError> {
+pub fn recall(db_path: &Path, actor: &SessionUser, token_id: i64) -> Result<VisitToken, AppError> {
     require_consult_role(actor)?;
     validate_id(token_id, "id")?;
     let mut connection = db::open(db_path)?;
@@ -286,15 +292,18 @@ pub fn mark_done(
     actor: &SessionUser,
     token_id: i64,
 ) -> Result<VisitToken, AppError> {
-    transition(db_path, actor, token_id, TokenStatus::Done, &CONSULT_PROFILES, "token.done")
+    transition(
+        db_path,
+        actor,
+        token_id,
+        TokenStatus::Done,
+        &CONSULT_PROFILES,
+        "token.done",
+    )
 }
 
 /// Desk only: moves a waiting token aside without losing its number.
-pub fn skip(
-    db_path: &Path,
-    actor: &SessionUser,
-    token_id: i64,
-) -> Result<VisitToken, AppError> {
+pub fn skip(db_path: &Path, actor: &SessionUser, token_id: i64) -> Result<VisitToken, AppError> {
     transition(
         db_path,
         actor,
@@ -306,11 +315,7 @@ pub fn skip(
 }
 
 /// Desk only: puts a skipped token back into the waiting lane.
-pub fn unskip(
-    db_path: &Path,
-    actor: &SessionUser,
-    token_id: i64,
-) -> Result<VisitToken, AppError> {
+pub fn unskip(db_path: &Path, actor: &SessionUser, token_id: i64) -> Result<VisitToken, AppError> {
     transition(
         db_path,
         actor,
@@ -458,7 +463,12 @@ fn transition(
         event,
         "visit_token",
         Some(&token.id.to_string()),
-        &format!("{}: {} → {}", token.token_label, from.as_str(), target.as_str()),
+        &format!(
+            "{}: {} → {}",
+            token.token_label,
+            from.as_str(),
+            target.as_str()
+        ),
         Some(&actor.username),
     )?;
     transaction.commit()?;
@@ -497,7 +507,10 @@ pub fn grouped(
         None
     };
     for token in token_repo::list(&connection, business_date, doctor_filter)? {
-        let Some(group) = groups.iter_mut().find(|group| group.doctor_id == token.doctor_id) else {
+        let Some(group) = groups
+            .iter_mut()
+            .find(|group| group.doctor_id == token.doctor_id)
+        else {
             continue;
         };
         match token.status {
@@ -530,7 +543,11 @@ pub fn display(db_path: &Path, query: QueueQuery) -> Result<QueueDisplay, AppErr
     // The dedicated display setting wins; `queue.show_full_name` remains the
     // fallback for older databases that only seeded the desk-level key.
     let show_full_name = settings_repo::get(&connection, "queue.display_show_full_name")?
-        .or_else(|| settings_repo::get(&connection, "queue.show_full_name").ok().flatten())
+        .or_else(|| {
+            settings_repo::get(&connection, "queue.show_full_name")
+                .ok()
+                .flatten()
+        })
         .as_deref()
         .is_some_and(|value| value.eq_ignore_ascii_case("true"));
     let message = settings_repo::get(&connection, "queue.display_message")?
@@ -579,9 +596,7 @@ fn require_consult_role(actor: &SessionUser) -> Result<(), AppError> {
 
 fn require_own_doctor(actor: &SessionUser, doctor_id: i64) -> Result<(), AppError> {
     // Desk staff manage the whole queue; doctors only manage their own tokens.
-    if matches!(actor.role, Role::Admin | Role::Reception)
-        || actor.doctor_id == Some(doctor_id)
-    {
+    if matches!(actor.role, Role::Admin | Role::Reception) || actor.doctor_id == Some(doctor_id) {
         Ok(())
     } else {
         Err(AppError::Domain {
@@ -653,8 +668,7 @@ mod tests {
             },
         )
         .expect("doctor");
-        doctor_service::set_duty(path, &actor(Role::Admin, None), doctor.id, true)
-            .expect("duty");
+        doctor_service::set_duty(path, &actor(Role::Admin, None), doctor.id, true).expect("duty");
         let shift = shift_service::open(
             path,
             OpenShift {
@@ -715,11 +729,9 @@ mod tests {
         assert_eq!(first.token_label, "T-001");
         let assigned = visit_service::get(&db_path, visit_id).expect("visit");
         assert_eq!(assigned.visit.doctor_id, Some(doctor_id));
-        let notifications = notification_repo::list_for_doctor(
-            &db::open(&db_path).expect("open"),
-            doctor_id,
-        )
-        .expect("notifications");
+        let notifications =
+            notification_repo::list_for_doctor(&db::open(&db_path).expect("open"), doctor_id)
+                .expect("notifications");
         assert_eq!(notifications.len(), 1);
         assert_eq!(notifications[0].kind, "token_issued");
 
@@ -734,7 +746,9 @@ mod tests {
         .expect("cancelled");
         assert_eq!(cancelled.status, TokenStatus::Cancelled);
 
-        let shift = shift_service::active(&db_path).expect("shift").expect("active");
+        let shift = shift_service::active(&db_path)
+            .expect("shift")
+            .expect("active");
         let second_patient = patient_service::create_or_find(
             &db_path,
             CreatePatient {
@@ -923,7 +937,8 @@ mod tests {
         let missing = list_for(&db_path, &doctor, query(None));
         assert_eq!(missing.err().map(|error| error.code()), Some("FORBIDDEN"));
 
-        let desk = list_for(&db_path, &actor(Role::Reception, None), query(None)).expect("desk queue");
+        let desk =
+            list_for(&db_path, &actor(Role::Reception, None), query(None)).expect("desk queue");
         assert_eq!(desk.len(), 1);
         std::fs::remove_file(db_path).ok();
     }
@@ -942,8 +957,12 @@ mod tests {
             },
         )
         .expect("token");
-        let groups = grouped(&db_path, &actor(Role::Doctor, Some(doctor_id)), "2026-11-27")
-            .expect("grouped board");
+        let groups = grouped(
+            &db_path,
+            &actor(Role::Doctor, Some(doctor_id)),
+            "2026-11-27",
+        )
+        .expect("grouped board");
         let payload = serde_json::to_string(&groups).expect("serialize");
         assert!(!payload.to_lowercase().contains("paise"));
         assert!(!payload.to_lowercase().contains("fee"));
@@ -967,7 +986,9 @@ mod tests {
         )
         .expect("token");
         assert_eq!(
-            recall(&db_path, &reception, first.id).err().map(|e| e.code()),
+            recall(&db_path, &reception, first.id)
+                .err()
+                .map(|e| e.code()),
             Some("FORBIDDEN")
         );
         let called = call_next(&db_path, &doctor, doctor_id, "2026-11-27")
@@ -987,7 +1008,9 @@ mod tests {
         let done = mark_done(&db_path, &doctor, first.id).expect("done");
         assert_eq!(done.status, TokenStatus::Done);
 
-        let shift = shift_service::active(&db_path).expect("shift").expect("active");
+        let shift = shift_service::active(&db_path)
+            .expect("shift")
+            .expect("active");
         let patient = patient_service::create_or_find(
             &db_path,
             CreatePatient {
@@ -1054,7 +1077,10 @@ mod tests {
         .expect("cancel");
         assert_eq!(cancelled.status, TokenStatus::Cancelled);
         assert_eq!(
-            visit_service::get(&db_path, second_visit.id).expect("visit").visit.status,
+            visit_service::get(&db_path, second_visit.id)
+                .expect("visit")
+                .visit
+                .status,
             "cancelled"
         );
         let groups = grouped(&db_path, &reception, "2026-11-27").expect("groups");

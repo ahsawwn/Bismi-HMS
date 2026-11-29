@@ -3,8 +3,7 @@ use rusqlite::{params, Connection, OptionalExtension, Row};
 use crate::errors::AppError;
 use crate::models::doctor::{CreateDoctor, Doctor, UpdateDoctor};
 
-const COLUMNS: &str =
-    "id, name, specialty, default_fee_paise, active, on_duty, created_at";
+const COLUMNS: &str = "id, name, specialty, default_fee_paise, active, on_duty, created_at";
 
 fn map_row(row: &Row<'_>) -> rusqlite::Result<Doctor> {
     Ok(Doctor {
@@ -27,9 +26,8 @@ pub fn list(connection: &Connection) -> Result<Vec<Doctor>, AppError> {
 
 /// Only active doctors who explicitly toggled themselves on duty are assignable.
 pub fn list_on_duty(connection: &Connection) -> Result<Vec<Doctor>, AppError> {
-    let sql = format!(
-        "SELECT {COLUMNS} FROM doctors WHERE active = 1 AND on_duty = 1 ORDER BY name ASC"
-    );
+    let sql =
+        format!("SELECT {COLUMNS} FROM doctors WHERE active = 1 AND on_duty = 1 ORDER BY name ASC");
     let mut statement = connection.prepare(&sql)?;
     let doctors = statement.query_map([], map_row)?;
     Ok(doctors.collect::<Result<Vec<_>, _>>()?)
@@ -45,7 +43,9 @@ pub fn set_duty(connection: &Connection, id: i64, on_duty: bool) -> Result<Docto
 
 pub fn find_by_id(connection: &Connection, id: i64) -> Result<Option<Doctor>, AppError> {
     let sql = format!("SELECT {COLUMNS} FROM doctors WHERE id = ?1");
-    Ok(connection.query_row(&sql, params![id], map_row).optional()?)
+    Ok(connection
+        .query_row(&sql, params![id], map_row)
+        .optional()?)
 }
 
 pub fn create(connection: &Connection, input: &CreateDoctor) -> Result<Doctor, AppError> {

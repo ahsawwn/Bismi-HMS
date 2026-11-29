@@ -25,7 +25,9 @@ pub fn validate(conn: &Connection, def: &TestDefinition<'_>) -> Result<(), AppEr
     let code = def.code.map(str::trim).filter(|c| !c.is_empty());
     if let Some(code) = code {
         let valid = code.len() <= 20
-            && code.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
+            && code
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
         if !valid {
             return Err(AppError::Validation(
                 "code must be 1-20 letters, digits, '-' or '_'".into(),
@@ -45,15 +47,21 @@ fn validate_formula(
     result_type: &str,
 ) -> Result<(), AppError> {
     if result_type != "numeric" {
-        return Err(AppError::Validation("Only numeric tests can be calculated".into()));
+        return Err(AppError::Validation(
+            "Only numeric tests can be calculated".into(),
+        ));
     }
     let deps = lab_formula::parse_dependencies(formula);
     if deps.is_empty() {
-        return Err(AppError::Validation("Formula must reference at least one test".into()));
+        return Err(AppError::Validation(
+            "Formula must reference at least one test".into(),
+        ));
     }
     for dep in &deps {
         if code.is_some_and(|own| own.eq_ignore_ascii_case(dep)) {
-            return Err(AppError::Validation("Formula cannot reference itself".into()));
+            return Err(AppError::Validation(
+                "Formula cannot reference itself".into(),
+            ));
         }
         if lab_repo::find_test_id_by_code(conn, dep)?.is_none() {
             return Err(AppError::Validation(format!("Unknown dependency: {dep}")));
@@ -69,7 +77,9 @@ fn validate_ranges(ranges: &[LabReferenceRange]) -> Result<(), AppError> {
     for r in ranges {
         if let Some(g) = r.gender.as_deref().filter(|g| !g.is_empty()) {
             if !matches!(g, "male" | "female" | "other") {
-                return Err(AppError::Validation("Range gender must be male, female or other".into()));
+                return Err(AppError::Validation(
+                    "Range gender must be male, female or other".into(),
+                ));
             }
         }
         if r.age_min_months.is_some_and(|m| m < 0) || r.age_max_months.is_some_and(|m| m < 0) {

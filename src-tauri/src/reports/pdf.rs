@@ -3,7 +3,7 @@ use std::path::Path;
 
 use printpdf::{
     Color, IndirectFontRef, Line, Mm, PdfDocument, PdfDocumentReference, PdfLayerIndex,
-    PdfLayerReference, PdfPageIndex, Point, Rgb, Rect,
+    PdfLayerReference, PdfPageIndex, Point, Rect, Rgb,
 };
 
 use crate::errors::AppError;
@@ -120,13 +120,7 @@ impl PdfReport {
     pub fn section(&mut self, text: &str) {
         self.ensure_space(14.0);
         self.y.0 -= 3.0;
-        self.fill_rect(
-            self.margin,
-            self.y.0 - 2.0,
-            1.6,
-            11.0,
-            ACCENT,
-        );
+        self.fill_rect(self.margin, self.y.0 - 2.0, 1.6, 11.0, ACCENT);
         self.write_colored_at(text, 10.5, self.margin + 4.0, INK);
         self.blank(1.5);
     }
@@ -139,12 +133,7 @@ impl PdfReport {
         self.fill_rect(self.margin, top - height, self.content_width, height, PALE);
         self.y.0 = top - 7.0;
         for (label, value) in rows {
-            self.write_at(
-                &format!("{label}: {value}"),
-                8.0,
-                self.margin + 3.0,
-                INK,
-            );
+            self.write_at(&format!("{label}: {value}"), 8.0, self.margin + 3.0, INK);
             self.y.0 -= 10.0;
         }
         self.y.0 = top - height - 3.0;
@@ -252,7 +241,13 @@ impl PdfReport {
     fn header_band(&mut self, text: &str, size: f32) {
         self.ensure_space(size + 14.0);
         let top = self.y.0 + 8.0;
-        self.fill_rect(self.margin - 4.0, top - 16.0, self.content_width + 8.0, 16.0, ACCENT);
+        self.fill_rect(
+            self.margin - 4.0,
+            top - 16.0,
+            self.content_width + 8.0,
+            16.0,
+            ACCENT,
+        );
         self.write_colored_at(text, size, self.margin, WHITE);
         self.y.0 = top - 20.0;
     }
@@ -342,11 +337,9 @@ impl PdfReport {
 
     fn ensure_space(&mut self, needed: f32) {
         if self.y.0 - needed < self.bottom {
-            let (page, layer) = self.document.add_page(
-                Mm(self.page_width),
-                Mm(self.page_height),
-                "Content",
-            );
+            let (page, layer) =
+                self.document
+                    .add_page(Mm(self.page_width), Mm(self.page_height), "Content");
             self.page = page;
             self.layer = layer;
             self.y.0 = self.top;
@@ -379,12 +372,8 @@ impl PdfReport {
 
     fn fill_rect(&mut self, x: f32, y: f32, width: f32, height: f32, color: (f32, f32, f32)) {
         self.layer().set_fill_color(rgb(color));
-        self.layer().add_rect(Rect::new(
-            Mm(x),
-            Mm(y),
-            Mm(x + width),
-            Mm(y + height),
-        ));
+        self.layer()
+            .add_rect(Rect::new(Mm(x), Mm(y), Mm(x + width), Mm(y + height)));
         self.layer().set_fill_color(rgb(INK));
     }
 

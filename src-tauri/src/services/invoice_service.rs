@@ -1,9 +1,6 @@
 use std::path::{Path, PathBuf};
 
-use crate::db::{
-    self,
-    repositories::visit_repo,
-};
+use crate::db::{self, repositories::visit_repo};
 use crate::errors::AppError;
 use crate::models::visit::{Visit, VisitDetail};
 use crate::services::report_service;
@@ -112,7 +109,10 @@ mod tests {
         .expect("complete");
         let invoices = list(&path).expect("invoices");
         assert_eq!(invoices.len(), 1);
-        assert_eq!(invoices[0].invoice_number.as_deref(), Some("BCH-20261126-0001"));
+        assert_eq!(
+            invoices[0].invoice_number.as_deref(),
+            Some("BCH-20261126-0001")
+        );
         assert!(get(&path, visit.id).is_ok());
         std::fs::remove_file(path).ok();
     }

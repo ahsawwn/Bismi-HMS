@@ -21,11 +21,9 @@ pub fn mark_read(db_path: &Path, actor: &SessionUser, id: i64) -> Result<bool, A
 
 fn require_doctor(actor: &SessionUser) -> Result<i64, AppError> {
     if actor.role == crate::models::user::Role::Admin {
-        return actor.doctor_id.ok_or_else(|| {
-            AppError::Domain {
-                code: "FORBIDDEN",
-                message: "Link an administrator to a doctor profile to read notifications".into(),
-            }
+        return actor.doctor_id.ok_or_else(|| AppError::Domain {
+            code: "FORBIDDEN",
+            message: "Link an administrator to a doctor profile to read notifications".into(),
         });
     }
     actor.doctor_id.ok_or_else(|| AppError::Domain {

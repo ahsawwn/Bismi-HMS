@@ -34,17 +34,18 @@ pub fn list(connection: &Connection) -> Result<Vec<DailyRecord>, AppError> {
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 
-pub fn find_by_date(
-    connection: &Connection,
-    date: &str,
-) -> Result<Option<DailyRecord>, AppError> {
+pub fn find_by_date(connection: &Connection, date: &str) -> Result<Option<DailyRecord>, AppError> {
     let sql = format!("SELECT {COLUMNS} FROM daily_records WHERE business_date = ?1");
-    Ok(connection.query_row(&sql, params![date], map_row).optional()?)
+    Ok(connection
+        .query_row(&sql, params![date], map_row)
+        .optional()?)
 }
 
 pub fn find_by_id(connection: &Connection, id: i64) -> Result<Option<DailyRecord>, AppError> {
     let sql = format!("SELECT {COLUMNS} FROM daily_records WHERE id = ?1");
-    Ok(connection.query_row(&sql, params![id], map_row).optional()?)
+    Ok(connection
+        .query_row(&sql, params![id], map_row)
+        .optional()?)
 }
 
 /// Finalized day totals are frozen until the record is reopened.
@@ -108,16 +109,21 @@ pub fn finalize(
          total_expense_paise = ?4, total_payroll_paise = ?5, closing_balance_paise = ?6, \
          status = 'finalized', finalized_at = datetime('now'), finalized_by = ?7, notes = ?8 \
          WHERE id = ?1",
-        params![id, opening, income, expense, payroll, closing, finalized_by, notes],
+        params![
+            id,
+            opening,
+            income,
+            expense,
+            payroll,
+            closing,
+            finalized_by,
+            notes
+        ],
     )?;
     find_by_id(connection, id)?.ok_or_else(|| AppError::NotFound(format!("daily record {id}")))
 }
 
-pub fn reopen(
-    connection: &Connection,
-    id: i64,
-    reason: &str,
-) -> Result<DailyRecord, AppError> {
+pub fn reopen(connection: &Connection, id: i64, reason: &str) -> Result<DailyRecord, AppError> {
     connection.execute(
         "UPDATE daily_records SET status = 'draft', reopened_at = datetime('now'), \
          reopened_reason = ?2 WHERE id = ?1",

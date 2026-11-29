@@ -3,8 +3,7 @@ use rusqlite::{params, Connection, Row};
 use crate::errors::AppError;
 use crate::models::notification::{CreateDoctorNotification, DoctorNotification};
 
-const COLUMNS: &str =
-    "id, doctor_id, token_id, kind, title, body, read_at, created_at";
+const COLUMNS: &str = "id, doctor_id, token_id, kind, title, body, read_at, created_at";
 
 fn map_row(row: &Row<'_>) -> rusqlite::Result<DoctorNotification> {
     Ok(DoctorNotification {
@@ -26,7 +25,13 @@ pub fn create(
     connection.execute(
         "INSERT INTO doctor_notifications (doctor_id, token_id, kind, title, body) \
          VALUES (?1, ?2, ?3, ?4, ?5)",
-        params![input.doctor_id, input.token_id, input.kind, input.title, input.body],
+        params![
+            input.doctor_id,
+            input.token_id,
+            input.kind,
+            input.title,
+            input.body
+        ],
     )?;
     let id = connection.last_insert_rowid();
     Ok(connection.query_row(

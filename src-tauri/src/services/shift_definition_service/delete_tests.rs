@@ -28,9 +28,11 @@ fn admin_deletes_an_unused_shift_type() {
     .expect("created");
 
     assert!(delete(&path, created.id, "admin").expect("delete"));
-    assert!(shift_definition_repo::find_by_id(&db::open(&path).expect("open"), created.id)
-        .expect("lookup")
-        .is_none());
+    assert!(
+        shift_definition_repo::find_by_id(&db::open(&path).expect("open"), created.id)
+            .expect("lookup")
+            .is_none()
+    );
     std::fs::remove_file(path).ok();
 }
 

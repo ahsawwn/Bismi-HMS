@@ -35,7 +35,9 @@ pub fn active_count(connection: &Connection) -> Result<i64, AppError> {
 
 pub fn find_by_id(connection: &Connection, id: i64) -> Result<Option<ShiftDefinition>, AppError> {
     let sql = format!("SELECT {COLUMNS} FROM shift_definitions WHERE id = ?1");
-    Ok(connection.query_row(&sql, params![id], map_row).optional()?)
+    Ok(connection
+        .query_row(&sql, params![id], map_row)
+        .optional()?)
 }
 
 pub fn find_by_code(
@@ -43,7 +45,9 @@ pub fn find_by_code(
     code: &str,
 ) -> Result<Option<ShiftDefinition>, AppError> {
     let sql = format!("SELECT {COLUMNS} FROM shift_definitions WHERE code = ?1");
-    Ok(connection.query_row(&sql, params![code], map_row).optional()?)
+    Ok(connection
+        .query_row(&sql, params![code], map_row)
+        .optional()?)
 }
 
 pub fn is_active(connection: &Connection, code: &str) -> Result<bool, AppError> {
@@ -103,8 +107,5 @@ pub fn usage_count(connection: &Connection, code: &str) -> Result<i64, AppError>
 }
 
 pub fn delete(connection: &Connection, id: i64) -> Result<bool, AppError> {
-    Ok(connection.execute(
-        "DELETE FROM shift_definitions WHERE id = ?1",
-        params![id],
-    )? > 0)
+    Ok(connection.execute("DELETE FROM shift_definitions WHERE id = ?1", params![id])? > 0)
 }

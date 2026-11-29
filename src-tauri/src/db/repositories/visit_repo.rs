@@ -2,9 +2,7 @@ use rusqlite::{params, Connection, OptionalExtension, Row};
 
 use crate::errors::AppError;
 use crate::models::patient::Patient;
-use crate::models::visit::{
-    CreateVisit, CreateVisitCharge, Visit, VisitCharge, VisitDetail,
-};
+use crate::models::visit::{CreateVisit, CreateVisitCharge, Visit, VisitCharge, VisitDetail};
 
 const SUMMARY_SELECT: &str =
     "SELECT v.id, v.shift_id, v.patient_id, v.patient_name, v.patient_phone, \
@@ -79,7 +77,9 @@ pub fn list_for_shift(connection: &Connection, shift_id: i64) -> Result<Vec<Visi
 
 pub fn find_summary(connection: &Connection, id: i64) -> Result<Option<Visit>, AppError> {
     let sql = format!("{SUMMARY_SELECT} WHERE v.id = ?1 GROUP BY v.id");
-    Ok(connection.query_row(&sql, params![id], map_summary).optional()?)
+    Ok(connection
+        .query_row(&sql, params![id], map_summary)
+        .optional()?)
 }
 
 pub fn find_detail(connection: &Connection, id: i64) -> Result<Option<VisitDetail>, AppError> {
@@ -153,9 +153,7 @@ pub fn void_unpaid_charge(
     id: i64,
     reason: &str,
 ) -> Result<bool, AppError> {
-    let voided_at = chrono::Local::now()
-        .format("%Y-%m-%d %H:%M:%S")
-        .to_string();
+    let voided_at = chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
     Ok(connection.execute(
         "UPDATE visit_charges SET voided_at = ?2, voided_reason = ?3 \
          WHERE id = ?1 AND (paid_method = 'unpaid' OR paid_method IS NULL) AND voided_at IS NULL",
@@ -198,7 +196,11 @@ pub fn unlink_external_references(connection: &Connection, id: i64) -> Result<()
 
 pub fn status(connection: &Connection, id: i64) -> Result<Option<String>, AppError> {
     Ok(connection
-        .query_row("SELECT status FROM visits WHERE id = ?1", params![id], |row| row.get(0))
+        .query_row(
+            "SELECT status FROM visits WHERE id = ?1",
+            params![id],
+            |row| row.get(0),
+        )
         .optional()?)
 }
 
@@ -213,11 +215,7 @@ pub fn shift_closed(connection: &Connection, visit_id: i64) -> Result<Option<boo
         .optional()?)
 }
 
-pub fn assign_doctor(
-    connection: &Connection,
-    id: i64,
-    doctor_id: i64,
-) -> Result<Visit, AppError> {
+pub fn assign_doctor(connection: &Connection, id: i64, doctor_id: i64) -> Result<Visit, AppError> {
     connection.execute(
         "UPDATE visits SET doctor_id = ?2 WHERE id = ?1",
         params![id, doctor_id],

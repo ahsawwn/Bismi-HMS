@@ -2,8 +2,8 @@ use rusqlite::{params, Connection, OptionalExtension, Row};
 
 use crate::errors::AppError;
 use crate::models::prescription::{
-    CreatePrescription, Prescription, PrescriptionDetail, PrescriptionItem,
-    PrescriptionItemInput, UpdatePrescription,
+    CreatePrescription, Prescription, PrescriptionDetail, PrescriptionItem, PrescriptionItemInput,
+    UpdatePrescription,
 };
 
 const PRESCRIPTION_SELECT: &str =
@@ -38,7 +38,10 @@ fn map_item(row: &Row<'_>) -> rusqlite::Result<PrescriptionItem> {
     })
 }
 
-fn items_for(connection: &Connection, prescription_id: i64) -> Result<Vec<PrescriptionItem>, AppError> {
+fn items_for(
+    connection: &Connection,
+    prescription_id: i64,
+) -> Result<Vec<PrescriptionItem>, AppError> {
     let mut statement = connection.prepare(
         "SELECT id, prescription_id, medicine_name, dosage, frequency, \
          duration_days, instructions, sort_order FROM prescription_items \
@@ -101,7 +104,10 @@ pub fn list_for_patient(
     Ok(details)
 }
 
-pub fn find_by_id(connection: &Connection, id: i64) -> Result<Option<PrescriptionDetail>, AppError> {
+pub fn find_by_id(
+    connection: &Connection,
+    id: i64,
+) -> Result<Option<PrescriptionDetail>, AppError> {
     detail_for(connection, id)
 }
 

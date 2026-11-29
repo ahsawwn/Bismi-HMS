@@ -13,10 +13,7 @@ pub fn list_incomes(state: State<'_, AppState>) -> Result<Vec<Income>, AppError>
 }
 
 #[tauri::command]
-pub fn create_income(
-    input: CreateIncome,
-    state: State<'_, AppState>,
-) -> Result<Income, AppError> {
+pub fn create_income(input: CreateIncome, state: State<'_, AppState>) -> Result<Income, AppError> {
     let actor = auth::require_any(&state, &auth::FINANCE_ROLES)?;
     income_service::create(&state.db_path, input, &actor.username)
 }

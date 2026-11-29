@@ -28,7 +28,9 @@ pub fn summary(db_path: &Path) -> Result<DashboardSummary, AppError> {
             .as_ref()
             .map(|record| record.status.clone())
             .unwrap_or_else(|| "none".into()),
-        closing_balance_paise: day_record.as_ref().map(|record| record.closing_balance_paise),
+        closing_balance_paise: day_record
+            .as_ref()
+            .map(|record| record.closing_balance_paise),
         open_shift_ids: daily_record_repo::open_shift_ids(&transaction, &today)?,
     };
 
@@ -37,7 +39,9 @@ pub fn summary(db_path: &Path) -> Result<DashboardSummary, AppError> {
         - Duration::days(6);
     let mut last_7_days = Vec::with_capacity(7);
     for offset in 0..7 {
-        let date = (start + Duration::days(offset)).format("%Y-%m-%d").to_string();
+        let date = (start + Duration::days(offset))
+            .format("%Y-%m-%d")
+            .to_string();
         let (revenue_paise, visits) = dashboard_repo::day_totals(&transaction, &date)?;
         last_7_days.push(DayPoint {
             date,
@@ -53,17 +57,15 @@ pub fn summary(db_path: &Path) -> Result<DashboardSummary, AppError> {
             amount_paise,
         })
         .collect();
-    let top_doctors_this_week = dashboard_repo::top_doctors(
-        &transaction,
-        &start.format("%Y-%m-%d").to_string(),
-    )?
-    .into_iter()
-    .map(|(doctor_name, visits, revenue_paise)| DoctorPoint {
-        doctor_name,
-        visits,
-        revenue_paise,
-    })
-    .collect();
+    let top_doctors_this_week =
+        dashboard_repo::top_doctors(&transaction, &start.format("%Y-%m-%d").to_string())?
+            .into_iter()
+            .map(|(doctor_name, visits, revenue_paise)| DoctorPoint {
+                doctor_name,
+                visits,
+                revenue_paise,
+            })
+            .collect();
 
     let active_shift = shift_repo::active(&transaction)?;
     let recent_visits = dashboard_repo::recent_visits(&transaction, 5)?;

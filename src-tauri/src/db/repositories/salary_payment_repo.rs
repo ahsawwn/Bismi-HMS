@@ -91,7 +91,9 @@ pub fn find_by_id(connection: &Connection, id: i64) -> Result<Option<SalaryPayme
          JOIN staff s ON s.id = p.staff_id \
          WHERE p.id = ?1"
     );
-    Ok(connection.query_row(&sql, params![id], map_row).optional()?)
+    Ok(connection
+        .query_row(&sql, params![id], map_row)
+        .optional()?)
 }
 
 pub fn delete(connection: &Connection, id: i64) -> Result<bool, AppError> {

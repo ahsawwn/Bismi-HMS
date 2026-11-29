@@ -84,7 +84,10 @@ pub fn totals_between(
     )?)
 }
 
-pub fn shift_totals(connection: &Connection, shift_id: i64) -> Result<(i64, i64, i64, i64), AppError> {
+pub fn shift_totals(
+    connection: &Connection,
+    shift_id: i64,
+) -> Result<(i64, i64, i64, i64), AppError> {
     Ok(connection.query_row(
         "SELECT COUNT(*), COALESCE(SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END), 0), \
          COALESCE(SUM(total), 0), COALESCE(SUM(cash), 0) \
@@ -103,9 +106,8 @@ pub fn expenses_for_shift(
     connection: &Connection,
     shift_id: i64,
 ) -> Result<Vec<Expense>, AppError> {
-    let sql = format!(
-        "SELECT {EXPENSE_COLUMNS} FROM expenses WHERE shift_id = ?1 ORDER BY spent_on, id"
-    );
+    let sql =
+        format!("SELECT {EXPENSE_COLUMNS} FROM expenses WHERE shift_id = ?1 ORDER BY spent_on, id");
     let mut statement = connection.prepare(&sql)?;
     let rows = statement.query_map(params![shift_id], map_expense)?;
     Ok(rows.collect::<Result<Vec<_>, _>>()?)

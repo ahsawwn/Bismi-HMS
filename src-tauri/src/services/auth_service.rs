@@ -7,9 +7,7 @@ use rand_core::OsRng;
 use crate::db::{self, repositories::user_repo};
 use crate::errors::AppError;
 use crate::models::session::LoginResponse;
-use crate::models::user::{
-    ChangePassword, CreateUser, LoginInput, SessionUser, SetupAdmin, User,
-};
+use crate::models::user::{ChangePassword, CreateUser, LoginInput, SessionUser, SetupAdmin, User};
 use crate::services::session_service;
 
 pub fn has_users(db_path: &Path) -> Result<bool, AppError> {
@@ -157,7 +155,9 @@ pub fn validate_password(value: &str) -> Result<(), AppError> {
             "password must be 8-128 characters".into(),
         ));
     }
-    let has_letter = value.chars().any(|character| character.is_ascii_alphabetic());
+    let has_letter = value
+        .chars()
+        .any(|character| character.is_ascii_alphabetic());
     let has_digit = value.chars().any(|character| character.is_ascii_digit());
     if !has_letter || !has_digit {
         return Err(AppError::Validation(

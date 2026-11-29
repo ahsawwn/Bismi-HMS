@@ -60,7 +60,11 @@ pub fn list_for(db_path: &Path, actor: &SessionUser) -> Result<Vec<PatientSummar
     Ok(patients)
 }
 
-pub fn search_for(db_path: &Path, query: &str, actor: &SessionUser) -> Result<Vec<Patient>, AppError> {
+pub fn search_for(
+    db_path: &Path,
+    query: &str,
+    actor: &SessionUser,
+) -> Result<Vec<Patient>, AppError> {
     let mut patients = search(db_path, query)?;
     if let Some(doctor_id) = doctor_scope::scope(actor) {
         let allowed = doctor_scope::doctor_patient_ids(&db::open(db_path)?, doctor_id)?;
@@ -242,8 +246,13 @@ fn validate_name(name: &str) -> Result<(), AppError> {
 }
 
 fn validate_optional(value: &Option<String>, max: usize, label: &str) -> Result<(), AppError> {
-    if value.as_deref().is_some_and(|value| value.trim().len() > max) {
-        Err(AppError::Validation(format!("{label} must be at most {max} characters")))
+    if value
+        .as_deref()
+        .is_some_and(|value| value.trim().len() > max)
+    {
+        Err(AppError::Validation(format!(
+            "{label} must be at most {max} characters"
+        )))
     } else {
         Ok(())
     }
@@ -337,8 +346,8 @@ mod tests {
         let path = test_db_path();
         db::run_migrations(&path).expect("migrations");
         let first = create_or_find(&path, sample("Ayesha", Some("0300-1234567"))).expect("first");
-        let second = create_or_find(&path, sample("Ayesha Khan", Some("03001234567")))
-            .expect("second");
+        let second =
+            create_or_find(&path, sample("Ayesha Khan", Some("03001234567"))).expect("second");
         assert_eq!(first.id, second.id);
 
         let no_phone_one = create_or_find(&path, sample("Unknown", None)).expect("no phone one");

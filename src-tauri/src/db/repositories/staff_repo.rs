@@ -37,7 +37,9 @@ pub fn active(connection: &Connection) -> Result<Vec<Staff>, AppError> {
 
 pub fn find_by_id(connection: &Connection, id: i64) -> Result<Option<Staff>, AppError> {
     let sql = format!("SELECT {COLUMNS} FROM staff WHERE id = ?1");
-    Ok(connection.query_row(&sql, params![id], map_row).optional()?)
+    Ok(connection
+        .query_row(&sql, params![id], map_row)
+        .optional()?)
 }
 
 pub fn create(connection: &Connection, input: &CreateStaff) -> Result<Staff, AppError> {

@@ -10,8 +10,7 @@ use crate::errors::AppError;
 use crate::models::expense::CreateExpense;
 use crate::models::income::CreateIncome;
 use crate::models::pharmacy::{
-    CreatePharmacyItem, CreatePharmacyMovement, PharmacyItem, PharmacyMovement,
-    UpdatePharmacyItem,
+    CreatePharmacyItem, CreatePharmacyMovement, PharmacyItem, PharmacyMovement, UpdatePharmacyItem,
 };
 use crate::services::{audit_service, visit_service};
 
@@ -121,12 +120,8 @@ pub fn record_movement(
 
     let transaction = connection.transaction()?;
     pharmacy_repo::adjust_stock(&transaction, input.item_id, input.qty_change)?;
-    let movement = pharmacy_repo::create_movement(
-        &transaction,
-        input.item_id,
-        &input,
-        total_paise,
-    )?;
+    let movement =
+        pharmacy_repo::create_movement(&transaction, input.item_id, &input, total_paise)?;
     match input.kind.as_str() {
         "purchase" => {
             let expense = expense_repo::create(
@@ -219,15 +214,21 @@ fn validate_item(
         return Err(AppError::Validation("unit must be 1-20 characters".into()));
     }
     if !(0..=1_000_000).contains(&opening_stock) {
-        return Err(AppError::Validation("openingStock must be 0-1000000".into()));
+        return Err(AppError::Validation(
+            "openingStock must be 0-1000000".into(),
+        ));
     }
     if !(0..=1_000_000).contains(&reorder_level) {
-        return Err(AppError::Validation("reorderLevel must be 0-1000000".into()));
+        return Err(AppError::Validation(
+            "reorderLevel must be 0-1000000".into(),
+        ));
     }
     if !(0..=10_000_000).contains(&purchase_price_paise)
         || !(0..=10_000_000).contains(&sale_price_paise)
     {
-        return Err(AppError::Validation("prices must be 0-10000000 paisa".into()));
+        return Err(AppError::Validation(
+            "prices must be 0-10000000 paisa".into(),
+        ));
     }
     if expiry_on.is_some_and(|value| NaiveDate::parse_from_str(value, "%Y-%m-%d").is_err()) {
         return Err(AppError::Validation("expiryOn must be YYYY-MM-DD".into()));

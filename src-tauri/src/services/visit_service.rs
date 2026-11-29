@@ -89,8 +89,9 @@ pub fn create_in(connection: &Connection, input: &CreateVisit) -> Result<Visit, 
     require_id(input.patient_id)?;
     validate_optional(&input.notes, 500, "notes")?;
 
-    let patient = patient_repo::find_by_id(connection, input.patient_id)?
-        .ok_or_else(|| AppError::NotFound(format!("patient {} does not exist", input.patient_id)))?;
+    let patient = patient_repo::find_by_id(connection, input.patient_id)?.ok_or_else(|| {
+        AppError::NotFound(format!("patient {} does not exist", input.patient_id))
+    })?;
     if !visit_repo::shift_is_open(connection, input.shift_id)? {
         return Err(AppError::Domain {
             code: "SHIFT_CLOSED",
@@ -131,12 +132,8 @@ pub fn set_status(
     let sequence = invoice_sequence_repo::next_number(&transaction, &day)?;
     let invoice_number = format!("{prefix}-{compact_day}-{sequence:04}");
     let generated_at = Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
-    let visit = visit_repo::set_completed_with_invoice(
-        &transaction,
-        id,
-        &invoice_number,
-        &generated_at,
-    )?;
+    let visit =
+        visit_repo::set_completed_with_invoice(&transaction, id, &invoice_number, &generated_at)?;
     audit_service::record_in(
         &transaction,
         audit_service::INVOICE_ISSUE,
@@ -248,11 +245,7 @@ pub fn delete_visit(db_path: &Path, id: i64, actor: &str) -> Result<bool, AppErr
 
 /// Admin-only hard delete. Bypasses the desk-side freeze so a bad visit can be
 /// corrected, while preserving invoice sequence rows and non-visit history.
-pub fn delete_visit_as_admin(
-    db_path: &Path,
-    id: i64,
-    actor: &str,
-) -> Result<bool, AppError> {
+pub fn delete_visit_as_admin(db_path: &Path, id: i64, actor: &str) -> Result<bool, AppError> {
     require_id(id)?;
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction()?;
@@ -285,20 +278,14 @@ pub fn assert_day_mutable(connection: &Connection, visit_id: i64) -> Result<Stri
 }
 
 /// Full desk-side guard: invoice marker, finalized day, then visit status/shift.
-pub fn assert_money_mutable_on(
-    connection: &Connection,
-    visit_id: i64,
-) -> Result<String, AppError> {
+pub fn assert_money_mutable_on(connection: &Connection, visit_id: i64) -> Result<String, AppError> {
     let business_date = assert_day_mutable(connection, visit_id)?;
     require_mutable(connection, visit_id)?;
     Ok(business_date)
 }
 
 /// Shared guard for clinical records tied to a visit.
-pub fn assert_mutable_on(
-    connection: &rusqlite::Connection,
-    visit_id: i64,
-) -> Result<(), AppError> {
+pub fn assert_mutable_on(connection: &rusqlite::Connection, visit_id: i64) -> Result<(), AppError> {
     require_id(visit_id)?;
     require_mutable(connection, visit_id)
 }
@@ -388,8 +375,8 @@ mod tests {
     use std::time::{SystemTime, UNIX_EPOCH};
 
     use super::*;
-    use crate::db::repositories::doctor_repo;
     use crate::db;
+    use crate::db::repositories::doctor_repo;
     use crate::models::doctor::CreateDoctor;
     use crate::models::patient::CreatePatient;
     use crate::models::user::{Role, SessionUser};
@@ -998,14 +985,18 @@ mod tests {
         let detail =
             serde_json::to_value(get_for(&path, visit.id, &doctor).expect("clinical detail"))
                 .expect("detail json");
-        for field in ["invoiceNumber", "invoiceGeneratedAt", "totalPaise", "charges"] {
+        for field in [
+            "invoiceNumber",
+            "invoiceGeneratedAt",
+            "totalPaise",
+            "charges",
+        ] {
             assert!(detail.get(field).is_none(), "doctor saw {field}");
         }
 
         let reception = actor(Role::Reception);
-        let full_list =
-            serde_json::to_value(list_for(&path, None, &reception).expect("full list"))
-                .expect("full list json");
+        let full_list = serde_json::to_value(list_for(&path, None, &reception).expect("full list"))
+            .expect("full list json");
         assert!(full_list[0]["totalPaise"].as_i64().unwrap_or(0) > 0);
         let full_detail =
             serde_json::to_value(get_for(&path, visit.id, &reception).expect("full detail"))

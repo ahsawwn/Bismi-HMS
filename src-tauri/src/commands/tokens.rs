@@ -4,8 +4,8 @@ use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::queue::{CancelTokenInput, QueueGroup, VisitToken};
-use crate::services::reports::pdf::token_slip;
 use crate::services::queue_service;
+use crate::services::reports::pdf::token_slip;
 
 #[tauri::command]
 pub fn recall_token(id: i64, state: State<'_, AppState>) -> Result<VisitToken, AppError> {
@@ -50,10 +50,7 @@ pub fn get_queue_for_date(
 }
 
 #[tauri::command]
-pub fn generate_token_slip(
-    visit_id: i64,
-    state: State<'_, AppState>,
-) -> Result<String, AppError> {
+pub fn generate_token_slip(visit_id: i64, state: State<'_, AppState>) -> Result<String, AppError> {
     auth::require_any(&state, &auth::DESK_ROLES)?;
     Ok(token_slip::generate(&state.db_path, visit_id)?
         .to_string_lossy()

@@ -6,8 +6,8 @@ use uuid::Uuid;
 
 use crate::db::{self, repositories::session_repo, repositories::user_repo, AppState};
 use crate::errors::AppError;
-use crate::models::session::{LoginResponse, Session, SessionRecord};
 use crate::models::role::Capability;
+use crate::models::session::{LoginResponse, Session, SessionRecord};
 use crate::models::user::{SessionUser, User};
 
 const INACTIVITY_HOURS: i64 = 12;
@@ -149,17 +149,26 @@ pub fn restore(state: &AppState, token: &str) -> Result<Option<SessionUser>, App
 
 /// HTTP requests carry their token in the Authorization header rather than in
 /// the single Tauri-managed session slot, but use the same validation rules.
-pub fn authorize(db_path: &Path, token: &str, allowed: &[Capability]) -> Result<SessionUser, AppError> {
+pub fn authorize(
+    db_path: &Path,
+    token: &str,
+    allowed: &[Capability],
+) -> Result<SessionUser, AppError> {
     validate_token(db_path, token, Some(allowed)).map(|(user, _)| user)
 }
 
-pub fn status_for_token(db_path: &Path, token: Option<&str>) -> Result<Option<SessionUser>, AppError> {
+pub fn status_for_token(
+    db_path: &Path,
+    token: Option<&str>,
+) -> Result<Option<SessionUser>, AppError> {
     let Some(token) = token else {
         return Ok(None);
     };
     match validate_token(db_path, token, None) {
         Ok((user, _)) => Ok(Some(user)),
-        Err(error) if error.code() == "SESSION_EXPIRED" || error.code() == "UNAUTHORIZED" => Ok(None),
+        Err(error) if error.code() == "SESSION_EXPIRED" || error.code() == "UNAUTHORIZED" => {
+            Ok(None)
+        }
         Err(error) => Err(error),
     }
 }
@@ -209,8 +218,8 @@ fn validate_token(
         return Err(expired());
     }
 
-    let user = user_repo::find_by_id(&connection, record.user_id)?
-        .ok_or_else(|| AppError::Domain {
+    let user =
+        user_repo::find_by_id(&connection, record.user_id)?.ok_or_else(|| AppError::Domain {
             code: "ACCOUNT_INACTIVE",
             message: "This account no longer exists".into(),
         })?;
@@ -223,8 +232,7 @@ fn validate_token(
     }
     if let Some(allowed) = allowed {
         let permitted = allowed.iter().any(|capability| {
-            user.permissions.contains(capability)
-                && Capability::allowed_for(user.role, *capability)
+            user.permissions.contains(capability) && Capability::allowed_for(user.role, *capability)
         });
         if !permitted {
             return Err(AppError::Domain {
@@ -234,12 +242,9 @@ fn validate_token(
         }
     }
 
-    let next_expiry = std::cmp::min(
-        now + Duration::hours(INACTIVITY_HOURS),
-        hard_cap,
-    )
-    .format(STAMP)
-    .to_string();
+    let next_expiry = std::cmp::min(now + Duration::hours(INACTIVITY_HOURS), hard_cap)
+        .format(STAMP)
+        .to_string();
     // LAN clients poll several screens at once. Refreshing the session row on
     // every call turns reads into writes and fights other devices for the DB
     // lock, so only persist a heartbeat once a minute.
@@ -354,7 +359,9 @@ mod tests {
             db_path: path.clone(),
             session: slot.clone(),
         };
-        restore(&fake_state, &response.token).expect("restore").expect("user");
+        restore(&fake_state, &response.token)
+            .expect("restore")
+            .expect("user");
         let user = authenticate(&path, &slot, &[Capability::Desk]).expect("authenticate");
         assert_eq!(user.username, "reception");
         let forbidden = authenticate(&path, &slot, &[Capability::Consult]);

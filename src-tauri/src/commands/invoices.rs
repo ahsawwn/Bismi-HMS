@@ -6,8 +6,8 @@ use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::visit::{Visit, VisitDetail};
-use crate::services::{invoice_service, report_service};
 use crate::services::reports::pdf::invoice_receipt;
+use crate::services::{invoice_service, report_service};
 
 #[tauri::command]
 pub fn list_invoices(state: State<'_, AppState>) -> Result<Vec<Visit>, AppError> {

@@ -9,9 +9,15 @@ fn seeded_roles_have_safe_capability_ceilings() {
     let path = test_db_path("seed");
     let roles = list(&path).expect("list");
     assert_eq!(roles.len(), 6);
-    let admin = roles.iter().find(|role| role.code == "admin").expect("admin");
+    let admin = roles
+        .iter()
+        .find(|role| role.code == "admin")
+        .expect("admin");
     assert_eq!(admin.permissions.len(), Capability::ALL.len());
-    let doctor = roles.iter().find(|role| role.code == "doctor").expect("doctor");
+    let doctor = roles
+        .iter()
+        .find(|role| role.code == "doctor")
+        .expect("doctor");
     assert!(!doctor.permissions.contains(&Capability::Finance));
     assert!(!doctor.permissions.contains(&Capability::Desk));
     assert!(doctor.permissions.contains(&Capability::Consult));

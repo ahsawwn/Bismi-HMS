@@ -79,10 +79,7 @@ pub fn delete_shift(id: i64, state: State<'_, AppState>) -> Result<bool, AppErro
 
 /// Admin-only removal of an unused shift type.
 #[tauri::command]
-pub fn delete_shift_definition(
-    id: i64,
-    state: State<'_, AppState>,
-) -> Result<bool, AppError> {
+pub fn delete_shift_definition(id: i64, state: State<'_, AppState>) -> Result<bool, AppError> {
     let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
     shift_definition_service::delete(&state.db_path, id, &actor.username)
 }

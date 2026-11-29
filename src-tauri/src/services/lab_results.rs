@@ -34,17 +34,23 @@ pub fn patient_profile(
         .and_then(|d| NaiveDate::parse_from_str(d.get(..10).unwrap_or(&d), "%Y-%m-%d").ok())
         .map(|d| {
             let today = Utc::now().date_naive();
-            let mut months = (today.year() - d.year()) as i64 * 12 + today.month() as i64 - d.month() as i64;
+            let mut months =
+                (today.year() - d.year()) as i64 * 12 + today.month() as i64 - d.month() as i64;
             if today.day() < d.day() {
                 months -= 1;
             }
             months.max(0)
         });
-    Ok((gender.map(|g| g.to_lowercase()), from_dob.or(age_years.map(|y| y * 12))))
+    Ok((
+        gender.map(|g| g.to_lowercase()),
+        from_dob.or(age_years.map(|y| y * 12)),
+    ))
 }
 
 fn has_number(value: &Option<String>) -> bool {
-    value.as_deref().is_some_and(|v| v.trim().parse::<f64>().is_ok())
+    value
+        .as_deref()
+        .is_some_and(|v| v.trim().parse::<f64>().is_ok())
 }
 
 /// Fills `reference_range` and `pending_inputs` on every item of the order.
@@ -57,7 +63,8 @@ pub fn enrich_order(conn: &Connection, order: &mut LabOrder) -> Result<(), AppEr
         .filter_map(|i| i.test_code.clone())
         .collect();
     for item in &mut order.items {
-        item.reference_range = resolve_reference_range(conn, item.lab_test_id, gender.as_deref(), age)?;
+        item.reference_range =
+            resolve_reference_range(conn, item.lab_test_id, gender.as_deref(), age)?;
         if let Some(formula) = item.formula.as_deref().filter(|f| !f.trim().is_empty()) {
             item.pending_inputs = parse_dependencies(formula)
                 .into_iter()
@@ -69,14 +76,21 @@ pub fn enrich_order(conn: &Connection, order: &mut LabOrder) -> Result<(), AppEr
 }
 
 pub fn enrich_orders(conn: &Connection, orders: &mut [LabOrder]) -> Result<(), AppError> {
-    orders.iter_mut().try_for_each(|order| enrich_order(conn, order))
+    orders
+        .iter_mut()
+        .try_for_each(|order| enrich_order(conn, order))
 }
 
 /// Enriches a single item by enriching its whole order (inputs live on siblings).
 pub fn enrich_item(conn: &Connection, item: LabOrderItem) -> Result<LabOrderItem, AppError> {
-    let Some(mut order) = crate::db::repositories::lab_repo::find_order(conn, item.lab_order_id)? else {
+    let Some(mut order) = crate::db::repositories::lab_repo::find_order(conn, item.lab_order_id)?
+    else {
         return Ok(item);
     };
     enrich_order(conn, &mut order)?;
-    Ok(order.items.into_iter().find(|i| i.id == item.id).unwrap_or(item))
+    Ok(order
+        .items
+        .into_iter()
+        .find(|i| i.id == item.id)
+        .unwrap_or(item))
 }
