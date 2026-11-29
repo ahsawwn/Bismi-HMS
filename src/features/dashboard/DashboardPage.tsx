@@ -11,6 +11,7 @@ import { DoctorLeaderboard, RecentVisits } from "./components/RecentLists";
 import { RevenueChart } from "./components/RevenueChart";
 import { StatCards } from "./components/StatCards";
 import { useDashboardSummary } from "./hooks/useDashboard";
+import { PageContainer } from "@/shared/components/layout/PageContainer";
 
 export default function DashboardPage() {
   const dashboard = useDashboardSummary();
@@ -48,7 +49,7 @@ export default function DashboardPage() {
   const summary = dashboard.data;
 
   return (
-    <div className="space-y-6">
+    <PageContainer max="full">
       <PageHeader
         title="Dashboard"
         description="A live daily overview of the hospital. Updates automatically every 30 seconds."
@@ -61,14 +62,21 @@ export default function DashboardPage() {
       <DashboardAlerts alerts={summary.alerts} />
       <DayBookBanner dayBook={summary.dayBook} />
       <StatCards summary={summary} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <RevenueChart data={summary.last7Days} />
-        <CategoryDonut data={summary.categorySplitToday} />
+      {/* 2 columns at lg; 3 at 2xl with the trend chart and activity list spanning 2. */}
+      <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+        <div className="min-w-0 2xl:col-span-2">
+          <RevenueChart data={summary.last7Days} />
+        </div>
+        <div className="min-w-0">
+          <CategoryDonut data={summary.categorySplitToday} />
+        </div>
+        <div className="min-w-0">
+          <DoctorLeaderboard summary={summary} />
+        </div>
+        <div className="min-w-0 2xl:col-span-2">
+          <RecentVisits summary={summary} />
+        </div>
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <DoctorLeaderboard summary={summary} />
-        <RecentVisits summary={summary} />
-      </div>
-    </div>
+    </PageContainer>
   );
 }

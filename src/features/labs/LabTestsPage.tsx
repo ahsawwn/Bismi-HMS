@@ -4,6 +4,7 @@ import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { LabTestDialog } from "./components/LabTestDialog";
 import { LabTestsPanel } from "./components/LabTestsPanel";
 import { useLabTests } from "./hooks/useLabs";
+import { PageContainer } from "@/shared/components/layout/PageContainer";
 
 export default function LabTestsPage() {
   const tests = useLabTests();
@@ -12,7 +13,7 @@ export default function LabTestsPage() {
   const canManage = auth.data?.currentUser?.role === "admin" || auth.data?.currentUser?.role === "lab";
 
   return (
-    <div className="space-y-6">
+    <PageContainer max="wide">
       <PageHeader
         title="Test catalog"
         description="Add tests, set reference ranges, and update results or pricing in one place."
@@ -24,6 +25,6 @@ export default function LabTestsPage() {
         canViewBilling={canViewBilling}
         showAddButton={false}
       />
-    </div>
+    </PageContainer>
   );
 }

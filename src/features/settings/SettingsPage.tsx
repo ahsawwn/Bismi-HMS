@@ -6,13 +6,14 @@ import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import { SettingsTabShell } from "./components/SettingsTabShell";
 import { SETTINGS_TABS } from "./settings-tabs";
+import { PageContainer } from "@/shared/components/layout/PageContainer";
 
 export default function SettingsPage() {
   const auth = useAuthStatus();
   const isAdmin = auth.data?.currentUser?.role === "admin";
 
   return (
-    <div className="space-y-6">
+    <PageContainer max="narrow">
       <PageHeader
         title="Settings"
         description="Hospital configuration, catalogs, backups and the audit log."
@@ -48,6 +49,6 @@ export default function SettingsPage() {
           </div>
         </Tabs>
       )}
-    </div>
+    </PageContainer>
   );
 }

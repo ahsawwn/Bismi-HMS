@@ -25,6 +25,7 @@ import {
   useGeneratePayrollSummaryReport,
   useGenerateShiftReport,
 } from "./hooks/useReports";
+import { PageContainer } from "@/shared/components/layout/PageContainer";
 
 const tabs = [
   { value: "shift", title: "Shift close", description: "Cash reconciliation, visits and shift expenses for one shift." },
@@ -50,7 +51,7 @@ export default function ReportsPage() {
   const invoice = useGenerateInvoiceReport();
 
   return (
-    <div className="space-y-6">
+    <PageContainer max="full">
       <PageHeader
         title="Reports"
         description="Generate PDF reports and open them in your default viewer."
@@ -108,7 +109,7 @@ export default function ReportsPage() {
           </ReportCard>
         </TabsContent>
       </Tabs>
-    </div>
+    </PageContainer>
   );
 }
 

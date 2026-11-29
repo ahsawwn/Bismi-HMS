@@ -32,6 +32,7 @@ import {
   useDeleteVisit, useDeleteVisitCharge, useSetVisitStatus, useVisit,
 } from "./hooks/useVisits";
 import type { VisitStatus } from "./schemas/visitSchema";
+import { PageContainer } from "@/shared/components/layout/PageContainer";
 
 export default function VisitDetailPage() {
   const { id } = useParams();
@@ -95,7 +96,7 @@ export default function VisitDetailPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <PageContainer max="wide">
       <Button variant="ghost" size="sm" onClick={() => navigate("/visits")}>
         <ArrowLeft /> Back to visits
       </Button>
@@ -289,7 +290,7 @@ export default function VisitDetailPage() {
           </CardContent>
         </Card>
       )}
-    </div>
+    </PageContainer>
   );
 }
 

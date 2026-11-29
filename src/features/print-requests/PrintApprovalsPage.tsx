@@ -11,6 +11,7 @@ import { Skeleton } from "@/shared/components/ui/skeleton";
 import { RejectPrintDialog } from "./components/RejectPrintDialog";
 import { useApprovePrintRequest, usePendingPrintRequests } from "./hooks/usePrintRequests";
 import { PRINT_KIND_LABELS, type PrintRequest } from "./schemas/printRequestSchema";
+import { PageContainer } from "@/shared/components/layout/PageContainer";
 
 function useNewRequestToasts(requests: PrintRequest[] | undefined) {
   const seen = useRef<Set<number> | null>(null);
@@ -33,7 +34,7 @@ export default function PrintApprovalsPage() {
   useNewRequestToasts(pending.data);
 
   return (
-    <div className="flex flex-col gap-6">
+    <PageContainer max="wide">
       <PageHeader
         title="Print approvals"
         description="Reception is waiting on these. The list refreshes every 5 seconds."
@@ -71,6 +72,6 @@ export default function PrintApprovalsPage() {
         </div>
       )}
       <RejectPrintDialog request={rejecting} onOpenChange={(open) => !open && setRejecting(null)} />
-    </div>
+    </PageContainer>
   );
 }

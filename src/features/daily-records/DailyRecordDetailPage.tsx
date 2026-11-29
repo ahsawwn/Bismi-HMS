@@ -26,6 +26,7 @@ import { formatMoney } from "@/shared/lib/utils";
 import {
   useDailyRecord, useFinalizeDailyRecord, useReopenDailyRecord, useUpdateDailyRecordNotes,
 } from "./hooks/useDailyRecords";
+import { PageContainer } from "@/shared/components/layout/PageContainer";
 
 function TotalCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
@@ -100,7 +101,7 @@ export default function DailyRecordDetailPage() {
   const dateLabel = format(parseISO(record.businessDate), "EEEE, dd MMM yyyy");
 
   return (
-    <div className="space-y-6">
+    <PageContainer max="wide">
       <Button variant="ghost" size="sm" onClick={() => navigate("/daily-records")}>
         <ArrowLeft /> Back to daily records
       </Button>
@@ -365,6 +366,6 @@ export default function DailyRecordDetailPage() {
           </>
         )}
       </p>
-    </div>
+    </PageContainer>
   );
 }

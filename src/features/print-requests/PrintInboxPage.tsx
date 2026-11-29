@@ -15,6 +15,7 @@ import {
   useSavePrintRequest,
 } from "./hooks/usePrintRequests";
 import { PRINT_KIND_LABELS, type PrintRequest } from "./schemas/printRequestSchema";
+import { PageContainer } from "@/shared/components/layout/PageContainer";
 
 /** Everything clinical staff released for reception, including reprints. */
 export default function PrintInboxPage() {
@@ -26,7 +27,7 @@ export default function PrintInboxPage() {
   const busy = open.isPending || save.isPending || direct.isPending;
 
   return (
-    <div className="flex flex-col gap-6">
+    <PageContainer max="wide">
       <PageHeader
         title="Print inbox"
         description="Prescriptions, approved lab reports, and lab billing handoffs sent here by clinical staff."
@@ -66,7 +67,7 @@ export default function PrintInboxPage() {
           ))}
         </div>
       )}
-    </div>
+    </PageContainer>
   );
 }
 

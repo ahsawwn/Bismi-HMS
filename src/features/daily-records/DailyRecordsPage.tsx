@@ -8,13 +8,14 @@ import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { Button } from "@/shared/components/ui/button";
 import { dailyRecordColumns } from "./components/daily-record-columns";
 import { useDailyRecords } from "./hooks/useDailyRecords";
+import { PageContainer } from "@/shared/components/layout/PageContainer";
 
 export default function DailyRecordsPage() {
   const records = useDailyRecords();
   const today = format(new Date(), "yyyy-MM-dd");
 
   return (
-    <div className="space-y-6">
+    <PageContainer max="wide">
       <PageHeader
         title="Daily Records"
         description="One Day Book per business date, with a locked total once finalized."
@@ -47,6 +48,6 @@ export default function DailyRecordsPage() {
           }]}
         />
       )}
-    </div>
+    </PageContainer>
   );
 }

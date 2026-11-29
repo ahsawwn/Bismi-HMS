@@ -1,11 +1,12 @@
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { PatientsTable } from "./components/PatientsTable";
+import { PageContainer } from "@/shared/components/layout/PageContainer";
 
 export default function PatientsPage() {
   const { canViewBilling } = usePermissions();
   return (
-    <div className="space-y-6">
+    <PageContainer max="wide">
       <PageHeader
         title="Patients"
         description={
@@ -15,6 +16,6 @@ export default function PatientsPage() {
         }
       />
       <PatientsTable />
-    </div>
+    </PageContainer>
   );
 }

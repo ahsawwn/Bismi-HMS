@@ -10,6 +10,7 @@ import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { NewVisitDialog } from "./components/NewVisitDialog";
 import { createVisitColumns } from "./components/visit-columns";
 import { useVisits } from "./hooks/useVisits";
+import { PageContainer } from "@/shared/components/layout/PageContainer";
 
 export default function VisitsPage() {
   const visits = useVisits();
@@ -23,7 +24,7 @@ export default function VisitsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <PageContainer max="wide">
       <PageHeader
         title="Visits"
         description="Patients seen during the current and previous shifts."
@@ -56,6 +57,6 @@ export default function VisitsPage() {
           },
         ]}
       />
-    </div>
+    </PageContainer>
   );
 }
