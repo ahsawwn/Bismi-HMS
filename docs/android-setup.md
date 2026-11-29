@@ -38,7 +38,7 @@ Run outside the Tauri CLI, Gradle also needs `JAVA_HOME` pointing at JDK 17 (not
 on `PATH`) and `ANDROID_HOME` set to the SDK:
 
 ```powershell
-$env:JAVA_HOME="C:\Program Files\Java\jdk-17"; $env:Path="$env:JAVA_HOMEin;$env:Path"; $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"
+$env:JAVA_HOME="C:\Program Files\Java\jdk-17"; $env:Path="$env:JAVA_HOME\bin;$env:Path"; $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"
 ```
 
 ### Verified: PDF viewing and offline strip (2026-11-30)
