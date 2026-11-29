@@ -10,6 +10,8 @@ import RouteError from "./RouteError";
 
 const ConnectPage = lazyWithRetry(() => import("@/features/connect/ConnectPage"));
 const AttendancePage = lazyWithRetry(() => import("@/features/attendance/AttendancePage"));
+const RosterPage = lazyWithRetry(() => import("@/features/roster/RosterPage"));
+const MyRosterPage = lazyWithRetry(() => import("@/features/roster/MyRosterPage"));
 const ChangePasswordPage = lazyWithRetry(() => import("@/features/auth/ChangePasswordPage"));
 const DailyRecordDetailPage = lazyWithRetry(() => import("@/features/daily-records/DailyRecordDetailPage"));
 const DailyRecordsPage = lazyWithRetry(() => import("@/features/daily-records/DailyRecordsPage"));
@@ -90,6 +92,8 @@ export const router = createBrowserRouter([
           { path: "lab/print-approvals", element: <PrintApprovalsPage /> },
           { path: "print-inbox", element: <PrintInboxPage /> },
           { path: "attendance", element: <AttendancePage /> },
+          { path: "roster", element: <RosterPage /> },
+          { path: "my-roster", element: <MyRosterPage /> },
           { path: "owner", element: <OwnerPage /> },
           { path: "ipd", element: <IpdPage /> },
           { path: "pharmacy", element: <PharmacyPage /> },

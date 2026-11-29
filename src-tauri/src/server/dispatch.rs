@@ -20,6 +20,7 @@ use crate::services::{
     notification_service, otp_service,
     owner_service, patient_service, pdf_save_service, pdf_template_service, pharmacy_service,
     prescription_service, print_request_service, queue_service, reception_service, report_service,
+    roster_service,
     reports::pdf::{invoice_receipt as invoice_receipt_service, token_slip as token_slip_service},
     role_service, salary_service, search_service, settings_service, shift_definition_service,
     shift_service, staff_service, user_service, visit_service,
@@ -353,6 +354,34 @@ pub fn call(
             &state.events,
             user,
             parse(&args)?,
+        )),
+
+        // Duty rosters (notifications go through enqueue_and_broadcast).
+        "list_roster" => ok(roster_service::list_range(
+            db,
+            &arg_string(&args, "from")?,
+            &arg_string(&args, "to")?,
+        )),
+        "get_week_roster" => ok(roster_service::get_week_roster(db, &arg_string(&args, "from")?)),
+        "get_my_roster" => ok(roster_service::get_my_roster(
+            db,
+            user,
+            &arg_string(&args, "from")?,
+            &arg_string(&args, "to")?,
+        )),
+        "get_today_roster" => ok(roster_service::get_today_for_user(db, user)),
+        "save_roster_entry" => ok(roster_service::save(db, &state.events, user, parse(&args)?)),
+        "bulk_assign_roster" => ok(roster_service::bulk_assign(
+            db,
+            &state.events,
+            user,
+            parse(&args)?,
+        )),
+        "delete_roster_entry" => ok(roster_service::delete(
+            db,
+            &state.events,
+            user,
+            arg_i64(&args, "id")?,
         )),
 
         // Patients.

@@ -33,3 +33,4 @@ pub mod staff_repo;
 pub mod token_repo;
 pub mod user_repo;
 pub mod visit_repo;
+pub mod roster_repo;

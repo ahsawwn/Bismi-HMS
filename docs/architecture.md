@@ -110,8 +110,8 @@ Every authorized call re-reads the user and its role permissions, then checks bo
 
 | Area / commands | Capability |
 | --- | --- |
-| Settings, audit log, backup/restore, daily-record finalize/reopen/notes, doctor/staff/user CRUD, lab test create/update, delete shift, `list_attendance` (date range), shift-type CRUD, delete visit/charge/expense/income, role definitions, all payroll commands and generated reports | `admin` |
-| Create/update patient, create visit, set visit status, add charges, open shift, close shift (non-admins must pass a shift-close OTP), `attendance_roster`, `create_shift_close_otp`, issue token, `print_packet`, `list_print_inbox`, `poll_print_request`, `mark_printed`, `generate_print_request_pdf`, `save_print_request_pdf`, `print_print_request_pdf`, ward/bed CRUD, admit/discharge/transfer | `desk` |
+| Settings, audit log, backup/restore, daily-record finalize/reopen/notes, doctor/staff/user CRUD, lab test create/update, delete shift, `list_attendance` (date range), shift-type CRUD, delete visit/charge/expense/income, `delete_roster_entry`, role definitions, all payroll commands and generated reports | `admin` |
+| Create/update patient, create visit, set visit status, add charges, open shift, close shift (non-admins must pass a shift-close OTP), `attendance_roster`, `create_shift_close_otp`, `list_roster`, `get_week_roster`, `save_roster_entry`, `bulk_assign_roster`, issue token, `print_packet`, `list_print_inbox`, `poll_print_request`, `mark_printed`, `generate_print_request_pdf`, `save_print_request_pdf`, `print_print_request_pdf`, ward/bed CRUD, admit/discharge/transfer | `desk` |
 | Daily-record reads, dashboard, create expenses/incomes, invoices/receipts, global search, shift reads | `finance` |
 | Patient/visit reads, `get_consultation`, `get_print_readiness`, IPD reads | `clinical_read` |
 | `create_lab_order` and all prescription commands | `prescriber` |
@@ -123,7 +123,7 @@ Every authorized call re-reads the user and its role permissions, then checks bo
 | `set_doctor_duty` | `duty` |
 | Doctor notifications | `doctor_read` |
 | `request_print` | `print_request` |
-| `list_doctors`, `change_password`, `list_shift_definitions`, `check_in`, `check_out` (needs OTP), `get_my_attendance` | `authenticated` |
+| `list_doctors`, `change_password`, `list_shift_definitions`, `check_in`, `check_out` (needs OTP), `get_my_attendance`, `get_my_roster`, `get_today_roster`, notification center reads | `authenticated` |
 
 Consequences worth stating plainly: **doctor and lab profiles can never receive `finance`, `desk` or `admin`**, even if a client sends those flags. `list_expenses` and `create_visit` return `FORBIDDEN` for those profiles, and clinical DTOs omit invoice numbers, totals and charges entirely. Frontend paths combine the fixed profile with live capabilities: `/queue` needs desk, `/doctor/queue` needs queue, and `/settings` needs admin.
 
@@ -246,6 +246,10 @@ Until a domain is implemented, its page renders the shared `<EmptyState />` with
 **LAN-only enforcement.** `services/lan_guard.rs` allows a client only when it is loopback (the desktop app) or in the same /24 as the host's LAN IPv4 address: `settings.lan_override_ip` when set (private IPv4 only, editable in Settings → Server & LAN, applied on the next request), otherwise the addresses found with a no-traffic UDP route probe (cached 30s). With neither, or an invalid stored override, it fails closed to loopback only. Axum applies it as the `lan_only` layer to every `/api` route except the public `/auth/status` probe and `/queue/display`; a refusal is `403 LAN_ONLY`. Tauri commands check the address stored in `sessions.last_client_ip` at session creation (loopback for IPC). Devices on a different subnet (for example Wi-Fi on `192.168.2.x` with the host on `192.168.1.x`) are refused by design.
 
 **Attendance and shift-close OTPs.** Staff check in from the top bar (`check_in`, free) and check out with a 6-digit code (`check_out`). Reception or admin issues codes on `/attendance` (`create_shift_close_otp`); a code lasts 5 minutes, issuing a new one expires the previous one, it is single-use (atomic `UPDATE … WHERE used_at IS NULL AND expires_at > now`), 5 wrong guesses burn it. Issuers are admin (anyone, including themselves) or a reception-profile user for anyone except themselves — so one receptionist releases another at handover; other profiles get `FORBIDDEN` even if a custom role grants them `desk` (`otp_service::ensure_may_issue`). Admins see an attendance history on the same page (`list_attendance`, date range, CSV export). Non-admin `close_shift` must include `otpCode`; the code is spent in the close transaction and also checks the closer out. Admin closes without a code.
+
+**Duty rosters.** `duty_rosters` (migration `024_roster.sql`, version 28) holds one shift per staff member per day (`morning`/`evening`/`night`/`off`). Saves notify the staff member's linked login (`users.staff_id`) at 08:00 local the day before the shift, or at once if that time has passed; a bulk call writing more than 10 rows sends one message per person. Repeats within 10 minutes rewrite the pending row (`enqueue_or_merge`). A 15-minute task enqueues a "shift starts in N minutes" reminder for shifts starting 20–35 minutes ahead and stamps `reminder_sent_at` (cleared when the shift type or start time changes). REST aliases: `GET/POST /api/roster`, `POST /api/roster/bulk`, `DELETE /api/roster/{id}`, `GET /api/roster/me`, all through `dispatch::call`.
+
+**SSE token in the URL.** `GET /api/events` accepts `?token=` because `EventSource` cannot send headers, so the bearer token can appear in proxy or access logs. That is acceptable while the server is LAN-only; revisit (short-lived stream tickets or cookie auth) before exposing it to any shared network.
 
 The embedded server binds `0.0.0.0:{port}` (`3777` by default), so the SPA and API are reachable from any device on the same LAN.
 
