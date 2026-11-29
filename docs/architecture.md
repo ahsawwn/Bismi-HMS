@@ -163,6 +163,16 @@ A print packet is ready only when the consultation has `completed_at` and every 
 
 **Desk printing and report styling.** A local Tauri host spools 80mm token slips and invoice receipts through `print_delivery::{print_token_slip, print_invoice_receipt, print_invoice_document}`; a print is marked only after the spool command exits successfully, and LAN browsers download the same PDF bytes from named routes. `print.auto_token_slip` defaults to true, and `print.invoice_format` (`80mm` or `half-a4`) is a default that billing screens can override per invoice. All A4/half-A4 documents share `reports/pdf.rs` design primitives (header band, accent sections, summary cards, alternating table rows, status badges); clinical sheets still omit every money field.
 
+## Consult flow
+
+Reception captures the patient and optional **Reception notes** (`visits.notes`, free text). The doctor opens the consult from their own queue: the doctor id comes from the token (and, for doctors, from `useAuth().user.doctorId`), so no dialog asks for it. `ConsultationDialog` shows the patient and reception notes read-only (`ConsultPatientBlock`) and asks only for the doctor's own fields: **Chief complaints (doctor)**, examination notes, diagnosis, advice and an optional follow-up.
+
+- **Follow-up** (`FollowUpField`): a "Needs follow-up" checkbox, unchecked by default. Unchecked saves `followUpOn = null` with no validation. Checked shows chips (Tomorrow / In 3 days / In 1 week / In 2 weeks / In 1 month / Custom); Custom opens the shared `DatePicker` (shadcn Calendar in a Popover, Monday week start, past dates disabled, `dd MMM yyyy` display). `consultations.follow_up_on` and `prescriptions.follow_up_on` are nullable `TEXT`.
+- **Saving**: a sticky action bar (Cancel · Save draft · Complete consult, safe-area aware). Drafts autosave silently after 20s of idle edits (each save writes an audit row, so the interval stays long) and the bar shows "Last saved Ns ago". Server data loads into the form once per visit so refetches never overwrite typing.
+- **Prescription**: completing the consult opens `PrescriptionDialog` with the token's doctor. When the consultation has notes, complaints/diagnosis/advice/follow-up are shown read-only and copied into the prescription on save; only medicines are entered. The doctor picker appears only for non-doctor users with no known doctor.
+- **Dialogs**: form dialogs use `useGuardedClose` — overlay clicks never close them, Esc/Cancel ask "Unsaved changes?" when dirty, fields are disabled while a manual save runs.
+- **PDF**: the prescription and print-packet builders print a `Follow-up: 28 Nov 2025` line only when `follow_up_on` is set.
+
 ## Request flow
 
 ```text

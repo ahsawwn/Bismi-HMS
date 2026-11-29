@@ -123,7 +123,7 @@ export default function VisitDetailPage() {
           <Info label="Phone" value={detail.patientPhone ?? "—"} />
           <Info label="Age" value={detail.patientAge === null ? "—" : String(detail.patientAge)} />
           <Info label="Gender" value={detail.patientGender ?? "—"} />
-          {detail.notes && <Info label="Notes" value={detail.notes} />}
+          {detail.notes && <Info label="Reception notes" value={detail.notes} />}
         </CardContent>
         <CardContent className="flex flex-wrap gap-2">
           {!readOnly && detail.status !== "completed" && (

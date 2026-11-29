@@ -181,6 +181,12 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
     Tabs are defined in `src/features/settings/settings-tabs.tsx` (slug + rail group); `/settings`
     redirects to `/settings/hospital`. Unsaved-form guarding works through `StickySaveBar`, which
     reports its dirty flag to `SettingsDirtyGuard` (a `useBlocker` "Discard changes?" dialog).
+11. **Doctor consult pre-fills doctor from auth — never re-ask. Follow-up is optional.**
+    The doctor comes from the token / `useAuth().user.doctorId`; patient details and reception
+    notes are read-only in `ConsultPatientBlock`. `PrescriptionDialog` shows complaints/diagnosis/
+    advice/follow-up read-only from the consultation when one exists. Follow-up uses
+    `FollowUpField` (unchecked ⇒ `null`); dates use `shared/components/ui/date-picker.tsx`, not
+    `<input type="date">`. Form dialogs use `useGuardedClose` (no overlay close, dirty Esc confirm).
 
 ## Session handoff
 

@@ -353,6 +353,9 @@ fn build_print_packet(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
             "Advice",
             prescription.prescription.advice.as_deref().unwrap_or("—"),
         );
+        if let Some(follow_up) = follow_up_label(prescription.prescription.follow_up_on.as_deref()) {
+            pdf.key_value("Follow-up", &follow_up);
+        }
         let rows: Vec<Vec<String>> = prescription
             .items
             .iter()
@@ -467,6 +470,17 @@ pub fn print_request_bytes(db_path: &Path, request_id: i64) -> Result<Vec<u8>, A
     }
 }
 
+/// "2025-11-28" → "28 Nov 2025". `None` when no follow-up was booked, so the
+/// prescription prints no "Follow-up:" line at all.
+fn follow_up_label(follow_up_on: Option<&str>) -> Option<String> {
+    let raw = follow_up_on.map(str::trim).filter(|value| !value.is_empty())?;
+    Some(
+        chrono::NaiveDate::parse_from_str(raw, "%Y-%m-%d")
+            .map(|date| date.format("%d %b %Y").to_string())
+            .unwrap_or_else(|_| raw.to_owned()),
+    )
+}
+
 fn build_prescription(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppError> {
     let connection = db::open(db_path)?;
     let visit = visit_repo::find_summary(&connection, visit_id)?
@@ -520,6 +534,9 @@ fn build_prescription(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
             "Advice: {}",
             prescription.prescription.advice.as_deref().unwrap_or("—")
         ));
+        if let Some(follow_up) = follow_up_label(prescription.prescription.follow_up_on.as_deref()) {
+            pdf.paragraph_wrapped(&format!("Follow-up: {follow_up}"));
+        }
         pdf.blank(2.0);
         let rows: Vec<Vec<String>> = prescription
             .items
@@ -1139,6 +1156,13 @@ fn finish_in(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn follow_up_line_only_when_set() {
+        assert_eq!(follow_up_label(None), None);
+        assert_eq!(follow_up_label(Some("  ")), None);
+        assert_eq!(follow_up_label(Some("2025-11-28")).as_deref(), Some("28 Nov 2025"));
+    }
 
     #[test]
     fn month_bounds_covers_full_month() {
