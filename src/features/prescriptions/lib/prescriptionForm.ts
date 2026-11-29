@@ -13,7 +13,8 @@ export const emptyItem: CreatePrescriptionInput["items"][number] = {
   instructions: null,
 };
 
-export const emptyToNull = (value: unknown) => (value === "" ? null : String(value));
+export const emptyToNull = (value: unknown) =>
+  value === "" || value === null || value === undefined ? null : String(value);
 export const numberOrNull = (value: unknown) =>
   value === "" || value === null || value === undefined ? null : Number(value);
 const trimOrNull = (value: string | null | undefined) => value?.trim() || null;

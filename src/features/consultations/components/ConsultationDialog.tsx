@@ -62,7 +62,7 @@ export function ConsultationDialog({
   const saving = save.isPending;
 
   function submit(complete: boolean, silent = false) {
-    if (saving) return;
+    if (saving) return void (silent || autosave.queueTap(complete));
     void form.handleSubmit((values) => {
       const input = saveConsultationSchema.parse({
         ...values,
@@ -95,6 +95,8 @@ export function ConsultationDialog({
     form,
     enabled: open && !locked && consultation.isSuccess,
     saveDraft: (silent) => submit(false, silent),
+    saving,
+    replay: (complete) => submit(complete),
   });
   const guard = useGuardedClose(form.formState.isDirty && !locked, () => onOpenChange(false));
 
@@ -103,8 +105,7 @@ export function ConsultationDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : guard.requestClose())}>
-        {/* scroll-pb-20 keeps a focused field clear of the sticky action bar when
-            the phone's soft keyboard scrolls it into view. */}
+        {/* scroll-pb-20: soft-keyboard scrolling keeps fields clear of the sticky bar. */}
         <DialogContent size="form" className="scroll-pb-20" {...guard.contentProps}>
           <DialogHeader>
             <DialogTitle>Consultation · {patientName}</DialogTitle>
@@ -135,7 +136,7 @@ export function ConsultationDialog({
 
           <ConsultActionBar
             locked={locked}
-            saving={saving}
+            saving={manualSaving}
             savedLabel={autosave.label}
             onCancel={guard.requestClose}
             onSaveDraft={() => submit(false)}

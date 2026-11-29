@@ -18,7 +18,7 @@ import {
   type UpdatePatientInput,
 } from "../schemas/patientSchema";
 
-const emptyToNull = (value: unknown) => (value === "" ? null : String(value));
+const emptyToNull = (value: unknown) => (value === "" || value === null || value === undefined ? null : String(value));
 
 function toValues(patient: Patient): UpdatePatientInput {
   return {

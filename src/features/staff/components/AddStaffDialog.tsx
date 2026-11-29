@@ -27,7 +27,7 @@ function FieldError({ message }: { message?: string }) {
   return message ? <p role="alert" className="mt-1.5 text-sm text-destructive">{message}</p> : null;
 }
 
-const emptyToNull = (value: unknown) => (value === "" ? null : String(value));
+const emptyToNull = (value: unknown) => (value === "" || value === null || value === undefined ? null : String(value));
 
 export function AddStaffDialog() {
   const [open, setOpen] = useState(false);

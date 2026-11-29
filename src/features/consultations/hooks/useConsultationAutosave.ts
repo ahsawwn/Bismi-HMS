@@ -19,16 +19,37 @@ export function useConsultationAutosave({
   form,
   enabled,
   saveDraft,
+  saving,
+  replay,
 }: {
   form: UseFormReturn<SaveConsultationInput>;
   enabled: boolean;
   saveDraft: (silent: boolean) => void;
+  /** A save is in flight; a manual tap made now is replayed when it settles. */
+  saving: boolean;
+  /** Runs Save draft (`false`) or Complete consult (`true`). */
+  replay: (complete: boolean) => void;
 }) {
   const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const timer = useRef<number | null>(null);
   const saveRef = useRef(saveDraft);
   saveRef.current = saveDraft;
+  const replayRef = useRef(replay);
+  replayRef.current = replay;
+  const queued = useRef<boolean | null>(null);
+
+  // Seen on Android: closing the keyboard autosaves, and a Complete tap that
+  // lands before that save settles used to be dropped. Replay it instead.
+  useEffect(() => {
+    if (saving || queued.current === null) return;
+    const complete = queued.current;
+    queued.current = null;
+    replayRef.current(complete);
+  }, [saving]);
+  const queueTap = useCallback((complete: boolean) => {
+    queued.current = complete;
+  }, []);
 
   useEffect(() => {
     if (!enabled) return;
@@ -115,5 +136,5 @@ export function useConsultationAutosave({
     setNow(at);
   }
 
-  return { label, markSaved, flushOnBlur };
+  return { label, markSaved, flushOnBlur, queueTap };
 }

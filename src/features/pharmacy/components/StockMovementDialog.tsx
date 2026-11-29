@@ -44,7 +44,7 @@ const defaults: CreatePharmacyMovementInput = {
   reason: null,
 };
 
-const emptyToNull = (value: unknown) => (value === "" ? null : String(value));
+const emptyToNull = (value: unknown) => (value === "" || value === null || value === undefined ? null : String(value));
 
 export function StockMovementDialog({
   items: suppliedItems,
