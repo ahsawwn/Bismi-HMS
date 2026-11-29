@@ -10,6 +10,7 @@ import { ControlledMoneyInput } from "@/shared/components/ui/money-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import { useUpdateStaff } from "../hooks/useStaff";
 import { STAFF_ROLES, updateStaffSchema, type Staff, type UpdateStaffInput } from "../schemas/staffSchema";
+import { ControlledDatePicker } from "@/shared/components/ui/controlled-date-picker";
 
 function toValues(staff: Staff): UpdateStaffInput {
   return {
@@ -94,7 +95,7 @@ export function EditStaffDialog({ staff, onOpenChange }: { staff: Staff; onOpenC
             </div>
             <div className="space-y-2">
               <Label htmlFor="edit-staff-joined">Joined on</Label>
-              <Input id="edit-staff-joined" type="date" {...form.register("joinedOn", { setValueAs: emptyToNull })} />
+              <ControlledDatePicker id="edit-staff-joined" control={form.control} name="joinedOn" maxDate="today" yearDropdown clearable />
               <FieldError message={form.formState.errors.joinedOn?.message} />
             </div>
           </div>

@@ -18,6 +18,7 @@ import {
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { ControlledMoneyInput } from "@/shared/components/ui/money-input";
+import { ControlledDatePicker } from "@/shared/components/ui/controlled-date-picker";
 import {
   useCreatePharmacyItem,
   useUpdatePharmacyItem,
@@ -196,7 +197,7 @@ export function PharmacyItemDialog({
             </div>
             <div className="space-y-2">
               <Label htmlFor="pharm-expiry">Expiry date</Label>
-              <Input id="pharm-expiry" type="date" {...form.register("expiryOn", { setValueAs: emptyToNull })} />
+              <ControlledDatePicker id="pharm-expiry" control={form.control} name="expiryOn" yearDropdown clearable />
             </div>
           </div>
           {item && (

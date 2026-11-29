@@ -13,6 +13,7 @@ import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import { useCreatePatient, useSearchPatients } from "../hooks/usePatients";
+import { ControlledDatePicker } from "@/shared/components/ui/controlled-date-picker";
 import {
   BLOOD_GROUPS,
   createPatientSchema,
@@ -222,7 +223,7 @@ export function AddPatientDialog() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="patient-dob">Date of birth</Label>
-              <Input id="patient-dob" type="date" {...form.register("dateOfBirth", { setValueAs: emptyToNull })} />
+              <ControlledDatePicker id="patient-dob" control={form.control} name="dateOfBirth" maxDate="today" yearDropdown clearable />
               <FieldError message={form.formState.errors.dateOfBirth?.message} />
             </div>
             <div className="space-y-2">

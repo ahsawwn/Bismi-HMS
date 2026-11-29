@@ -12,6 +12,7 @@ import { Label } from "@/shared/components/ui/label";
 import { MoneyInput, moneyInputOptions } from "@/shared/components/ui/money-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import { useCreateIncome } from "../hooks/useIncome";
+import { ControlledDatePicker } from "@/shared/components/ui/controlled-date-picker";
 import {
   createIncomeSchema,
   INCOME_PAYMENT_METHODS,
@@ -125,7 +126,7 @@ export function AddIncomeDialog() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="income-date">Received on</Label>
-              <Input id="income-date" type="date" {...form.register("receivedOn")} />
+              <ControlledDatePicker id="income-date" control={form.control} name="receivedOn" empty="" maxDate="today" />
               <FieldError message={form.formState.errors.receivedOn?.message} />
             </div>
           </div>

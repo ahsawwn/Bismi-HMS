@@ -15,6 +15,7 @@ import { MoneyInput, moneyInputOptions } from "@/shared/components/ui/money-inpu
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import { formatMonth } from "@/shared/lib/utils";
 import { useCreateSalaryPayment } from "../hooks/usePayroll";
+import { ControlledDatePicker } from "@/shared/components/ui/controlled-date-picker";
 import {
   createSalaryPaymentSchema,
   PAYMENT_METHODS,
@@ -117,7 +118,7 @@ export function AddPaymentDialog({ month }: { month: string }) {
             </div>
             <div className="space-y-2">
               <Label htmlFor="payment-date">Paid on</Label>
-              <Input id="payment-date" type="date" {...form.register("paidOn")} />
+              <ControlledDatePicker id="payment-date" control={form.control} name="paidOn" empty="" />
               <FieldError message={form.formState.errors.paidOn?.message} />
             </div>
           </div>

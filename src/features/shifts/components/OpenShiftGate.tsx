@@ -7,13 +7,13 @@ import { toast } from "sonner";
 
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { Button } from "@/shared/components/ui/button";
-import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { MoneyInput, moneyInputOptions } from "@/shared/components/ui/money-input";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { useOpenShift, useShiftDefinitions } from "../hooks/useShifts";
 import { openShiftSchema, type OpenShiftInput } from "../schemas/shiftSchema";
 import { ShiftTypePicker } from "./ShiftTypePicker";
+import { ControlledDatePicker } from "@/shared/components/ui/controlled-date-picker";
 
 const defaults: OpenShiftInput = {
   shiftType: "",
@@ -84,7 +84,7 @@ export function OpenShiftGate() {
 
           <div className="space-y-2">
             <Label htmlFor="shift-date">Business date</Label>
-            <Input id="shift-date" type="date" {...register("businessDate")} />
+            <ControlledDatePicker id="shift-date" control={control} name="businessDate" empty="" />
             {formState.errors.businessDate && (
               <p role="alert" className="mt-1.5 text-sm text-destructive">
                 {formState.errors.businessDate.message}

@@ -8,6 +8,7 @@ import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import { useUpdatePatient } from "../hooks/usePatients";
+import { ControlledDatePicker } from "@/shared/components/ui/controlled-date-picker";
 import {
   BLOOD_GROUPS,
   GENDERS,
@@ -147,7 +148,7 @@ export function EditPatientDialog({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="edit-patient-dob">Date of birth</Label>
-              <Input id="edit-patient-dob" type="date" {...form.register("dateOfBirth", { setValueAs: emptyToNull })} />
+              <ControlledDatePicker id="edit-patient-dob" control={form.control} name="dateOfBirth" maxDate="today" yearDropdown clearable />
             </div>
             <div className="space-y-2">
               <Label htmlFor="edit-patient-age">Age (years)</Label>

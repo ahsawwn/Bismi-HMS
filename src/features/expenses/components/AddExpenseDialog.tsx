@@ -15,6 +15,7 @@ import { MoneyInput, moneyInputOptions } from "@/shared/components/ui/money-inpu
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import { useCreateExpense } from "../hooks/useExpenses";
 import { createExpenseSchema, EXPENSE_CATEGORIES, type CreateExpenseInput } from "../schemas/expenseSchema";
+import { ControlledDatePicker } from "@/shared/components/ui/controlled-date-picker";
 
 const defaultValues: CreateExpenseInput = {
   shiftId: null,
@@ -128,12 +129,7 @@ export function AddExpenseDialog() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="expense-date">Date</Label>
-              <Input
-                id="expense-date"
-                type="date"
-                aria-invalid={Boolean(form.formState.errors.spentOn)}
-                {...form.register("spentOn")}
-              />
+              <ControlledDatePicker id="expense-date" control={form.control} name="spentOn" empty="" maxDate="today" />
               <FieldError message={form.formState.errors.spentOn?.message} />
             </div>
           </div>

@@ -1,5 +1,5 @@
 import type { Doctor } from "@/features/doctors/schemas/doctorSchema";
-import { Input } from "@/shared/components/ui/input";
+import { DatePicker } from "@/shared/components/ui/date-picker";
 import { Label } from "@/shared/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 
@@ -28,12 +28,11 @@ export function QueueFilters({
     <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
       <div className="space-y-2 sm:w-48">
         <Label htmlFor="queue-business-date">Business date</Label>
-        <Input
+        <DatePicker
           id="queue-business-date"
-          type="date"
           value={businessDate}
-          onChange={(event) => {
-            if (event.target.value) onBusinessDateChange(event.target.value);
+          onChange={(value) => {
+            if (value) onBusinessDateChange(value);
           }}
         />
       </div>
