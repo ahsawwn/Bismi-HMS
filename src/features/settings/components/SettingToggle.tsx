@@ -6,7 +6,7 @@ import type { PrintingFormValues } from "../schemas/settingsSchema";
 
 type ToggleName = Extract<
   keyof PrintingFormValues,
-  "autoTokenSlip" | "autoInvoiceReceipt" | "displayShowFullName"
+  "autoTokenSlip" | "autoInvoiceReceipt" | "thermalLogoEnabled" | "displayShowFullName"
 >;
 
 /** Consistent boolean settings row built from the shared shadcn checkbox. */

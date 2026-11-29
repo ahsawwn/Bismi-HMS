@@ -81,7 +81,8 @@ export const SETTINGS_TABS: SettingsTab[] = [
     "Default stock levels for the night pharmacy.", <NightPharmacySettingsTab />),
 
   tab("printing", "Operations", "Printing", Printer, "Printing & display",
-    "Paper formats, receipt footer and waiting-screen text.", <PrintingSettings />),
+    "80mm receipt layout with live preview, paper formats and waiting-screen text.",
+    <PrintingSettings />),
   tab("templates", "Operations", "Print Templates", LayoutTemplate, "Print templates",
     "Design every PDF with pdfme, then reset back to the built-in layout.", <PrintTemplatesTab />),
   tab("wards", "Operations", "Wards & Beds", BedDouble, "Wards & beds",

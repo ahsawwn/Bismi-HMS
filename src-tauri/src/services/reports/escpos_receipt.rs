@@ -1,11 +1,12 @@
 //! Raw ESC/POS receipts for the POS-80: dithered logo plus crisp text.
 
-use crate::services::reports::escpos_writer::EscPos;
-use crate::services::reports::html_receipt::{InvoiceReceipt, TokenReceipt};
+use super::escpos_writer::EscPos;
+use super::html_receipt::{InvoiceReceipt, TokenReceipt};
+use super::thermal_style::{HospitalFont, ThermalStyle};
 
-pub fn token_bytes(r: &TokenReceipt) -> Vec<u8> {
-    let mut out = EscPos::new();
-    header(&mut out, &r.hospital, &r.address, &r.phone, "");
+pub fn token_bytes_with_style(r: &TokenReceipt, style: ThermalStyle) -> Vec<u8> {
+    let mut out = EscPos::styled(style);
+    header(&mut out, &r.hospital, &r.address, &r.phone, "", style);
 
     out.section("YOUR TOKEN");
     out.align(1);
@@ -42,9 +43,16 @@ pub fn token_bytes(r: &TokenReceipt) -> Vec<u8> {
     out.finish()
 }
 
-pub fn invoice_bytes(r: &InvoiceReceipt) -> Vec<u8> {
-    let mut out = EscPos::new();
-    header(&mut out, &r.hospital, &r.address, &r.phone, &r.registration);
+pub fn invoice_bytes_with_style(r: &InvoiceReceipt, style: ThermalStyle) -> Vec<u8> {
+    let mut out = EscPos::styled(style);
+    header(
+        &mut out,
+        &r.hospital,
+        &r.address,
+        &r.phone,
+        &r.registration,
+        style,
+    );
 
     out.section("INVOICE");
     out.align(1);
@@ -100,18 +108,36 @@ pub fn invoice_bytes(r: &InvoiceReceipt) -> Vec<u8> {
     out.finish()
 }
 
-fn header(out: &mut EscPos, hospital: &str, address: &str, phone: &str, registration: &str) {
+fn header(
+    out: &mut EscPos,
+    hospital: &str,
+    address: &str,
+    phone: &str,
+    registration: &str,
+    style: ThermalStyle,
+) {
     out.logo();
-    out.line("");
-    // Bold Font A is the clearest option on POS-80; double-height glyphs look
-    // stretched and lose stroke weight on this driver.
-    out.bold(true);
-    out.fitted_line(if hospital.trim().is_empty() {
+    if style.logo_enabled {
+        out.line("");
+    }
+    let name = if hospital.trim().is_empty() {
         "BISMI COMPLEX HOSPITAL"
     } else {
         hospital
-    });
-    out.bold(false);
+    };
+    match style.hospital_font {
+        HospitalFont::Regular => out.fitted_line(name),
+        HospitalFont::Bold => {
+            out.bold(true);
+            out.fitted_line(name);
+            out.bold(false);
+        }
+        HospitalFont::DoubleHeight => {
+            out.size(1, 2);
+            out.fitted_line(name);
+            out.size(1, 1);
+        }
+    }
     for value in [address, phone, registration]
         .iter()
         .filter(|value| !value.trim().is_empty())
@@ -130,70 +156,5 @@ fn footer(out: &mut EscPos, note: &str) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::services::reports::html_receipt::InvoiceItem;
-
-    fn token() -> TokenReceipt {
-        TokenReceipt {
-            hospital: "Bismi Complex Hospital".into(),
-            address: "Rawalpindi".into(),
-            phone: "051-0000000".into(),
-            token: "T-001".into(),
-            date: "28 Nov 2026".into(),
-            time: "10:06 AM".into(),
-            patient: "John Doe".into(),
-            cnic: "no CNIC".into(),
-            patient_phone: "-".into(),
-            doctor: "Dr Ahmed Khan".into(),
-            specialty: Some("General Medicine".into()),
-            shift: Some("morning".into()),
-            fee: "Rs 500.00".into(),
-            footer: "Kindly keep this slip safe.".into(),
-        }
-    }
-
-    #[test]
-    fn token_mixes_raster_logo_with_right_aligned_date_and_fee() {
-        let bytes = token_bytes(&token());
-        assert!(bytes
-            .windows(8)
-            .any(|w| w == [0x1d, b'v', b'0', 0, 8, 0, 64, 0]));
-        let text = String::from_utf8_lossy(&bytes);
-        assert!(text.contains("Date"));
-        assert!(text.contains("28 Nov 2026"));
-        assert!(text.contains("Rs 500.00"));
-    }
-
-    #[test]
-    fn invoice_keeps_amounts_on_the_right() {
-        let receipt = InvoiceReceipt {
-            hospital: "Bismi Complex Hospital".into(),
-            address: String::new(),
-            phone: String::new(),
-            registration: String::new(),
-            invoice_number: "BCH-20261129-001".into(),
-            date: "28 Nov 2026".into(),
-            patient: "John Doe".into(),
-            cnic: "no CNIC".into(),
-            patient_phone: "-".into(),
-            doctor: None,
-            shift: None,
-            items: vec![InvoiceItem {
-                name: "Consultation".into(),
-                qty: "1".into(),
-                amount: "Rs 500.00".into(),
-                tests: Vec::new(),
-            }],
-            payments: vec![("Paid (cash)".into(), "Rs 500.00".into())],
-            subtotal: "Rs 500.00".into(),
-            amount_due: None,
-            cashier: None,
-            footer: "Thank you for visiting!".into(),
-        };
-        let bytes = invoice_bytes(&receipt);
-        let text = String::from_utf8_lossy(&bytes);
-        assert!(text.lines().any(|line| line.ends_with("Rs 500.00")));
-        assert!(text.contains("PAID IN FULL"));
-    }
-}
+#[path = "escpos_receipt_tests.rs"]
+mod tests;

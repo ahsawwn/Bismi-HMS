@@ -212,7 +212,8 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
         | "queue.show_full_name"
         | "queue.display_show_full_name"
         | "print.auto_token_slip"
-        | "print.auto_invoice_receipt" => {
+        | "print.auto_invoice_receipt"
+        | "print.thermal_logo_enabled" => {
             if trimmed != "true" && trimmed != "false" {
                 return Err(AppError::Validation(format!("{key} must be true or false")));
             }
@@ -242,6 +243,30 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
             if trimmed != "80mm" && trimmed != "half-a4" {
                 return Err(AppError::Validation(
                     "print.invoice_format must be 80mm or half-a4".into(),
+                ));
+            }
+        }
+        "print.thermal_paper_width" => {
+            if trimmed != "80mm" && trimmed != "58mm" {
+                return Err(AppError::Validation(
+                    "print.thermal_paper_width must be 80mm or 58mm".into(),
+                ));
+            }
+        }
+        "print.thermal_hospital_font" => {
+            if !matches!(trimmed, "regular" | "bold" | "double-height") {
+                return Err(AppError::Validation(
+                    "print.thermal_hospital_font must be regular, bold or double-height".into(),
+                ));
+            }
+        }
+        "print.thermal_line_gap_dots" => {
+            let gap = trimmed.parse::<u8>().map_err(|_| {
+                AppError::Validation("print.thermal_line_gap_dots must be 0-8".into())
+            })?;
+            if gap > 8 {
+                return Err(AppError::Validation(
+                    "print.thermal_line_gap_dots must be 0-8".into(),
                 ));
             }
         }
@@ -331,5 +356,13 @@ mod tests {
         assert!(validate_setting("pharmacy.night_defaults", "Paracetamol: 10").is_ok());
         assert!(validate_setting("server.port", "3777").is_ok());
         assert!(validate_setting("server.enabled", "true").is_ok());
+        assert!(validate_setting("print.thermal_logo_enabled", "true").is_ok());
+        assert!(validate_setting("print.thermal_logo_enabled", "yes").is_err());
+        assert!(validate_setting("print.thermal_hospital_font", "double-height").is_ok());
+        assert!(validate_setting("print.thermal_hospital_font", "huge").is_err());
+        assert!(validate_setting("print.thermal_line_gap_dots", "4").is_ok());
+        assert!(validate_setting("print.thermal_line_gap_dots", "9").is_err());
+        assert!(validate_setting("print.thermal_paper_width", "58mm").is_ok());
+        assert!(validate_setting("print.thermal_paper_width", "a4").is_err());
     }
 }

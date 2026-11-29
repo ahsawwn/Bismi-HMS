@@ -8,6 +8,7 @@ use crate::models::user::SessionUser;
 use crate::services::{
     pdf_spool, print_request_service, raw_print, report_service,
     reports::pdf::{invoice_receipt, token_slip},
+    settings_service,
 };
 
 fn require_clinical_pdf(kind: &str) -> Result<(), AppError> {
@@ -70,7 +71,8 @@ pub fn print_token_slip(
     actor: &SessionUser,
 ) -> Result<(), AppError> {
     let bytes = token_slip::escpos(db_path, visit_id)?;
-    raw_print::print(&bytes)?;
+    let printer = settings_service::thermal_printer_name(db_path)?;
+    raw_print::print_to(&bytes, printer.as_deref())?;
     token_slip::mark_printed(db_path, visit_id, "token", actor)
 }
 
@@ -81,7 +83,8 @@ pub fn print_invoice_receipt(
     actor: &SessionUser,
 ) -> Result<(), AppError> {
     let bytes = invoice_receipt::escpos(db_path, visit_id)?;
-    raw_print::print(&bytes)?;
+    let printer = settings_service::thermal_printer_name(db_path)?;
+    raw_print::print_to(&bytes, printer.as_deref())?;
     token_slip::mark_printed(db_path, visit_id, "invoice", actor)
 }
 
@@ -94,7 +97,8 @@ pub fn print_invoice_document(
 ) -> Result<(), AppError> {
     if format.is_some_and(|value| value.eq_ignore_ascii_case("80mm")) {
         let bytes = invoice_receipt::escpos(db_path, visit_id)?;
-        raw_print::print(&bytes)?;
+        let printer = settings_service::thermal_printer_name(db_path)?;
+        raw_print::print_to(&bytes, printer.as_deref())?;
     } else {
         let path = report_service::invoice_document(db_path, visit_id, format)?;
         pdf_spool::spool(&path)?;

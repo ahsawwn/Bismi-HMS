@@ -15,7 +15,8 @@ use crate::services::{
 use super::*;
 
 /// Manual POS-80 verification: generates both artifacts and prints them on
-/// the default printer with `cargo test --lib -- --ignored --nocapture`.
+/// the default printer, plus a configured printer when `BCH_TEST_PRINTER` is
+/// set. Run with `cargo test --lib -- --ignored --nocapture`.
 #[test]
 #[ignore = "sends real jobs to the default printer"]
 fn send_sample_escpos_receipts() {
@@ -118,14 +119,21 @@ fn send_sample_escpos_receipts() {
     std::fs::write(artifact_dir.join("token-escpos.bin"), &token).unwrap();
     std::fs::write(artifact_dir.join("invoice-80mm-escpos.bin"), &invoice).unwrap();
 
-    raw_print::print(&token).unwrap();
-    raw_print::print(&invoice).unwrap();
-    println!(
-        "printed visit {} token and invoice {} ({} / {} bytes)",
-        visit.id,
-        completed.invoice_number.unwrap_or_default(),
-        token.len(),
-        invoice.len()
-    );
+    let configured = std::env::var("BCH_TEST_PRINTER")
+        .ok()
+        .map(|name| name.trim().to_owned())
+        .filter(|name| !name.is_empty());
+    for printer in [None, configured.as_deref()] {
+        raw_print::print_to(&token, printer).unwrap();
+        raw_print::print_to(&invoice, printer).unwrap();
+        println!(
+            "printed visit {} token and invoice {} on {} ({} / {} bytes)",
+            visit.id,
+            completed.invoice_number.as_deref().unwrap_or_default(),
+            printer.unwrap_or("the default printer"),
+            token.len(),
+            invoice.len()
+        );
+    }
     std::fs::remove_file(&db_path).ok();
 }
