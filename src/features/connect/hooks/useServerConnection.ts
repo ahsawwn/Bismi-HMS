@@ -1,11 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { writeCachedUser } from "@/features/auth/lib/cachedSession";
-import { getServerUrl, saveServer, testServer } from "../api/connectApi";
+import { getLocalIp, getServerUrl, saveServer, testServer } from "../api/connectApi";
 
 export const connectKeys = {
   serverUrl: ["client", "server-url"] as const,
+  localIp: ["client", "local-ip"] as const,
 };
+
+/** This device's LAN address, so staff can see which subnet to type. */
+export function useLocalIp() {
+  return useQuery({ queryKey: connectKeys.localIp, queryFn: getLocalIp, staleTime: 60_000, retry: false });
+}
 
 /** The saved server address, read from tauri-plugin-store (or localStorage). */
 export function useServerUrl() {

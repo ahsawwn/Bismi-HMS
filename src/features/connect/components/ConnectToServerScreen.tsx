@@ -8,8 +8,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/aler
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
-import { useSaveServer, useServerUrl, useTestServer } from "../hooks/useServerConnection";
-import { connectFormSchema, type ConnectFormInput } from "../schemas/connectSchema";
+import { useLocalIp, useSaveServer, useServerUrl, useTestServer } from "../hooks/useServerConnection";
+import { connectFormSchema, subnetPrefix, type ConnectFormInput } from "../schemas/connectSchema";
 
 interface ConnectToServerScreenProps {
   /** Called after the address is tested and saved. */
@@ -22,6 +22,7 @@ interface ConnectToServerScreenProps {
  */
 export function ConnectToServerScreen({ onConnected }: ConnectToServerScreenProps) {
   const current = useServerUrl();
+  const localIp = useLocalIp().data ?? null;
   const test = useTestServer();
   const save = useSaveServer();
   const form = useForm<ConnectFormInput>({
@@ -61,7 +62,7 @@ export function ConnectToServerScreen({ onConnected }: ConnectToServerScreenProp
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
-            placeholder="192.168.1.10:3777"
+            placeholder={localIp ? `${subnetPrefix(localIp)}10:3777` : "192.168.1.10:3777"}
             className="h-11"
             {...register("address", { onChange: () => test.reset() })}
           />
@@ -73,6 +74,12 @@ export function ConnectToServerScreen({ onConnected }: ConnectToServerScreenProp
           <p className="text-xs text-muted-foreground">
             Shown in Settings on the server computer. Port 3777 is added if you leave it out.
           </p>
+          {localIp && (
+            <p className="text-xs text-muted-foreground">
+              This device is <span className="tabular font-medium text-foreground">{localIp}</span>; the
+              server usually starts with <span className="tabular">{subnetPrefix(localIp)}</span>
+            </p>
+          )}
         </div>
 
         {test.isSuccess && !failure && (

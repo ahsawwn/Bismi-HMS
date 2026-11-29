@@ -84,6 +84,18 @@ export async function apiCall<T>(
 }
 
 /**
+ * Commands that describe this device itself (e.g. its LAN address), not
+ * hospital data. They always run over local IPC, even on Android where every
+ * other call goes to the server; outside the Tauri shell they resolve to null.
+ */
+export async function deviceCommand<T>(command: string, schema: ZodType<T>): Promise<T | null> {
+  if (!isTauri()) return null;
+  const result = await invokeCommand<unknown>(command);
+  if (!result.ok) throw new ApiError(result.error.code, result.error.message);
+  return schema.parse(result.data);
+}
+
+/**
  * Binary companion to `apiCall`: named web routes that return PDF bytes share
  * the same bearer token and expired-session handling.
  */
