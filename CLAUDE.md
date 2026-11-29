@@ -157,6 +157,7 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 | Sidebar groups | `src/app/layouts/sidebar-nav.ts` |
 | Shift gate | `src/app/layouts/MainLayout.tsx` |
 | Theme tokens / utilities | `src/styles/globals.css` |
+| LAN override | Settings → Server & LAN (`LanAddressCard.tsx`; backend `services/lan_guard.rs`) |
 
 ## Common pitfalls
 
@@ -187,6 +188,11 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
     advice/follow-up read-only from the consultation when one exists. Follow-up uses
     `FollowUpField` (unchecked ⇒ `null`); dates use `shared/components/ui/date-picker.tsx`, not
     `<input type="date">`. Form dialogs use `useGuardedClose` (no overlay close, dirty Esc confirm).
+12. **LAN override in `settings.lan_override_ip` takes precedence over auto-detect.**
+    `lan_guard` admits the /24 of the override when set (private IPv4 only), else the detected
+    address, else loopback only (fail closed; an invalid stored override also fails closed).
+    Saving it applies on the next request. Public `GET /api/auth/status` returns exactly
+    `{"ok":true}` — never add fields; session status is LAN-only `GET /api/auth/session`.
 
 ## Session handoff
 
