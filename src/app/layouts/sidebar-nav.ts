@@ -4,6 +4,8 @@ import {
   BedDouble,
   BookOpen,
   Building2,
+  CalendarClock,
+  CalendarDays,
   ClipboardList,
   FlaskConical,
   Gauge,
@@ -57,7 +59,15 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     items: [
       { to: "/queue", label: "Today", shortLabel: "Today", icon: Gauge },
       { to: "/attendance", label: "Attendance", shortLabel: "Staff", icon: UserCheck },
+      { to: "/roster", label: "Duty Roster", shortLabel: "Roster", icon: CalendarDays },
     ],
+  },
+  {
+    // `/my-roster` is open to every role; the sidebar shows it to staff roles.
+    label: "My Work",
+    icon: CalendarClock,
+    roles: ["reception", "doctor", "lab", "pharmacy"],
+    items: [{ to: "/my-roster", label: "My Roster", shortLabel: "Shifts", icon: CalendarClock }],
   },
   {
     label: "Patients",

@@ -122,3 +122,53 @@ pub fn recent_sent(
         |row| row.get(0),
     )?)
 }
+
+/// An unread row of the same user/kind/merge key created in the last
+/// `window_seconds` — the target for de-duplicating repeated roster edits.
+pub fn find_mergeable(
+    connection: &Connection,
+    user_id: i64,
+    kind: &str,
+    merge_key: &str,
+    window_seconds: i64,
+) -> Result<Option<i64>, AppError> {
+    use rusqlite::OptionalExtension;
+    Ok(connection
+        .query_row(
+            "SELECT id FROM notification_queue \
+             WHERE user_id = ?1 AND kind = ?2 AND read_at IS NULL \
+               AND json_extract(payload, '$.mergeKey') = ?3 \
+               AND created_at >= datetime('now', ?4) \
+             ORDER BY id DESC LIMIT 1",
+            params![user_id, kind, merge_key, format!("-{window_seconds} seconds")],
+            |row| row.get(0),
+        )
+        .optional()?)
+}
+
+/// Rewrites a mergeable row in place and reports whether it is now due. The
+/// row becomes undelivered again so the caller (or the worker) re-pushes it.
+pub fn replace_content(
+    connection: &Connection,
+    id: i64,
+    input: &NewNotification,
+) -> Result<(AppNotification, bool), AppError> {
+    connection.execute(
+        "UPDATE notification_queue SET sender_user_id = ?2, title = ?3, body = ?4, payload = ?5, \
+         scheduled_for = COALESCE(?6, datetime('now')), delivered_at = NULL WHERE id = ?1",
+        params![
+            id,
+            input.sender_user_id,
+            input.title,
+            input.body,
+            input.payload.to_string(),
+            input.scheduled_for,
+        ],
+    )?;
+    let row = connection.query_row(
+        &format!("SELECT {COLUMNS}, scheduled_for <= datetime('now') FROM notification_queue WHERE id = ?1"),
+        params![id],
+        |row| Ok((map_row(row)?, row.get::<_, bool>(10)?)),
+    )?;
+    Ok(row)
+}

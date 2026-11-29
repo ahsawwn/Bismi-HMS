@@ -3,6 +3,7 @@ mod auth;
 mod dispatch;
 mod error;
 mod notification_routes;
+mod roster_routes;
 mod router;
 mod spa;
 mod sse;

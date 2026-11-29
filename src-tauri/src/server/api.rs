@@ -5,7 +5,7 @@ use axum::extract::{Path, Query, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::middleware::{from_fn, from_fn_with_state};
 use axum::response::Response;
-use axum::routing::{get, post};
+use axum::routing::{delete, get, post};
 use axum::{Extension, Json, Router};
 use serde::Deserialize;
 use serde_json::{Map, Value};
@@ -22,7 +22,7 @@ use crate::services::{
 
 use super::auth::{bearer, lan_only, require_auth, AuthUser, ClientIp};
 use super::dispatch;
-use super::{notification_routes, sse};
+use super::{notification_routes, roster_routes, sse};
 use super::error::ApiError;
 
 #[derive(Debug, Deserialize)]
@@ -71,6 +71,10 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/notifications/unread-count", get(notification_routes::unread_count))
         .route("/notifications/{id}/read", post(notification_routes::mark_read))
         .route("/call-staff", post(notification_routes::call_staff))
+        .route("/roster", get(roster_routes::list).post(roster_routes::save))
+        .route("/roster/bulk", post(roster_routes::bulk))
+        .route("/roster/me", get(roster_routes::mine))
+        .route("/roster/{id}", delete(roster_routes::delete))
         .route("/{command}", get(dispatch_handler).post(dispatch_handler))
         .layer(from_fn_with_state(state.clone(), require_auth));
 

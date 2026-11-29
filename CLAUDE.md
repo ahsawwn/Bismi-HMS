@@ -163,6 +163,9 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 | Notification creation + scheduled delivery | `src-tauri/src/services/notification_worker.rs` (`enqueue_and_broadcast`, `deliver_due`) |
 | Notification center / call staff | `services/notification_center_service.rs`; UI `src/features/notifications/components/` |
 | EventSource hook | `src/shared/hooks/useNotificationStream.ts` (mounted once in `app/providers.tsx`) |
+| Duty rosters (CRUD, bulk assign, week/my/today reads, roster notifications) | `src-tauri/src/services/roster_service.rs` (+ `roster_service/notify.rs`); UI `src/features/roster/` (`/roster`, `/my-roster`) |
+| Shift-reminder task (every 15 min, shifts starting in 20–35 min, `duty_rosters.reminder_sent_at`) | `notification_worker::run_shift_reminders` → `roster_service::send_shift_reminders` |
+| De-duplicating enqueue (`payload.mergeKey`, 10-min window) | `notification_worker::enqueue_or_merge` |
 
 ## Common pitfalls
 
@@ -203,6 +206,22 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
     `AppState.events` broadcast at once; future `scheduled_for` rows are pushed by the 30s
     worker. SSE clients only receive events whose `is_for(user_id)` matches. (The older
     `doctor_notifications` token-handoff feed is separate and unchanged.)
+14. **Roster notifications MUST go through `enqueue_and_broadcast` — never insert into
+    `notification_queue` directly.** `roster_service` sends through
+    `notification_worker::enqueue_or_merge`, which rewrites an unread row with the same
+    user/kind/`payload.mergeKey` from the last 10 minutes and otherwise calls
+    `enqueue_and_broadcast`. Staff reach their login through `users.staff_id`; staff with no
+    linked active user get roster rows but no notifications. Roster deletes are admin-only.
+
+## Known tech debt
+
+- **Two notification systems coexist.** Token-arrival alerts still use `doctor_notifications`
+  and do not go through `enqueue_and_broadcast`. A short unify pass should move them onto
+  `notification_queue`.
+- **SSE token in the URL** (`GET /api/events?token=`) is acceptable LAN-only; revisit before
+  the server is ever exposed to a shared network (see `docs/architecture.md` → LAN trust).
+- **Workers live in the Axum runtime.** `deliver_due` and the shift-reminder task only run when
+  the LAN server is enabled (`server.enabled`).
 
 ## Session handoff
 

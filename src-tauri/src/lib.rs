@@ -11,6 +11,10 @@ use std::sync::{Arc, Mutex};
 
 use tauri::Manager;
 
+use crate::commands::roster::{
+    bulk_assign_roster, delete_roster_entry, get_my_roster, get_today_roster, get_week_roster,
+    list_roster, save_roster_entry,
+};
 use crate::commands::attendance::{
     attendance_roster, check_in, check_out, create_shift_close_otp, get_my_attendance,
     list_attendance,
@@ -145,6 +149,13 @@ pub fn run() {
             attendance_roster,
             list_attendance,
             create_shift_close_otp,
+            list_roster,
+            get_week_roster,
+            save_roster_entry,
+            bulk_assign_roster,
+            delete_roster_entry,
+            get_my_roster,
+            get_today_roster,
             list_settings,
             get_lan_info,
             get_print_preferences,

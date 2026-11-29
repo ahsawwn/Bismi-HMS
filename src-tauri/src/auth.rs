@@ -44,7 +44,9 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "delete_shift" | "delete_visit_charge" | "delete_visit" | "delete_expense"
         | "delete_income" | "list_roles" | "list_role_profiles" | "create_role"
         | "update_role" | "list_pdf_templates" | "save_pdf_template"
-        | "reset_pdf_template" | "set_pdf_engine" | "list_pdf_engines" => &ADMIN_ONLY,
+        | "reset_pdf_template" | "set_pdf_engine" | "list_pdf_engines"
+        // Deletes are admin-only; reception sets a day to "off" instead.
+        | "delete_roster_entry" => &ADMIN_ONLY,
 
         "create_patient" | "update_patient" | "create_visit" | "set_visit_status"
         | "add_visit_charge" | "open_shift" | "create_ward" | "update_ward"
@@ -52,7 +54,8 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "transfer_patient" | "get_print_preferences" | "list_pending_iv_recordings"
         | "convert_iv_to_ipd"
         // Non-admins need a reception-issued OTP; enforced in shift_service.
-        | "close_shift" | "attendance_roster" | "create_shift_close_otp" => &DESK_ROLES,
+        | "close_shift" | "attendance_roster" | "create_shift_close_otp"
+        | "list_roster" | "get_week_roster" | "save_roster_entry" | "bulk_assign_roster" => &DESK_ROLES,
 
         "list_daily_records" | "get_daily_record" | "get_dashboard_summary" | "list_expenses"
         | "create_expense" | "list_incomes" | "create_income"
@@ -104,7 +107,7 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "mark_thermal_printed" | "print_token_slip" => &DESK_ROLES,
 
         "list_doctors" | "change_password" | "check_in" | "check_out"
-        | "get_my_attendance" => &ALL_ROLES,
+        | "get_my_attendance" | "get_my_roster" | "get_today_roster" => &ALL_ROLES,
         "list_on_duty_doctors" => &DESK_ROLES,
         "set_doctor_duty" => &DUTY_ROLES,
         "list_doctor_notifications" | "mark_doctor_notification_read" => &DOCTOR_READ_ROLES,
@@ -188,6 +191,10 @@ mod tests {
         );
         assert_eq!(capabilities_for("call_staff"), Some(&CONSULT_ROLES[..]));
         assert_eq!(capabilities_for("list_notifications"), Some(&ALL_ROLES[..]));
+        assert_eq!(capabilities_for("save_roster_entry"), Some(&DESK_ROLES[..]));
+        assert_eq!(capabilities_for("bulk_assign_roster"), Some(&DESK_ROLES[..]));
+        assert_eq!(capabilities_for("delete_roster_entry"), Some(&ADMIN_ONLY[..]));
+        assert_eq!(capabilities_for("get_my_roster"), Some(&ALL_ROLES[..]));
         assert_eq!(capabilities_for("drop_database"), None);
     }
 
