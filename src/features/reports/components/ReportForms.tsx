@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { formatMoney } from "@/shared/lib/utils";
 import { idSchema, isoDateSchema } from "@/shared/schemas/primitives";
+import { ControlledDatePicker } from "@/shared/components/ui/controlled-date-picker";
 import {
   dateRangeSchema,
   monthSchema,
@@ -162,7 +163,7 @@ export function DailyReportForm({
     <form onSubmit={form.handleSubmit((values) => mutation.mutate(values.date))} className="space-y-4">
       <div className="space-y-2">
         <Label htmlFor="report-date">Business date</Label>
-        <Input id="report-date" type="date" {...form.register("date")} />
+        <ControlledDatePicker id="report-date" control={form.control} name="date" empty="" maxDate="today" />
         <FieldError message={form.formState.errors.date?.message} />
       </div>
       <SubmitButton mutation={mutation} label="Generate daily report" />
@@ -184,7 +185,7 @@ export function DayBookReportForm({
     <form onSubmit={form.handleSubmit((values) => mutation.mutate(values.date))} className="space-y-4">
       <div className="space-y-2">
         <Label htmlFor="day-book-report-date">Business date</Label>
-        <Input id="day-book-report-date" type="date" {...form.register("date")} />
+        <ControlledDatePicker id="day-book-report-date" control={form.control} name="date" empty="" maxDate="today" />
         <FieldError message={form.formState.errors.date?.message} />
       </div>
       <SubmitButton mutation={mutation} label="Generate Day Book" />
@@ -308,12 +309,12 @@ export function RangeReportForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor={`${label}-start`}>From</Label>
-          <Input id={`${label}-start`} type="date" {...form.register("startDate")} />
+          <ControlledDatePicker id={`${label}-start`} control={form.control} name="startDate" empty="" maxDate="today" />
           <FieldError message={form.formState.errors.startDate?.message} />
         </div>
         <div className="space-y-2">
           <Label htmlFor={`${label}-end`}>To</Label>
-          <Input id={`${label}-end`} type="date" {...form.register("endDate")} />
+          <ControlledDatePicker id={`${label}-end`} control={form.control} name="endDate" empty="" maxDate="today" />
           <FieldError message={form.formState.errors.endDate?.message} />
         </div>
       </div>

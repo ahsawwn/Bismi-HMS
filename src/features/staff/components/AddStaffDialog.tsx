@@ -12,6 +12,7 @@ import { MoneyInput, moneyInputOptions } from "@/shared/components/ui/money-inpu
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import { useCreateStaff } from "../hooks/useStaff";
 import { createStaffSchema, STAFF_ROLES, type CreateStaffInput } from "../schemas/staffSchema";
+import { ControlledDatePicker } from "@/shared/components/ui/controlled-date-picker";
 
 const defaults: CreateStaffInput = {
   name: "",
@@ -102,7 +103,7 @@ export function AddStaffDialog() {
             </div>
             <div className="space-y-2">
               <Label htmlFor="staff-joined">Joined on (optional)</Label>
-              <Input id="staff-joined" type="date" {...form.register("joinedOn", { setValueAs: emptyToNull })} />
+              <ControlledDatePicker id="staff-joined" control={form.control} name="joinedOn" maxDate="today" yearDropdown clearable />
               <FieldError message={form.formState.errors.joinedOn?.message} />
             </div>
           </div>

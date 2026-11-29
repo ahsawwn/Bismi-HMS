@@ -7,6 +7,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { auditFilterSchema, type AuditFilter } from "../schemas/settingsSchema";
+import { ControlledDatePicker } from "@/shared/components/ui/controlled-date-picker";
 
 const EMPTY: AuditFilter = {};
 const optionalText = { setValueAs: (value: unknown) => (value === "" ? undefined : String(value)) };
@@ -72,20 +73,10 @@ export function AuditLogFilters({ value, onApply, onClear }: AuditLogFiltersProp
         />
       </Filter>
       <Filter label="From" id="audit-from" error={errors.dateFrom?.message}>
-        <Input
-          id="audit-from"
-          type="date"
-          aria-invalid={Boolean(errors.dateFrom)}
-          {...form.register("dateFrom", optionalText)}
-        />
+        <ControlledDatePicker id="audit-from" control={form.control} name="dateFrom" empty={undefined} maxDate="today" clearable />
       </Filter>
       <Filter label="To" id="audit-to" error={errors.dateTo?.message}>
-        <Input
-          id="audit-to"
-          type="date"
-          aria-invalid={Boolean(errors.dateTo)}
-          {...form.register("dateTo", optionalText)}
-        />
+        <ControlledDatePicker id="audit-to" control={form.control} name="dateTo" empty={undefined} maxDate="today" clearable />
       </Filter>
       <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-3">
         <Button type="submit" size="sm" disabled={form.formState.isSubmitting}>

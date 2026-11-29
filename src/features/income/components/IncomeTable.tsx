@@ -4,12 +4,12 @@ import { AlertCircle } from "lucide-react";
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import type { FacetedFilterConfig } from "@/shared/components/data-table/DataTableFacetedFilter";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
-import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { useIncomes } from "../hooks/useIncome";
 import { INCOME_SOURCES } from "../schemas/incomeSchema";
 import { AddIncomeDialog } from "./AddIncomeDialog";
 import { incomeColumns } from "./income-columns";
+import { DatePicker } from "@/shared/components/ui/date-picker";
 
 const sourceFilter: FacetedFilterConfig = {
   columnId: "source",
@@ -37,23 +37,11 @@ export function IncomeTable() {
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1">
             <Label htmlFor="income-from">From</Label>
-            <Input
-              id="income-from"
-              type="date"
-              value={from}
-              onChange={(event) => setFrom(event.target.value)}
-              className="w-40"
-            />
+            <DatePicker id="income-from" value={from || null} onChange={(value) => setFrom(value ?? "")} clearable className="w-40" />
           </div>
           <div className="space-y-1">
             <Label htmlFor="income-to">To</Label>
-            <Input
-              id="income-to"
-              type="date"
-              value={to}
-              onChange={(event) => setTo(event.target.value)}
-              className="w-40"
-            />
+            <DatePicker id="income-to" value={to || null} onChange={(value) => setTo(value ?? "")} clearable className="w-40" />
           </div>
         </div>
         <AddIncomeDialog />

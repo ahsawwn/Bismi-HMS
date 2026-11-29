@@ -1,7 +1,8 @@
 import * as React from "react";
-import { format, isValid, parseISO, startOfDay } from "date-fns";
+import { endOfDay, format, isValid, parseISO, startOfDay } from "date-fns";
 import { CalendarIcon } from "lucide-react";
 
+import { Button } from "@/shared/components/ui/button";
 import { Calendar } from "@/shared/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/shared/components/ui/popover";
 import { cn } from "@/shared/lib/utils";
@@ -22,7 +23,9 @@ export const formatDisplayDate = (value: string) => {
 /**
  * shadcn date picker: a Button showing "28 Nov 2025" that opens a Calendar in a
  * Popover. Values are ISO `YYYY-MM-DD` strings (or null). Esc closes; Enter
- * selects the focused day. `minDate="today"` disables past days.
+ * selects the focused day. `minDate="today"` disables past days,
+ * `maxDate="today"` future ones. `yearDropdown` adds month/year selects (for
+ * dates of birth); `clearable` adds a Clear button for optional fields.
  */
 export function DatePicker({
   id,
@@ -31,6 +34,9 @@ export function DatePicker({
   placeholder = "Pick a date",
   disabled,
   minDate,
+  maxDate,
+  yearDropdown,
+  clearable,
   className,
   "aria-invalid": ariaInvalid,
 }: {
@@ -40,12 +46,20 @@ export function DatePicker({
   placeholder?: string;
   disabled?: boolean;
   minDate?: Date | "today";
+  maxDate?: Date | "today";
+  yearDropdown?: boolean;
+  clearable?: boolean;
   className?: string;
   "aria-invalid"?: boolean;
 }) {
   const [open, setOpen] = React.useState(false);
   const selected = parseIsoDate(value);
   const min = minDate === "today" ? startOfDay(new Date()) : minDate;
+  const max = maxDate === "today" ? endOfDay(new Date()) : maxDate;
+  const disabledDays = [
+    ...(min ? [{ before: min }] : []),
+    ...(max ? [{ after: max }] : []),
+  ];
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -72,13 +86,31 @@ export function DatePicker({
           mode="single"
           autoFocus
           selected={selected}
-          defaultMonth={selected ?? min}
-          disabled={min ? { before: min } : undefined}
+          defaultMonth={selected ?? min ?? max}
+          disabled={disabledDays.length ? disabledDays : undefined}
+          captionLayout={yearDropdown ? "dropdown" : "label"}
+          startMonth={yearDropdown ? new Date(1900, 0) : undefined}
+          endMonth={yearDropdown ? (max ?? new Date(new Date().getFullYear() + 10, 11)) : undefined}
           onSelect={(date) => {
             onChange(date ? toIsoDate(date) : null);
             setOpen(false);
           }}
         />
+        {clearable && value && (
+          <div className="flex justify-end border-t pt-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                onChange(null);
+                setOpen(false);
+              }}
+            >
+              Clear
+            </Button>
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   );
