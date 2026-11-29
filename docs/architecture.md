@@ -280,16 +280,37 @@ under `cfg!(mobile)`). `isAndroidApp()` (`shared/lib/platform.ts`) makes `apiCal
 HTTP, through the native HTTP plugin (`shared/lib/transport.ts`) so WebView CORS and
 mixed-content rules never block a plain-http LAN address. `ServerGate` shows the connect screen
 until a tested server address is saved in `client.json`; the bearer token lives in
-`session.json` (tauri-plugin-store) on both desktop and Android. `get_local_ip` is the one
-device-local command: IPC-only via `deviceCommand()`, never dispatched over HTTP, no role check
-(it reads no hospital data and Android manages no `AppState`).
+`session.json` (tauri-plugin-store) on both desktop and Android. `get_local_ip` and
+`save_pdf_and_open` are the device-local commands: IPC-only via `deviceCommand()`, never
+dispatched over HTTP, no role check (they read no hospital data and Android manages no
+`AppState`).
+
+### PDF viewing on Android
+
+WebViews ignore blob downloads, so PDFs never open through `<a download>` on the phone.
+`shared/lib/pdf.ts::previewPdfBytes` / `openPdfBlob` branch on `isAndroidApp()`: the APK sends
+the bytes it downloaded (`apiDownload`) or rendered (pdfme) to `save_pdf_and_open(bytes,
+filename)`. Rust writes them to `app_cache_dir()/pdf/` and calls the in-app Android plugin
+`com.bismi.hospital.PdfViewerPlugin` (registered by `src-tauri/src/pdf_viewer.rs`), which wraps
+the file in a `${applicationId}.fileprovider` `content://` URI (`res/xml/file_paths.xml`
+`<cache-path>`) and fires `ACTION_VIEW` with a read grant; the system viewer can share or save
+it. The command returns that URI. On desktop the same command saves through
+`pdf_save_service` and opens with `tauri-plugin-opener`, but desktop features keep their
+existing openers. tauri-plugin-opener only opens URLs on Android — never use it for files there.
+The consult autosave also flushes when the viewport grows back (soft keyboard closed with Back,
+which fires no blur) and when the page is hidden.
+
+The offline strip (`OfflineBanner`, mounted by the pathless root route `app/AppShell.tsx`, so
+it covers login too) appears when the last query or mutation failed with `NETWORK_ERROR`
+(global `QueryCache`/`MutationCache` callbacks in `shared/lib/queryClient.ts`), refetches the
+active queries every 10s while shown, and clears on the next successful call.
 
 ### Android limitations (v1)
 
 - **No printing.** Phones only view PDFs; reception prints from the desktop. Physical print
   spooling stays on the host's Rust engine.
-- **PDF viewing** on Android needs a native `save_pdf_and_open` (cache dir → `content://` URI →
-  system viewer intent). Not built yet: it needs the generated Android project.
+- **PDF viewing** needs a PDF viewer app on the phone; without one `save_pdf_and_open`
+  fails with "No PDF viewer is installed on this device".
 - **Background delivery** relies on a foreground service; nothing reaches the app after the user
   force-stops it (swipe from recents), by Android design.
 - **No mDNS discovery.** Staff type the server's LAN IP; the connect screen shows the phone's

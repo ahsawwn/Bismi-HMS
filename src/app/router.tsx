@@ -1,6 +1,8 @@
 import { Suspense, type ReactNode } from "react";
 import { Navigate, createBrowserRouter } from "react-router-dom";
 
+import { AppShell } from "./AppShell";
+
 import { RequireAuth } from "@/features/auth/components/RequireAuth";
 import { RoleGate } from "@/features/auth/components/RoleGate";
 import { RouteSkeleton } from "@/shared/components/layout/RouteSkeleton";
@@ -50,70 +52,76 @@ const withSuspense = (element: ReactNode) => (
 
 export const router = createBrowserRouter([
   {
-    path: "/setup",
-    element: withSuspense(<SetupPage />),
-    errorElement: <RouteError />,
-  },
-  {
-    path: "/connect",
-    element: withSuspense(<ConnectPage />),
-    errorElement: <RouteError />,
-  },
-  {
-    path: "/login",
-    element: withSuspense(<LoginPage />),
-    errorElement: <RouteError />,
-  },
-  {
-    path: "/queue-display",
-    element: withSuspense(<QueueDisplayPage />),
-    errorElement: <RouteError />,
-  },
-  {
-    element: <RequireAuth />,
+    element: <AppShell />,
     errorElement: <RouteError />,
     children: [
-      { path: "/change-password", element: withSuspense(<ChangePasswordPage />) },
       {
-        path: "/",
-        element: (
-          <RoleGate>
-            <MainLayout />
-          </RoleGate>
-        ),
+        path: "/setup",
+        element: withSuspense(<SetupPage />),
+        errorElement: <RouteError />,
+      },
+      {
+        path: "/connect",
+        element: withSuspense(<ConnectPage />),
+        errorElement: <RouteError />,
+      },
+      {
+        path: "/login",
+        element: withSuspense(<LoginPage />),
+        errorElement: <RouteError />,
+      },
+      {
+        path: "/queue-display",
+        element: withSuspense(<QueueDisplayPage />),
+        errorElement: <RouteError />,
+      },
+      {
+        element: <RequireAuth />,
+        errorElement: <RouteError />,
         children: [
-          { index: true, element: <VisitsPage /> },
-          { path: "patients", element: <PatientsPage /> },
-          { path: "patients/:id", element: <PatientDetailPage /> },
-          { path: "labs", element: <LabsPage /> },
-          { path: "labs/intake", element: <LabIntakePage /> },
-          { path: "labs/tests", element: <LabTestsPage /> },
-          { path: "labs/profiles", element: <LabProfilesPage /> },
-          { path: "lab/print-approvals", element: <PrintApprovalsPage /> },
-          { path: "print-inbox", element: <PrintInboxPage /> },
-          { path: "attendance", element: <AttendancePage /> },
-          { path: "roster", element: <RosterPage /> },
-          { path: "my-roster", element: <MyRosterPage /> },
-          { path: "owner", element: <OwnerPage /> },
-          { path: "ipd", element: <IpdPage /> },
-          { path: "pharmacy", element: <PharmacyPage /> },
-          { path: "invoices", element: <InvoicesPage /> },
-          { path: "dashboard", element: <DashboardPage /> },
-          { path: "visits", element: <VisitsPage /> },
-          { path: "visits/:id", element: <VisitDetailPage /> },
-          { path: "daily-records", element: <DailyRecordsPage /> },
-          { path: "daily-records/:date", element: <DailyRecordDetailPage /> },
-          { path: "reports", element: <ReportsPage /> },
-          { path: "expenses", element: <ExpensesPage /> },
-          { path: "income", element: <IncomePage /> },
-          { path: "payroll", element: <PayrollPage /> },
-          { path: "settings", element: <Navigate to="/settings/hospital" replace /> },
-          { path: "settings/:tab", element: <SettingsPage /> },
-          { path: "queue", element: <QueuePage /> },
-          { path: "doctor/queue", element: <DoctorQueuePage /> },
+          { path: "/change-password", element: withSuspense(<ChangePasswordPage />) },
           {
-            path: "settings/templates/:kind/edit",
-            element: withSuspense(<PdfTemplateEditorPage />),
+            path: "/",
+            element: (
+              <RoleGate>
+                <MainLayout />
+              </RoleGate>
+            ),
+            children: [
+              { index: true, element: <VisitsPage /> },
+              { path: "patients", element: <PatientsPage /> },
+              { path: "patients/:id", element: <PatientDetailPage /> },
+              { path: "labs", element: <LabsPage /> },
+              { path: "labs/intake", element: <LabIntakePage /> },
+              { path: "labs/tests", element: <LabTestsPage /> },
+              { path: "labs/profiles", element: <LabProfilesPage /> },
+              { path: "lab/print-approvals", element: <PrintApprovalsPage /> },
+              { path: "print-inbox", element: <PrintInboxPage /> },
+              { path: "attendance", element: <AttendancePage /> },
+              { path: "roster", element: <RosterPage /> },
+              { path: "my-roster", element: <MyRosterPage /> },
+              { path: "owner", element: <OwnerPage /> },
+              { path: "ipd", element: <IpdPage /> },
+              { path: "pharmacy", element: <PharmacyPage /> },
+              { path: "invoices", element: <InvoicesPage /> },
+              { path: "dashboard", element: <DashboardPage /> },
+              { path: "visits", element: <VisitsPage /> },
+              { path: "visits/:id", element: <VisitDetailPage /> },
+              { path: "daily-records", element: <DailyRecordsPage /> },
+              { path: "daily-records/:date", element: <DailyRecordDetailPage /> },
+              { path: "reports", element: <ReportsPage /> },
+              { path: "expenses", element: <ExpensesPage /> },
+              { path: "income", element: <IncomePage /> },
+              { path: "payroll", element: <PayrollPage /> },
+              { path: "settings", element: <Navigate to="/settings/hospital" replace /> },
+              { path: "settings/:tab", element: <SettingsPage /> },
+              { path: "queue", element: <QueuePage /> },
+              { path: "doctor/queue", element: <DoctorQueuePage /> },
+              {
+                path: "settings/templates/:kind/edit",
+                element: withSuspense(<PdfTemplateEditorPage />),
+              },
+            ],
           },
         ],
       },

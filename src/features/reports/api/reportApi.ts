@@ -1,6 +1,7 @@
 import { openPath } from "@tauri-apps/plugin-opener";
 
 import { apiCall, apiDownload } from "@/shared/lib/api";
+import { openPdfBlob } from "@/shared/lib/pdf";
 import { idSchema } from "@/shared/schemas/primitives";
 import { isTauri } from "@/shared/lib/tauri";
 import { getServerUrl } from "@/shared/lib/serverConfig";
@@ -58,7 +59,7 @@ export function openReport(path: string): Promise<void> {
 
 /**
  * Tauri gets the one generated file path; the web SPA downloads the same PDF
- * from the authenticated named route and opens it in a browser tab.
+ * from the authenticated named route (Android: system PDF viewer).
  */
 export async function printVisitPacket(visitId: number): Promise<void> {
   const id = idSchema.parse(visitId);
@@ -69,13 +70,5 @@ export async function printVisitPacket(visitId: number): Promise<void> {
   }
 
   const blob = await apiDownload(`/print-packet/${id}`);
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.target = "_blank";
-  anchor.rel = "noopener,noreferrer";
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  await openPdfBlob(blob, `visit-${id}-packet.pdf`);
 }

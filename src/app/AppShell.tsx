@@ -1,0 +1,18 @@
+import { Outlet } from "react-router-dom";
+
+import { OfflineBanner } from "@/features/connect/components/OfflineBanner";
+
+/**
+ * Pathless root route: chrome that every screen shares, login and connect
+ * included. Lives inside the router so the strip's "Change server" link works.
+ * The offline flag itself comes from the global query/mutation caches in
+ * `shared/lib/queryClient.ts` (provided by `app/providers.tsx`).
+ */
+export function AppShell() {
+  return (
+    <>
+      <OfflineBanner />
+      <Outlet />
+    </>
+  );
+}

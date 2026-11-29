@@ -3,6 +3,7 @@ mod commands;
 mod db;
 mod errors;
 mod models;
+mod pdf_viewer;
 mod reports;
 mod server;
 mod services;
@@ -62,7 +63,8 @@ use crate::commands::patients::{
 };
 use crate::commands::payroll::{create_salary_payment, delete_salary_payment, list_payroll};
 use crate::commands::pdf::{
-    get_pdf_template, list_pdf_templates, reset_pdf_template, save_pdf_bytes, save_pdf_template,
+    get_pdf_template, list_pdf_templates, reset_pdf_template, save_pdf_and_open, save_pdf_bytes,
+    save_pdf_template,
 };
 use crate::commands::pharmacy::{
     create_pharmacy_item, list_pharmacy_items, list_pharmacy_movements, pharmacy_low_stock_count,
@@ -120,6 +122,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(pdf_viewer::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_store::Builder::default().build())
         .setup(|app| {
@@ -169,6 +172,7 @@ pub fn run() {
             save_pdf_template,
             reset_pdf_template,
             save_pdf_bytes,
+            save_pdf_and_open,
             list_audit_log,
             search_audit_log,
             backup_database,

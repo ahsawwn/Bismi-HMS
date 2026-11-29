@@ -5,7 +5,6 @@ import { Clock4, RefreshCw } from "lucide-react";
 import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { canAccess, DESK_ROLES } from "@/features/auth/lib/roles";
 import { ChangeServerLink } from "@/features/connect/components/ChangeServerLink";
-import { OfflineBanner } from "@/features/connect/components/OfflineBanner";
 import { OpenShiftGate, OpenShiftGateSkeleton } from "@/features/shifts/components/OpenShiftGate";
 import { ShiftBar } from "@/features/shifts/components/ShiftBar";
 import { useCurrentShift } from "@/features/shifts/hooks/useShifts";
@@ -58,7 +57,6 @@ export function MainLayout() {
 
   return (
     <div className="flex h-dvh overflow-hidden bg-background text-foreground">
-      <OfflineBanner />
       <div className="hidden md:flex">
         <Sidebar />
       </div>

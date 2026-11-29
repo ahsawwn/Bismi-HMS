@@ -5,6 +5,8 @@ import type { SaveConsultationInput } from "../schemas/consultationSchema";
 
 /** Idle time after the last keystroke before a silent draft save. */
 const AUTOSAVE_IDLE_MS = 20_000;
+/** Viewport growth that means the soft keyboard closed (keyboards are 250px+). */
+const KEYBOARD_CLOSE_PX = 120;
 
 /**
  * Silently saves a draft once the form has been dirty and idle for 20s, and
@@ -57,6 +59,27 @@ export function useConsultationAutosave({
     };
     document.addEventListener("visibilitychange", onHide);
     return () => document.removeEventListener("visibilitychange", onHide);
+  }, [flush]);
+
+  // Android: closing the soft keyboard with Back or its hide key keeps the
+  // field focused, so no blur fires. The viewport growing back is the signal.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    let last = viewport.height;
+    let debounce: number | null = null;
+    const onResize = () => {
+      const grew = viewport.height - last > KEYBOARD_CLOSE_PX;
+      last = viewport.height;
+      if (!grew) return;
+      if (debounce) window.clearTimeout(debounce);
+      debounce = window.setTimeout(flush, 300);
+    };
+    viewport.addEventListener("resize", onResize);
+    return () => {
+      viewport.removeEventListener("resize", onResize);
+      if (debounce) window.clearTimeout(debounce);
+    };
   }, [flush]);
 
   /**

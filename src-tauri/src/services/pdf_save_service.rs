@@ -33,7 +33,7 @@ fn print_directory() -> PathBuf {
         .join("prints")
 }
 
-fn safe_file_name(input: &str) -> String {
+pub(crate) fn safe_file_name(input: &str) -> String {
     let stem = Path::new(input)
         .file_stem()
         .and_then(|value| value.to_str())

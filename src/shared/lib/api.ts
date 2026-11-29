@@ -88,9 +88,13 @@ export async function apiCall<T>(
  * hospital data. They always run over local IPC, even on Android where every
  * other call goes to the server; outside the Tauri shell they resolve to null.
  */
-export async function deviceCommand<T>(command: string, schema: ZodType<T>): Promise<T | null> {
+export async function deviceCommand<T>(
+  command: string,
+  schema: ZodType<T>,
+  args?: Record<string, unknown>,
+): Promise<T | null> {
   if (!isTauri()) return null;
-  const result = await invokeCommand<unknown>(command);
+  const result = await invokeCommand<unknown>(command, args);
   if (!result.ok) throw new ApiError(result.error.code, result.error.message);
   return schema.parse(result.data);
 }

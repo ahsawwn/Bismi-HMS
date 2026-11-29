@@ -34,6 +34,21 @@ fails with "Creation symbolic link is not allowed for this system" unless **Sett
 For developers → Developer Mode** is on. Without it, let the Tauri build fail at that step,
 copy the `.so` from `$CARGO_TARGET_DIR/<target>/debug/` into `jniLibs/<abi>/` yourself, then
 run `gradlew assembleX86_64Debug -x rustBuildX86_64Debug` in `src-tauri/gen/android`.
+Run outside the Tauri CLI, Gradle also needs `JAVA_HOME` pointing at JDK 17 (not the JVM 8
+on `PATH`) and `ANDROID_HOME` set to the SDK:
+
+```powershell
+$env:JAVA_HOME="C:\Program Files\Java\jdk-17"; $env:Path="$env:JAVA_HOMEin;$env:Path"; $env:ANDROID_HOME="$env:LOCALAPPDATA\Android\Sdk"
+```
+
+### Verified: PDF viewing and offline strip (2026-11-30)
+
+`save_pdf_and_open` called from the APK's WebView returned
+`content://com.bismi.hospital.fileprovider/my_cache_images/pdf/rx-test.pdf` and opened it in
+the system viewer (Google Drive's `PdfViewerActivity`, with Save-to-Drive and share). The offline
+strip appeared after requests timed out and cleared on its own once they succeeded again. The
+emulator keeps a wired `eth0`, so `svc wifi disable` and airplane mode do not cut the server off;
+test real Wi-Fi loss on a phone.
 
 ### Verified on the emulator (API 37 image, debug x86_64 APK)
 
