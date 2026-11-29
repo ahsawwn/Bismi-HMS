@@ -4,31 +4,43 @@ The Android app is a second build target of this repo: the same React SPA inside
 Tauri shell, talking to the desktop's Axum server at `http://{lan-ip}:3777`. It has no local
 database and runs no server.
 
-## Status: blocked on the toolchain (re-checked 2026-11-30)
+## Status: `init` works (2026-11-30)
 
-`pnpm tauri android init --ci` still fails before generating anything. The SDK is now
-found, but the NDK is not:
+`src-tauri/gen/android/` is generated and committed (its own `.gitignore` keeps build output,
+`local.properties` and keystore files out). Earlier attempts failed on a missing SDK
+(2026-11-29) and then on an NDK that was still downloading (`source.properties` missing).
 
+Reference machine: JDK 17 at `C:\Program Files\Java\jdk-17`, SDK platforms 34/36/37,
+build-tools 36, NDK 30.0.16248370, cmdline-tools, LLVM, all four Rust Android targets.
+Android Studio's bundled JBR is JDK 25: point `JAVA_HOME` at JDK 17 instead.
+
+### Low disk space on C:
+
+The emulator wants 12 GB free for a phone AVD's userdata, and the desktop `src-tauri/target`
+alone can pass 60 GB. If C: is tight, keep Android build output and the test AVD on another
+drive (session-only variables, nothing permanent):
+
+```powershell
+$env:CARGO_TARGET_DIR="D:\bismi-build\cargo-target"; $env:GRADLE_USER_HOME="D:\bismi-build\gradle-home"; $env:ANDROID_AVD_HOME="D:\android-avd"
 ```
-Info Using Android Studio's default Java installation: C:\Program Files\Android\Android Studio\jbr
-Info ANDROID_HOME not set, trying to locate Android SDK...
-Info Using installed Android SDK: C:\Users\<user>\AppData\Local\Android/Sdk
-failed to ensure Android environment: Android NDK not found. Make sure the NDK is installed and the NDK_HOME environment variable is set.
-Error failed to ensure Android environment: Android NDK not found. Make sure the NDK is installed and the NDK_HOME environment variable is set.
-```
 
-What the machine has now (first check on 2026-11-29 found no SDK at all):
+`-datadir` and `-partition-size` do **not** move or shrink the userdata partition; create a
+separate AVD under `ANDROID_AVD_HOME` and set `disk.dataPartition.size=4G` in its `config.ini`.
 
-| Prerequisite | Found | Needed |
-| --- | --- | --- |
-| JDK | Java 1.8.0_231 on `PATH`; Android Studio's JBR is OpenJDK **25**; `JAVA_HOME` unset | JDK **17** in `JAVA_HOME`. JDK 25 is newer than the Gradle version in Tauri's Android template supports, so don't rely on the JBR. |
-| Android SDK | `%LOCALAPPDATA%\Android\Sdk` with only `emulator`, `licenses`, `system-images/android-37.0`; `ANDROID_HOME` unset | `platform-tools`, `platforms;android-34`, `build-tools;34.0.0`, `cmdline-tools;latest` |
-| Android NDK | **Missing**; `NDK_HOME` unset | NDK r27 (Side by side) |
-| libclang (LLVM) | No; `LIBCLANG_PATH` unset | LLVM, for crates that use bindgen |
-| Rust Android targets | No; only `x86_64-pc-windows-msvc` | the four targets below |
+### Symlinks need Windows Developer Mode
 
-`src-tauri/gen/android/` was not created, so the manifest, network-security config and
-Gradle changes can't be made yet.
+`pnpm tauri android build|dev` symlinks the built `.so` into `app/src/main/jniLibs/<abi>/` and
+fails with "Creation symbolic link is not allowed for this system" unless **Settings → System →
+For developers → Developer Mode** is on. Without it, let the Tauri build fail at that step,
+copy the `.so` from `$CARGO_TARGET_DIR/<target>/debug/` into `jniLibs/<abi>/` yourself, then
+run `gradlew assembleX86_64Debug -x rustBuildX86_64Debug` in `src-tauri/gen/android`.
+
+### Verified on the emulator (API 37 image, debug x86_64 APK)
+
+Connect screen renders, `get_local_ip` shows the device IP, Test connection to an address with
+no server fails with "Server unreachable" after the 6 s probe deadline, no CSP/CORS errors in
+`adb logcat`. Back on the first screen parks the app (see `MainActivity.kt`) instead of
+finishing it, which aborted the process. `adjustResize` keeps buttons above the keyboard.
 
 ## Install the prerequisites (Windows)
 
@@ -42,7 +54,7 @@ Gradle changes can't be made yet.
    folder that Temurin actually installed:
 
    ```powershell
-   [Environment]::SetEnvironmentVariable("JAVA_HOME", "C:\Program Files\Eclipse Adoptium\jdk-17.0.13.11-hotspot", "User")
+   [Environment]::SetEnvironmentVariable("JAVA_HOME", "C:\Program Files\Java\jdk-17", "User")
    ```
 
    ```powershell
@@ -84,5 +96,16 @@ Gradle changes can't be made yet.
   IPC-only `get_local_ip` command; store-backed server URL and session token; offline strip.
 - Mobile builds skip SQLite and the embedded Axum server (`lib.rs` setup).
 
-Once `init` succeeds it creates `src-tauri/gen/android/`, and Milestone 1 (cleartext LAN
-config, manifest permissions, `targetSdk = 34`, CSP) can continue.
+## Milestone 1 config (in `src-tauri/gen/android/`)
+
+- `AndroidManifest.xml`: `usesCleartextTraffic="true"` for every build type,
+  `networkSecurityConfig`, and the permissions INTERNET, ACCESS_NETWORK_STATE,
+  ACCESS_LOCAL_NETWORK, RECEIVE_BOOT_COMPLETED, FOREGROUND_SERVICE,
+  FOREGROUND_SERVICE_DATA_SYNC, POST_NOTIFICATIONS, WAKE_LOCK.
+- `res/xml/network_security_config.xml`: `<base-config cleartextTrafficPermitted="true"/>`.
+- `app/build.gradle.kts`: `targetSdk = 34` (below 37 on purpose, to avoid the runtime
+  local-network permission dialog); `compileSdk` stays 37.
+- CSP lives in `src-tauri/tauri.android.conf.json`, which Tauri merges for Android only, so
+  the desktop window keeps `csp: null`. It allows `http://*:*` (plain-http LAN) and
+  `https://*:*`, inline styles (sonner, Radix) with `dangerousDisableAssetCspModification:
+  ["style-src"]` so Tauri's nonces don't cancel `'unsafe-inline'`, and `blob:`/`data:` for PDFs.

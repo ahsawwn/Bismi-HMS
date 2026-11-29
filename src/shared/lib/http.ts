@@ -3,7 +3,7 @@ import { requiresServerUrl } from "./platform";
 import { readToken } from "./session";
 import { getServerUrl } from "./serverConfig";
 import { isTauri } from "./tauri";
-import { transportFetch } from "./transport";
+import { DOWNLOAD_TIMEOUT_MS, networkError, PROBE_TIMEOUT_MS, transportFetch } from "./transport";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -62,13 +62,6 @@ async function resolveOrigin(): Promise<string | null> {
   return requiresServerUrl() ? null : "";
 }
 
-function networkError(error: unknown): CommandError {
-  return {
-    code: "NETWORK_ERROR",
-    message: error instanceof Error ? error.message : "Network request failed",
-  };
-}
-
 export async function httpCall(
   method: string,
   path: string,
@@ -112,7 +105,7 @@ export async function httpDownload(path: string): Promise<CommandResult<Blob>> {
   const origin = await resolveOrigin();
   if (origin === null) return { ok: false, error: NO_SERVER };
   try {
-    const response = await transportFetch(`${origin}/api${path}`, { headers });
+    const response = await transportFetch(`${origin}/api${path}`, { headers }, DOWNLOAD_TIMEOUT_MS);
     if (!response.ok) return { ok: false, error: await requestError(response) };
     return { ok: true, data: await response.blob() };
   } catch (error) {
@@ -137,7 +130,7 @@ export async function eventStreamUrl(localFallback: string): Promise<string | nu
 /** Probes an unsaved server address (connect screen) with no bearer token. */
 export async function httpProbe(origin: string, path: string): Promise<CommandResult<unknown>> {
   try {
-    const response = await transportFetch(`${origin}/api${path}`, { method: "GET" });
+    const response = await transportFetch(`${origin}/api${path}`, { method: "GET" }, PROBE_TIMEOUT_MS);
     if (!response.ok) return { ok: false, error: await requestError(response) };
     return { ok: true, data: (await response.json()) as unknown };
   } catch (error) {
