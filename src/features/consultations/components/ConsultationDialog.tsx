@@ -103,7 +103,9 @@ export function ConsultationDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : guard.requestClose())}>
-        <DialogContent size="form" {...guard.contentProps}>
+        {/* scroll-pb-20 keeps a focused field clear of the sticky action bar when
+            the phone's soft keyboard scrolls it into view. */}
+        <DialogContent size="form" className="scroll-pb-20" {...guard.contentProps}>
           <DialogHeader>
             <DialogTitle>Consultation · {patientName}</DialogTitle>
             <DialogDescription>
@@ -121,7 +123,7 @@ export function ConsultationDialog({
           ) : consultation.isError ? (
             <p className="text-sm text-destructive">{consultation.error.message}</p>
           ) : (
-            <form onSubmit={(event) => event.preventDefault()}>
+            <form onSubmit={(event) => event.preventDefault()} onBlur={autosave.flushOnBlur}>
               {completedAt && (
                 <p className="mb-4 rounded-md bg-muted p-3 text-xs text-muted-foreground">
                   Completed {completedAt}. This consultation is read-only.
