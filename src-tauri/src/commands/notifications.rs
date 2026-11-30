@@ -1,4 +1,4 @@
-use tauri::State;
+use tauri::{AppHandle, State};
 
 use crate::auth;
 use crate::db::AppState;
@@ -6,7 +6,9 @@ use crate::errors::AppError;
 use crate::models::notification::{
     AppNotification, CallStaffInput, CallTarget, DoctorNotification, NotificationListQuery,
 };
-use crate::services::{notification_center_service, notification_service};
+use crate::services::{
+    native_notification_service, notification_center_service, notification_service,
+};
 
 #[tauri::command]
 pub fn list_doctor_notifications(
@@ -64,4 +66,11 @@ pub fn call_staff(
 ) -> Result<AppNotification, AppError> {
     let actor = auth::require_any(&state, &auth::CONSULT_ROLES)?;
     notification_center_service::call_staff(&state.db_path, &state.events, &actor, input)
+}
+
+/// Device-local: starts or stops Android's background notification listener.
+/// No AppState/role check; see `native_notification_service`.
+#[tauri::command]
+pub async fn set_notification_listener(app: AppHandle, enabled: bool) -> Result<bool, AppError> {
+    native_notification_service::set_listener(&app, enabled).await
 }

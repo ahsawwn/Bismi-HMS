@@ -5,12 +5,17 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Android 17 (API 37) local-network access; dormant while targetSdk stays 34. -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
-    <!-- Background SSE listener (Milestone 4). -->
+    <!-- Background SSE listener (NotificationStreamService). -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Staff-call ring: vibration, and waking a locked screen. Android 14+ grants
+         the second only if the user allows it; without it the call is heads-up. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
     <!-- AndroidTV support -->
     <uses-feature android:name="android.software.leanback" android:required="false" />
@@ -49,6 +54,29 @@
                 <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Listens for pushes while the app is closed. Both services share the
+             :calls process, which outlives the WebView's. -->
+        <service
+            android:name=".NotificationStreamService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync"
+            android:process=":calls" />
+        <!-- 5-second ring for a staff call. -->
+        <service
+            android:name=".StaffCallRingService"
+            android:exported="false"
+            android:foregroundServiceType="shortService"
+            android:process=":calls" />
+        <receiver
+            android:name=".ListenerBootReceiver"
+            android:exported="false"
+            android:process=":calls">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <provider
           android:name="androidx.core.content.FileProvider"
