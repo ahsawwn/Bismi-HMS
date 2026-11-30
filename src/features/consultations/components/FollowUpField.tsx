@@ -57,6 +57,7 @@ export function FollowUpField({
       <div className="flex min-h-11 items-center gap-2 sm:min-h-0">
         <Checkbox
           id={`${id}-needed`}
+          className="relative after:absolute after:-inset-4 sm:after:inset-0"
           checked={needed}
           onCheckedChange={(checked) => toggle(checked === true)}
           disabled={disabled}

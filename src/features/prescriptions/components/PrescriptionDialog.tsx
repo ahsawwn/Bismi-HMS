@@ -14,6 +14,7 @@ import {
 import { Label } from "@/shared/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import { useGuardedClose } from "@/shared/hooks/useGuardedClose";
+import { useKeepFocusVisible } from "@/shared/hooks/useKeepFocusVisible";
 import { useCreatePrescription, useUpdatePrescription } from "../hooks/usePrescriptions";
 import { prescriptionDefaults, toPrescriptionInput } from "../lib/prescriptionForm";
 import { createPrescriptionSchema, type CreatePrescriptionInput, type Prescription } from "../schemas/prescriptionSchema";
@@ -71,6 +72,7 @@ export function PrescriptionDialog({
       update.reset();
     }
   }
+  useKeepFocusVisible(open);
   const guard = useGuardedClose(form.formState.isDirty, () => setOpen(false));
 
   const onSubmit = form.handleSubmit((values) => {
@@ -94,8 +96,8 @@ export function PrescriptionDialog({
             </Button>
           </DialogTrigger>
         )}
-        <DialogContent size="form" {...guard.contentProps}>
-          <DialogHeader>
+        <DialogContent size="form" className="scroll-pb-36 sm:scroll-pb-20" {...guard.contentProps}>
+          <DialogHeader className="px-6 sm:px-0">
             <DialogTitle>
               {prescription ? "Edit prescription" : "New prescription"}
               {patientName ? ` · ${patientName}` : ""}
@@ -131,8 +133,8 @@ export function PrescriptionDialog({
               <PrescriptionItemsFields form={form} />
             </fieldset>
             <DialogFooter className="pb-[max(1rem,env(safe-area-inset-bottom))]">
-              <Button type="button" variant="outline" onClick={guard.requestClose} disabled={saving}>Cancel</Button>
-              <Button type="submit" loading={saving}>{saving ? "Saving…" : "Save prescription"}</Button>
+              <Button type="button" variant="outline" className="h-11 sm:h-9 sm:pointer-coarse:h-11" onClick={guard.requestClose} disabled={saving}>Cancel</Button>
+              <Button type="submit" className="h-11 sm:h-9 sm:pointer-coarse:h-11" loading={saving}>{saving ? "Saving…" : "Save prescription"}</Button>
             </DialogFooter>
           </form>
         </DialogContent>

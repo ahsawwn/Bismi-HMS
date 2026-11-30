@@ -51,20 +51,24 @@ export function useConsultationAutosave({
     queued.current = complete;
   }, []);
 
+  /** (Re)starts the idle timer; also used after a failed save (Wi-Fi drop). */
+  const arm = useCallback(() => {
+    if (!enabled) return;
+    if (timer.current) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => {
+      timer.current = null;
+      if (form.formState.isDirty) saveRef.current(true);
+    }, AUTOSAVE_IDLE_MS);
+  }, [enabled, form]);
+
   useEffect(() => {
     if (!enabled) return;
-    const subscription = form.watch(() => {
-      if (timer.current) window.clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => {
-        timer.current = null;
-        if (form.formState.isDirty) saveRef.current(true);
-      }, AUTOSAVE_IDLE_MS);
-    });
+    const subscription = form.watch(arm);
     return () => {
       subscription.unsubscribe();
       if (timer.current) window.clearTimeout(timer.current);
     };
-  }, [enabled, form]);
+  }, [arm, enabled, form]);
 
   /** Saves now if there are edits the idle timer has not saved yet. */
   const flush = useCallback(() => {
@@ -136,5 +140,5 @@ export function useConsultationAutosave({
     setNow(at);
   }
 
-  return { label, markSaved, flushOnBlur, queueTap };
+  return { label, markSaved, flushOnBlur, queueTap, retryLater: arm };
 }

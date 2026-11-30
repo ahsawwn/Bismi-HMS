@@ -12,9 +12,10 @@ import {
 } from "@/shared/components/ui/dialog";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { useGuardedClose } from "@/shared/hooks/useGuardedClose";
+import { useKeepFocusVisible } from "@/shared/hooks/useKeepFocusVisible";
 import { useConsultationAutosave } from "../hooks/useConsultationAutosave";
 import { useConsultation, useSaveConsultation } from "../hooks/useConsultations";
-import { fromConsultation, trimOrNull } from "../lib/consultationForm";
+import { fromConsultation, toConsultationInput } from "../lib/consultationForm";
 import { saveConsultationSchema, type SaveConsultationInput } from "../schemas/consultationSchema";
 import { ConsultActionBar } from "./ConsultActionBar";
 import { ConsultationFields } from "./ConsultationFields";
@@ -64,16 +65,7 @@ export function ConsultationDialog({
   function submit(complete: boolean, silent = false) {
     if (saving) return void (silent || autosave.queueTap(complete));
     void form.handleSubmit((values) => {
-      const input = saveConsultationSchema.parse({
-        ...values,
-        visitId,
-        doctorId,
-        chiefComplaints: trimOrNull(values.chiefComplaints),
-        examinationNotes: trimOrNull(values.examinationNotes),
-        diagnosis: trimOrNull(values.diagnosis),
-        advice: trimOrNull(values.advice),
-        complete,
-      });
+      const input = toConsultationInput(values, visitId, doctorId, complete);
       if (!silent) setManualSaving(true);
       save.mutate(input, {
         onSettled: () => setManualSaving(false),
@@ -86,7 +78,11 @@ export function ConsultationDialog({
             onCompleted?.();
           }
         },
-        onError: (error) => toast.error(silent ? `Autosave failed: ${error.message}` : error.message),
+        onError: (error) => {
+          autosave.retryLater();
+          if (silent) toast.error(`Autosave failed: ${error.message}`, { id: "consult-autosave" });
+          else toast.error(error.message);
+        },
       });
     })();
   }
@@ -98,6 +94,7 @@ export function ConsultationDialog({
     saving,
     replay: (complete) => submit(complete),
   });
+  useKeepFocusVisible(open);
   const guard = useGuardedClose(form.formState.isDirty && !locked, () => onOpenChange(false));
 
   if (!open) return null;
@@ -105,9 +102,10 @@ export function ConsultationDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : guard.requestClose())}>
-        {/* scroll-pb-20: soft-keyboard scrolling keeps fields clear of the sticky bar. */}
-        <DialogContent size="form" className="scroll-pb-20" {...guard.contentProps}>
-          <DialogHeader>
+        {/* Keeps focused fields clear of the sticky bar: 80px, or the taller
+            two-row bar's height on phones. */}
+        <DialogContent size="form" className="scroll-pb-36 sm:scroll-pb-20" {...guard.contentProps}>
+          <DialogHeader className="px-6 sm:px-0">
             <DialogTitle>Consultation · {patientName}</DialogTitle>
             <DialogDescription>
               Visit #{visitId} · {consultation.data?.doctorName ?? "Your consult"}
