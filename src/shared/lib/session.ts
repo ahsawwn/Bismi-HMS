@@ -1,3 +1,4 @@
+import { setNotificationListener } from "./nativeNotification";
 import { isAndroidApp } from "./platform";
 import { getServerUrl } from "./serverConfig";
 import { invokeCommand, isTauri } from "./tauri";
@@ -28,6 +29,9 @@ export async function writeToken(token: string | null): Promise<void> {
   const store = await tauriStore();
   await store.set(TOKEN_KEY, token ?? "");
   await store.save();
+  // Signing out must succeed even if the listener cannot be stopped: its own
+  // next connect finds the session gone.
+  if (!token) await setNotificationListener(false).catch(console.error);
 }
 
 /**

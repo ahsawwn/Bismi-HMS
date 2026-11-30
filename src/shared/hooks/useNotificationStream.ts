@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 import { eventStreamUrl } from "@/shared/lib/http";
+import { setNotificationListener } from "@/shared/lib/nativeNotification";
+import { isAndroidApp } from "@/shared/lib/platform";
 
 /** Root query key for the notification center; the stream invalidates it. */
 export const NOTIFICATIONS_QUERY_KEY = ["notifications"] as const;
@@ -30,6 +32,13 @@ const notificationEventSchema = z.object({
  */
 export function useNotificationStream(enabled: boolean) {
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (!enabled) return;
+    setNotificationListener(true).catch((error: unknown) => {
+      toast.error(error instanceof Error ? error.message : "Background notifications are off");
+    });
+  }, [enabled]);
 
   useEffect(() => {
     if (!enabled || typeof EventSource === "undefined") return;
@@ -60,7 +69,8 @@ export function useNotificationStream(enabled: boolean) {
         const parsed = notificationEventSchema.safeParse(data);
         if (!parsed.success) return;
         toast(parsed.data.title, { description: parsed.data.body });
-        if (parsed.data.kind === "staff_call") navigator.vibrate?.(200);
+        // Android's own listener rings and vibrates (StaffCallRingService).
+        if (parsed.data.kind === "staff_call" && !isAndroidApp()) navigator.vibrate?.(200);
       });
       source.onerror = () => {
         if (opened) return; // native EventSource retries on its own

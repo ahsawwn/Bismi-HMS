@@ -167,6 +167,8 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 | Shift-reminder task (every 15 min, shifts starting in 20–35 min, `duty_rosters.reminder_sent_at`) | `notification_worker::run_shift_reminders` → `roster_service::send_shift_reminders` |
 | De-duplicating enqueue (`payload.mergeKey`, 10-min window) | `notification_worker::enqueue_or_merge` |
 | Android PDF viewing (`save_pdf_and_open`, FileProvider + ACTION_VIEW) | `src/shared/lib/pdf.ts` (`previewPdfBytes`/`openPdfBlob`) → `services/pdf_open_service.rs` → `src-tauri/src/pdf_viewer.rs` + `gen/android/.../PdfViewerPlugin.kt` |
+| Staff-call ring on Android (5s ring, Acknowledge/Dismiss) | `src-tauri/gen/android/app/src/main/java/com/bismi/hospital/StaffCallRingService.kt` (+ `StaffCallRinger.kt`, `StaffCallNotifications.kt`, `NotificationChannels.kt`); tone from `scripts/generate-staff-call-tone.mjs` |
+| Android background SSE listener (`:calls` process) | `NotificationStreamService.kt` + `NotificationStreamClient.kt` (same folder), switched by `src/shared/lib/nativeNotification.ts` → `set_notification_listener` → `services/native_notification_service.rs` |
 | Offline strip (NETWORK_ERROR → banner, auto-retry 10s) | `shared/lib/queryClient.ts` + `connectivity.ts`; UI `features/connect/components/OfflineBanner.tsx` mounted in `app/AppShell.tsx` |
 
 ## Common pitfalls
@@ -219,9 +221,19 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
     opener plugin only opens URLs and WebViews ignore blob downloads. Open PDFs on the phone
     through `shared/lib/pdf.ts` (`openPdfBlob` / `previewPdfBytes`), never a hand-rolled
     `<a download>` or `openPath`.
+16. **staff_call uses foreground service + Ringtone for 5s ring — do NOT use standard notification
+    sound.** The `staff_call_ring` channel has `sound=null` so the tone never plays twice, and
+    `StaffCallRinger` stays silent while any DND filter is on (it plays on the alarm stream, which
+    DND would otherwise let through). On Android the Kotlin listener shows system notifications;
+    the WebView stream only shows toasts, so never ring from JS. The listener is `dataSync`,
+    which is unlimited only while `targetSdk` is 34: raising it adds a 6-hour limit and (37)
+    muted background audio.
 
 ## Known tech debt
 
+- **Infinix/Tecno XOS freezes the Android listener** ("Hiber" kills its sockets despite the
+  foreground service and battery exemption), so calls there can be late while the app is closed
+  (`docs/android-setup.md` → Staff calls).
 - **Two notification systems coexist.** Token-arrival alerts still use `doctor_notifications`
   and do not go through `enqueue_and_broadcast`. A short unify pass should move them onto
   `notification_queue`.

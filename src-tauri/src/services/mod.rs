@@ -20,6 +20,7 @@ pub mod lab_results;
 pub mod lab_service;
 pub mod lab_test_rules;
 pub mod events;
+pub mod native_notification_service;
 pub mod notification_center_service;
 pub mod notification_service;
 pub mod notification_worker;

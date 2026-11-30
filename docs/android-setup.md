@@ -64,6 +64,36 @@ no server fails with "Server unreachable" after the 6 s probe deadline, no CSP/C
 `adb logcat`. Back on the first screen parks the app (see `MainActivity.kt`) instead of
 finishing it, which aborted the process. `adjustResize` keeps buttons above the keyboard.
 
+### Staff calls ring (2026-11-30)
+
+While someone is signed in, `NotificationStreamService` (permanent "Listening for staff calls"
+notification, own `:calls` process) keeps `/api/events` open. A `staff_call` starts
+`StaffCallRingService`: 5 s tone, heads-up, Acknowledge (marks it read on the server) and Dismiss
+(local only). After the ring the notification stays until answered. After a gap the listener
+fetches what it missed: a call under 2 minutes old rings, an older one is shown silently.
+
+| Phone state | What happens |
+| --- | --- |
+| Normal / vibrate / silent, DND off | Rings (alarm stream, at the phone's alarm volume) |
+| Do Not Disturb (any mode) | No tone; whether the notification shows is up to DND |
+| Notification vibration off in phone settings | Rings without vibrating (the setting is respected) |
+| Locked | Lock-screen notification; the screen wakes if "Full-screen notifications" is allowed (Android 14+ asks in Settings → Apps → Special access) |
+
+Each phone needs, once: **Notifications → Allow** and **Let app always run in background → Allow**
+(the app asks again daily until allowed).
+
+Verified on the emulator (Android 17, no battery exemption): rings with the app swiped away, in
+forced deep Doze (the screen wakes), and the listener restarts after a reboot without opening the
+app and rings a call sent meanwhile.
+
+Verified on a phone (Infinix X6880, Android 15): 5.0 s ring and heads-up with the app open,
+Acknowledge during and after the ring (HTTP 200, marked read), Dismiss (stays unread), restart
+after an app update. **Not reliable with the app closed or the phone locked:** XOS "Hiber" froze
+the app seconds after it left the screen and destroyed its sockets, despite the foreground
+service, battery exemption, Recents lock and auto-start (a held wakelock did not help either).
+Calls then arrive when XOS next unfreezes the app. Check with `adb logcat | grep Hiber`; freezes
+read `freeze uid: … com.bismi.hospital`. Not tested on a phone: vibration (off in its settings), DND, silent mode, lock-screen display.
+
 ## Doctors' Chromebooks (same APK)
 
 Doctors run this APK on hospital Chromebooks; other staff run it on their phones. There is no
@@ -184,7 +214,8 @@ Google Play requires a release build.
 - `AndroidManifest.xml`: `usesCleartextTraffic="true"` for every build type,
   `networkSecurityConfig`, and the permissions INTERNET, ACCESS_NETWORK_STATE,
   ACCESS_LOCAL_NETWORK, RECEIVE_BOOT_COMPLETED, FOREGROUND_SERVICE,
-  FOREGROUND_SERVICE_DATA_SYNC, POST_NOTIFICATIONS, WAKE_LOCK.
+  FOREGROUND_SERVICE_DATA_SYNC, POST_NOTIFICATIONS, WAKE_LOCK, and for staff calls VIBRATE,
+  USE_FULL_SCREEN_INTENT, REQUEST_IGNORE_BATTERY_OPTIMIZATIONS.
 - `res/xml/network_security_config.xml`: `<base-config cleartextTrafficPermitted="true"/>`.
 - `app/build.gradle.kts`: `targetSdk = 34` (below 37 on purpose, to avoid the runtime
   local-network permission dialog); `compileSdk` stays 37.

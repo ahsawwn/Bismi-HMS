@@ -329,8 +329,11 @@ side:
   spooling stays on the host's Rust engine.
 - **PDF viewing** needs a PDF viewer app on the phone; without one `save_pdf_and_open`
   fails with "No PDF viewer is installed on this device".
-- **Background delivery** relies on a foreground service; nothing reaches the app after the user
-  force-stops it (swipe from recents), by Android design.
+- **Background delivery** relies on `NotificationStreamService`, which survives swiping the app
+  from recents and restarts after a reboot or update; nothing arrives after a Force stop, by
+  Android design. Some phones freeze it anyway (`docs/android-setup.md` → Staff calls).
+- **Sessions still expire** after 12 idle hours; the listener then posts "Signed out" the next
+  time it connects or is pushed to, and the call that found the session expired is not rung.
 - **No mDNS discovery.** Staff type the server's LAN IP; the connect screen shows the phone's
   own IP to hint at the subnet.
 

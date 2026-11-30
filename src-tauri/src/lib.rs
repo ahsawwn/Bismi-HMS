@@ -3,6 +3,7 @@ mod commands;
 mod db;
 mod errors;
 mod models;
+mod native_notifications;
 mod pdf_viewer;
 mod reports;
 mod server;
@@ -56,6 +57,7 @@ use crate::commands::labs::{
 use crate::commands::notifications::{
     call_staff, list_call_targets, list_doctor_notifications, list_notifications,
     mark_doctor_notification_read, mark_notification_read, notification_unread_count,
+    set_notification_listener,
 };
 use crate::commands::owner::get_owner_ops;
 use crate::commands::patients::{
@@ -122,6 +124,7 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(native_notifications::init())
         .plugin(pdf_viewer::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_store::Builder::default().build())
@@ -303,6 +306,7 @@ pub fn run() {
             mark_notification_read,
             list_call_targets,
             call_staff,
+            set_notification_listener,
             get_current_shift,
             get_active_shift,
             open_shift,
