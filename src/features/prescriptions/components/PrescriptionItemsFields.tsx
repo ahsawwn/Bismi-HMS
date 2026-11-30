@@ -19,6 +19,7 @@ export function PrescriptionItemsFields({ form }: { form: UseFormReturn<CreatePr
           type="button"
           size="sm"
           variant="ghost"
+          className="h-11 sm:h-8 sm:pointer-coarse:h-11"
           onClick={() => append({ ...emptyItem })}
           disabled={fields.length >= 100}
         >
@@ -35,6 +36,7 @@ export function PrescriptionItemsFields({ form }: { form: UseFormReturn<CreatePr
                 type="button"
                 size="icon-sm"
                 variant="ghost"
+                className="size-11 sm:size-8 sm:pointer-coarse:size-11"
                 aria-label={`Remove medicine ${n}`}
                 onClick={() => remove(index)}
                 disabled={fields.length === 1}
@@ -45,6 +47,7 @@ export function PrescriptionItemsFields({ form }: { form: UseFormReturn<CreatePr
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <Input
+                  className="h-11 sm:h-9 sm:pointer-coarse:h-11"
                   placeholder="Medicine name"
                   aria-label={`Medicine ${n} name`}
                   {...form.register(`items.${index}.medicineName`)}
@@ -56,16 +59,19 @@ export function PrescriptionItemsFields({ form }: { form: UseFormReturn<CreatePr
                 )}
               </div>
               <Input
+                className="h-11 sm:h-9 sm:pointer-coarse:h-11"
                 placeholder="Dosage (e.g. 1-0-1)"
                 aria-label={`Medicine ${n} dosage`}
                 {...form.register(`items.${index}.dosage`, { setValueAs: emptyToNull })}
               />
               <Input
+                className="h-11 sm:h-9 sm:pointer-coarse:h-11"
                 placeholder="Frequency"
                 aria-label={`Medicine ${n} frequency`}
                 {...form.register(`items.${index}.frequency`, { setValueAs: emptyToNull })}
               />
               <Input
+                className="h-11 sm:h-9 sm:pointer-coarse:h-11"
                 type="number"
                 min={0}
                 placeholder="Duration (days)"
@@ -74,6 +80,7 @@ export function PrescriptionItemsFields({ form }: { form: UseFormReturn<CreatePr
               />
             </div>
             <Input
+              className="h-11 sm:h-9 sm:pointer-coarse:h-11"
               placeholder="Instructions"
               aria-label={`Medicine ${n} instructions`}
               {...form.register(`items.${index}.instructions`, { setValueAs: emptyToNull })}

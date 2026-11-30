@@ -16,6 +16,7 @@ export function DoctorDutyToggle({ doctorId, onDuty }: DoctorDutyToggleProps) {
   return (
     <Button
       size="sm"
+      className="h-11 sm:h-8 sm:pointer-coarse:h-11"
       variant={onDuty ? "default" : "outline"}
       disabled={setDuty.isPending}
       onClick={() =>

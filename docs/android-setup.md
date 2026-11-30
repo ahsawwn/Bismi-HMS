@@ -50,6 +50,13 @@ strip appeared after requests timed out and cleared on its own once they succeed
 emulator keeps a wired `eth0`, so `svc wifi disable` and airplane mode do not cut the server off;
 test real Wi-Fi loss on a phone.
 
+### Verified on a phone (Infinix X6880, Android 15, 2026-11-30)
+
+arm64 debug APK over wireless adb, 392 CSS px wide: doctor login, queue, call next, consult,
+complete, prescription, Send Rx; autosave on blur, keyboard close and Home; reception opens the
+prescription from the print inbox in the system viewer, whose Share opens the chooser (doctors
+cannot: `/print-request/{id}/pdf` is desk-only). Turning Wi-Fi off also drops wireless adb.
+
 ### Verified on the emulator (API 37 image, debug x86_64 APK)
 
 Connect screen renders, `get_local_ip` shows the device IP, Test connection to an address with

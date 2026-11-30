@@ -111,7 +111,7 @@ export default function DoctorQueuePage() {
         action={
           <div className="flex items-center gap-2">
             {canCallStaff && (
-              <Button size="sm" variant="outline" onClick={() => setCallingStaff(true)}>
+              <Button size="sm" variant="outline" className="h-11 sm:h-8 sm:pointer-coarse:h-11" onClick={() => setCallingStaff(true)}>
                 <Megaphone /> Call staff
               </Button>
             )}

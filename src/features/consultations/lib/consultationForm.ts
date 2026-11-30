@@ -1,4 +1,4 @@
-import type { Consultation, SaveConsultationInput } from "../schemas/consultationSchema";
+import { saveConsultationSchema, type Consultation, type SaveConsultationInput } from "../schemas/consultationSchema";
 
 export function fromConsultation(c: Consultation | null | undefined, visitId: number, doctorId: number): SaveConsultationInput {
   return {
@@ -15,3 +15,21 @@ export function fromConsultation(c: Consultation | null | undefined, visitId: nu
 
 export const trimOrNull = (value: string | null) => value?.trim() || null;
 
+/** Form values → a validated save payload; blank text becomes `null`. */
+export function toConsultationInput(
+  values: SaveConsultationInput,
+  visitId: number,
+  doctorId: number,
+  complete: boolean,
+): SaveConsultationInput {
+  return saveConsultationSchema.parse({
+    ...values,
+    visitId,
+    doctorId,
+    chiefComplaints: trimOrNull(values.chiefComplaints),
+    examinationNotes: trimOrNull(values.examinationNotes),
+    diagnosis: trimOrNull(values.diagnosis),
+    advice: trimOrNull(values.advice),
+    complete,
+  });
+}

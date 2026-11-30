@@ -13,7 +13,12 @@ export const queryClient = new QueryClient({
   queryCache: new QueryCache({ onError, onSuccess }),
   mutationCache: new MutationCache({ onError, onSuccess }),
   defaultOptions: {
+    // "always": the default ("online") pauses requests while the device reports
+    // no network, so nothing fails, onError never runs and the offline strip
+    // never shows. The server is on the LAN (or in-process), so just try it.
+    mutations: { networkMode: "always" },
     queries: {
+      networkMode: "always",
       staleTime: 15_000,
       // LAN clients must pick up changes made on other machines.
       refetchOnWindowFocus: true,

@@ -5,7 +5,8 @@ import { DialogFooter } from "@/shared/components/ui/dialog";
 
 /**
  * Sticky consult footer: Cancel left; Save draft (secondary) + Complete
- * consult (primary) right. Sits above the iOS home indicator and Android's
+ * consult (primary) right. Phones: Complete on its own row above the other
+ * two, so the bar leaves room for the fields above the soft keyboard. Sits above the iOS home indicator and Android's
  * gesture/nav bar; buttons are 44px tall on phones and touch screens.
  * Keyboards (doctors' Chromebooks): Ctrl/⌘+S saves a draft, Ctrl/⌘+Enter
  * completes the consult.
@@ -53,16 +54,16 @@ export function ConsultActionBar({
           </span>
         </div>
       )}
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
-        <Button type="button" variant="outline" className="h-11 sm:h-9 sm:pointer-coarse:h-11" onClick={onCancel} disabled={saving}>
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+        <Button type="button" variant="outline" className="h-11 only:col-span-2 sm:h-9 sm:pointer-coarse:h-11" onClick={onCancel} disabled={saving}>
           {locked ? "Close" : "Cancel"}
         </Button>
         {!locked && (
-          <div className="flex flex-col-reverse gap-2 sm:ml-auto sm:flex-row">
+          <div className="contents sm:ml-auto sm:flex sm:gap-2">
             <Button type="button" variant="secondary" className="h-11 sm:h-9 sm:pointer-coarse:h-11" loading={saving} onClick={onSaveDraft}>
               Save draft
             </Button>
-            <Button type="button" className="h-11 sm:h-9 sm:pointer-coarse:h-11" loading={saving} onClick={onComplete}>
+            <Button type="button" className="order-first col-span-2 h-11 sm:order-none sm:h-9 sm:pointer-coarse:h-11" loading={saving} onClick={onComplete}>
               Complete consult
             </Button>
           </div>
