@@ -67,6 +67,10 @@ class LabApi {
         'input': {'status': 'completed'},
       });
 
+  /// Completed orders only.
+  Future<List<int>> reportPdf(int orderId) =>
+      _client.download('/lab-report/$orderId/pdf');
+
   /// Queues the report for reception, who print it.
   Future<void> sendReport(LabOrder order) =>
       _client.post<Object?>('/request_print', {

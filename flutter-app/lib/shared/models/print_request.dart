@@ -15,6 +15,8 @@ abstract class PrintRequest with _$PrintRequest {
     required String requestedBy,
     required String createdAt,
     required String patientName,
+    String? doctorName,
+    String? tokenLabel,
   }) = _PrintRequest;
 
   factory PrintRequest.fromJson(Map<String, dynamic> json) =>

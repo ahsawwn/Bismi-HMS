@@ -41,6 +41,14 @@ class ApiClient {
   Future<T> post<T>(String path, [Map<String, Object?> body = const {}]) =>
       _unwrap(_dio.post<T>(path, data: body));
 
+  /// A file the server builds, such as a PDF.
+  Future<List<int>> download(String path) => _unwrap(
+    _dio.get<List<int>>(
+      path,
+      options: Options(responseType: ResponseType.bytes),
+    ),
+  );
+
   /// `GET /api/events`. Ends when the server closes the stream, and throws
   /// [NetworkException] when the connection drops or goes silent (the server
   /// sends a keep-alive every 15 seconds).
@@ -104,12 +112,17 @@ class ApiClient {
     next.next(error.copyWith(error: mapped));
   }
 
-  /// Streamed responses carry their error body as bytes.
+  /// Streams and downloads carry their error body as bytes.
   Future<Object?> _body(Response<dynamic> response) async {
     final data = response.data;
-    if (data is! ResponseBody) return data;
     try {
-      return jsonDecode(await utf8.decodeStream(data.stream.cast()));
+      return switch (data) {
+        ResponseBody() => jsonDecode(
+          await utf8.decodeStream(data.stream.cast()),
+        ),
+        List<int>() => jsonDecode(utf8.decode(data)),
+        _ => data,
+      };
     } catch (_) {
       return null;
     }

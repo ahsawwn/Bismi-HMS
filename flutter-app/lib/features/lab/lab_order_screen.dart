@@ -128,8 +128,9 @@ class _LabOrderScreenState extends ConsumerState<LabOrderScreen> {
               ),
               onComplete: _complete,
             ),
-            final order? when order.status == LabStatus.completed =>
-              SendReportBar(order),
+            final order? when order.status == LabStatus.completed => ReportBar(
+              order,
+            ),
             _ => null,
           },
         ),

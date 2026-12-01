@@ -25,8 +25,6 @@ class LabQueueScreen extends ConsumerWidget {
   }
 }
 
-/// The server tells lab staff the patient and the visit, not the doctor or the
-/// token.
 class _VisitCard extends StatelessWidget {
   const _VisitCard(this.group);
 
@@ -41,9 +39,7 @@ class _VisitCard extends StatelessWidget {
         children: [
           ListTile(
             title: Text(group.patientName),
-            subtitle: Text(
-              'Visit #${group.visitId} · ${testsText(group.testCount)}',
-            ),
+            subtitle: Text('${group.visitText}\n${testsText(group.testCount)}'),
             trailing: StatusBadge('Oldest: ${waitText(group.oldestAt)}'),
             onTap: () => open(group.orders.first),
           ),

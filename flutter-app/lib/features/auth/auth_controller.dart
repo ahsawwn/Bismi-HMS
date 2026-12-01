@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/providers.dart';
 import '../../shared/api/api_exception.dart';
 import '../../shared/api/session_store.dart';
+import '../../shared/pdf_viewer.dart';
 import '../connect/server_url.dart';
 import 'auth_api.dart';
 import 'auth_state.dart';
@@ -91,6 +92,11 @@ class AuthController extends Notifier<AuthState> {
       await _store.clear();
     } catch (_) {
       // Nothing readable is left behind: the in-memory token is gone.
+    }
+    try {
+      await clearPdfs();
+    } catch (_) {
+      // Opened reports sit in the app's private cache, cleared on next use.
     }
   }
 }

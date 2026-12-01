@@ -14,6 +14,8 @@ _LabOrderSummary _$LabOrderSummaryFromJson(Map<String, dynamic> json) =>
       orderedAt: json['orderedAt'] as String,
       testCount: (json['testCount'] as num).toInt(),
       patientName: json['patientName'] as String?,
+      doctorName: json['doctorName'] as String?,
+      tokenLabel: json['tokenLabel'] as String?,
       completedAt: json['completedAt'] as String?,
     );
 
@@ -25,6 +27,8 @@ Map<String, dynamic> _$LabOrderSummaryToJson(_LabOrderSummary instance) =>
       'orderedAt': instance.orderedAt,
       'testCount': instance.testCount,
       'patientName': instance.patientName,
+      'doctorName': instance.doctorName,
+      'tokenLabel': instance.tokenLabel,
       'completedAt': instance.completedAt,
     };
 
@@ -44,6 +48,8 @@ _LabOrder _$LabOrderFromJson(Map<String, dynamic> json) => _LabOrder(
       .map((e) => LabItem.fromJson(e as Map<String, dynamic>))
       .toList(),
   patientName: json['patientName'] as String?,
+  doctorName: json['doctorName'] as String?,
+  tokenLabel: json['tokenLabel'] as String?,
   completedAt: json['completedAt'] as String?,
   notes: json['notes'] as String?,
 );
@@ -55,6 +61,8 @@ Map<String, dynamic> _$LabOrderToJson(_LabOrder instance) => <String, dynamic>{
   'orderedAt': instance.orderedAt,
   'items': instance.items,
   'patientName': instance.patientName,
+  'doctorName': instance.doctorName,
+  'tokenLabel': instance.tokenLabel,
   'completedAt': instance.completedAt,
   'notes': instance.notes,
 };

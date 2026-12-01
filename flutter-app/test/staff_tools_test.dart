@@ -4,6 +4,7 @@ import 'package:bismi_staff/features/lab/lab_order_screen.dart';
 import 'package:bismi_staff/features/notifications/alerts_controller.dart';
 import 'package:bismi_staff/features/notifications/notifications_screen.dart';
 import 'package:bismi_staff/features/print_approvals/print_approvals_screen.dart';
+import 'package:bismi_staff/shared/pdf_viewer.dart';
 import 'package:bismi_staff/shared/time.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -178,7 +179,7 @@ void main() {
       server.routes['/request_print'] = (200, <String, Object?>{});
       await show(tester, const LabOrderScreen(orderId: 5));
       expect(find.byType(TextField), findsNothing);
-      await tester.tap(find.text('Print Report'));
+      await tester.tap(find.text('Send to reception'));
       await settle(tester);
       expect(sent('/request_print').single.data, {
         'input': {'visitId': 12, 'labOrderId': 5, 'kind': 'lab_report'},
@@ -200,6 +201,38 @@ void main() {
       expect(find.text('7'), findsOneWidget);
       await stop(tester);
     });
+  });
+
+  testWidgets('a report opens, or says why not', (tester) async {
+    order([
+      itemJson(1, {'resultValue': '5', 'completedAt': 'x'}),
+    ], status: 'completed');
+    server.routes['/lab-report/5/pdf'] = (200, 'pdf');
+    final opened = <String>[];
+    await show(
+      tester,
+      ProviderScope(
+        overrides: [
+          pdfViewerProvider.overrideWithValue(
+            (name, bytes) async => opened.add('$name ${bytes.length}'),
+          ),
+        ],
+        child: const LabOrderScreen(orderId: 5),
+      ),
+    );
+    await tester.tap(find.text('Print Report'));
+    await settle(tester);
+    expect(opened, ['lab-report-5.pdf 5']);
+
+    server.routes['/lab-report/5/pdf'] = (
+      403,
+      {'code': 'FORBIDDEN', 'message': 'Not allowed here.'},
+    );
+    await tester.tap(find.text('Print Report'));
+    await settle(tester);
+    expect(find.text('Not allowed here.'), findsOneWidget);
+    expect(opened, hasLength(1));
+    await stop(tester);
   });
 
   testWidgets('hiding the keyboard saves the result', (tester) async {

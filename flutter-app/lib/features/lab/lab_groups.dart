@@ -9,6 +9,8 @@ class LabVisitGroup {
   final List<LabOrderSummary> orders;
 
   String get patientName => orders.first.patientName ?? 'Unknown patient';
+  String get visitText =>
+      visitLine(visitId, orders.first.tokenLabel, orders.first.doctorName);
   String get oldestAt => orders.first.orderedAt;
   int get testCount =>
       orders.fold(0, (total, order) => total + order.testCount);
@@ -62,5 +64,9 @@ bool isSettled(LabItem item, {String? value}) {
 /// A result, once recorded, can no longer be refused.
 bool canRefuse(LabItem item) =>
     item.refusedAt == null && item.completedAt == null;
+
+/// "T-004 · Dr Ayesha · Visit #12"; a visit may have neither of the first two.
+String visitLine(int visitId, String? tokenLabel, String? doctorName) =>
+    [?tokenLabel, ?doctorName, 'Visit #$visitId'].join(' · ');
 
 String testsText(int count) => count == 1 ? '1 test' : '$count tests';

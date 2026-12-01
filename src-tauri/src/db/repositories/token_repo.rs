@@ -25,6 +25,17 @@ fn status(value: &str) -> Result<TokenStatus, AppError> {
     }
 }
 
+/// How a token number is shown everywhere, for example `T-004`.
+pub fn label(number: i64) -> String {
+    format!("T-{number:03}")
+}
+
+/// SQL for the live token number of the visit aliased `v`; a cancelled token
+/// no longer identifies anyone.
+pub const VISIT_TOKEN_NUMBER: &str =
+    "(SELECT t.token_number FROM visit_tokens t \
+      WHERE t.visit_id = v.id AND t.status <> 'cancelled' ORDER BY t.id DESC LIMIT 1)";
+
 fn map_row(row: &Row<'_>) -> rusqlite::Result<VisitToken> {
     let number: i64 = row.get(6)?;
     Ok(VisitToken {
@@ -35,7 +46,7 @@ fn map_row(row: &Row<'_>) -> rusqlite::Result<VisitToken> {
         doctor_id: row.get(4)?,
         doctor_name: row.get(5)?,
         token_number: number,
-        token_label: format!("T-{number:03}"),
+        token_label: label(number),
         business_date: row.get(7)?,
         status: status(&row.get::<_, String>(8)?).map_err(|error| {
             rusqlite::Error::FromSqlConversionFailure(
