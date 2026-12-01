@@ -1515,6 +1515,11 @@ mod tests {
         assert!(path.exists(), "missing {}", path.display());
         let bytes = std::fs::read(&path).expect("pdf bytes");
         assert!(bytes.starts_with(b"%PDF"));
+        let packet = build_print_packet(&db_path, visit.id).expect("packet text");
+        for heading in ["Test", "Result", "Reference", "Notes", "Completed"] {
+            let printed = packet.captured_text();
+            assert!(printed.iter().any(|text| text == heading), "{heading}: {printed:?}");
+        }
         std::fs::remove_dir_all(&base).ok();
     }
 
