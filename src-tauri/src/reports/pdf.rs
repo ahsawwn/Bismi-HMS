@@ -373,7 +373,8 @@ impl PdfReport {
 
     fn write_colored_at(&mut self, text: &str, size: f32, x: f32, color: (f32, f32, f32)) {
         self.ensure_space(size + 2.0);
-        let rendered = fit(text, chars_per_line(size, self.content_width));
+        let room = (self.content_width - (x - self.margin)).max(1.0);
+        let rendered = fit(text, chars_per_line(size * FITTED_SCALE, room));
         self.layer().set_fill_color(rgb(color));
         self.layer()
             .use_text(&rendered, size, Mm(x), Mm(self.y.0), &self.font);

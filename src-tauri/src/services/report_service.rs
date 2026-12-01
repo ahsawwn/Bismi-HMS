@@ -337,7 +337,7 @@ fn build_print_packet(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
                 prescription.prescription.created_at
             ),
         );
-        pdf.key_value(
+        pdf.key_value_wrapped(
             "Complaints",
             prescription
                 .prescription
@@ -345,7 +345,7 @@ fn build_print_packet(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
                 .as_deref()
                 .unwrap_or("—"),
         );
-        pdf.key_value(
+        pdf.key_value_wrapped(
             "Diagnosis",
             prescription
                 .prescription
@@ -353,7 +353,7 @@ fn build_print_packet(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
                 .as_deref()
                 .unwrap_or("—"),
         );
-        pdf.key_value(
+        pdf.key_value_wrapped(
             "Advice",
             prescription.prescription.advice.as_deref().unwrap_or("—"),
         );
@@ -376,7 +376,7 @@ fn build_print_packet(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
                 ]
             })
             .collect();
-        pdf.table(
+        pdf.table_fitted(
             &["Medicine", "Dosage", "Frequency", "Days", "Instructions"],
             &rows,
             &[3.0, 2.0, 2.0, 1.0, 4.0],
@@ -415,7 +415,7 @@ fn build_print_packet(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
             ]
         })
         .collect();
-    pdf.table(
+    pdf.table_fitted(
         &["Category", "Description", "Payment", "Amount"],
         &rows,
         &[2.0, 5.0, 2.0, 2.0],
@@ -1430,14 +1430,14 @@ mod tests {
                 doctor_id: Some(doctor.id),
                 complaints: Some("Headache".into()),
                 diagnosis: Some("Migraine".into()),
-                advice: Some("Rest".into()),
+                advice: Some("Rest in a dark room, drink plenty of water, avoid screens and come back if the headache returns or vision changes".into()),
                 follow_up_on: None,
                 items: vec![PrescriptionItemInput {
-                    medicine_name: "Paracetamol".into(),
-                    dosage: Some("500mg".into()),
+                    medicine_name: "Amoxicillin clavulanate".into(),
+                    dosage: Some("625mg tablet".into()),
                     frequency: Some("twice daily".into()),
                     duration_days: Some(3),
-                    instructions: None,
+                    instructions: Some("Take after food with a full glass of water".into()),
                 }],
             },
             &SessionUser::test(Role::Admin, None),
@@ -1449,7 +1449,7 @@ mod tests {
                 name: "Hb".into(),
                 category: None,
                 sample_type: None,
-                price_paise: 5_000,
+                price_paise: 1_234_567,
                 reference_range: None,
                 unit: None,
                 ..Default::default()
@@ -1516,10 +1516,28 @@ mod tests {
         let bytes = std::fs::read(&path).expect("pdf bytes");
         assert!(bytes.starts_with(b"%PDF"));
         let packet = build_print_packet(&db_path, visit.id).expect("packet text");
-        for heading in ["Test", "Result", "Reference", "Notes", "Completed"] {
-            let printed = packet.captured_text();
-            assert!(printed.iter().any(|text| text == heading), "{heading}: {printed:?}");
+        let printed = packet.captured_text();
+        for whole in [
+            "Consultation print packet",
+            "Medicine",
+            "Frequency",
+            "Amoxicillin clavulanate",
+            "625mg tablet",
+            "twice daily",
+            "Test",
+            "Result",
+            "Reference",
+            "Notes",
+            "Completed",
+            "Category",
+            "Payment",
+            "Rs 12,345.67",
+        ] {
+            assert!(printed.iter().any(|text| text == whole), "{whole}: {printed:?}");
         }
+        let cut: Vec<_> = printed.iter().filter(|text| text.contains('…')).collect();
+        assert!(cut.is_empty(), "{cut:?}");
+        assert!(printed.iter().any(|text| text.contains("changes")), "{printed:?}");
         std::fs::remove_dir_all(&base).ok();
     }
 
