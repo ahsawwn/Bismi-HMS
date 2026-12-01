@@ -17,6 +17,7 @@ _User _$UserFromJson(Map<String, dynamic> json) => _User(
   ),
   roleLabel: json['roleLabel'] as String,
   doctorId: (json['doctorId'] as num?)?.toInt(),
+  staffId: (json['staffId'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$UserToJson(_User instance) => <String, dynamic>{
@@ -26,6 +27,7 @@ Map<String, dynamic> _$UserToJson(_User instance) => <String, dynamic>{
   'role': _$UserRoleEnumMap[instance.role]!,
   'roleLabel': instance.roleLabel,
   'doctorId': instance.doctorId,
+  'staffId': instance.staffId,
 };
 
 const _$UserRoleEnumMap = {

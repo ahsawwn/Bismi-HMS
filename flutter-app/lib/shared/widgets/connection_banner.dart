@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../features/connect/change_server_button.dart';
+import '../../features/attendance/attendance_api.dart';
 import '../../features/lab/lab_api.dart';
+import '../../features/notifications/notification_center_api.dart';
 import '../../features/queue/queue_api.dart';
 import '../api/connection_status.dart';
 
@@ -23,6 +25,8 @@ class ConnectionBanner extends ConsumerWidget {
           onPressed: () {
             ref.invalidate(doctorQueueProvider);
             ref.invalidate(labOrdersProvider);
+            ref.invalidate(myAttendanceProvider);
+            ref.invalidate(notificationListProvider);
           },
           child: const Text('Retry'),
         ),

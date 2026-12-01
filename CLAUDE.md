@@ -78,6 +78,26 @@ Code: `flutter-app/lib/features/notifications/`.
 - **XOS (Infinix/Tecno) freezes the service anyway** — see `docs/mobile-setup.md`. Do not rely on
   SSE alone for calls on those phones.
 
+## Flutter lab, attendance and notification center
+
+Flutter mobile app feature-complete for doctor, lab, and staff tools. Admin/reception workflows
+remain desktop-only.
+
+- **Result entry** (`features/lab/`). A result is autosaved 1s after its field is left (hiding the
+  keyboard counts) through `ResultDrafts`; failed saves stay on screen with Retry. The server
+  replaces `resultNotes` on every save, so the stored notes are sent back. A recorded result can
+  no longer be refused, so autosave is held while the refuse dialog is open.
+- **Done** means a non-blank value or a refusal, not `completedAt` (stamped even when a result is
+  cleared). Complete re-reads the order first: the server would reopen a cancelled one.
+- **The server's limits for the lab role:** no doctor, token, age or gender on orders or print
+  requests, and no PDF download. "Print Report" is `request_print`; the lab approves it in
+  Approvals and reception prints it. External lab dispatches do not exist on the server.
+- **`completedAt` is server local time**; `orderedAt` and the other stamps are UTC.
+- **Staff calls never open a visit:** the payload has only a token label, and labels restart for
+  each doctor.
+- Polling goes through `pollWhileVisible` (stops while the app is hidden); SSE refreshes
+  notifications at once. Mark-all-read is one POST per row.
+
 ## Architecture
 
 ```
@@ -223,6 +243,13 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 | De-duplicating enqueue (`payload.mergeKey`, 10-min window) | `notification_worker::enqueue_or_merge` |
 | Offline strip (NETWORK_ERROR → banner, auto-retry 10s) | `shared/lib/queryClient.ts` + `connectivity.ts`; UI `features/connect/components/OfflineBanner.tsx` mounted in `app/AppShell.tsx` |
 | Flutter doctor flow (queue, consult, prescription, labs, IV, history) | `flutter-app/lib/features/queue/` and `flutter-app/lib/features/consult/` |
+| Flutter lab flow (queue, result entry, completed) | `flutter-app/lib/features/lab/` |
+| Flutter print approvals | `flutter-app/lib/features/print_approvals/` |
+| Flutter attendance (check-in, End Shift) | `flutter-app/lib/features/attendance/` |
+| Flutter notification center, ringer, listener | `flutter-app/lib/features/notifications/` |
+| Flutter profile | `flutter-app/lib/features/profile/` |
+| Flutter routes and bottom nav per role | `flutter-app/lib/app/shell_routes.dart` |
+| Flutter sign-in / server address | `flutter-app/lib/features/auth/`, `features/connect/` |
 
 ## Common pitfalls
 
@@ -276,6 +303,9 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 
 16. **staff_call uses flutter_callkit_incoming, everything else uses flutter_local_notifications —
     do not mix channels.**
+
+17. **No `#[serde(alias = "snake_case")]` on HTTP inputs.** `dispatch::with_aliases` already sends
+    both spellings; an alias makes the field a duplicate and every HTTP call fails.
 
 ## Known tech debt
 

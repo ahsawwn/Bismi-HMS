@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../shared/models/lab_order.dart';
@@ -14,9 +15,9 @@ class LabCompletedScreen extends ConsumerWidget {
     return AsyncList<List<LabOrderSummary>>(
       value: ref.watch(labOrdersProvider),
       onRefresh: () => ref.refresh(labOrdersProvider.future),
-      empty: (_) => 'No completed lab orders.',
+      empty: (_) => 'No orders completed today.',
       items: (orders) => [
-        for (final order in completedOrders(orders))
+        for (final order in completedOn(orders, DateTime.now()))
           Card(
             child: ListTile(
               leading: const Icon(Icons.task_alt),
@@ -24,7 +25,8 @@ class LabCompletedScreen extends ConsumerWidget {
               subtitle: Text(
                 'Visit #${order.visitId} · ${testsText(order.testCount)}',
               ),
-              trailing: Text((order.completedAt ?? '').split(' ').first),
+              trailing: Text(localClock(order.completedAt)),
+              onTap: () => context.push('/lab/order/${order.id}'),
             ),
           ),
       ],

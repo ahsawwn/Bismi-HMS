@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../shared/models/lab_order.dart';
 import '../../shared/time.dart';
 import '../../shared/widgets/async_list.dart';
+import '../../shared/widgets/status_badge.dart';
 import 'lab_api.dart';
 import 'lab_groups.dart';
 
@@ -24,34 +25,42 @@ class LabQueueScreen extends ConsumerWidget {
   }
 }
 
+/// The server tells lab staff the patient and the visit, not the doctor or the
+/// token.
 class _VisitCard extends StatelessWidget {
   const _VisitCard(this.group);
 
   final LabVisitGroup group;
 
   @override
-  Widget build(BuildContext context) => Card(
-    child: Column(
-      children: [
-        ListTile(
-          title: Text(group.patientName),
-          subtitle: Text(
-            'Visit #${group.visitId} · ${testsText(group.testCount)}',
-          ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push('/lab/visit/${group.visitId}'),
-        ),
-        for (final order in group.orders)
+  Widget build(BuildContext context) {
+    void open(LabOrderSummary order) => context.push('/lab/order/${order.id}');
+    final single = group.orders.length == 1;
+    return Card(
+      child: Column(
+        children: [
           ListTile(
-            dense: true,
-            leading: const Icon(Icons.science_outlined),
-            title: Text('Order #${order.id} · ${testsText(order.testCount)}'),
+            title: Text(group.patientName),
             subtitle: Text(
-              order.status == LabStatus.inProgress ? 'In progress' : 'Ordered',
+              'Visit #${group.visitId} · ${testsText(group.testCount)}',
             ),
-            trailing: Text(waitText(order.orderedAt)),
+            trailing: StatusBadge('Oldest: ${waitText(group.oldestAt)}'),
+            onTap: () => open(group.orders.first),
           ),
-      ],
-    ),
-  );
+          if (!single)
+            for (final order in group.orders)
+              ListTile(
+                dense: true,
+                leading: const Icon(Icons.science_outlined),
+                title: Text(
+                  'Order #${order.id} · ${testsText(order.testCount)}',
+                ),
+                subtitle: Text(waitText(order.orderedAt)),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => open(order),
+              ),
+        ],
+      ),
+    );
+  }
 }

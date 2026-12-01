@@ -42,7 +42,7 @@ pub struct CloseShift {
     pub actual_cash_paise: i64,
     pub notes: Option<String>,
     /// Reception-issued 6-digit code; required for everyone except admin.
-    #[serde(default, alias = "otp_code")]
+    #[serde(default)]
     pub otp_code: Option<String>,
 }
 
