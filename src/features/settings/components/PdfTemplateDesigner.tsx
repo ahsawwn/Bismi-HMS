@@ -3,6 +3,7 @@ import type { Template, UIOptions } from "@pdfme/common";
 import type { Designer as DesignerInstance } from "@pdfme/ui";
 
 import { pdfmePluginMap } from "@/shared/lib/pdf";
+import { loadPdfFonts } from "@/shared/lib/pdfFonts";
 
 interface Props {
   template: Template;
@@ -54,9 +55,10 @@ export default function PdfTemplateDesigner({ template, onChange, accent }: Prop
   useEffect(() => {
     let active = true;
     void (async () => {
-      const [{ Designer }, schemas] = await Promise.all([
+      const [{ Designer }, schemas, font] = await Promise.all([
         import("@pdfme/ui"),
         import("@pdfme/schemas"),
+        loadPdfFonts(),
       ]);
       if (!active || !container.current) return;
       designer.current?.destroy();
@@ -64,7 +66,7 @@ export default function PdfTemplateDesigner({ template, onChange, accent }: Prop
         domContainer: container.current,
         template: latestTemplate.current,
         plugins: pdfmePluginMap(schemas),
-        options: designerOptions(latestAccent.current),
+        options: { ...designerOptions(latestAccent.current), font },
       });
       designer.current.onChangeTemplate((next) => {
         lastEmitted.current = JSON.stringify(next);

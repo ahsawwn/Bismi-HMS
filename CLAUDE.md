@@ -227,6 +227,9 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 | PDF builders | `src-tauri/src/reports/pdf.rs` |
 | PDF templates / engine | `src-tauri/src/services/pdf_template_service.rs` |
 | PDF renderer entry point | `src/shared/lib/pdf.ts` (`renderPdf`) |
+| Lab report fonts (Source Sans 3, OFL) | `src/assets/fonts/source-sans-3/`, loaded by `src/shared/lib/pdfFonts.ts` |
+| Lab report template | `src-tauri/src/pdf_builtins/lab_report_a4.json` (generated from `scripts/lab-report-builtin.mjs`) |
+| Lab report layout (grouping, page breaks, trend SVG) | `src/shared/lib/labReport/` |
 | Template designer | `src/features/settings/PdfTemplateEditorPage.tsx` |
 | Engine verification procedure | `docs/pdf-template-verification.md` |
 | Auth guard (backend) | `src-tauri/src/auth.rs` → `require_any`, `require_authenticated` |
@@ -320,6 +323,11 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
     or complete twice. Completing stays an explicit tap; results are autosaved, so flipping the
     status on the last one would announce half-typed values. Payload keys are snake_case.
 
+19. **Lab report PDF uses Source Sans 3 bundled font, no hospital header (letterhead is
+    pre-printed), 55mm top reserve on page 1.** Pages 2+ start at 15mm. This is the pdfme
+    `lab_report_a4` template, repeated per test by `shared/lib/labReport`; printed lab reports
+    stay on the Rust builder until a data provider is wired and the kind is verified.
+
 ## Known tech debt
 
 - **Infinix/Tecno XOS freezes backgrounded apps** ("Hiber" kills sockets despite a foreground
@@ -373,7 +381,7 @@ Vite modules, zero failed requests).
   Procedure and checklist: `docs/pdf-template-verification.md`.
 - `httpCall()` prefixes `/api`, so TS paths omit it: `/pdf/save` reaches
   `POST /api/pdf/save`.
-- pdfme v6: templates use `schemas: [[...]]`; register `text/image/line/rectangle`
+- pdfme v6: templates use `schemas: [[...]]`; register `text/image/line/rectangle/svg`
   from `@pdfme/schemas`; `Designer` takes `domContainer` and exposes
   `onChangeTemplate(fn)` as a method, not a prop.
 - The pdfme image plugin rejects SVG data URIs (`SOI not found in JPEG`) — rasterise

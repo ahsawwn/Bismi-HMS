@@ -163,6 +163,17 @@ A print packet is ready only when the consultation has `completed_at` and every 
 
 **Desk printing and report styling.** A local Tauri host spools 80mm token slips and invoice receipts through `print_delivery::{print_token_slip, print_invoice_receipt, print_invoice_document}`; a print is marked only after the spool command exits successfully, and LAN browsers download the same PDF bytes from named routes. `print.auto_token_slip` defaults to true, and `print.invoice_format` (`80mm` or `half-a4`) is a default that billing screens can override per invoice. All A4/half-A4 documents share `reports/pdf.rs` design primitives (header band, accent sections, summary cards, alternating table rows, status badges); clinical sheets still omit every money field.
 
+## Lab report printing
+
+The pdfme `lab_report_a4` template assumes **pre-printed letterhead**: no hospital name, address, logo, header or footer, and the top 55 mm of page 1 stay blank. Only page 1 is on letterhead, so later pages start at 15 mm with "Continued from page N". The only text below the body is "Page X of Y".
+
+- **Template and layout.** `scripts/lab-report-builtin.mjs` generates the JSON. The patient block, signature block and page number sit where they print; the elements from `categoryBand` down are style samples. `src/shared/lib/labReport/expand.ts` repeats them per category, profile and test and returns finished pages, so fonts, column widths and the top reserve stay tunable in the designer. Keep the element names: a template without them renders as plain pdfme.
+- **Page breaks.** A category that fits on a page is kept whole; otherwise it splits between test rows and repeats its header with "(continued)". Rows are 5 mm; a row grows only when its text would be cut off. The signature takes a page of its own when the last page has no room.
+- **Input.** Flat fields plus `tests` (array or JSON text), validated in `labReport/data.ts`. Flags come from the input or from `refMin`/`refMax`; no range or no number means no flag. A test with at least one earlier result gets a sparkline and a chart.
+- **Plain paper.** `show_hospital_header: true` with `hospital_name`/`hospital_address` prints them in the reserve. Default off.
+- **Fonts.** Source Sans 3 (SIL OFL, licence beside the files). Its default figures are tabular. If a file cannot be loaded, pdfme's built-in Roboto is used.
+- **Status.** The print inbox, the desktop spooler and the lab download still use Rust `build_lab_report`, which prints its own header. This template reaches paper only once a data provider is wired to those paths.
+
 ## Consult flow
 
 Reception captures the patient and optional **Reception notes** (`visits.notes`, free text). The doctor opens the consult from their own queue: the doctor id comes from the token (and, for doctors, from `useAuth().user.doctorId`), so no dialog asks for it. `ConsultationDialog` shows the patient and reception notes read-only (`ConsultPatientBlock`) and asks only for the doctor's own fields: **Chief complaints (doctor)**, examination notes, diagnosis, advice and an optional follow-up.
