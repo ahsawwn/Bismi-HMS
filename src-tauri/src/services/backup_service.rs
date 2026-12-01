@@ -8,7 +8,7 @@ use crate::db::{
 };
 use crate::errors::AppError;
 use crate::models::backup::RestoreResult;
-use crate::services::{audit_service, lan_guard};
+use crate::services::{audit_service, lan_guard, raast_qr};
 
 fn stamp() -> String {
     Local::now().format("%Y%m%d_%H%M%S_%3f").to_string()
@@ -214,7 +214,11 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
         | "queue.display_show_full_name"
         | "print.auto_token_slip"
         | "print.auto_invoice_receipt"
-        | "print.thermal_logo_enabled" => {
+        | "print.thermal_logo_enabled"
+        | "raast.enabled"
+        | "payment.jazzcash_enabled"
+        | "payment.easypaisa_enabled"
+        | "payments.require_reference_for_non_cash" => {
             if trimmed != "true" && trimmed != "false" {
                 return Err(AppError::Validation(format!("{key} must be true or false")));
             }
@@ -231,6 +235,22 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
             if trimmed.chars().count() > limit {
                 return Err(AppError::Validation(format!(
                     "{key} must be at most {limit} characters"
+                )));
+            }
+        }
+        "raast.merchant_id" => text_limit(key, trimmed, 40)?,
+        "raast.merchant_name" => text_limit(key, trimmed, 25)?,
+        "raast.merchant_city" => text_limit(key, trimmed, 15)?,
+        "raast.mcc" => {
+            if trimmed.len() != 4 || !trimmed.bytes().all(|byte| byte.is_ascii_digit()) {
+                return Err(AppError::Validation("raast.mcc must be 4 digits".into()));
+            }
+        }
+        "payment.jazzcash_number" | "payment.easypaisa_number" => {
+            let allowed = |byte: u8| byte.is_ascii_digit() || matches!(byte, b'+' | b'-' | b' ');
+            if trimmed.len() > 20 || !trimmed.bytes().all(allowed) {
+                return Err(AppError::Validation(format!(
+                    "{key} must be a phone number of at most 20 characters"
                 )));
             }
         }
@@ -284,6 +304,17 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
     Ok(())
 }
 
+/// Printable ASCII: these values end up inside a QR payment code.
+fn text_limit(key: &str, value: &str, max: usize) -> Result<(), AppError> {
+    let printable = |byte: u8| byte.is_ascii_graphic() || byte == b' ';
+    if value.len() > max || !value.bytes().all(printable) {
+        return Err(AppError::Validation(format!(
+            "{key} must be at most {max} English letters, digits or symbols"
+        )));
+    }
+    Ok(())
+}
+
 pub fn set_setting(
     db_path: &Path,
     key: &str,
@@ -298,6 +329,9 @@ pub fn set_setting(
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction()?;
     settings_repo::set(&transaction, key, &normalized)?;
+    if key.starts_with("raast.") {
+        raast_qr::assert_ready(&transaction)?;
+    }
     audit_service::record_in(
         &transaction,
         "settings.updated",

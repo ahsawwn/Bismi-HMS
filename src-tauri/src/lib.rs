@@ -63,6 +63,11 @@ use crate::commands::owner::get_owner_ops;
 use crate::commands::patients::{
     create_patient, get_patient, list_patients, search_patients, update_patient,
 };
+use crate::commands::payments::{
+    generate_raast_qr, get_charge_state, get_payment_preferences, get_payments_summary,
+    get_shift_close_summary, list_charge_payments, list_payments, list_visit_payments,
+    record_payment, reverse_payment, void_visit_charge,
+};
 use crate::commands::payroll::{create_salary_payment, delete_salary_payment, list_payroll};
 use crate::commands::pdf::{
     get_pdf_template, list_pdf_templates, reset_pdf_template, save_pdf_and_open, save_pdf_bytes,
@@ -331,6 +336,17 @@ pub fn run() {
             set_visit_status,
             add_visit_charge,
             delete_visit_charge,
+            record_payment,
+            reverse_payment,
+            void_visit_charge,
+            get_charge_state,
+            list_charge_payments,
+            list_visit_payments,
+            list_payments,
+            get_payments_summary,
+            get_shift_close_summary,
+            get_payment_preferences,
+            generate_raast_qr,
             delete_visit,
             generate_shift_report,
             generate_daily_report,

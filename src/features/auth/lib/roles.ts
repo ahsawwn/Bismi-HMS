@@ -23,6 +23,7 @@ export const DOCTOR_QUEUE_ROLES: readonly Role[] = ["admin", "doctor"];
 const FINANCE_PATHS = [
   "/dashboard",
   "/invoices",
+  "/payments",
   "/income",
   "/expenses",
   "/daily-records",

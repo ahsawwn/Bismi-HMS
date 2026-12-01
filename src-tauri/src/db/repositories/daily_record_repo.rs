@@ -1,6 +1,7 @@
 use rusqlite::{params, Connection, OptionalExtension, Row};
 
 use crate::errors::AppError;
+use crate::db::repositories::payment_repo;
 use crate::models::daily_record::{DailyRecord, DailyShift};
 
 const COLUMNS: &str =
@@ -166,17 +167,10 @@ pub fn shift_opening_total(connection: &Connection, date: &str) -> Result<i64, A
     )?)
 }
 
+/// Money received from patients on a business date: every ledger row of that
+/// date's shifts, reversals included as negative amounts.
 pub fn charge_income_total(connection: &Connection, date: &str) -> Result<i64, AppError> {
-    Ok(connection.query_row(
-        "SELECT COALESCE(SUM(c.amount_paise), 0) FROM visit_charges c \
-         JOIN visits v ON v.id = c.visit_id \
-         JOIN shifts s ON s.id = v.shift_id \
-         WHERE s.business_date = ?1 AND v.status != 'cancelled' \
-           AND c.voided_at IS NULL \
-           AND c.paid_method IN ('cash', 'card', 'online')",
-        params![date],
-        |row| row.get(0),
-    )?)
+    Ok(payment_repo::totals_for_date(connection, date)?.total())
 }
 
 pub fn misc_income_total(connection: &Connection, date: &str) -> Result<i64, AppError> {

@@ -94,6 +94,7 @@ fn send_sample_escpos_receipts() {
             description: "Consultation".into(),
             amount_paise: 50_000,
             paid_method: Some("cash".into()),
+            paid_reference: None,
         },
         "verifier",
     )

@@ -5,6 +5,9 @@ export type StatusKind =
   | "draft"
   | "finalized"
   | "paid"
+  | "partial"
+  | "unpaid"
+  | "voided"
   | "pending"
   | "overdue"
   | "active"
@@ -14,6 +17,9 @@ const styles: Record<StatusKind, string> = {
   draft: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
   finalized: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
   paid: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
+  partial: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
+  unpaid: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200",
+  voided: "bg-muted text-muted-foreground",
   pending: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200",
   overdue: "bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-200",
   active: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",

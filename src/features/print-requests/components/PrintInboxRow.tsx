@@ -5,6 +5,7 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { PRINT_KIND_LABELS, visitLine, type PrintRequest } from "../schemas/printRequestSchema";
+import { VisitChargesSummary } from "./VisitChargesSummary";
 
 interface PrintInboxRowProps {
   request: PrintRequest;
@@ -25,6 +26,8 @@ export function PrintInboxRow({
 }: PrintInboxRowProps) {
   const clinicalPdf = request.kind === "lab_report" || request.kind === "prescription";
   const billingHandoff = request.kind === "billing_handoff";
+  // Clinical sheets carry no money, so only bills list their charges.
+  const billed = billingHandoff || request.kind === "invoice" || request.kind === "packet";
 
   return (
     <Card>
@@ -70,6 +73,7 @@ export function PrintInboxRow({
             </Button>
           </>
         )}
+        {billed && <VisitChargesSummary visitId={request.visitId} />}
       </CardContent>
     </Card>
   );

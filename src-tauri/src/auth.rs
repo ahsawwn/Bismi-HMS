@@ -49,7 +49,8 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "delete_roster_entry" => &ADMIN_ONLY,
 
         "create_patient" | "update_patient" | "create_visit" | "set_visit_status"
-        | "add_visit_charge" | "open_shift" | "create_ward" | "update_ward"
+        | "add_visit_charge" | "record_payment" | "reverse_payment" | "void_visit_charge"
+        | "get_payment_preferences" | "generate_raast_qr" | "open_shift" | "create_ward" | "update_ward"
         | "create_bed" | "update_bed" | "admit_patient" | "discharge_patient"
         | "transfer_patient" | "get_print_preferences" | "list_pending_iv_recordings"
         | "convert_iv_to_ipd"
@@ -63,7 +64,9 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "generate_invoice_receipt" | "generate_invoice_document"
         // Desktop-only print commands have no HTTP dispatcher arm.
         | "print_invoice_receipt" | "print_invoice_document" | "global_search"
-        | "get_active_shift" | "list_shifts" => &FINANCE_ROLES,
+        | "get_active_shift" | "list_shifts" | "get_charge_state" | "list_charge_payments"
+        | "list_visit_payments" | "list_payments" | "get_payments_summary"
+        | "get_shift_close_summary" => &FINANCE_ROLES,
         "get_current_shift" | "list_shift_definitions" | "get_pdf_template"
         | "get_pdf_engine" | "save_pdf_bytes" => &ALL_ROLES,
 

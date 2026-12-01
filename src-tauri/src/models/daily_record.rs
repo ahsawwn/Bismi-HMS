@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::models::expense::Expense;
 use crate::models::income::Income;
+use crate::models::payment::MethodTotals;
 use crate::models::salary_payment::SalaryPayment;
 
 #[derive(Debug, Clone, Serialize)]
@@ -40,6 +41,7 @@ pub struct DailyRecordDetail {
     pub shifts: Vec<DailyShift>,
     pub open_shift_ids: Vec<i64>,
     pub charge_income_paise: i64,
+    pub receipts_by_method: MethodTotals,
     pub misc_income_paise: i64,
     pub misc_income: Vec<Income>,
     pub expenses: Vec<Expense>,

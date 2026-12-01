@@ -11,11 +11,13 @@ pub fn visit_totals(connection: &Connection, date: &str) -> Result<(i64, i64, i6
     Ok(connection.query_row(
         "SELECT COUNT(*), \
          COALESCE(SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END), 0), \
-         COALESCE(SUM(total), 0), COALESCE(SUM(cash), 0) \
+         COALESCE(SUM(total), 0), \
+         (SELECT COALESCE(SUM(p.amount_paise), 0) FROM payments p \
+            JOIN shifts s ON s.id = p.shift_id \
+            WHERE p.method = 'cash' AND s.business_date = ?1) \
          FROM ( \
            SELECT v.id, v.status, \
-             COALESCE(SUM(c.amount_paise), 0) AS total, \
-             COALESCE(SUM(CASE WHEN c.paid_method = 'cash' THEN c.amount_paise ELSE 0 END), 0) AS cash \
+             COALESCE(SUM(c.amount_paise), 0) AS total \
            FROM visits v JOIN shifts s ON s.id = v.shift_id \
            LEFT JOIN visit_charges c ON c.visit_id = v.id AND c.voided_at IS NULL \
            WHERE s.business_date = ?1 \

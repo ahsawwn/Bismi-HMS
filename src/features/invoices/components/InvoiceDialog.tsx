@@ -3,6 +3,11 @@ import { format, parseISO } from "date-fns";
 import { Printer } from "lucide-react";
 import { toast } from "sonner";
 
+import { usePermissions } from "@/features/auth/hooks/usePermissions";
+import { ChargeBalance } from "@/features/payments/components/ChargeBalance";
+import { PaymentHistory } from "@/features/payments/components/PaymentHistory";
+import { CollectPaymentDialog } from "@/features/visits/components/CollectPaymentDialog";
+import type { VisitCharge } from "@/features/visits/schemas/visitSchema";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -29,6 +34,8 @@ export function InvoiceDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const [printing, setPrinting] = useState(false);
+  const [collecting, setCollecting] = useState<VisitCharge | null>(null);
+  const { canCollect } = usePermissions();
   const detail = useInvoice(invoice?.id ?? 0);
 
   if (!invoice) return null;
@@ -49,7 +56,7 @@ export function InvoiceDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>{invoice.invoiceNumber}</DialogTitle>
           <DialogDescription>
@@ -75,8 +82,7 @@ export function InvoiceDialog({
                   <tr>
                     <th className="px-3 py-2 text-left">Category</th>
                     <th className="px-3 py-2 text-left">Description</th>
-                    <th className="px-3 py-2 text-left">Payment</th>
-                    <th className="px-3 py-2 text-right">Amount</th>
+                    <th className="px-3 py-2 text-right">Payment</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -84,20 +90,33 @@ export function InvoiceDialog({
                     <tr key={charge.id} className="border-t">
                       <td className="px-3 py-2">{charge.category}</td>
                       <td className="px-3 py-2">{charge.description}</td>
-                      <td className="px-3 py-2">{charge.paidMethod ?? "—"}</td>
-                      <td className="px-3 py-2 text-right tabular-nums">
-                        {formatMoney(charge.amountPaise)}
+                      <td className="px-3 py-2 text-right">
+                        <ChargeBalance charge={charge} />
+                        {canCollect && charge.balancePaise > 0 && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            className="ml-2"
+                            onClick={() => setCollecting(charge)}
+                          >
+                            {charge.paidPaise > 0 ? "+ Add Payment" : "Collect Payment"}
+                          </Button>
+                        )}
+                        <div className="mt-2 text-left">
+                          <PaymentHistory chargeId={charge.id} />
+                        </div>
                       </td>
                     </tr>
                   ))}
                 </tbody>
                 <tfoot className="border-t bg-muted/30">
                   <tr>
-                    <td className="px-3 py-2 font-medium" colSpan={3}>
+                    <td className="px-3 py-2 font-medium" colSpan={2}>
                       Total
                     </td>
                     <td className="px-3 py-2 text-right font-semibold tabular-nums">
-                      {formatMoney(detail.data.totalPaise)}
+                      {formatMoney(detail.data.totalPaise)} · Balance{" "}
+                      {formatMoney(detail.data.charges.reduce((sum, c) => sum + c.balancePaise, 0))}
                     </td>
                   </tr>
                 </tfoot>
@@ -112,6 +131,9 @@ export function InvoiceDialog({
           </Button>
         </DialogFooter>
       </DialogContent>
+      {collecting && (
+        <CollectPaymentDialog charge={collecting} onClose={() => setCollecting(null)} />
+      )}
     </Dialog>
   );
 }

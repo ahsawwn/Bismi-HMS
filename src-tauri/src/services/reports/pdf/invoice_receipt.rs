@@ -8,9 +8,12 @@ use rusqlite::Connection;
 
 use crate::db::{
     self,
-    repositories::{doctor_repo, lab_repo, patient_repo, settings_repo, shift_repo, visit_repo},
+    repositories::{
+        doctor_repo, lab_repo, patient_repo, payment_repo, settings_repo, shift_repo, visit_repo,
+    },
 };
 use crate::errors::AppError;
+use crate::models::payment::METHODS;
 use crate::models::visit::VisitCharge;
 use crate::reports::pdf::format_pkr;
 use crate::services::reports::escpos_receipt;
@@ -96,22 +99,15 @@ fn model(connection: &Connection, visit_id: i64) -> Result<InvoiceReceipt, AppEr
             }
         })
         .collect();
-    let payments = ["cash", "card", "online"]
-        .into_iter()
-        .filter_map(|method| {
-            let paid: i64 = charges
-                .iter()
-                .filter(|charge| charge.paid_method.as_deref() == Some(method))
-                .map(|charge| charge.amount_paise)
-                .sum();
-            (paid > 0).then(|| (format!("Paid ({})", capitalize(method)), format_pkr(paid)))
+    let received = payment_repo::totals_for_invoice(connection, visit_id)?;
+    let payments = METHODS
+        .iter()
+        .filter_map(|(method, label)| {
+            let paid = received.get(method);
+            (paid > 0).then(|| (format!("Paid ({label})"), format_pkr(paid)))
         })
         .collect();
-    let balance: i64 = charges
-        .iter()
-        .filter(|charge| charge.is_unpaid())
-        .map(|charge| charge.amount_paise)
-        .sum();
+    let balance: i64 = charges.iter().map(|charge| charge.balance_paise).sum();
     let registration = [
         setting("hospital.reg_no", "")?,
         setting("hospital.gst_no", "")?,
@@ -262,14 +258,6 @@ fn profile_lines(
     Ok(lines)
 }
 
-fn capitalize(value: &str) -> String {
-    let mut characters = value.chars();
-    match characters.next() {
-        Some(first) => first.to_uppercase().collect::<String>() + characters.as_str(),
-        None => String::new(),
-    }
-}
-
 /// Keep the date short enough for the right column of a compact 80mm row.
 fn display_invoice_date(value: &str) -> String {
     NaiveDateTime::parse_from_str(value, "%Y-%m-%d %H:%M:%S")
@@ -397,6 +385,7 @@ mod tests {
                 description: "Consultation fee".into(),
                 amount_paise: 50_000,
                 paid_method: Some("cash".into()),
+                paid_reference: None,
             },
             "tester",
         )
@@ -409,6 +398,7 @@ mod tests {
                 description: "CBC".into(),
                 amount_paise: 30_000,
                 paid_method: Some("card".into()),
+                paid_reference: Some("A1".into()),
             },
             "tester",
         )
@@ -421,6 +411,7 @@ mod tests {
                 description: "Saline".into(),
                 amount_paise: 15_000,
                 paid_method: None,
+                paid_reference: None,
             },
             "tester",
         )

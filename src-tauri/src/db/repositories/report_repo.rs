@@ -63,6 +63,8 @@ pub fn visits_between(
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 
+/// Visits, completed visits, billed total and cash received. Billed follows the
+/// visit's date, cash the date it was received.
 pub fn totals_between(
     connection: &Connection,
     start: &str,
@@ -70,10 +72,12 @@ pub fn totals_between(
 ) -> Result<(i64, i64, i64, i64), AppError> {
     Ok(connection.query_row(
         "SELECT COUNT(*), COALESCE(SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END), 0), \
-         COALESCE(SUM(total), 0), COALESCE(SUM(cash), 0) \
+         COALESCE(SUM(total), 0), \
+         (SELECT COALESCE(SUM(p.amount_paise), 0) FROM payments p \
+            JOIN shifts s ON s.id = p.shift_id \
+            WHERE p.method = 'cash' AND s.business_date BETWEEN ?1 AND ?2) \
          FROM ( \
-           SELECT v.id, v.status, COALESCE(SUM(c.amount_paise), 0) AS total, \
-             COALESCE(SUM(CASE WHEN c.paid_method = 'cash' THEN c.amount_paise ELSE 0 END), 0) AS cash \
+           SELECT v.id, v.status, COALESCE(SUM(c.amount_paise), 0) AS total \
            FROM visits v JOIN shifts s ON s.id = v.shift_id \
            LEFT JOIN visit_charges c ON c.visit_id = v.id AND c.voided_at IS NULL \
            WHERE s.business_date BETWEEN ?1 AND ?2 \
@@ -90,10 +94,11 @@ pub fn shift_totals(
 ) -> Result<(i64, i64, i64, i64), AppError> {
     Ok(connection.query_row(
         "SELECT COUNT(*), COALESCE(SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END), 0), \
-         COALESCE(SUM(total), 0), COALESCE(SUM(cash), 0) \
+         COALESCE(SUM(total), 0), \
+         (SELECT COALESCE(SUM(p.amount_paise), 0) FROM payments p \
+            WHERE p.method = 'cash' AND p.shift_id = ?1) \
          FROM ( \
-           SELECT v.id, v.status, COALESCE(SUM(c.amount_paise), 0) AS total, \
-             COALESCE(SUM(CASE WHEN c.paid_method = 'cash' THEN c.amount_paise ELSE 0 END), 0) AS cash \
+           SELECT v.id, v.status, COALESCE(SUM(c.amount_paise), 0) AS total \
            FROM visits v LEFT JOIN visit_charges c ON c.visit_id = v.id AND c.voided_at IS NULL \
            WHERE v.shift_id = ?1 GROUP BY v.id \
          ) WHERE status != 'cancelled'",
@@ -164,7 +169,12 @@ pub fn doctor_rows_between(
 ) -> Result<Vec<(String, i64, i64, i64)>, AppError> {
     let mut statement = connection.prepare(
         "SELECT d.name, COUNT(DISTINCT v.id), COALESCE(SUM(c.amount_paise), 0), \
-         COALESCE(SUM(CASE WHEN c.paid_method = 'cash' THEN c.amount_paise ELSE 0 END), 0) \
+         (SELECT COALESCE(SUM(p.amount_paise), 0) FROM payments p \
+            JOIN shifts ps ON ps.id = p.shift_id \
+            JOIN visit_charges pc ON pc.id = p.charge_id \
+            JOIN visits pv ON pv.id = pc.visit_id \
+            WHERE p.method = 'cash' AND pv.doctor_id = d.id \
+              AND ps.business_date BETWEEN ?1 AND ?2) \
          FROM visits v JOIN shifts s ON s.id = v.shift_id \
          JOIN doctors d ON d.id = v.doctor_id \
          LEFT JOIN visit_charges c ON c.visit_id = v.id AND c.voided_at IS NULL \

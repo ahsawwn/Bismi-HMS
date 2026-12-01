@@ -1,6 +1,8 @@
 use rusqlite::{params, Connection, OptionalExtension, Row};
 
 use crate::errors::AppError;
+use crate::db::repositories::payment_repo;
+use crate::models::payment::CASH;
 use crate::models::shift::{CloseShift, OpenShift, Shift};
 
 const COLUMNS: &str = "id, shift_type, business_date, opened_at, opened_by, opening_cash_paise, \
@@ -77,26 +79,24 @@ pub fn close(
     find_by_id(connection, input.shift_id)?.ok_or_else(|| AppError::NotFound("closed shift".into()))
 }
 
+/// What the drawer should hold: opening cash, plus cash received by this shift
+/// (less cash returned), less expenses paid out of it. No other method counts.
 pub fn expected_cash(connection: &Connection, shift_id: i64) -> Result<i64, AppError> {
     let opening: i64 = connection.query_row(
         "SELECT opening_cash_paise FROM shifts WHERE id = ?1",
         params![shift_id],
         |row| row.get(0),
     )?;
-    let cash_charges: i64 = connection.query_row(
-        "SELECT COALESCE(SUM(c.amount_paise), 0) FROM visit_charges c \
-         JOIN visits v ON v.id = c.visit_id \
-         WHERE v.shift_id = ?1 AND c.paid_method = 'cash' AND v.status != 'cancelled' \
-           AND c.voided_at IS NULL",
-        params![shift_id],
-        |row| row.get(0),
-    )?;
-    let shift_expenses: i64 = connection.query_row(
+    let cash = payment_repo::totals_for_shift(connection, shift_id)?.get(CASH);
+    Ok(opening + cash - expenses_total(connection, shift_id)?)
+}
+
+pub fn expenses_total(connection: &Connection, shift_id: i64) -> Result<i64, AppError> {
+    Ok(connection.query_row(
         "SELECT COALESCE(SUM(amount_paise), 0) FROM expenses WHERE shift_id = ?1",
         params![shift_id],
         |row| row.get(0),
-    )?;
-    Ok(opening + cash_charges - shift_expenses)
+    )?)
 }
 
 /// Business date of the open shift, used by clinical side effects that post to
@@ -123,7 +123,8 @@ pub fn is_open(connection: &Connection, shift_id: i64) -> Result<bool, AppError>
 pub fn linked_count(connection: &Connection, shift_id: i64) -> Result<i64, AppError> {
     Ok(connection.query_row(
         "SELECT (SELECT COUNT(*) FROM visits WHERE shift_id = ?1) \
-              + (SELECT COUNT(*) FROM expenses WHERE shift_id = ?1)",
+              + (SELECT COUNT(*) FROM expenses WHERE shift_id = ?1) \
+              + (SELECT COUNT(*) FROM payments WHERE shift_id = ?1)",
         params![shift_id],
         |row| row.get(0),
     )?)

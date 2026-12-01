@@ -8,6 +8,7 @@ import {
 } from "@/shared/schemas/primitives";
 import { expenseSchema } from "@/features/expenses/schemas/expenseSchema";
 import { shiftCodeSchema } from "@/features/shifts/schemas/shiftSchema";
+import { methodTotalsSchema } from "@/features/payments/schemas/paymentSchema";
 import { incomeSchema } from "@/features/income/schemas/incomeSchema";
 import { salaryPaymentSchema } from "@/features/payroll/schemas/payrollSchema";
 
@@ -15,7 +16,8 @@ export const dailyRecordSchema = z.object({
   id: idSchema,
   businessDate: businessDateSchema,
   openingBalancePaise: signedMoneyPaiseSchema,
-  totalIncomePaise: moneyPaiseSchema,
+  // Refunds can outweigh the day's receipts.
+  totalIncomePaise: signedMoneyPaiseSchema,
   totalExpensePaise: moneyPaiseSchema,
   totalPayrollPaise: moneyPaiseSchema,
   closingBalancePaise: signedMoneyPaiseSchema,
@@ -44,7 +46,8 @@ export const dailyRecordDetailSchema = z.object({
   record: dailyRecordSchema,
   shifts: z.array(dailyShiftSchema),
   openShiftIds: z.array(idSchema),
-  chargeIncomePaise: moneyPaiseSchema,
+  chargeIncomePaise: signedMoneyPaiseSchema,
+  receiptsByMethod: methodTotalsSchema,
   miscIncomePaise: moneyPaiseSchema,
   miscIncome: z.array(incomeSchema),
   expenses: z.array(expenseSchema),

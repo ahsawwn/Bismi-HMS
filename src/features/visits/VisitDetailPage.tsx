@@ -26,11 +26,8 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/card";
 import { Skeleton } from "@/shared/components/ui/skeleton";
-import { formatMoney } from "@/shared/lib/utils";
-import { AddChargeDialog } from "./components/AddChargeDialog";
-import {
-  useDeleteVisit, useDeleteVisitCharge, useSetVisitStatus, useVisit,
-} from "./hooks/useVisits";
+import { ChargesCard } from "./components/ChargesCard";
+import { useDeleteVisit, useSetVisitStatus, useVisit } from "./hooks/useVisits";
 import type { VisitStatus } from "./schemas/visitSchema";
 import { PageContainer } from "@/shared/components/layout/PageContainer";
 
@@ -45,7 +42,6 @@ export default function VisitDetailPage() {
   const visit = useVisit(visitId);
   const shifts = useShifts();
   const setStatus = useSetVisitStatus();
-  const deleteCharge = useDeleteVisitCharge();
   const deleteVisit = useDeleteVisit();
 
   if (!Number.isInteger(visitId) || visitId <= 0) {
@@ -59,7 +55,6 @@ export default function VisitDetailPage() {
   }
 
   const detail = visit.data;
-  const charges = detail.charges ?? [];
   const shift = shifts.data?.find((item) => item.id === detail.shiftId);
   const readOnly = Boolean(shift?.closedAt) || detail.status === "cancelled";
 
@@ -178,7 +173,8 @@ export default function VisitDetailPage() {
                 <AlertDialogHeader>
                   <AlertDialogTitle>Delete this visit?</AlertDialogTitle>
                   <AlertDialogDescription>
-                    "All charges and clinical records on this visit will be removed. This cannot be undone."
+                    All charges and clinical records on this visit will be removed. This cannot be undone.
+                    A visit that ever took a payment cannot be deleted.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -203,65 +199,7 @@ export default function VisitDetailPage() {
         </CardContent>
       </Card>
 
-      {canViewBilling && (
-        <Card>
-          <CardHeader>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <CardTitle>Charges</CardTitle>
-                <p className="text-sm text-muted-foreground">Total {formatMoney(detail.totalPaise ?? 0)}</p>
-              </div>
-              {!readOnly && <AddChargeDialog visitId={visitId} />}
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {readOnly && (
-              <p className="rounded-md bg-muted p-3 text-xs text-muted-foreground">
-                This visit is read-only because its shift is closed or the visit was cancelled.
-              </p>
-            )}
-            {charges.length === 0 && (
-              <p className="py-6 text-center text-sm text-muted-foreground">No charges yet.</p>
-            )}
-            {charges.map((charge) => (
-              <div key={charge.id} className="flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm">
-                <Badge variant="outline" className="capitalize">{charge.category.replace("_", " ")}</Badge>
-                <span className="font-medium">{charge.description}</span>
-                <span className="text-xs capitalize text-muted-foreground">{charge.paidMethod ?? "unpaid"}</span>
-                <span className="ml-auto font-medium tabular-nums">{formatMoney(charge.amountPaise)}</span>
-                {!readOnly && canDelete && (
-                  <AlertDialog>
-                    <AlertDialogTrigger asChild>
-                      <Button variant="ghost" size="icon-sm" aria-label={`Delete ${charge.description}`}>
-                        <Trash2 />
-                      </Button>
-                    </AlertDialogTrigger>
-                    <AlertDialogContent>
-                      <AlertDialogHeader>
-                        <AlertDialogTitle>Delete charge?</AlertDialogTitle>
-                        <AlertDialogDescription>Remove {charge.description} from this visit.</AlertDialogDescription>
-                      </AlertDialogHeader>
-                      <AlertDialogFooter>
-                        <AlertDialogCancel>Cancel</AlertDialogCancel>
-                        <AlertDialogAction
-                          onClick={() =>
-                            deleteCharge.mutate(charge.id, {
-                              onSuccess: () => toast.success("Charge deleted"),
-                              onError: (error) => toast.error(error.message),
-                            })
-                          }
-                        >
-                          Delete
-                        </AlertDialogAction>
-                      </AlertDialogFooter>
-                    </AlertDialogContent>
-                  </AlertDialog>
-                )}
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      )}
+      {canViewBilling && <ChargesCard visit={detail} readOnly={readOnly} />}
 
       <Card>
         <CardContent className="pt-6">

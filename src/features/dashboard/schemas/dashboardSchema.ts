@@ -8,7 +8,7 @@ export const todaySummarySchema = z.object({
   visits: z.number().int().nonnegative(),
   completedVisits: z.number().int().nonnegative(),
   revenuePaise: moneyPaiseSchema,
-  cashPaise: moneyPaiseSchema,
+  cashPaise: signedMoneyPaiseSchema,
   miscIncomePaise: moneyPaiseSchema,
   expensesPaise: moneyPaiseSchema,
   payrollPaise: moneyPaiseSchema,

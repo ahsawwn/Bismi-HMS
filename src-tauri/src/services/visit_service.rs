@@ -5,15 +5,18 @@ use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::db::{
     self,
-    repositories::{daily_record_repo, invoice_sequence_repo, patient_repo, visit_repo},
+    repositories::{
+        daily_record_repo, invoice_sequence_repo, patient_repo, payment_repo, visit_repo,
+    },
 };
 use crate::errors::AppError;
+use crate::models::payment::RecordPayment;
 use crate::models::user::{Role, SessionUser};
 use crate::models::visit::{
     ClinicalVisit, ClinicalVisitDetail, CreateVisit, CreateVisitCharge, SetVisitStatus, Visit,
     VisitCharge, VisitDetail, VisitDetailResponse, VisitListResponse,
 };
-use crate::services::{audit_service, doctor_scope, settings_service};
+use crate::services::{audit_service, doctor_scope, payment_service, settings_service};
 
 #[cfg(test)]
 mod admin_delete_tests;
@@ -166,12 +169,6 @@ pub fn add_charge(
     if input.amount_paise < 0 {
         return Err(AppError::Validation("amount cannot be negative".into()));
     }
-    if let Some(method) = input.paid_method.as_deref() {
-        if !matches!(method, "cash" | "card" | "online" | "unpaid") {
-            return Err(AppError::Validation("invalid payment method".into()));
-        }
-    }
-
     let mut connection = db::open(db_path)?;
     assert_money_mutable_on(&connection, input.visit_id)?;
     let transaction = connection.transaction()?;
@@ -187,6 +184,24 @@ pub fn add_charge(
         ),
         Some(actor),
     )?;
+    if let Some(method) = input.paid_method.filter(|method| method != "unpaid") {
+        // A free charge owes nothing, so there is no payment to record.
+        if charge.amount_paise > 0 {
+            payment_service::record_in(
+                &transaction,
+                RecordPayment {
+                    charge_id: charge.id,
+                    amount_paise: charge.amount_paise,
+                    method,
+                    reference: input.paid_reference,
+                    notes: None,
+                },
+                actor,
+            )?;
+        }
+    }
+    let charge = visit_repo::find_charge(&transaction, charge.id)?
+        .ok_or_else(|| AppError::NotFound("created charge".into()))?;
     transaction.commit()?;
     Ok(charge)
 }
@@ -197,14 +212,11 @@ pub fn delete_charge(db_path: &Path, id: i64, actor: &str) -> Result<bool, AppEr
     let charge = visit_repo::find_charge(&connection, id)?
         .ok_or_else(|| AppError::NotFound(format!("charge {id}")))?;
     assert_money_mutable_on(&connection, charge.visit_id)?;
-    if charge
-        .paid_method
-        .as_deref()
-        .is_some_and(|method| method != "unpaid")
-    {
+    // Even a fully reversed charge keeps its ledger rows, so it stays.
+    if payment_repo::exists_for_charge(&connection, id)? {
         return Err(AppError::Domain {
             code: "CHARGE_ALREADY_PAID",
-            message: "A settled charge cannot be deleted; void it only when unpaid".into(),
+            message: "A charge with payments cannot be deleted; void it instead".into(),
         });
     }
     let transaction = connection.transaction()?;
@@ -245,10 +257,19 @@ pub fn delete_visit(db_path: &Path, id: i64, actor: &str) -> Result<bool, AppErr
 
 /// Admin-only hard delete. Bypasses the desk-side freeze so a bad visit can be
 /// corrected, while preserving invoice sequence rows and non-visit history.
+/// A visit that ever took money stays: the payments ledger is append-only.
 pub fn delete_visit_as_admin(db_path: &Path, id: i64, actor: &str) -> Result<bool, AppError> {
     require_id(id)?;
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction()?;
+    if payment_repo::exists_for_visit(&transaction, id)? {
+        return Err(AppError::Domain {
+            code: "VISIT_HAS_PAYMENTS",
+            message: "A visit with payments is a financial record and cannot be deleted. \
+                      Reverse its payments and cancel it instead"
+                .into(),
+        });
+    }
     visit_repo::unlink_external_references(&transaction, id)?;
     let deleted = visit_repo::delete_visit(&transaction, id)?;
     if deleted {
@@ -473,7 +494,8 @@ mod tests {
                 category: "doctor_fee".into(),
                 description: "Consultation".into(),
                 amount_paise: 30_000,
-                paid_method: Some("cash".into()),
+                paid_method: None,
+                paid_reference: None,
             },
             "tester",
         )
@@ -608,6 +630,7 @@ mod tests {
                 description: "Consultation".into(),
                 amount_paise: 10_000,
                 paid_method: Some("unpaid".into()),
+                paid_reference: None,
             },
             "tester",
         )
@@ -640,6 +663,7 @@ mod tests {
                     description: "Late charge".into(),
                     amount_paise: 500,
                     paid_method: Some("unpaid".into()),
+                    paid_reference: None,
                 },
                 "tester",
             )
@@ -767,6 +791,7 @@ mod tests {
                 description: "Late charge".into(),
                 amount_paise: 5_000,
                 paid_method: Some("unpaid".into()),
+                paid_reference: None,
             },
             "reception",
         )
@@ -800,6 +825,7 @@ mod tests {
                     description: "After finalize".into(),
                     amount_paise: 500,
                     paid_method: Some("unpaid".into()),
+                    paid_reference: None,
                 },
                 "reception",
             )
@@ -886,6 +912,7 @@ mod tests {
                 description: "Consultation".into(),
                 amount_paise: 50_000,
                 paid_method: Some("cash".into()),
+                paid_reference: None,
             },
             "reception",
         )
@@ -898,6 +925,7 @@ mod tests {
                 description: "Saline".into(),
                 amount_paise: 5_000,
                 paid_method: Some("unpaid".into()),
+                paid_reference: None,
             },
             "reception",
         )
@@ -962,6 +990,7 @@ mod tests {
                 description: "Consultation".into(),
                 amount_paise: 30_000,
                 paid_method: Some("cash".into()),
+                paid_reference: None,
             },
             "tester",
         )

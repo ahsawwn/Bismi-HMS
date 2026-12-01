@@ -16,6 +16,7 @@ pub mod notification_repo;
 pub mod otp_repo;
 pub mod owner_repo;
 pub mod patient_repo;
+pub mod payment_repo;
 pub mod pdf_template_repo;
 pub mod pharmacy_repo;
 pub mod prescription_repo;

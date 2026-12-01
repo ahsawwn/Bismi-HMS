@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::models::payment::method_label;
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Visit {
@@ -28,18 +30,28 @@ pub struct VisitCharge {
     pub category: String,
     pub description: String,
     pub amount_paise: i64,
-    pub paid_method: Option<String>,
     pub created_at: String,
     pub voided_at: Option<String>,
     pub voided_reason: Option<String>,
+    // Computed from the payments ledger on every read; never stored.
+    pub paid_paise: i64,
+    pub balance_paise: i64,
+    pub status: &'static str,
+    /// Methods with money still on this charge, e.g. `["cash", "card"]`.
+    pub methods: Vec<String>,
 }
 
 impl VisitCharge {
-    /// A charge with no payment method has not been paid.
-    pub fn is_unpaid(&self) -> bool {
-        self.paid_method
-            .as_deref()
-            .is_none_or(|method| method == "unpaid")
+    /// "Cash", "Cash + Card", or "—" while nothing is paid.
+    pub fn payment_label(&self) -> String {
+        if self.methods.is_empty() {
+            return "—".into();
+        }
+        self.methods
+            .iter()
+            .map(|method| method_label(method))
+            .collect::<Vec<_>>()
+            .join(" + ")
     }
 }
 
@@ -133,5 +145,9 @@ pub struct CreateVisitCharge {
     pub category: String,
     pub description: String,
     pub amount_paise: i64,
+    /// Method of a full payment taken together with the charge. `None` or
+    /// "unpaid" adds the charge only; part payments go through the ledger.
     pub paid_method: Option<String>,
+    #[serde(default)]
+    pub paid_reference: Option<String>,
 }
