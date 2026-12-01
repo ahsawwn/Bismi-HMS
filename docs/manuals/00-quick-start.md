@@ -108,9 +108,8 @@ tells you the hospital server address has changed.
 
 ### 4.3 Signing out
 
-1. Open the account menu at the bottom of the sidebar.
-2. Select **Sign out**.
-3. The login screen returns.
+1. Select the sign-out icon at the bottom of the sidebar.
+2. The login screen returns.
 
 Always sign out before leaving a shared computer.
 
@@ -135,7 +134,7 @@ tied to it. Nothing can be issued or charged until a shift is open.
 **Note:** The opening cash must match the physical count. Do not type an estimate.
 
 **Note:** Reception closes the shift with a code issued through **Attendance**. Admin
-can close a shift without a code. See Reception Manual §9.
+can close a shift without a code. See Reception Manual §11.
 
 ---
 
@@ -185,7 +184,7 @@ Use this sequence every day. Your role manual replaces the detail.
 5. **Before closing:** clear the queue, finish open consultations, print or hand over
    pending slips, and count the cash.
 6. **Close the shift:** reception requests a closing code through Attendance; admin
-   closes directly. See Reception Manual §9.
+   closes directly. See Reception Manual §11.
 7. **After closing:** the day appears in **Daily Records** for finalisation.
 
 ---
