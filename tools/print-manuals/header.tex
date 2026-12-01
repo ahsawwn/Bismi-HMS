@@ -1,0 +1,21 @@
+% LaTeX header used when pandoc prints the manuals through XeLaTeX/pdfLaTeX.
+% It gives every page the hospital header and a page-number footer.
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textbf{Bismi Complex Hospital}}
+\fancyhead[R]{\small Staff Operation Manuals}
+\fancyfoot[L]{\small Version 1.0}
+\fancyfoot[C]{\small Page \thepage\ of \pageref{LastPage}}
+\fancyfoot[R]{\small December 2026}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\small Page \thepage\ of \pageref{LastPage}}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0.4pt}%
+}
