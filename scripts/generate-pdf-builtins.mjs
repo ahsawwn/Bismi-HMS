@@ -3,6 +3,8 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { labReportTemplate } from "./lab-report-builtin.mjs";
+
 const out = join(process.cwd(), "src-tauri/src/pdf_builtins");
 mkdirSync(out, { recursive: true });
 
@@ -182,42 +184,7 @@ const templates = {
     followUp: "Follow up after 7 days.", signature: "Doctor's signature",
   }),
 
-  lab_report_a4: template(210, 297, [
-    rect("headerBand", 15, 15, 180, 26, "#F8FAFC"),
-    bold("hospitalName", 18, 19, 120, 9, 14),
-    text("hospitalAddress", 18, 29, 120, 6, 8),
-    text("hospitalPhone", 18, 36, 120, 6, 8),
-    right("reportLabel", 140, 20, 50, 7, 9, { fontColor: "#6B7280" }),
-    right("reportDate", 140, 29, 50, 7, 9, {}),
-    bold("patientName", 15, 50, 110, 8, 11),
-    text("patientMeta", 125, 50, 70, 8, 8, { alignment: "right" }),
-    text("doctorName", 15, 60, 180, 7, 8),
-    center("divider", 15, 70, 180, 4, 8, { content: "------------------------------------------------------------------------", fontColor: "#9CA3AF" }),
-    bold("category", 15, 78, 180, 8, 10),
-    bold("testHeader", 15, 89, 55, 7, 8),
-    bold("resultHeader", 70, 89, 35, 7, 8, { alignment: "right" }),
-    bold("unitHeader", 108, 89, 28, 7, 8),
-    bold("refHeader", 139, 89, 38, 7, 8),
-    bold("flagHeader", 180, 89, 15, 7, 8, { alignment: "right" }),
-    text("tests", 15, 98, 55, 92, 8),
-    right("results", 70, 98, 35, 92, 8),
-    text("units", 108, 98, 28, 92, 8),
-    text("refRanges", 139, 98, 38, 92, 7),
-    right("flags", 180, 98, 15, 92, 8),
-    image("trend_chart_HB", 15, 194, 80, 38),
-    text("trendCaption", 100, 205, 95, 12, 8, { fontColor: "#4B5563" }),
-    center("signature", 145, 272, 50, 7, 8),
-    center("footer", 15, 282, 180, 6, 7, { fontColor: "#6B7280" }),
-  ], {
-    ...hospital, reportLabel: "LAB REPORT", reportDate: "29 Nov 2026",
-    patientName: "Ayesha Bint Karim", patientMeta: "Age 32 · MRN 0042",
-    doctorName: "Referred by Dr Naveed Ahmed", category: "HAEMATOLOGY",
-    testHeader: "TEST", resultHeader: "RESULT", unitHeader: "UNIT", refHeader: "REF RANGE", flagHeader: "FLAG",
-    tests: "Haemoglobin\nTLC\nPlatelets", results: "9.4\n7,800\n240,000", units: "g/dL\n/µL\n/µL",
-    refRanges: "12.0-15.5\n4,000-11,000\n150,000-400,000", flags: "LOW\n-\n-",
-    trendCaption: "6-month Hb trend. Green band = reference range.",
-    signature: "Lab consultant", footer: "Results relate only to the sample received",
-  }),
+  lab_report_a4: labReportTemplate,
 
   day_book_a4: template(210, 297, [
     bold("hospitalName", 15, 15, 120, 9, 14),

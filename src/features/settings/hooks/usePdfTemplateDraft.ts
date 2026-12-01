@@ -57,7 +57,7 @@ export function usePdfTemplateDraft(kind: string) {
   }, [query.data]);
 
   const fields = useMemo(
-    () => draft?.schemas.flat().map((schema) => schema.name) ?? [],
+    () => draft?.schemas.flat().flatMap((s) => (s.readOnly ? [] : [s.name])) ?? [],
     [draft],
   );
   const inputs = useMemo(() => [normalizePdfInput(sample)], [sample]);

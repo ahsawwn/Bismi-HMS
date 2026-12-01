@@ -1,8 +1,9 @@
 import { useEffect, useRef } from "react";
+import { toast } from "sonner";
 import type { Template } from "@pdfme/common";
 import type { Viewer as ViewerInstance } from "@pdfme/ui";
 
-import { normalizePdfInput, pdfmePluginMap } from "@/shared/lib/pdf";
+import { pdfmePluginMap, preparePdf } from "@/shared/lib/pdf";
 
 interface PdfTemplatePreviewProps {
   template: Template;
@@ -10,12 +11,17 @@ interface PdfTemplatePreviewProps {
   accent?: string;
 }
 
-function viewerInputs(inputs: Record<string, unknown>[]): Record<string, string>[] {
-  return inputs.map((input) =>
-    Object.fromEntries(
-      Object.entries(normalizePdfInput(input)).map(([key, value]) => [key, String(value)]),
-    ),
-  );
+/** pdfme Viewer inputs must be strings; a lab report is expanded into its pages. */
+async function viewerState(template: Template, inputs: Record<string, unknown>[]) {
+  const ready = await preparePdf(template, inputs[0] ?? {});
+  const entries = Object.entries(ready.input).map(([key, value]) => [key, String(value)]);
+  return { ...ready, inputs: [Object.fromEntries(entries) as Record<string, string>] };
+}
+
+function previewFailed() {
+  toast.error("The preview could not be drawn. Check the template and its sample data.", {
+    id: "pdf-preview",
+  });
 }
 
 /**
@@ -35,23 +41,26 @@ export default function PdfTemplatePreview({
   useEffect(() => {
     let active = true;
     void (async () => {
-      const [{ Viewer }, schemas] = await Promise.all([
+      const [{ Viewer }, schemas, state] = await Promise.all([
         import("@pdfme/ui"),
         import("@pdfme/schemas"),
+        viewerState(latest.current.template, latest.current.inputs),
       ]);
       if (!active || !container.current) return;
       const { accent: currentAccent } = latest.current;
       viewer.current = new Viewer({
         domContainer: container.current,
-        template: latest.current.template,
-        inputs: viewerInputs(latest.current.inputs),
+        template: state.template,
+        inputs: state.inputs,
         plugins: pdfmePluginMap(schemas),
-        options:
-          currentAccent && /^#[0-9a-f]{6}$/i.test(currentAccent)
+        options: {
+          font: state.font,
+          ...(currentAccent && /^#[0-9a-f]{6}$/i.test(currentAccent)
             ? { theme: { token: { colorPrimary: currentAccent } } }
-            : undefined,
+            : {}),
+        },
       });
-    })();
+    })().catch(previewFailed);
     return () => {
       active = false;
       viewer.current?.destroy();
@@ -60,12 +69,18 @@ export default function PdfTemplatePreview({
   }, []);
 
   useEffect(() => {
-    viewer.current?.updateTemplate(template);
-  }, [template]);
-
-  useEffect(() => {
-    viewer.current?.setInputs(viewerInputs(inputs));
-  }, [inputs]);
+    let active = true;
+    void viewerState(template, inputs)
+      .then((state) => {
+        if (!active) return;
+        viewer.current?.updateTemplate(state.template);
+        viewer.current?.setInputs(state.inputs);
+      })
+      .catch(previewFailed);
+    return () => {
+      active = false;
+    };
+  }, [template, inputs]);
 
   return (
     <div

@@ -1,0 +1,77 @@
+import type { ReportCanvas } from "./canvas";
+import type { LabReportTest } from "./data";
+import { testFlag, trendPoints } from "./group";
+import { labTrendSvg } from "./trendSvg";
+
+const FLAG_COLORS = { low: "#1E40AF", high: "#B91C1C", normal: "#6B7280" };
+
+export interface Row {
+  test: LabReportTest;
+  height: number;
+  result: string;
+  /** Long text results take over the unit and reference columns. */
+  wide: boolean;
+}
+
+/** Line breaks become "; " so a long text result cannot outgrow a page. */
+function oneParagraph(value: string): string {
+  return value.trim().replace(/([.,;:])?\s*\n\s*/g,(_, mark?: string) => (mark ? `${mark} ` : "; "));
+}
+
+function wideResultWidth(canvas: ReportCanvas): number {
+  return canvas.style("cellFlag").position.x - canvas.style("cellResult").position.x;
+}
+
+/** One 5 mm line per row; more only when text would otherwise be cut off. */
+export async function measureRow(canvas: ReportCanvas, test: LabReportTest): Promise<Row> {
+  const line = canvas.style("cellTest").height;
+  let result = oneParagraph(String(test.result ?? "")) || "—";
+  const heights = [
+    await canvas.textHeight("cellTest", test.calculated ? `${test.name} (calc)` : test.name),
+  ];
+  let resultHeight = await canvas.textHeight("cellResult", result);
+  const wide = resultHeight > line * 2;
+  if (wide) {
+    const range = [test.reference, test.unit].filter(Boolean).join(" ");
+    if (range) result += `\nReference: ${range}`;
+    resultHeight = await canvas.textHeight("cellResult", result, wideResultWidth(canvas));
+  } else {
+    heights.push(await canvas.textHeight("cellUnit", test.unit ?? ""));
+    heights.push(await canvas.textHeight("cellRef", test.reference ?? ""));
+  }
+  const tallest = Math.max(resultHeight, ...heights);
+  return { test, result, wide, height: line * Math.max(1, Math.ceil(tallest / line - 0.05)) };
+}
+
+async function drawName(canvas: ReportCanvas, { test, height }: Row): Promise<void> {
+  const at = { y: canvas.y, height };
+  const cell = canvas.style("cellTest");
+  const used = test.calculated ? await canvas.textWidth("cellTest", test.name) : 0;
+  const separate =
+    test.calculated && canvas.has("cellCalc") && used + canvas.style("cellCalc").width <= cell.width;
+  canvas.draw("cellTest", test.calculated && !separate ? `${test.name} (calc)` : test.name, at);
+  if (separate) canvas.draw("cellCalc", "(calc)", { ...at, x: cell.position.x + used + 1 });
+}
+
+export async function drawRow(canvas: ReportCanvas, row: Row, date: string): Promise<void> {
+  const { test, height, wide } = row;
+  const at = { y: canvas.y, height };
+  await drawName(canvas, row);
+  canvas.draw("cellResult", row.result, wide ? { ...at, width: wideResultWidth(canvas) } : at);
+  if (!wide) {
+    canvas.draw("cellUnit", test.unit ?? "", at);
+    canvas.draw("cellRef", test.reference ?? "", at);
+  }
+  const flag = testFlag(test);
+  if (flag) canvas.draw("cellFlag", flag.toUpperCase(), { ...at, fontColor: FLAG_COLORS[flag] });
+
+  const points = trendPoints(test, date);
+  if (points && canvas.has("cellTrend")) {
+    const { refMin, refMax } = test;
+    const chart = canvas.style("cellTrend");
+    const { width } = chart;
+    const svg = labTrendSvg({ points, refMin, refMax, width, height: chart.height, compact: true });
+    canvas.draw("cellTrend", svg, { y: canvas.y + (height - chart.height) / 2 });
+  }
+  canvas.y += height;
+}

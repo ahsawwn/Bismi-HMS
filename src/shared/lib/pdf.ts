@@ -1,7 +1,9 @@
+import type { Template } from "@pdfme/common";
 import { openPath } from "@tauri-apps/plugin-opener";
 import { z } from "zod";
 
 import { apiCall, deviceCommand } from "./api";
+import { normalizePdfInput, preparePdf, type PdfData } from "./pdfPrepare";
 import { isAndroidApp } from "./platform";
 import { getServerUrl } from "./serverConfig";
 import { isTauri } from "./tauri";
@@ -12,21 +14,7 @@ const templateSchema = z.object({
 const pathSchema = z.string().min(1);
 const engineSchema = z.enum(["pdfme", "printpdf"]);
 
-export type PdfData = Record<string, unknown>;
-
-/** pdfme inputs are flat; complex values are serialised for text fields. */
-export function normalizePdfInput(data: PdfData): Record<string, string | number> {
-  return Object.fromEntries(
-    Object.entries(data).map(([key, value]) => [
-      key,
-      typeof value === "string" || typeof value === "number"
-        ? value
-        : value === null || value === undefined
-          ? ""
-          : JSON.stringify(value),
-    ]),
-  );
-}
+export { normalizePdfInput, preparePdf, type PdfData };
 
 export function pdfmePluginMap(plugins: typeof import("@pdfme/schemas")) {
   return {
@@ -34,6 +22,7 @@ export function pdfmePluginMap(plugins: typeof import("@pdfme/schemas")) {
     image: plugins.image,
     line: plugins.line,
     rectangle: plugins.rectangle,
+    svg: plugins.svg,
   };
 }
 
@@ -42,14 +31,16 @@ export async function generatePdfBytes(
   template: unknown,
   data: PdfData,
 ): Promise<Uint8Array> {
-  const [{ generate }, schemas] = await Promise.all([
+  const [{ generate }, schemas, ready] = await Promise.all([
     import("@pdfme/generator"),
     import("@pdfme/schemas"),
+    preparePdf(template as Template, data),
   ]);
   return generate({
-    template: template as Parameters<typeof generate>[0]["template"],
-    inputs: [normalizePdfInput(data)],
+    template: ready.template,
+    inputs: [ready.input],
     plugins: pdfmePluginMap(schemas),
+    options: { font: ready.font },
   });
 }
 
