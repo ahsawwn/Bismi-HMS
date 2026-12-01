@@ -22,6 +22,8 @@ export const printRequestSchema = z.object({
   resolvedBy: z.string().nullable(),
   printedAt: z.string().nullable(),
   patientName: z.string(),
+  doctorName: z.string().nullable(),
+  tokenLabel: z.string().nullable(),
 });
 
 export const requestPrintSchema = z.object({
@@ -38,6 +40,15 @@ export type PrintKind = z.infer<typeof printKindSchema>;
 export type PrintRequest = z.infer<typeof printRequestSchema>;
 export type RequestPrintInput = z.infer<typeof requestPrintSchema>;
 export type RejectPrintRequestInput = z.infer<typeof rejectPrintRequestSchema>;
+
+/** "T-004 · Dr Ayesha · Visit #12"; a visit may have neither of the first two. */
+export function visitLine(visit: {
+  visitId: number;
+  tokenLabel: string | null;
+  doctorName: string | null;
+}): string {
+  return [visit.tokenLabel, visit.doctorName, `Visit #${visit.visitId}`].filter(Boolean).join(" · ");
+}
 
 export const PRINT_KIND_LABELS: Record<PrintKind, string> = {
   lab_report: "Lab report",

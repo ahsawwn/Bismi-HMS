@@ -14,6 +14,7 @@ import {
   requestPrint,
   savePrintRequest,
 } from "../api/printRequestApi";
+import { NOTIFICATIONS_QUERY_KEY } from "@/shared/hooks/useNotificationStream";
 import type { PrintRequest, RejectPrintRequestInput } from "../schemas/printRequestSchema";
 
 export const printRequestKeys = {
@@ -28,6 +29,15 @@ export function useRequestPrint() {
   return useMutation({ mutationFn: requestPrint, onError: (error) => toast.error(error.message) });
 }
 
+/** Refreshes every print list, and the badge that a print clears on the server. */
+function useRefreshAfterPrint() {
+  const queryClient = useQueryClient();
+  return () => {
+    void queryClient.invalidateQueries({ queryKey: printRequestKeys.all });
+    void queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_QUERY_KEY });
+  };
+}
+
 /** Reception's release queue: auto-approved jobs plus lab-approved reports. */
 export function usePrintInbox(intervalMs = 10_000) {
   return useQuery({
@@ -39,7 +49,7 @@ export function usePrintInbox(intervalMs = 10_000) {
 
 /** Opens the document, then records the print so the inbox shows it as done. */
 export function useOpenPrintRequest() {
-  const queryClient = useQueryClient();
+  const refresh = useRefreshAfterPrint();
   return useMutation({
     mutationFn: async (request: PrintRequest) => {
       await openPrintRequest(request.id);
@@ -48,7 +58,7 @@ export function useOpenPrintRequest() {
       }
       return request;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: printRequestKeys.inbox() }),
+    onSuccess: refresh,
     onError: (error) => toast.error(error.message),
   });
 }
@@ -72,15 +82,15 @@ export function useSavePrintRequest() {
 
 /** Spools on the desktop and marks the job printed only after success. */
 export function useDirectPrintRequest() {
-  const queryClient = useQueryClient();
+  const refresh = useRefreshAfterPrint();
   return useMutation({
     mutationFn: printPrintRequest,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: printRequestKeys.inbox() }),
+    onSuccess: refresh,
     onError: (error) => toast.error(error.message),
   });
 }
 
-/** Polls every 3s while the lab has not decided yet. */
+/** The decision is pushed over SSE; the 3s poll covers a dropped stream. */
 export function usePollPrintRequest(id: number | null) {
   return useQuery({
     queryKey: printRequestKeys.detail(id ?? 0),
@@ -91,10 +101,10 @@ export function usePollPrintRequest(id: number | null) {
 }
 
 export function useMarkPrinted() {
-  const queryClient = useQueryClient();
+  const refresh = useRefreshAfterPrint();
   return useMutation({
     mutationFn: markPrinted,
-    onSuccess: (data) => queryClient.setQueryData(printRequestKeys.detail(data.id), data),
+    onSuccess: refresh,
     onError: (error) => toast.error(error.message),
   });
 }

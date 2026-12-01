@@ -3,12 +3,12 @@ import { useLocation } from "react-router-dom";
 import { ChevronRight, Search } from "lucide-react";
 
 import { useAuth } from "@/features/auth/providers/AuthProvider";
-import { usePharmacyLowStock } from "@/features/pharmacy/hooks/usePharmacy";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { cn } from "@/shared/lib/utils";
 import { navGroupsForRole } from "./sidebar-nav";
 import { NavItemRow, isPathActive } from "./sidebar-nav-row";
+import { useNavBadges } from "./useNavBadges";
 import { persistExpanded, readExpanded } from "./sidebar-nav-storage";
 
 /** Role-filtered, searchable navigation shared by the desktop sidebar and mobile sheet. */
@@ -18,8 +18,7 @@ export function SidebarNav({ onNavigate, className }: { onNavigate?: () => void;
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState(readExpanded);
   const groups = useMemo(() => navGroupsForRole(user?.role), [user?.role]);
-  const showsPharmacy = groups.some((group) => group.items.some((item) => item.to === "/pharmacy"));
-  const lowStock = usePharmacyLowStock(showsPharmacy);
+  const badges = useNavBadges(useMemo(() => groups.flatMap((group) => group.items), [groups]));
   const term = query.trim().toLowerCase();
 
   useEffect(() => {
@@ -92,12 +91,13 @@ export function SidebarNav({ onNavigate, className }: { onNavigate?: () => void;
               item={group.items[0]}
               child={false}
               onNavigate={onNavigate}
-              lowStock={lowStock.data}
+              badge={badges[group.items[0].to]}
             />
           );
         }
         const GroupIcon = group.icon;
         const open = term.length > 0 || expanded[group.label] === true;
+        const hiddenBadge = !open && group.items.some((item) => (badges[item.to] ?? 0) > 0);
         return (
           <div key={group.label} className="space-y-0.5">
             <Button
@@ -109,6 +109,7 @@ export function SidebarNav({ onNavigate, className }: { onNavigate?: () => void;
             >
               <GroupIcon className="size-4 shrink-0" aria-hidden="true" />
               <span className="truncate">{group.label}</span>
+              {hiddenBadge && <span className="size-2 shrink-0 rounded-full bg-destructive" aria-label="Needs attention" />}
               <ChevronRight
                 className={cn("ml-auto size-4 shrink-0 transition-transform duration-150", open && "rotate-90")}
                 aria-hidden="true"
@@ -122,7 +123,7 @@ export function SidebarNav({ onNavigate, className }: { onNavigate?: () => void;
                     item={item}
                     child
                     onNavigate={onNavigate}
-                    lowStock={lowStock.data}
+                    badge={badges[item.to]}
                   />
                 ))}
               </div>

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../shared/models/app_notification.dart';
@@ -13,7 +14,20 @@ IconData notificationIcon(String kind) => switch (kind) {
   staffCallKind => Icons.phone_in_talk_outlined,
   _ when kind.startsWith('roster') => Icons.calendar_month_outlined,
   _ when kind.startsWith('shift') => Icons.schedule,
+  _ when kind.startsWith('lab_') => Icons.science_outlined,
+  _ when kind.startsWith('print_request_') => Icons.print_outlined,
   _ => Icons.notifications_outlined,
+};
+
+/// The page a lab hand-off is about; null when there is none.
+String? notificationRoute(AppNotification row) => switch (row) {
+  AppNotification(
+    kind: 'lab_order_new',
+    payload: {'lab_order_id': final int id},
+  ) =>
+    '/lab/order/$id',
+  AppNotification(kind: 'print_request_pending') => '/lab/print-approvals',
+  _ => null,
 };
 
 class NotificationTile extends ConsumerWidget {
@@ -41,6 +55,12 @@ class NotificationTile extends ConsumerWidget {
           ),
         ),
       );
+    }
+    if (notificationRoute(row) case final route?) {
+      // An order opens above the tabs, so Back returns here; approvals is a tab.
+      route.startsWith('/lab/order/')
+          ? unawaited(context.push(route))
+          : context.go(route);
     }
     if (!row.unread) return;
     final api = ref.read(notificationCenterApiProvider);

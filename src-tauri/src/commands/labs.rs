@@ -114,7 +114,7 @@ pub fn create_lab_order(
     state: State<'_, AppState>,
 ) -> Result<LabOrder, AppError> {
     let actor = auth::require_any(&state, &auth::PRESCRIBER_ROLES)?;
-    lab_service::create_order_for(&state.db_path, input, &actor)
+    lab_service::create_order_for(&state.db_path, &state.events, input, &actor)
 }
 
 /// Lab-only intake: registers the patient and hands billing to reception.
@@ -124,7 +124,7 @@ pub fn create_lab_intake(
     state: State<'_, AppState>,
 ) -> Result<LabIntakeResult, AppError> {
     let actor = auth::require_any(&state, &auth::LAB_ROLES)?;
-    lab_intake_service::create(&state.db_path, &actor, input)
+    lab_intake_service::create(&state.db_path, &state.events, &actor, input)
 }
 
 #[tauri::command]
@@ -134,7 +134,7 @@ pub fn set_lab_order_status(
     state: State<'_, AppState>,
 ) -> Result<LabOrder, AppError> {
     let actor = auth::require_any(&state, &auth::LAB_ROLES)?;
-    lab_service::set_order_status_for(&state.db_path, id, input, &actor)
+    lab_service::set_order_status_for(&state.db_path, &state.events, id, input, &actor)
 }
 
 #[tauri::command]
@@ -144,7 +144,7 @@ pub fn record_lab_result(
     state: State<'_, AppState>,
 ) -> Result<LabOrderItem, AppError> {
     let actor = auth::require_any(&state, &auth::LAB_ROLES)?;
-    lab_service::record_result_for(&state.db_path, id, input, &actor)
+    lab_service::record_result_for(&state.db_path, &state.events, id, input, &actor)
 }
 
 #[tauri::command]
@@ -154,5 +154,5 @@ pub fn refuse_lab_item(
     state: State<'_, AppState>,
 ) -> Result<LabOrderItem, AppError> {
     let actor = auth::require_any(&state, &auth::LAB_ROLES)?;
-    lab_service::refuse_item_for(&state.db_path, id, input, &actor)
+    lab_service::refuse_item_for(&state.db_path, &state.events, id, input, &actor)
 }

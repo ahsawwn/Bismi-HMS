@@ -2,11 +2,11 @@ import { useMemo } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 
 import { useAuth } from "@/features/auth/providers/AuthProvider";
-import { usePharmacyLowStock } from "@/features/pharmacy/hooks/usePharmacy";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import { cn } from "@/shared/lib/utils";
 import { navGroupsForRole, type NavItem } from "./sidebar-nav";
 import { isSelected } from "./sidebar-nav-row";
+import { useNavBadges } from "./useNavBadges";
 
 const iconRow =
   "relative mx-auto flex size-10 items-center justify-center rounded-md text-sidebar-foreground transition-colors duration-150 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring";
@@ -21,7 +21,7 @@ export function SidebarNavCollapsed() {
       .flatMap((group) => group.items)
       .filter((item) => !seen.has(item.to) && Boolean(seen.add(item.to)));
   }, [user?.role]);
-  const lowStock = usePharmacyLowStock(items.some((item) => item.to === "/pharmacy"));
+  const badges = useNavBadges(items);
 
   return (
     <nav className="sidebar-scroll flex-1 space-y-1 overflow-y-auto py-3" aria-label="Main navigation">
@@ -30,7 +30,7 @@ export function SidebarNavCollapsed() {
           key={item.to}
           item={item}
           active={isSelected(pathname, item)}
-          badge={item.to === "/pharmacy" && Boolean(lowStock.data)}
+          badge={(badges[item.to] ?? 0) > 0}
         />
       ))}
     </nav>

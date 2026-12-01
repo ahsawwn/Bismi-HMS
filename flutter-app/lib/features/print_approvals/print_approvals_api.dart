@@ -5,7 +5,8 @@ import '../../shared/api/api_client.dart';
 import '../../shared/api/polling.dart';
 import '../../shared/models/print_request.dart';
 
-/// Reception is waiting on these, and the server broadcasts no print events.
+/// Reception is waiting on these; SSE announces new ones and this catches the
+/// ones answered elsewhere.
 const printPollInterval = Duration(seconds: 5);
 
 class PrintApprovalsApi {

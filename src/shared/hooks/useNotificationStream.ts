@@ -24,13 +24,20 @@ const notificationEventSchema = z.object({
   kind: z.string(),
 });
 
+interface StreamHandlers {
+  /** Query roots to refetch when a notification of this kind arrives. */
+  staleKeys: (kind: string) => readonly (readonly string[])[];
+  /** Opens the notification, or undefined when it leads nowhere. Must be stable. */
+  opener: (kind: string, notificationId: number) => (() => void) | undefined;
+}
+
 /**
  * Opens `GET /api/events` once per signed-in session. Each push invalidates
  * the notification queries and shows a toast; the browser's native
  * EventSource reconnect handles drops. Polling in the notification hooks
  * stays on as a fallback when the stream cannot connect.
  */
-export function useNotificationStream(enabled: boolean) {
+export function useNotificationStream(enabled: boolean, { staleKeys, opener }: StreamHandlers) {
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -68,9 +75,12 @@ export function useNotificationStream(enabled: boolean) {
         }
         const parsed = notificationEventSchema.safeParse(data);
         if (!parsed.success) return;
-        toast(parsed.data.title, { description: parsed.data.body });
+        const { kind, notificationId, title, body } = parsed.data;
+        for (const queryKey of staleKeys(kind)) void queryClient.invalidateQueries({ queryKey });
+        const onClick = opener(kind, notificationId);
+        toast(title, { description: body, action: onClick && { label: "Open", onClick } });
         // Android's own listener rings and vibrates (StaffCallRingService).
-        if (parsed.data.kind === "staff_call" && !isAndroidApp()) navigator.vibrate?.(200);
+        if (kind === "staff_call" && !isAndroidApp()) navigator.vibrate?.(200);
       });
       source.onerror = () => {
         if (opened) return; // native EventSource retries on its own
@@ -83,5 +93,5 @@ export function useNotificationStream(enabled: boolean) {
       cancelled = true;
       source?.close();
     };
-  }, [enabled, queryClient]);
+  }, [enabled, queryClient, staleKeys, opener]);
 }

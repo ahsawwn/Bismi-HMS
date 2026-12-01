@@ -8,7 +8,8 @@ use crate::db::repositories::{lab_repo, print_request_repo as repo};
 use crate::errors::AppError;
 use crate::models::print_request::{PrintRequest, RejectPrintRequest, RequestPrint, PRINT_KINDS};
 use crate::models::user::{Role, SessionUser};
-use crate::services::{audit_service, doctor_scope};
+use crate::services::events::EventBus;
+use crate::services::{audit_service, doctor_scope, lab_notifications};
 
 const ENTITY: &str = "print_request";
 
@@ -50,6 +51,7 @@ fn kind_allowed(actor: &SessionUser, kind: &str) -> bool {
 
 pub fn request(
     db_path: &Path,
+    events: &EventBus,
     input: RequestPrint,
     actor: &SessionUser,
 ) -> Result<PrintRequest, AppError> {
@@ -100,6 +102,9 @@ pub fn request(
     let created = load(&tx, id)?;
     audit(&tx, "print_request.created", &created, actor)?;
     tx.commit()?;
+    if approval {
+        lab_notifications::print_requested(db_path, events, &created, actor);
+    }
     Ok(created)
 }
 
@@ -129,6 +134,7 @@ pub fn get(db_path: &Path, id: i64) -> Result<PrintRequest, AppError> {
 
 fn resolve(
     db_path: &Path,
+    events: &EventBus,
     id: i64,
     status: &str,
     reason: Option<&str>,
@@ -147,15 +153,22 @@ fn resolve(
     let updated = load(&tx, id)?;
     audit(&tx, &format!("print_request.{status}"), &updated, actor)?;
     tx.commit()?;
+    lab_notifications::print_resolved(db_path, events, &updated, actor);
     Ok(updated)
 }
 
-pub fn approve(db_path: &Path, id: i64, actor: &SessionUser) -> Result<PrintRequest, AppError> {
-    resolve(db_path, id, "approved", None, actor)
+pub fn approve(
+    db_path: &Path,
+    events: &EventBus,
+    id: i64,
+    actor: &SessionUser,
+) -> Result<PrintRequest, AppError> {
+    resolve(db_path, events, id, "approved", None, actor)
 }
 
 pub fn reject(
     db_path: &Path,
+    events: &EventBus,
     id: i64,
     input: RejectPrintRequest,
     actor: &SessionUser,
@@ -167,7 +180,7 @@ pub fn reject(
             "Rejection reason must be 5 to 500 characters".into(),
         ));
     }
-    resolve(db_path, id, "rejected", Some(reason), actor)
+    resolve(db_path, events, id, "rejected", Some(reason), actor)
 }
 
 pub fn mark_printed(
@@ -188,6 +201,7 @@ pub fn mark_printed(
     let updated = load(&tx, id)?;
     audit(&tx, "print_request.printed", &updated, actor)?;
     tx.commit()?;
+    lab_notifications::report_printed(db_path, &updated);
     Ok(updated)
 }
 

@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import { Bell, BellOff } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
+import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -18,6 +20,7 @@ import {
   useNotifications,
   useUnreadCount,
 } from "../hooks/useNotificationCenter";
+import { notificationTarget } from "../lib/notificationTarget";
 import type { AppNotification } from "../schemas/notificationCenterSchema";
 import { NotificationRow } from "./NotificationRow";
 
@@ -26,6 +29,8 @@ const READ_HISTORY = 20;
 /** Top-bar bell with unread badge; opens the notification center drawer. */
 export function NotificationBell({ className }: { className?: string }) {
   const [open, setOpen] = useState(false);
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const unread = useUnreadCount();
   const list = useNotifications(open);
   const markRead = useMarkNotificationRead();
@@ -39,6 +44,11 @@ export function NotificationBell({ className }: { className?: string }) {
   }, [list.data]);
 
   function handleSelect(notification: AppNotification) {
+    const path = notificationTarget(notification, user?.role);
+    if (path) {
+      setOpen(false);
+      navigate(path);
+    }
     if (notification.readAt !== null) return;
     markRead.mutate(notification.id, { onError: (error) => toast.error(error.message) });
   }
