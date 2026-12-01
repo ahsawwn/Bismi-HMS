@@ -1,13 +1,18 @@
 import type { ReportCanvas } from "./canvas";
 import type { LabReportTest } from "./data";
 import { testFlag, trendPoints } from "./group";
+import { drawNote, fitNote, NOTE_LINE } from "./notes";
 import { labTrendSvg } from "./trendSvg";
 
 const FLAG_COLORS = { low: "#1E40AF", high: "#B91C1C", normal: "#6B7280" };
 
 export interface Row {
   test: LabReportTest;
+  /** Whole row, notes included. */
   height: number;
+  /** The table cells alone. */
+  cells: number;
+  notes: string[];
   result: string;
   /** Long text results take over the unit and reference columns. */
   wide: boolean;
@@ -22,7 +27,7 @@ function wideResultWidth(canvas: ReportCanvas): number {
   return canvas.style("cellFlag").position.x - canvas.style("cellResult").position.x;
 }
 
-/** One 5 mm line per row; more only when text would otherwise be cut off. */
+/** One 5 mm line per row; more only for notes or text that would be cut off. */
 export async function measureRow(canvas: ReportCanvas, test: LabReportTest): Promise<Row> {
   const line = canvas.style("cellTest").height;
   let result = oneParagraph(String(test.result ?? "")) || "—";
@@ -40,11 +45,13 @@ export async function measureRow(canvas: ReportCanvas, test: LabReportTest): Pro
     heights.push(await canvas.textHeight("cellRef", test.reference ?? ""));
   }
   const tallest = Math.max(resultHeight, ...heights);
-  return { test, result, wide, height: line * Math.max(1, Math.ceil(tallest / line - 0.05)) };
+  const cells = line * Math.max(1, Math.ceil(tallest / line - 0.05));
+  const notes = await fitNote(canvas, test.note);
+  return { test, result, wide, cells, notes, height: cells + notes.length * NOTE_LINE };
 }
 
-async function drawName(canvas: ReportCanvas, { test, height }: Row): Promise<void> {
-  const at = { y: canvas.y, height };
+async function drawName(canvas: ReportCanvas, { test, cells }: Row): Promise<void> {
+  const at = { y: canvas.y, height: cells };
   const cell = canvas.style("cellTest");
   const used = test.calculated ? await canvas.textWidth("cellTest", test.name) : 0;
   const separate =
@@ -54,8 +61,8 @@ async function drawName(canvas: ReportCanvas, { test, height }: Row): Promise<vo
 }
 
 export async function drawRow(canvas: ReportCanvas, row: Row, date: string): Promise<void> {
-  const { test, height, wide } = row;
-  const at = { y: canvas.y, height };
+  const { test, height, cells, wide } = row;
+  const at = { y: canvas.y, height: cells };
   await drawName(canvas, row);
   canvas.draw("cellResult", row.result, wide ? { ...at, width: wideResultWidth(canvas) } : at);
   if (!wide) {
@@ -71,7 +78,8 @@ export async function drawRow(canvas: ReportCanvas, row: Row, date: string): Pro
     const chart = canvas.style("cellTrend");
     const { width } = chart;
     const svg = labTrendSvg({ points, refMin, refMax, width, height: chart.height, compact: true });
-    canvas.draw("cellTrend", svg, { y: canvas.y + (height - chart.height) / 2 });
+    canvas.draw("cellTrend", svg, { y: canvas.y + (cells - chart.height) / 2 });
   }
+  drawNote(canvas, row.notes, canvas.y + cells);
   canvas.y += height;
 }

@@ -612,6 +612,25 @@
         "readOnly": true
       },
       {
+        "name": "cellNote",
+        "type": "text",
+        "position": {
+          "x": 18,
+          "y": 97.5
+        },
+        "width": 157,
+        "height": 3,
+        "fontSize": 8,
+        "fontName": "SourceSansItalic",
+        "content": "Fasting sample",
+        "alignment": "left",
+        "verticalAlignment": "middle",
+        "lineHeight": 1,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
         "name": "cellTrend",
         "type": "svg",
         "position": {
@@ -755,7 +774,7 @@
       "pathologist_name": "",
       "pathologist_pmdc": "",
       "show_hospital_header": "false",
-      "tests": "[{\"name\":\"Hemoglobin\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"11.8\",\"unit\":\"g/dL\",\"reference\":\"13 - 17\",\"refMin\":13,\"refMax\":17,\"calculated\":false},{\"name\":\"RBC Count\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"4.62\",\"unit\":\"10^6/µL\",\"reference\":\"4.5 - 5.9\",\"refMin\":4.5,\"refMax\":5.9,\"calculated\":false},{\"name\":\"Hematocrit\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"36.1\",\"unit\":\"%\",\"reference\":\"40 - 52\",\"refMin\":40,\"refMax\":52,\"calculated\":false},{\"name\":\"MCV\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"78.1\",\"unit\":\"fL\",\"reference\":\"80 - 100\",\"refMin\":80,\"refMax\":100,\"calculated\":true},{\"name\":\"MCH\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"25.5\",\"unit\":\"pg\",\"reference\":\"27 - 33\",\"refMin\":27,\"refMax\":33,\"calculated\":true},{\"name\":\"MCHC\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"32.7\",\"unit\":\"g/dL\",\"reference\":\"32 - 36\",\"refMin\":32,\"refMax\":36,\"calculated\":true},{\"name\":\"WBC Count\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"12.4\",\"unit\":\"10^3/µL\",\"reference\":\"4 - 11\",\"refMin\":4,\"refMax\":11,\"calculated\":false},{\"name\":\"Platelets\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"268\",\"unit\":\"10^3/µL\",\"reference\":\"150 - 400\",\"refMin\":150,\"refMax\":400,\"calculated\":false},{\"name\":\"Bilirubin Total\",\"category\":\"Biochemistry\",\"profile\":\"LFT Profile\",\"result\":\"0.8\",\"unit\":\"mg/dL\",\"reference\":\"0.2 - 1.2\",\"refMin\":0.2,\"refMax\":1.2,\"calculated\":false},{\"name\":\"ALT (SGPT)\",\"category\":\"Biochemistry\",\"profile\":\"LFT Profile\",\"result\":\"62\",\"unit\":\"U/L\",\"reference\":\"7 - 56\",\"refMin\":7,\"refMax\":56,\"calculated\":false},{\"name\":\"AST (SGOT)\",\"category\":\"Biochemistry\",\"profile\":\"LFT Profile\",\"result\":\"38\",\"unit\":\"U/L\",\"reference\":\"10 - 40\",\"refMin\":10,\"refMax\":40,\"calculated\":false},{\"name\":\"Alkaline Phosphatase\",\"category\":\"Biochemistry\",\"profile\":\"LFT Profile\",\"result\":\"96\",\"unit\":\"U/L\",\"reference\":\"44 - 147\",\"refMin\":44,\"refMax\":147,\"calculated\":false},{\"name\":\"Fasting Blood Sugar\",\"category\":\"Biochemistry\",\"profile\":null,\"result\":\"104\",\"unit\":\"mg/dL\",\"reference\":\"70 - 100\",\"refMin\":70,\"refMax\":100,\"calculated\":false},{\"name\":\"Cholesterol, Total\",\"category\":\"Biochemistry\",\"profile\":null,\"result\":\"214\",\"unit\":\"mg/dL\",\"reference\":\"125 - 200\",\"refMin\":125,\"refMax\":200,\"calculated\":false,\"history\":[{\"date\":\"2026-08-20\",\"value\":238}]}]"
+      "tests": "[{\"name\":\"Hemoglobin\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"11.8\",\"unit\":\"g/dL\",\"reference\":\"13 - 17\",\"refMin\":13,\"refMax\":17,\"calculated\":false},{\"name\":\"RBC Count\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"4.62\",\"unit\":\"10^6/µL\",\"reference\":\"4.5 - 5.9\",\"refMin\":4.5,\"refMax\":5.9,\"calculated\":false},{\"name\":\"Hematocrit\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"36.1\",\"unit\":\"%\",\"reference\":\"40 - 52\",\"refMin\":40,\"refMax\":52,\"calculated\":false},{\"name\":\"MCV\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"78.1\",\"unit\":\"fL\",\"reference\":\"80 - 100\",\"refMin\":80,\"refMax\":100,\"calculated\":true},{\"name\":\"MCH\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"25.5\",\"unit\":\"pg\",\"reference\":\"27 - 33\",\"refMin\":27,\"refMax\":33,\"calculated\":true},{\"name\":\"MCHC\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"32.7\",\"unit\":\"g/dL\",\"reference\":\"32 - 36\",\"refMin\":32,\"refMax\":36,\"calculated\":true},{\"name\":\"WBC Count\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"12.4\",\"unit\":\"10^3/µL\",\"reference\":\"4 - 11\",\"refMin\":4,\"refMax\":11,\"calculated\":false},{\"name\":\"Platelets\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"268\",\"unit\":\"10^3/µL\",\"reference\":\"150 - 400\",\"refMin\":150,\"refMax\":400,\"calculated\":false},{\"name\":\"Bilirubin Total\",\"category\":\"Biochemistry\",\"profile\":\"LFT Profile\",\"result\":\"0.8\",\"unit\":\"mg/dL\",\"reference\":\"0.2 - 1.2\",\"refMin\":0.2,\"refMax\":1.2,\"calculated\":false},{\"name\":\"ALT (SGPT)\",\"category\":\"Biochemistry\",\"profile\":\"LFT Profile\",\"result\":\"62\",\"unit\":\"U/L\",\"reference\":\"7 - 56\",\"refMin\":7,\"refMax\":56,\"calculated\":false},{\"name\":\"AST (SGOT)\",\"category\":\"Biochemistry\",\"profile\":\"LFT Profile\",\"result\":\"38\",\"unit\":\"U/L\",\"reference\":\"10 - 40\",\"refMin\":10,\"refMax\":40,\"calculated\":false},{\"name\":\"Alkaline Phosphatase\",\"category\":\"Biochemistry\",\"profile\":\"LFT Profile\",\"result\":\"96\",\"unit\":\"U/L\",\"reference\":\"44 - 147\",\"refMin\":44,\"refMax\":147,\"calculated\":false},{\"name\":\"Fasting Blood Sugar\",\"category\":\"Biochemistry\",\"profile\":null,\"result\":\"104\",\"unit\":\"mg/dL\",\"reference\":\"70 - 100\",\"refMin\":70,\"refMax\":100,\"calculated\":false,\"note\":\"Fasting sample\"},{\"name\":\"Cholesterol, Total\",\"category\":\"Biochemistry\",\"profile\":null,\"result\":\"214\",\"unit\":\"mg/dL\",\"reference\":\"125 - 200\",\"refMin\":125,\"refMax\":200,\"calculated\":false,\"history\":[{\"date\":\"2026-08-20\",\"value\":238}]}]"
     }
   ]
 }

@@ -26,12 +26,19 @@ fn lists_eleven_builtin_templates() {
 }
 
 #[test]
-fn engines_default_to_printpdf_and_flip_explicitly() {
+fn only_the_lab_report_ships_on_pdfme_and_others_flip_explicitly() {
     let path = test_db_path();
     db::run_migrations(&path).expect("migrations");
     let engines = list_engines(&path).expect("engines");
     assert_eq!(engines.len(), 11);
-    assert!(engines.values().all(|engine| engine == ENGINE_PRINTPDF));
+    for (kind, engine) in &engines {
+        let expected = if kind == "lab_report_a4" {
+            ENGINE_PDFME
+        } else {
+            ENGINE_PRINTPDF
+        };
+        assert_eq!(engine, expected, "{kind}");
+    }
     assert_eq!(
         engine_for(&path, Some("token_80mm")).expect("kind engine"),
         ENGINE_PRINTPDF

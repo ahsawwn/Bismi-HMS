@@ -447,7 +447,10 @@ fn build_print_packet(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
 /// server-local path, so the reception inbox downloads these directly.
 /// Prescription and lab-report sheets never carry charges or invoice totals.
 pub fn print_request_pdf(db_path: &Path, request_id: i64) -> Result<PathBuf, AppError> {
-    let bytes = print_request_bytes(db_path, request_id)?;
+    save_print_request_bytes(&print_request_bytes(db_path, request_id)?)
+}
+
+pub fn save_print_request_bytes(bytes: &[u8]) -> Result<PathBuf, AppError> {
     let path = output_path("print_request")?;
     std::fs::write(&path, bytes)?;
     Ok(path)

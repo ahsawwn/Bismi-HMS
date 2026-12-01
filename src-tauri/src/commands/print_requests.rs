@@ -68,22 +68,28 @@ pub fn generate_print_request_pdf(id: i64, state: State<'_, AppState>) -> Result
         .into_owned())
 }
 
-/// Desktop-only: write a released A4 clinical PDF to a user-chosen path.
+/// Desktop-only: write a released A4 clinical PDF to a user-chosen path. `bytes` is
+/// a lab report the SPA rendered from its template; without it Rust builds the PDF.
 #[tauri::command]
 pub fn save_print_request_pdf(
     id: i64,
     path: String,
+    bytes: Option<Vec<u8>>,
     state: State<'_, AppState>,
 ) -> Result<bool, AppError> {
     auth::require_any(&state, &auth::DESK_ROLES)?;
-    print_delivery::save_clinical_pdf(&state.db_path, id, std::path::Path::new(&path))?;
+    print_delivery::save_clinical_pdf(&state.db_path, id, std::path::Path::new(&path), bytes)?;
     Ok(true)
 }
 
 /// Desktop-only: send a released A4 clinical PDF to the OS print spooler.
 #[tauri::command]
-pub fn print_print_request_pdf(id: i64, state: State<'_, AppState>) -> Result<bool, AppError> {
+pub fn print_print_request_pdf(
+    id: i64,
+    bytes: Option<Vec<u8>>,
+    state: State<'_, AppState>,
+) -> Result<bool, AppError> {
     let actor = auth::require_any(&state, &auth::DESK_ROLES)?;
-    print_delivery::print_clinical_pdf(&state.db_path, id, &actor)?;
+    print_delivery::print_clinical_pdf(&state.db_path, id, bytes, &actor)?;
     Ok(true)
 }

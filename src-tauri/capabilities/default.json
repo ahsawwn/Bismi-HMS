@@ -6,7 +6,13 @@
   "permissions": [
     "core:default",
     "opener:default",
-    "opener:allow-open-path",
+    {
+      "identifier": "opener:allow-open-path",
+      "allow": [
+        { "path": "$DATA/bismi-complex-hospital/prints/*.pdf" },
+        { "path": "$DATA/bismi-complex-hospital/reports/*.pdf" }
+      ]
+    },
     "dialog:default",
     "store:default",
     {

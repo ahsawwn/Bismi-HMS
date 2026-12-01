@@ -29,6 +29,9 @@ pub fn print_preferences(db_path: &Path) -> Result<PrintPreferences, AppError> {
             .map(|value| value.eq_ignore_ascii_case("true"))
             .unwrap_or(fallback))
     };
+    let text = |key: &str| -> Result<String, AppError> {
+        Ok(settings_repo::get(&connection, key)?.unwrap_or_default())
+    };
     Ok(PrintPreferences {
         auto_token_slip: flag("print.auto_token_slip", true)?,
         auto_invoice_receipt: flag("print.auto_invoice_receipt", false)?,
@@ -36,6 +39,8 @@ pub fn print_preferences(db_path: &Path) -> Result<PrintPreferences, AppError> {
         invoice_format: normalize_invoice_format(
             settings_repo::get(&connection, "print.invoice_format")?.as_deref(),
         ),
+        pathologist_name: text("lab.pathologist_name")?,
+        pathologist_pmdc: text("lab.pathologist_pmdc")?,
     })
 }
 
@@ -78,17 +83,26 @@ mod tests {
         assert!(!defaults.auto_invoice_receipt);
         assert!(!defaults.display_show_full_name);
         assert_eq!(defaults.invoice_format, "80mm");
+        assert_eq!(defaults.pathologist_name, "");
 
         let connection = db::open(&path).expect("open");
         settings_repo::set(&connection, "print.auto_token_slip", "false").expect("token flag");
         settings_repo::set(&connection, "print.invoice_format", "half-a4").expect("paper format");
         settings_repo::set(&connection, "queue.display_show_full_name", "TRUE").expect("name flag");
         drop(connection);
+        crate::services::backup_service::set_setting(
+            &path,
+            "lab.pathologist_name",
+            " Dr. Fatima Ahmed ",
+            None,
+        )
+        .expect("pathologist");
 
         let updated = print_preferences(&path).expect("updated");
         assert!(!updated.auto_token_slip);
         assert!(!updated.auto_invoice_receipt);
         assert!(updated.display_show_full_name);
+        assert_eq!(updated.pathologist_name, "Dr. Fatima Ahmed");
         assert_eq!(updated.invoice_format, "half-a4");
         std::fs::remove_file(path).ok();
     }

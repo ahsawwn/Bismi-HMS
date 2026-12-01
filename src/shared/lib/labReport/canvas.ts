@@ -8,6 +8,9 @@ type Overrides = {
   width?: number;
   height?: number;
   fontColor?: string;
+  fontSize?: number;
+  alignment?: string;
+  verticalAlignment?: string;
   readOnly?: boolean;
 };
 

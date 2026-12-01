@@ -11,6 +11,8 @@ const testSchema = z.object({
   refMin: z.number().nullish(),
   refMax: z.number().nullish(),
   flag: z.enum(["low", "high", "normal"]).nullish(),
+  /** The lab's remark, printed under the test name. */
+  note: z.string().nullish(),
   calculated: z.boolean().default(false),
   /** Earlier results, oldest first. The report adds the current one. */
   history: z.array(z.object({ date: z.string(), value: z.number() })).default([]),

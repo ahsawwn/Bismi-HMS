@@ -52,7 +52,7 @@ export function useOpenPrintRequest() {
   const refresh = useRefreshAfterPrint();
   return useMutation({
     mutationFn: async (request: PrintRequest) => {
-      await openPrintRequest(request.id);
+      await openPrintRequest(request);
       if (request.status === "approved") {
         await markPrinted(request.id);
       }

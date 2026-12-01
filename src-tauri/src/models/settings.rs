@@ -12,6 +12,9 @@ pub struct PrintPreferences {
     pub auto_invoice_receipt: bool,
     pub display_show_full_name: bool,
     pub invoice_format: String,
+    /// Printed under the lab report's signature line; blank when not set.
+    pub pathologist_name: String,
+    pub pathologist_pmdc: String,
 }
 
 /// Unknown or legacy values fall back to the 80mm receipt instead of making
