@@ -23,6 +23,18 @@ pnpm build                         # tsc + vite build into dist/ (served by Axum
 
 The first run shows `SetupPage`, which creates the admin account. After that, `LoginPage`.
 
+## Flutter mobile app
+
+Staff phones (doctor and lab roles only) use the Flutter app in `flutter-app/`; setup is in
+`docs/mobile-setup.md`. Feature-first like the SPA: `lib/features/<domain>`, `lib/shared`,
+`lib/app` (router, providers). UI imports `package:material_ui/material_ui.dart`.
+
+```bash
+cd flutter-app && flutter build apk   # build
+cd flutter-app && flutter run         # dev, on a connected phone
+cd flutter-app && flutter test        # tests (and `flutter analyze`)
+```
+
 ## Architecture
 
 ```
@@ -166,9 +178,6 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 | Duty rosters (CRUD, bulk assign, week/my/today reads, roster notifications) | `src-tauri/src/services/roster_service.rs` (+ `roster_service/notify.rs`); UI `src/features/roster/` (`/roster`, `/my-roster`) |
 | Shift-reminder task (every 15 min, shifts starting in 20–35 min, `duty_rosters.reminder_sent_at`) | `notification_worker::run_shift_reminders` → `roster_service::send_shift_reminders` |
 | De-duplicating enqueue (`payload.mergeKey`, 10-min window) | `notification_worker::enqueue_or_merge` |
-| Android PDF viewing (`save_pdf_and_open`, FileProvider + ACTION_VIEW) | `src/shared/lib/pdf.ts` (`previewPdfBytes`/`openPdfBlob`) → `services/pdf_open_service.rs` → `src-tauri/src/pdf_viewer.rs` + `gen/android/.../PdfViewerPlugin.kt` |
-| Staff-call ring on Android (5s ring, Acknowledge/Dismiss) | `src-tauri/gen/android/app/src/main/java/com/bismi/hospital/StaffCallRingService.kt` (+ `StaffCallRinger.kt`, `StaffCallNotifications.kt`, `NotificationChannels.kt`); tone from `scripts/generate-staff-call-tone.mjs` |
-| Android background SSE listener (`:calls` process) | `NotificationStreamService.kt` + `NotificationStreamClient.kt` (same folder), switched by `src/shared/lib/nativeNotification.ts` → `set_notification_listener` → `services/native_notification_service.rs` |
 | Offline strip (NETWORK_ERROR → banner, auto-retry 10s) | `shared/lib/queryClient.ts` + `connectivity.ts`; UI `features/connect/components/OfflineBanner.tsx` mounted in `app/AppShell.tsx` |
 
 ## Common pitfalls
@@ -216,24 +225,18 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
     user/kind/`payload.mergeKey` from the last 10 minutes and otherwise calls
     `enqueue_and_broadcast`. Staff reach their login through `users.staff_id`; staff with no
     linked active user get roster rows but no notifications. Roster deletes are admin-only.
-
-15. **Android PDF viewing uses `save_pdf_and_open`, not tauri-plugin-opener.** On Android the
-    opener plugin only opens URLs and WebViews ignore blob downloads. Open PDFs on the phone
-    through `shared/lib/pdf.ts` (`openPdfBlob` / `previewPdfBytes`), never a hand-rolled
-    `<a download>` or `openPath`.
-16. **staff_call uses foreground service + Ringtone for 5s ring — do NOT use standard notification
-    sound.** The `staff_call_ring` channel has `sound=null` so the tone never plays twice, and
-    `StaffCallRinger` stays silent while any DND filter is on (it plays on the alarm stream, which
-    DND would otherwise let through). On Android the Kotlin listener shows system notifications;
-    the WebView stream only shows toasts, so never ring from JS. The listener is `dataSync`,
-    which is unlimited only while `targetSdk` is 34: raising it adds a 6-hour limit and (37)
-    muted background audio.
+15. **The Flutter app is a separate codebase — Rust backend and React app are unchanged.
+    Flutter talks to the same Axum endpoints.** Do not add phone-only routes or fork the SPA for
+    it. `isAndroidApp()` branches in React and `pdf_viewer.rs` / `native_notifications.rs` in
+    Rust are leftovers of the earlier Android app.
 
 ## Known tech debt
 
-- **Infinix/Tecno XOS freezes the Android listener** ("Hiber" kills its sockets despite the
-  foreground service and battery exemption), so calls there can be late while the app is closed
-  (`docs/android-setup.md` → Staff calls).
+- **Infinix/Tecno XOS freezes backgrounded apps** ("Hiber" kills sockets despite a foreground
+  service and battery exemption), so plan phone notifications for it
+  (`docs/mobile-setup.md` → Known device behaviour).
+- **Dormant phone code** from the earlier Android app remains in Rust and React
+  (`docs/architecture.md` → Flutter mobile client).
 - **Two notification systems coexist.** Token-arrival alerts still use `doctor_notifications`
   and do not go through `enqueue_and_broadcast`. A short unify pass should move them onto
   `notification_queue`.

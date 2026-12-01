@@ -272,38 +272,38 @@ The first command creates a private CA (`ca.crt`, `ca.key`, `ca.pfx`) and a serv
 
 Distribute only `ca.crt` to staff and doctor devices and install it as a trusted root CA (Windows: double-click → Local Machine → Trusted Root Certification Authorities; Android: Security → Encryption & credentials → Install from storage; iOS: open the file → Settings → General → VPN & Device Management → Trust). Then open `https://bismi.local:3777/login`. The mDNS responder answers `bismi.local` A queries on UDP 5353 to devices on the same LAN; it does not publish anything externally. Set `BCH_LAN_IP` if it chooses a virtual adapter instead of the real LAN address. If mDNS is blocked, add `bismi.local <host-ip>` to each device's hosts file or use the router's local DNS — the certificate already includes the IP SAN. Keep `node scripts/advertise-bismi-local.mjs` running (or register it as a startup task) for name resolution.
 
-## Android client
+## Flutter mobile client
 
-The Android app (Tauri v2 mobile target, setup in `docs/android-setup.md`) is a **pure LAN
-client**: the same SPA, no local SQLite and no embedded Axum (`lib.rs` setup returns early
-under `cfg!(mobile)`). `isAndroidApp()` (`shared/lib/platform.ts`) makes `apiCall()` always use
-HTTP, through the native HTTP plugin (`shared/lib/transport.ts`) so WebView CORS and
-mixed-content rules never block a plain-http LAN address. `ServerGate` shows the connect screen
-until a tested server address is saved in `client.json`; the bearer token lives in
-`session.json` (tauri-plugin-store) on both desktop and Android. `get_local_ip` and
-`save_pdf_and_open` are the device-local commands: IPC-only via `deviceCommand()`, never
-dispatched over HTTP, no role check (they read no hospital data and Android manages no
-`AppState`).
+Staff phones run a separate Flutter app in `flutter-app/` (setup and status in
+`docs/mobile-setup.md`), for doctors and lab staff only. It replaces the earlier Android app;
+the Rust backend and the React app are unchanged. It is a **pure LAN client** of the Axum
+endpoints the web app already uses:
 
-### PDF viewing on Android
+| Need | Endpoint |
+| --- | --- |
+| Connection test | `GET /api/auth/status` (public, exactly `{"ok":true}`) |
+| Sign in / out | `POST /api/auth/login`, `POST /api/auth/logout` |
+| Validate a stored token | `GET /api/auth/session` (`currentUser` is `null` when no longer valid; also `mustChangePassword`) |
+| Doctor queue | `GET /api/get_queue_for_date?business_date=…` (a doctor's tokens only; pick the group with their `doctorId`) |
+| Business date | `GET /api/get_current_shift`, else today (as `useQueueBusinessDate`) |
+| Lab queue | `GET /api/list_lab_orders` |
+| Real-time events | `GET /api/events` (SSE, bearer header) |
 
-WebViews ignore blob downloads, so PDFs never open through `<a download>` on the phone.
-`shared/lib/pdf.ts::previewPdfBytes` / `openPdfBlob` branch on `isAndroidApp()`: the APK sends
-the bytes it downloaded (`apiDownload`) or rendered (pdfme) to `save_pdf_and_open(bytes,
-filename)`. Rust writes them to `app_cache_dir()/pdf/` and calls the in-app Android plugin
-`com.bismi.hospital.PdfViewerPlugin` (registered by `src-tauri/src/pdf_viewer.rs`), which wraps
-the file in a `${applicationId}.fileprovider` `content://` URI (`res/xml/file_paths.xml`
-`<cache-path>`) and fires `ACTION_VIEW` with a read grant; the system viewer can share or save
-it. The command returns that URI. On desktop the same command saves through
-`pdf_save_service` and opens with `tauri-plugin-opener`, but desktop features keep their
-existing openers. tauri-plugin-opener only opens URLs on Android — never use it for files there.
-The consult autosave also flushes when the viewport grows back (soft keyboard closed with Back,
-which fires no blur) and when the page is hidden.
+A rejected bearer token returns 401 with code `SESSION_EXPIRED` or `UNAUTHORIZED`; both mean
+sign in again. `INVALID_CREDENTIALS` is also a 401 and must not be treated as an expired session.
+
+Some phone-only code from the earlier app is still in the Rust and React sources: the
+`cfg!(mobile)` paths, `pdf_viewer.rs`, `native_notifications.rs`, the
+`set_notification_listener` command, `ServerGate` and the `isAndroidApp()` branches.
+
+### Offline strip
 
 The offline strip (`OfflineBanner`, mounted by the pathless root route `app/AppShell.tsx`, so
 it covers login too) appears when the last query or mutation failed with `NETWORK_ERROR`
 (global `QueryCache`/`MutationCache` callbacks in `shared/lib/queryClient.ts`), refetches the
-active queries every 10s while shown, and clears on the next successful call.
+active queries every 10s while shown, and clears on the next successful call. The consult
+autosave also flushes when the viewport grows back (soft keyboard closed with Back, which fires
+no blur) and when the page is hidden.
 
 ### Devices: doctors on Chromebooks, staff on phones
 
@@ -323,19 +323,12 @@ side:
   calendar date: after midnight tokens still go to the open shift's date.
 - Check doctor screens at 1366×657 (1366×768 screen) and 1536×730 (1080p at 125%).
 
-
+### Phone limits
 
 - **No printing.** Phones only view PDFs; reception prints from the desktop. Physical print
   spooling stays on the host's Rust engine.
-- **PDF viewing** needs a PDF viewer app on the phone; without one `save_pdf_and_open`
-  fails with "No PDF viewer is installed on this device".
-- **Background delivery** relies on `NotificationStreamService`, which survives swiping the app
-  from recents and restarts after a reboot or update; nothing arrives after a Force stop, by
-  Android design. Some phones freeze it anyway (`docs/android-setup.md` → Staff calls).
-- **Sessions still expire** after 12 idle hours; the listener then posts "Signed out" the next
-  time it connects or is pushed to, and the call that found the session expired is not rung.
-- **No mDNS discovery.** Staff type the server's LAN IP; the connect screen shows the phone's
-  own IP to hint at the subnet.
+- **Sessions expire** after 12 idle hours; the app then returns to the login screen.
+- **No mDNS discovery.** Staff type the server's LAN IP.
 
 ## v1 deferrals
 
