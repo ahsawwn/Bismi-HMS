@@ -1,3 +1,5 @@
+mod lab_table;
+
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -13,12 +15,13 @@ use crate::db::{
 use crate::errors::AppError;
 use crate::models::report::{DateRange, PayslipInput};
 use crate::models::settings::{normalize_invoice_format, INVOICE_FORMAT_HALF_A4};
-use crate::models::user::SessionUser;
 use crate::reports::pdf::{format_pkr, PdfReport};
 use crate::services::{
-    audit_service, consultation_service, daily_record_service, print_request_service, salary_service,
+    consultation_service, daily_record_service, print_request_service, salary_service,
     settings_service,
 };
+
+use lab_table::write_lab_table;
 
 /// Builds a PDF with the configured hospital letterhead and report title.
 fn branded(
@@ -389,30 +392,9 @@ fn build_print_packet(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
     if orders.is_empty() {
         pdf.paragraph("No active laboratory tests ordered.");
     }
-    for order in orders {
+    for mut order in orders {
         pdf.key_value("Order", &format!("#{} · {}", order.id, order.ordered_at));
-        let rows: Vec<Vec<String>> = order
-            .items
-            .iter()
-            .map(|item| {
-                let result = if let Some(reason) = &item.refused_reason {
-                    format!("REFUSED: {reason}")
-                } else {
-                    item.result_value.clone().unwrap_or_else(|| "—".into())
-                };
-                vec![
-                    item.test_name.clone(),
-                    result,
-                    item.result_notes.clone().unwrap_or_else(|| "—".into()),
-                    item.completed_at.clone().unwrap_or_else(|| "—".into()),
-                ]
-            })
-            .collect();
-        pdf.table(
-            &["Test", "Result", "Notes", "Completed"],
-            &rows,
-            &[3.0, 4.0, 5.0, 3.0],
-        );
+        write_lab_table(&mut pdf, &connection, &mut order)?;
     }
 
     pdf.section("Invoice");
@@ -571,34 +553,6 @@ fn build_prescription(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
     Ok(pdf)
 }
 
-/// A finished order's report for the lab's own copy. Reception's copy still
-/// goes through an approved print request.
-pub fn lab_order_report_bytes(
-    db_path: &Path,
-    order_id: i64,
-    actor: &SessionUser,
-) -> Result<Vec<u8>, AppError> {
-    let connection = db::open(db_path)?;
-    let order = lab_repo::find_order(&connection, order_id)?
-        .ok_or_else(|| AppError::NotFound(format!("lab order {order_id}")))?;
-    if order.status != "completed" {
-        return Err(AppError::Domain {
-            code: "LAB_ORDER_NOT_COMPLETED",
-            message: "The report is available once the order is completed".into(),
-        });
-    }
-    let bytes = build_lab_report(db_path, order.visit_id, Some(order_id))?.into_bytes()?;
-    audit_service::record_in(
-        &connection,
-        "lab_report.downloaded",
-        "lab_order",
-        Some(&order_id.to_string()),
-        &format!("Lab report for visit {}", order.visit_id),
-        Some(&actor.username),
-    )?;
-    Ok(bytes)
-}
-
 fn build_lab_report(
     db_path: &Path,
     visit_id: i64,
@@ -625,7 +579,7 @@ fn build_lab_report(
     pdf.key_value_wrapped("Patient", &visit.patient_name);
     pdf.key_value_wrapped("Doctor", visit.doctor_name.as_deref().unwrap_or("—"));
     pdf.key_value_wrapped("Visit", &format!("#{} · {}", visit.id, visit.created_at));
-    for order in orders {
+    for mut order in orders {
         if order.visit_id != visit_id {
             return Err(AppError::Validation(
                 "lab order belongs to another visit".into(),
@@ -638,27 +592,7 @@ fn build_lab_report(
             });
         }
         pdf.key_value("Order", &format!("#{} · {}", order.id, order.ordered_at));
-        let rows: Vec<Vec<String>> = order
-            .items
-            .iter()
-            .map(|item| {
-                let result = match &item.refused_reason {
-                    Some(reason) => format!("REFUSED: {reason}"),
-                    None => item.result_value.clone().unwrap_or_else(|| "—".into()),
-                };
-                vec![
-                    item.test_name.clone(),
-                    result,
-                    item.result_notes.clone().unwrap_or_else(|| "—".into()),
-                    item.completed_at.clone().unwrap_or_else(|| "—".into()),
-                ]
-            })
-            .collect();
-        pdf.table_wrapped(
-            &["Test", "Result", "Notes", "Completed"],
-            &rows,
-            &[3.0, 4.0, 5.0, 3.0],
-        );
+        write_lab_table(&mut pdf, &connection, &mut order)?;
     }
     pdf.signature_lines();
     Ok(pdf)
@@ -1192,6 +1126,7 @@ fn finish_in(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::models::user::SessionUser;
 
     #[test]
     fn follow_up_line_only_when_set() {
@@ -1607,11 +1542,6 @@ mod tests {
         let listed = lab_service::list_orders_for(db_path, &lab).expect("orders");
         assert_eq!(listed[0].token_label.as_deref(), Some("T-007"));
 
-        let report = || lab_order_report_bytes(db_path, order_id, &lab);
-        assert_eq!(
-            report().err().map(|error| error.code()),
-            Some("LAB_ORDER_NOT_COMPLETED")
-        );
         lab_service::set_order_status(
             db_path,
             order_id,
@@ -1620,7 +1550,7 @@ mod tests {
             },
         )
         .expect("complete order");
-        assert!(report().expect("pdf").starts_with(b"%PDF"));
+        build_lab_report(db_path, visit_id, Some(order_id)).expect("report");
         db::open(db_path)
             .expect("open")
             .execute("UPDATE visit_tokens SET status = 'cancelled'", [])

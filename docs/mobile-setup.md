@@ -21,8 +21,8 @@ Built with Flutter 3.50.1. Two pins in `android/app/build.gradle.kts` matter: `c
 (the plugins require it) and `targetSdk` 36 (37 adds a local-network permission dialog). The
 `ndkVersion` there must match an NDK installed on the build machine.
 
-`flutter_callkit_incoming` and `open_filex` add permissions to the merged manifest, including
-camera, microphone and media. The app requests none of them; review them before a fleet rollout.
+`flutter_callkit_incoming` adds permissions to the merged manifest, including camera and
+microphone. The app requests none of them; review them before a fleet rollout.
 
 ## Prerequisites (Windows)
 

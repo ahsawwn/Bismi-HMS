@@ -1,6 +1,9 @@
 import { format, isValid, parseISO } from "date-fns";
 import { z } from "zod";
 
+/** Reference of a positive/negative test: a positive result is the abnormal finding. */
+export const EXPECTED_NEGATIVE = "Expected: Negative";
+
 const testSchema = z.object({
   name: z.string().min(1),
   category: z.string().nullish(),
