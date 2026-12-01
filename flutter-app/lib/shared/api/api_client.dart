@@ -44,10 +44,11 @@ class ApiClient {
   /// `GET /api/events`. Ends when the server closes the stream, and throws
   /// [NetworkException] when the connection drops or goes silent (the server
   /// sends a keep-alive every 15 seconds).
-  Stream<SseEvent> events() async* {
+  Stream<SseEvent> events({String? token}) async* {
     final body = await _unwrap(
       _dio.get<ResponseBody>(
         '/events',
+        queryParameters: {'token': ?token},
         options: Options(
           responseType: ResponseType.stream,
           headers: {'Accept': 'text/event-stream'},

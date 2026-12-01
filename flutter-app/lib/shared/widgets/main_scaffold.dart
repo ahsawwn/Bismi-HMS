@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app.dart' show hospitalName;
 import '../../features/auth/auth_controller.dart';
+import '../../features/notifications/permission_banner.dart';
 import 'connection_banner.dart';
 
 class NavDestination {
@@ -42,6 +43,7 @@ class MainScaffold extends ConsumerWidget {
       bottom: false,
       child: Column(
         children: [
+          const PermissionBanner(),
           const ConnectionBanner(),
           Expanded(child: shell),
         ],

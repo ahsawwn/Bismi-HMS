@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:bismi_staff/features/notifications/staff_alerts.dart';
 import 'package:bismi_staff/app/providers.dart';
 import 'package:bismi_staff/features/connect/server_probe.dart';
 import 'package:bismi_staff/features/connect/server_url.dart';
@@ -71,12 +72,54 @@ class FakeServer implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+/// Permissions granted unless told otherwise; records what the app asked for.
+class FakeStaffAlerts implements StaffAlerts {
+  FakeStaffAlerts({
+    this.notifications = true,
+    this.fullScreen = true,
+    this.overlay = true,
+    this.battery = true,
+  });
+
+  bool notifications;
+  bool fullScreen;
+  bool overlay;
+  bool battery;
+  final calls = <String>[];
+
+  @override
+  Future<void> startListening() async => calls.add('start');
+  @override
+  Future<void> stopListening() async => calls.add('stop');
+  @override
+  Future<bool> notificationsAllowed() async => notifications;
+  @override
+  Future<void> requestNotifications() async => calls.add('notifications');
+  @override
+  Future<bool> fullScreenAllowed() async => fullScreen;
+  @override
+  Future<void> requestFullScreen() async => calls.add('fullScreen');
+  @override
+  Future<bool> overlayAllowed() async => overlay;
+  @override
+  Future<void> requestOverlay() async => calls.add('overlay');
+  @override
+  Future<bool> batteryExempt() async => battery;
+  @override
+  Future<void> requestBatteryExemption() async => calls.add('battery');
+  @override
+  Future<void> openSettings() async => calls.add('settings');
+  @override
+  Stream<void> get acknowledged => const Stream.empty();
+}
+
 /// Provider overrides for a phone that already knows its server.
 Future<ProviderContainer> testContainer({
   required FakeServer server,
   required MemorySessionStore store,
   String? serverUrl = 'http://10.0.0.5:3777',
   ServerProbe? probe,
+  StaffAlerts? alerts,
 }) async {
   SharedPreferences.setMockInitialValues({serverUrlKey: ?serverUrl});
   final prefs = await SharedPreferences.getInstance();
@@ -85,6 +128,7 @@ Future<ProviderContainer> testContainer({
     overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
       sessionStoreProvider.overrideWithValue(store),
+      staffAlertsProvider.overrideWithValue(alerts ?? FakeStaffAlerts()),
       serverProbeProvider.overrideWithValue(probe ?? (_) async => false),
       apiClientProvider.overrideWith(
         (ref) => ApiClient(

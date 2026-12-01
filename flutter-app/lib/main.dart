@@ -4,9 +4,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
 import 'app/providers.dart';
+import 'features/notifications/staff_alerts.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await AndroidStaffAlerts.setUp();
   final prefs = await SharedPreferences.getInstance();
   runApp(
     ProviderScope(

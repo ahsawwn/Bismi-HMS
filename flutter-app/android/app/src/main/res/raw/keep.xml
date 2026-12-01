@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Looked up by name at run time, so the release shrinker cannot see them used. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/staff_call,@drawable/ic_notification,@drawable/ic_bg_service_small" />

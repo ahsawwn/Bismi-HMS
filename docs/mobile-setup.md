@@ -90,3 +90,9 @@ Uninstall the old Bismi app from each phone by hand.
 Infinix/Tecno XOS ("Hiber") freezes backgrounded apps and drops their sockets despite a
 foreground service and battery exemption (seen on an Infinix X6880, Android 15, 2026-11-30).
 Plan background notifications for that: an open SSE socket alone will not be reliable there.
+
+Measured with the Flutter listener on the same phone (release build, battery-exempt, 2026-12-01):
+the process was frozen and its sockets destroyed between 4 and about 45 seconds after the app left
+the screen. Calls sent after that did not ring. On unfreeze the app reconnects and rings calls
+under 2 minutes old; older ones stay unread. XOS settings (auto-start, allowing background
+activity, locking the app in Recents) have not been tested.

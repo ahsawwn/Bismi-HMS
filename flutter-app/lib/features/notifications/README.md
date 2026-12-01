@@ -1,1 +1,1 @@
-Background notifications and staff calls arrive in a later milestone.
+Background listener, staff calls and permissions. See "Flutter notifications" in `CLAUDE.md`.

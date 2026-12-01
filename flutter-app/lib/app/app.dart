@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/notifications/alerts_controller.dart';
 import '../features/shared/event_stream.dart';
 import '../shared/theme/app_theme.dart';
 import 'router.dart';
@@ -14,8 +15,11 @@ class BismiStaffApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Keeps /api/events open while someone is signed in.
     ref.watch(eventStreamProvider);
+    // Keeps the background call listener running while someone is signed in.
+    ref.watch(alertsControllerProvider);
     return MaterialApp.router(
       title: hospitalName,
+      scaffoldMessengerKey: scaffoldMessengerKey,
       debugShowCheckedModeBanner: false,
       theme: buildTheme(AppColors.light),
       darkTheme: buildTheme(AppColors.dark),
