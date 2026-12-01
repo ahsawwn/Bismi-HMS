@@ -24,7 +24,7 @@ There are **no seeded users**. First launch shows administrator setup; later lau
 14. **Thin adapters.** Tauri commands and Axum handlers/dispatcher parse arguments and call services. Validation of business rules, permissions, and transactions stays in `services/`, written once.
 15. **One capability matrix, enforced at both doors.** `src-tauri/src/auth.rs` is canonical. Unknown HTTP command names are rejected by `capabilities_for()` → 404; they never default to open.
 16. **Multi-row changes are transactional.** Token issue/status, shift open/close, lab order plus charges, daily-record totals, and backup/restore commit atomically or roll back.
-17. **Typed errors cross the boundary.** `AppError`/`ApiError` normalize to `{ code, message }`, with `patientIds` attached to `PATIENT_CONFLICT`; wrappers preserve codes for the UI.
+17. **Typed errors cross the boundary.** `AppError`/`ApiError` normalize to `{ code, message }`, with `patientIds` attached to `PATIENT_CONFLICT`, `PATIENT_EXISTS` and `PHONE_IN_USE`; wrappers preserve codes for the UI.
 18. **One shared database, no cloud.** The host's SQLite file lives at `%APPDATA%/bismi-complex-hospital/bismi.db` on Windows (`~/.local/share/bismi-complex-hospital/bismi.db` elsewhere). Desktops configured with `server.url` and phone browsers talk to that host's HTTP door, so one dataset and one session table are shared across the LAN. No cloud sync and no external messaging.
 
 ### Money and daily books (19–28)
@@ -50,7 +50,7 @@ There are **no seeded users**. First launch shows administrator setup; later lau
 
 ### Clinical, pharmacy, and records (29–37)
 
-29. Patients are picked, not typed into visits. Creation de-duplicates by phone when present and by CNIC when present; the same name without either identifier creates a new patient.
+29. Patients are picked, not typed into visits. Creation never merges: a known CNIC is refused (`PATIENT_EXISTS`), a known phone asks "same person?" (`PHONE_IN_USE`), and the same name without either identifier creates a new patient.
 30. `visits.patient_id` is nullable only for legacy backfill. Backfill matches by phone when present, otherwise by `(name, gender, age)`. Legacy `patient_name`, `patient_phone`, `patient_age`, and `patient_gender` columns remain for compatibility; new code reads the patient record.
 31. Prescriptions, lab orders, and pharmacy sales to a visit are tied to that visit. Walk-in pharmacy sales are allowed without a visit but create an `incomes` row, never a `visit_charge`.
 32. Creating a lab order creates one unpaid `visit_charge` per test at catalog price and category `lab`. A profile is a named panel: the server expands `profile_ids` into active member tests before validating and charging, and a profile's displayed price is the sum of its active tests. Clinical records and billing stay decoupled: editing or deleting a charge never edits the lab order, and cancelling an order leaves its charges for manual cleanup. Doctor and lab payloads omit every `pricePaise` field, including profile prices.
@@ -69,7 +69,7 @@ There are **no seeded users**. First launch shows administrator setup; later lau
 40. A session expires after 12 hours of inactivity and is hard-capped at 7 days from creation. Authorized calls check expiry on every request but persist `last_seen_at`/`expires_at` at most once a minute, so LAN polling does not turn reads into writes. The token is stored in `tauri-plugin-store` on desktop and `localStorage` on web; `SESSION_EXPIRED`/`UNAUTHORIZED` clears it, dispatches `bch:session-expired`, and redirects to `/login`.
 41. Password change, admin password reset, user update, and deactivation invalidate that user's sessions. At least one active admin must always remain, and nobody can demote or deactivate themselves.
 42. A patient CNIC, when present, must match `#####-#######-#`. Desk creation requires either a CNIC or an explicit walk-in reason (`No CNIC available (walk-in)`). Legacy null CNICs remain valid.
-43. De-duplication runs on phone (digits-only key) and CNIC. If the two keys match *different* patient IDs, return `PATIENT_CONFLICT` with both IDs; never auto-merge.
+43. Conflict detection runs on phone (digits-only key) and CNIC. If the two keys match *different* patient IDs, return `PATIENT_CONFLICT` with both IDs; never auto-merge.
 44. Queue tokens restart at `T-001` for every doctor on each `business_date`, labelled `T-` plus a zero-padded number, with `UNIQUE (business_date, doctor_id, token_number)` since migration 16. Cancelled or skipped numbers are never reused.
 45. Token states are strict: `waiting → in_consult | skipped | cancelled`, then `in_consult → done`; `skipped → waiting` is the desk-only unskip. Consult transitions (`in_consult`, `done`, `recall`) are doctor/admin only; `cancel`/`skip`/`unskip` are reception/admin only; doctors act only on their own tokens.
 46. `/queue-display` is a public SPA screen, optionally a second Tauri window labelled `queue-display`. It polls every 5 seconds, shows first names by default, and uses `queue.show_full_name` for full names. It exposes no contact details, charges, or revenue.
@@ -111,7 +111,7 @@ Every authorized call re-reads the user and its role permissions, then checks bo
 | Area / commands | Capability |
 | --- | --- |
 | Settings, audit log, backup/restore, daily-record finalize/reopen/notes, doctor/staff/user CRUD, lab test create/update, delete shift, `list_attendance` (date range), shift-type CRUD, delete visit/charge/expense/income, `delete_roster_entry`, role definitions, all payroll commands and generated reports | `admin` |
-| Create/update patient, create visit, set visit status, add charges, open shift, close shift (non-admins must pass a shift-close OTP), `attendance_roster`, `create_shift_close_otp`, `list_roster`, `get_week_roster`, `save_roster_entry`, `bulk_assign_roster`, issue token, `print_packet`, `list_print_inbox`, `poll_print_request`, `mark_printed`, `generate_print_request_pdf`, `save_print_request_pdf`, `print_print_request_pdf`, ward/bed CRUD, admit/discharge/transfer | `desk` |
+| Create/update patient, `check_patient_identity`, `get_patient_open_visit`, `generate_patient_summary`, create visit, set visit status, add charges, open shift, close shift (non-admins must pass a shift-close OTP), `attendance_roster`, `create_shift_close_otp`, `list_roster`, `get_week_roster`, `save_roster_entry`, `bulk_assign_roster`, issue token, `print_packet`, `list_print_inbox`, `poll_print_request`, `mark_printed`, `generate_print_request_pdf`, `save_print_request_pdf`, `print_print_request_pdf`, ward/bed CRUD, admit/discharge/transfer | `desk` |
 | Daily-record reads, dashboard, create expenses/incomes, invoices/receipts, global search, shift reads, payment reads (`get_charge_state`, `list_charge_payments`, `list_visit_payments`, `list_payments`, `get_payments_summary`, `get_shift_close_summary`) | `finance` |
 | `record_payment`, `reverse_payment`, `void_visit_charge`, `get_payment_preferences`, `generate_raast_qr` | `desk` |
 | Patient/visit reads, `get_consultation`, `get_print_readiness`, IPD reads | `clinical_read` |
@@ -140,9 +140,9 @@ Consequences worth stating plainly: **doctor and lab profiles can never receive 
 
 ## Patients and CNIC
 
-CNIC is validated as `#####-#######-#`. Desk creation requires a CNIC or an explicit walk-in reason; internal auto-created walk-ins record the standard reason. Legacy patients with `NULL` CNIC stay valid, and clearing a previously real CNIC requires a reason.
+CNIC is validated as `#####-#######-#`. Desk creation requires a CNIC or an explicit walk-in reason; internal auto-created walk-ins record the standard reason. Legacy patients with `NULL` CNIC stay valid, and changing or clearing a previously real CNIC is admin-only, with a reason and an audit row.
 
-Phone keys keep digits only, so `0300-1234567` and `03001234567` match. CNIC keys use the same digits-only normalization. A matching phone or CNIC reuses the existing patient; conflicting phone and CNIC matches return `PATIENT_CONFLICT` with both IDs in `patientIds`, and the UI must ask a human to choose — never auto-merge.
+Phone keys keep digits only, so `0300-1234567` and `03001234567` match. CNIC keys use the same digits-only normalization. `+92`, `0092` and `0` spellings of a phone are one number. At the desk a matching CNIC is refused and a matching phone asks first; the lab counter reuses a known CNIC but also asks about a phone. Conflicting phone and CNIC matches return `PATIENT_CONFLICT` with both IDs in `patientIds`, and the UI must ask a human to choose — never auto-merge.
 
 ## Queue and waiting-room display
 

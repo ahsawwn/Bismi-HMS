@@ -9,7 +9,8 @@ const SUMMARY_SELECT: &str =
     "SELECT v.id, v.shift_id, v.patient_id, v.patient_name, v.patient_phone, \
      v.patient_age, v.patient_gender, v.doctor_id, d.name, v.status, \
      v.invoice_number, v.invoice_generated_at, v.notes, v.created_at, \
-     COALESCE(SUM(CASE WHEN c.voided_at IS NULL THEN c.amount_paise ELSE 0 END), 0) \
+     COALESCE(SUM(CASE WHEN c.voided_at IS NULL THEN c.amount_paise ELSE 0 END), 0), \
+     (SELECT p.cnic FROM patients p WHERE p.id = v.patient_id) \
      FROM visits v \
      LEFT JOIN doctors d ON d.id = v.doctor_id \
      LEFT JOIN visit_charges c ON c.visit_id = v.id";
@@ -31,6 +32,7 @@ fn map_summary(row: &Row<'_>) -> rusqlite::Result<Visit> {
         notes: row.get(12)?,
         created_at: row.get(13)?,
         total_paise: row.get(14)?,
+        patient_cnic: row.get(15)?,
     })
 }
 

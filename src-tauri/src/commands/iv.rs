@@ -41,3 +41,12 @@ pub fn convert_iv_to_ipd(
     let actor = auth::require_any(&state, &auth::DESK_ROLES)?;
     iv_service::convert_to_ipd(&state.db_path, &actor, input)
 }
+
+#[tauri::command]
+pub fn list_patient_iv_recordings(
+    patient_id: i64,
+    state: State<'_, AppState>,
+) -> Result<Vec<IvRecording>, AppError> {
+    let actor = auth::require_any(&state, &auth::CLINICAL_READ_ROLES)?;
+    iv_service::for_patient(&state.db_path, patient_id, &actor)
+}

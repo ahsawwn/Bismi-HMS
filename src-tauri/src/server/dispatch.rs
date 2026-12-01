@@ -19,7 +19,7 @@ use crate::services::{
     dashboard_service, doctor_service, expense_service, income_service, invoice_service,
     ipd_service, iv_service, lab_intake_service, lab_service, notification_center_service,
     notification_service, otp_service,
-    owner_service, patient_service, payment_service, pdf_save_service, pdf_template_service, pharmacy_service,
+    owner_service, patient_service, patient_summary_service, payment_service, pdf_save_service, pdf_template_service, pharmacy_service,
     prescription_service, print_request_service, queue_service, raast_qr, reception_service,
     report_service,
     roster_service,
@@ -216,6 +216,11 @@ pub fn call(
         "list_bed_transfers" => ok(ipd_service::list_transfers_for(db, user)),
         "get_ipd_summary" => ok(ipd_service::summary(db)),
         "list_pending_iv_recordings" => ok(iv_service::pending(db)),
+        "list_patient_iv_recordings" => ok(iv_service::for_patient(
+            db,
+            arg_i64(&args, "patient_id")?,
+            user,
+        )),
         "list_visit_iv_recordings" => ok(iv_service::for_visit(db, arg_i64(&args, "visitId")?)),
         "create_iv_recording" => ok(iv_service::create(db, user, parse(&args)?)),
         "convert_iv_to_ipd" => ok(iv_service::convert_to_ipd(db, user, parse(&args)?)),
@@ -399,11 +404,38 @@ pub fn call(
             user,
         )),
         "get_patient" => ok(patient_service::get_for(db, arg_i64(&args, "id")?, user)),
-        "create_patient" => ok(patient_service::create_from_desk(db, parse(&args)?)),
+        "create_patient" => ok(patient_service::create_from_desk(db, user, parse(&args)?)),
         "update_patient" => ok(patient_service::update(
             db,
+            user,
             arg_i64(&args, "id")?,
             parse(&args)?,
+        )),
+
+        "check_patient_identity" => ok(patient_service::check_identity(
+            db,
+            arg_optional_string(&args, "cnic")?.as_deref(),
+            arg_optional_string(&args, "phone")?.as_deref(),
+            arg_optional_i64(&args, "exclude_id")?,
+        )),
+        "list_recent_patients" => ok(patient_service::recent_for(
+            db,
+            user,
+            arg_bool(&args, "today_only")?,
+        )),
+        "get_patient_history" => ok(patient_service::history_for(
+            db,
+            arg_i64(&args, "patient_id")?,
+            user,
+        )),
+        "get_patient_open_visit" => {
+            ok(patient_service::open_visit(db, arg_i64(&args, "patient_id")?))
+        }
+        "import_patients" => ok(patient_service::import(db, user, parse(&args)?)),
+        // Browsers download it from `/patient-summary/{id}` instead.
+        "generate_patient_summary" => ok(patient_summary_service::generate(
+            db,
+            arg_i64(&args, "patient_id")?,
         )),
 
         // Payroll.

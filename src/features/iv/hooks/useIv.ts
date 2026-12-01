@@ -6,6 +6,7 @@ import { visitKeys } from "@/features/visits/hooks/useVisits";
 import {
   convertIvToIpd,
   createIvRecording,
+  listPatientIvRecordings,
   listPendingIvRecordings,
   listVisitIvRecordings,
 } from "../api/ivApi";
@@ -13,6 +14,7 @@ import {
 export const ivKeys = {
   all: ["iv"] as const,
   pending: () => [...ivKeys.all, "pending"] as const,
+  patient: (patientId: number) => [...ivKeys.all, "patient", patientId] as const,
   visit: (visitId: number) => [...ivKeys.all, "visit", visitId] as const,
 };
 
@@ -29,6 +31,14 @@ export function useVisitIvRecordings(visitId: number, enabled = true) {
     queryKey: ivKeys.visit(visitId),
     queryFn: () => listVisitIvRecordings(visitId),
     enabled: enabled && Number.isInteger(visitId) && visitId > 0,
+  });
+}
+
+export function usePatientIvRecordings(patientId: number) {
+  return useQuery({
+    queryKey: ivKeys.patient(patientId),
+    queryFn: () => listPatientIvRecordings(patientId),
+    enabled: Number.isInteger(patientId) && patientId > 0,
   });
 }
 

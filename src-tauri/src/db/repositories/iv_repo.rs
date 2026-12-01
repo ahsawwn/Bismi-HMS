@@ -61,6 +61,16 @@ pub fn find_by_visit(connection: &Connection, visit_id: i64) -> Result<Vec<IvRec
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
 
+pub fn find_by_patient(
+    connection: &Connection,
+    patient_id: i64,
+) -> Result<Vec<IvRecording>, AppError> {
+    let mut statement =
+        connection.prepare(&format!("{SELECT} WHERE v.patient_id = ?1 ORDER BY i.id DESC"))?;
+    let rows = statement.query_map(params![patient_id], map)?;
+    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+}
+
 pub fn list_pending(connection: &Connection) -> Result<Vec<IvRecording>, AppError> {
     let mut statement = connection.prepare(&format!(
         "{SELECT} WHERE i.requires_ipd = 1 AND v.status != 'cancelled'

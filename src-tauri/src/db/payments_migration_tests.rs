@@ -147,7 +147,10 @@ fn dropping_the_ledger_restores_the_legacy_totals() {
     db::run_migrations(&path).expect("migrate");
     let connection = db::open(&path).expect("open");
     connection
-        .execute_batch("DROP TABLE payments; PRAGMA user_version = 30;")
+        .execute_batch(
+            // Version 32 (patient registration) sits on top and goes first.
+            "DROP TABLE patient_views; ALTER TABLE patients DROP COLUMN imported_at;              DROP TABLE payments; PRAGMA user_version = 30;",
+        )
         .expect("roll back");
     assert_eq!(legacy_totals(&connection), before);
     drop(connection);

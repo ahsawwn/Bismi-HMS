@@ -1,130 +1,124 @@
-import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { useEffect, useState, type FormEvent } from "react";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 
 import { useOnDutyDoctors } from "@/features/doctors/hooks/useDoctors";
+import { NewPatientSection } from "@/features/patients/components/registration/NewPatientSection";
+import { PatientCard } from "@/features/patients/components/registration/PatientCard";
+import { PatientSearch } from "@/features/patients/components/registration/PatientSearch";
+import { usePatientRegistration } from "@/features/patients/hooks/usePatientRegistration";
+import { usePatientOpenVisit } from "@/features/patients/hooks/usePatients";
 import type { Patient } from "@/features/patients/schemas/patientSchema";
 import { useActiveShift } from "@/features/shifts/hooks/useShifts";
-import type { ReceptionVisitResult } from "@/features/reception/schemas/receptionSchema";
 import { Button } from "@/shared/components/ui/button";
-import { Input } from "@/shared/components/ui/input";
-import { Label } from "@/shared/components/ui/label";
-import { PatientPicker } from "@/shared/components/ui/patient-picker";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import { useCreateReceptionVisit } from "../hooks/useReception";
 import {
-  newReceptionVisitInputSchema,
-  type NewReceptionVisitInput,
+  visitFormSchema,
+  type ReceptionVisitResult,
+  type VisitFormValues,
 } from "../schemas/receptionSchema";
-
-const defaults: NewReceptionVisitInput = { patientId: 0, doctorId: 0, notes: null };
+import { OpenVisitNotice } from "./OpenVisitNotice";
+import { VisitFields } from "./VisitFields";
 
 interface PatientEntryFormProps {
+  /** Already chosen, e.g. from the patient's own page. */
+  patient?: Patient;
   onSuccess: (result: ReceptionVisitResult) => void;
+  /** The create form holds typing that closing would lose. */
+  onDirtyChange: (dirty: boolean) => void;
   onCancel: () => void;
+  /** Closes without asking, when the desk goes to another page. */
+  onLeave: () => void;
 }
 
-export function PatientEntryForm({ onSuccess, onCancel }: PatientEntryFormProps) {
-  const [patient, setPatient] = useState<Patient | null>(null);
+/** One screen: find or create the patient, choose the doctor, issue the token. */
+export function PatientEntryForm({
+  patient: preset, onSuccess, onDirtyChange, onCancel, onLeave,
+}: PatientEntryFormProps) {
+  const [patient, setPatient] = useState<Patient | null>(preset ?? null);
+  // The patient the desk confirmed a second visit for; picking another asks again.
+  const [confirmedFor, setConfirmedFor] = useState<number | null>(null);
+  const registration = usePatientRegistration();
   const activeShift = useActiveShift();
   const doctors = useOnDutyDoctors();
+  const openVisit = usePatientOpenVisit(patient?.id ?? null);
   const createVisit = useCreateReceptionVisit();
-  const form = useForm<NewReceptionVisitInput>({
-    resolver: zodResolver(newReceptionVisitInputSchema),
-    defaultValues: defaults,
+  const visitForm = useForm<VisitFormValues>({
+    resolver: zodResolver(visitFormSchema),
+    defaultValues: { doctorId: 0, notes: null },
   });
-  const { control, formState, register, setValue } = form;
 
-  const availableDoctors = doctors.data ?? [];
-  const submitDisabled = createVisit.isPending || !activeShift.data || availableDoctors.length === 0;
+  const creating = !patient && registration.creating;
+  const dirty = creating && registration.form.formState.isDirty;
+  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
+  const confirmed = patient !== null && confirmedFor === patient.id;
+  const mustAnswer = patient !== null && Boolean(openVisit.data) && !confirmed;
+  const disabled =
+    createVisit.isPending ||
+    !activeShift.data ||
+    (doctors.data ?? []).length === 0 ||
+    mustAnswer ||
+    (creating && registration.guard.blocked);
 
-  const onSubmit = form.handleSubmit((values) => {
-    if (!activeShift.data) {
-      toast.error("Open a shift before registering a patient");
-      return;
-    }
+  const save = (visit: VisitFormValues, newPatient: ReturnType<typeof registration.toInput> | null) =>
     createVisit.mutate(
-      { ...values, doctorId: Number(values.doctorId) },
+      { ...visit, patientId: patient?.id ?? null, newPatient, allowSecondVisit: confirmed },
       {
         onSuccess: (result) => {
           toast.success(`${result.token.tokenLabel} issued for ${result.visit.patientName}`);
           onSuccess(result);
         },
-        onError: (error) => toast.error(error.message),
+        onError: (error) => {
+          toast.error(error.message);
+          // Someone else opened the visit meanwhile: show the question.
+          void openVisit.refetch();
+        },
       },
     );
-  });
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (patient) {
+      await visitForm.handleSubmit((visit) => save(visit, null))();
+    } else if (creating) {
+      // Both halves show their errors at once.
+      const doctorOk = await visitForm.trigger();
+      await registration.form.handleSubmit((values) => {
+        if (doctorOk) save(visitForm.getValues(), registration.toInput(values));
+      })();
+    } else {
+      toast.error("Search for a patient or create a new one first");
+    }
+  }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
-      <div className="space-y-1.5">
-        <Label>Patient</Label>
-        <PatientPicker
-          value={patient}
-          onChange={(selected) => {
-            setPatient(selected);
-            setValue("patientId", selected?.id ?? 0, { shouldValidate: true });
-          }}
+    <form onSubmit={(event) => void onSubmit(event)} className="space-y-4" noValidate>
+      {patient ? (
+        <PatientCard patient={patient}>
+          <Button type="button" size="sm" variant="outline" onClick={() => setPatient(null)}>
+            Change
+          </Button>
+        </PatientCard>
+      ) : (
+        <PatientSearch registration={registration} onSelect={setPatient} />
+      )}
+      {patient && openVisit.data && (
+        <OpenVisitNotice
+          visit={openVisit.data}
+          confirmed={confirmed}
+          onCreateAnother={() => setConfirmedFor(patient.id)}
+          onLeave={onLeave}
         />
-        {formState.errors.patientId && (
-          <p role="alert" className="mt-1.5 text-sm text-destructive">
-            Select or register a patient first
-          </p>
-        )}
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="reception-doctor">Doctor</Label>
-        <Controller
-          control={control}
-          name="doctorId"
-          render={({ field }) => (
-            <Select
-              value={field.value ? String(field.value) : ""}
-              onValueChange={(value) => field.onChange(Number(value))}
-            >
-              <SelectTrigger id="reception-doctor" className="w-full">
-                <SelectValue placeholder="Select an on-duty doctor" />
-              </SelectTrigger>
-              <SelectContent>
-                {availableDoctors.map((doctor) => (
-                  <SelectItem key={doctor.id} value={String(doctor.id)}>
-                    {doctor.name}
-                    {doctor.specialty ? ` · ${doctor.specialty}` : ""}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        />
-        {formState.errors.doctorId && (
-          <p role="alert" className="mt-1.5 text-sm text-destructive">
-            Choose a doctor
-          </p>
-        )}
-        {!doctors.isPending && availableDoctors.length === 0 && (
-          <p className="text-xs text-muted-foreground">
-            No doctor is on duty. Ask a doctor to switch on duty before registering patients.
-          </p>
-        )}
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="reception-notes">Reception notes (optional)</Label>
-        <Input
-          id="reception-notes"
-          placeholder="e.g. Walk-in, referred by clinic"
-          {...register("notes", { setValueAs: (value) => (value === "" || value === null || value === undefined ? null : String(value)) })}
-        />
-      </div>
-
+      )}
+      {creating && <NewPatientSection registration={registration} onUse={setPatient} />}
+      <VisitFields form={visitForm} />
       <div className="flex justify-end gap-2 pt-1">
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit" loading={createVisit.isPending} disabled={submitDisabled}>
-          {createVisit.isPending ? "Registering…" : "Register & issue token"}
+        <Button type="submit" loading={createVisit.isPending} disabled={disabled}>
+          {creating ? "Create & Register Visit" : "Register & issue token"}
         </Button>
       </div>
     </form>

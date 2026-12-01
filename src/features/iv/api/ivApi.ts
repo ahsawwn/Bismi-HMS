@@ -23,6 +23,10 @@ export function listVisitIvRecordings(visitId: number) {
   );
 }
 
+export function listPatientIvRecordings(patientId: number) {
+  return apiCall("GET", "/list_patient_iv_recordings", { patientId }, z.array(ivRecordingSchema));
+}
+
 export function createIvRecording(input: CreateIvRecordingInput) {
   return apiCall(
     "POST",

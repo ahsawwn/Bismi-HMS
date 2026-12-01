@@ -1,6 +1,8 @@
+import { Fragment, useState, type ReactNode } from "react";
 import { flexRender, type ColumnDef, type Row } from "@tanstack/react-table";
-import { Search } from "lucide-react";
+import { ChevronDown, ChevronRight, Search } from "lucide-react";
 
+import { Button } from "@/shared/components/ui/button";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { TableBody, TableCell, TableRow } from "@/shared/components/ui/table";
@@ -13,6 +15,7 @@ interface DataTableBodyProps<TData, TValue> {
   onRowClick?: (row: TData) => void;
   rowActions?: (row: TData) => RowContextAction[];
   rowActionsLabel?: string;
+  renderExpanded?: (row: TData) => ReactNode;
 }
 
 export function DataTableBody<TData, TValue>({
@@ -22,7 +25,17 @@ export function DataTableBody<TData, TValue>({
   onRowClick,
   rowActions,
   rowActionsLabel,
+  renderExpanded,
 }: DataTableBodyProps<TData, TValue>) {
+  const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
+  const width = columns.length + (renderExpanded ? 1 : 0);
+
+  function toggle(id: string) {
+    const next = new Set(open);
+    if (!next.delete(id)) next.add(id);
+    setOpen(next);
+  }
+
   if (isLoading) {
     return (
       <TableBody>
@@ -41,7 +54,7 @@ export function DataTableBody<TData, TValue>({
     return (
       <TableBody>
         <TableRow>
-          <TableCell colSpan={columns.length} className="p-0">
+          <TableCell colSpan={width} className="p-0">
             <EmptyState
               icon={Search}
               title="No results found."
@@ -70,6 +83,24 @@ export function DataTableBody<TData, TValue>({
             }}
             className={onRowClick ? "cursor-pointer hover:bg-muted/30" : "hover:bg-muted/30"}
           >
+            {renderExpanded && (
+              <TableCell className="w-8 pr-0">
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-expanded={open.has(row.id)}
+                  aria-label={open.has(row.id) ? "Hide details" : "Show details"}
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    toggle(row.id);
+                  }}
+                  onKeyDown={(event) => event.stopPropagation()}
+                >
+                  {open.has(row.id) ? <ChevronDown /> : <ChevronRight />}
+                </Button>
+              </TableCell>
+            )}
             {row.getVisibleCells().map((cell) => (
               <TableCell key={cell.id}>
                 {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -77,14 +108,19 @@ export function DataTableBody<TData, TValue>({
             ))}
           </TableRow>
         );
-        return actions.length > 0 ? (
-          <RowContextMenu key={row.id} actions={actions} label={rowActionsLabel}>
-            {tableRow}
-          </RowContextMenu>
-        ) : (
-          <RowContextMenu key={row.id} actions={[]}>
-            {tableRow}
-          </RowContextMenu>
+        return (
+          <Fragment key={row.id}>
+            <RowContextMenu actions={actions} label={actions.length > 0 ? rowActionsLabel : undefined}>
+              {tableRow}
+            </RowContextMenu>
+            {renderExpanded && open.has(row.id) && (
+              <TableRow className="bg-muted/20 hover:bg-muted/20">
+                <TableCell colSpan={width} className="p-4 whitespace-normal">
+                  {renderExpanded(row.original)}
+                </TableCell>
+              </TableRow>
+            )}
+          </Fragment>
         );
       })}
     </TableBody>

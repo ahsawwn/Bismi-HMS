@@ -46,7 +46,8 @@ use crate::commands::ipd::{
     list_bed_transfers, list_beds, list_wards, transfer_patient, update_bed, update_ward,
 };
 use crate::commands::iv::{
-    convert_iv_to_ipd, create_iv_recording, list_pending_iv_recordings, list_visit_iv_recordings,
+    convert_iv_to_ipd, create_iv_recording, list_patient_iv_recordings, list_pending_iv_recordings,
+    list_visit_iv_recordings,
 };
 use crate::commands::labs::{
     create_lab_intake, create_lab_order, create_lab_profile, create_lab_test, get_lab_order,
@@ -61,7 +62,9 @@ use crate::commands::notifications::{
 };
 use crate::commands::owner::get_owner_ops;
 use crate::commands::patients::{
-    create_patient, get_patient, list_patients, search_patients, update_patient,
+    check_patient_identity, create_patient, generate_patient_summary, get_patient,
+    get_patient_history, get_patient_open_visit, import_patients, list_patients,
+    list_recent_patients, search_patients, update_patient,
 };
 use crate::commands::payments::{
     generate_raast_qr, get_charge_state, get_payment_preferences, get_payments_summary,
@@ -222,6 +225,7 @@ pub fn run() {
             create_iv_recording,
             list_pending_iv_recordings,
             list_visit_iv_recordings,
+            list_patient_iv_recordings,
             convert_iv_to_ipd,
             list_daily_records,
             get_daily_record,
@@ -284,6 +288,12 @@ pub fn run() {
             get_patient,
             create_patient,
             update_patient,
+            check_patient_identity,
+            list_recent_patients,
+            get_patient_history,
+            get_patient_open_visit,
+            import_patients,
+            generate_patient_summary,
             issue_token,
             create_reception_visit,
             list_queue,

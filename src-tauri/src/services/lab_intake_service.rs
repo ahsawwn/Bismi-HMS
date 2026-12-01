@@ -3,6 +3,8 @@
 
 use std::path::Path;
 
+use rusqlite::TransactionBehavior;
+
 use crate::db::{
     self,
     repositories::{print_request_repo, shift_repo},
@@ -35,14 +37,20 @@ pub fn create(
         return Err(AppError::Validation("select at least one lab test".into()));
     }
 
-    let patient = patient_service::create_or_find(db_path, input.patient)?;
     let mut connection = db::open(db_path)?;
     let shift = shift_repo::active(&connection)?.ok_or_else(|| AppError::Domain {
         code: "SHIFT_CLOSED",
         message: "Open a shift before registering a lab patient".into(),
     })?;
 
-    let transaction = connection.transaction()?;
+    let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    let patient = patient_service::register_for_lab(
+        &transaction,
+        actor,
+        input.patient,
+        input.existing_patient_id,
+        input.allow_shared_phone,
+    )?;
     let visit = visit_service::create_in(
         &transaction,
         &CreateVisit {

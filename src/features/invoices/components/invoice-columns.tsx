@@ -3,6 +3,7 @@ import { format, parseISO } from "date-fns";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
+import { PatientCnic } from "@/shared/components/ui/copy-text";
 import { DataTableColumnHeader } from "@/shared/components/data-table/DataTableColumnHeader";
 import { formatMoney } from "@/shared/lib/utils";
 import type { Invoice } from "../schemas/invoiceSchema";
@@ -26,7 +27,12 @@ export function invoiceColumns(onOpen: (invoice: Invoice) => void): ColumnDef<In
     {
       accessorKey: "patientName",
       header: ({ column }) => <DataTableColumnHeader column={column} title="Patient" />,
-      cell: ({ row }) => row.getValue("patientName"),
+      cell: ({ row }) => (
+        <div>
+          <p>{row.original.patientName}</p>
+          <PatientCnic cnic={row.original.patientCnic} />
+        </div>
+      ),
     },
     {
       accessorKey: "doctorName",

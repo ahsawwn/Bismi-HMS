@@ -14,6 +14,7 @@ import {
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { cn } from "@/shared/lib/utils";
 import { useGlobalSearch } from "../hooks/useGlobalSearch";
+import { RecentPatientsGroup } from "./RecentPatientsGroup";
 import type { SearchKind, SearchResult } from "../schemas/searchSchema";
 
 const groups: Array<{ kind: SearchKind; heading: string }> = [
@@ -91,11 +92,16 @@ export function CommandPalette({ compact = false }: { compact?: boolean } = {}) 
           autoFocus
           value={query}
           onValueChange={setQuery}
-          placeholder={canViewBilling ? "Search patients, visits, invoices…" : "Search patients, visits…"}
+          placeholder={canViewBilling ? "Search CNIC, phone, name, invoice…" : "Search CNIC, phone, name…"}
         />
         <CommandList>
           {term.length < 2 ? (
-            <CommandEmpty>Type at least 2 characters to search.</CommandEmpty>
+            <RecentPatientsGroup
+              onSelect={(id) => {
+                navigate(`/patients/${id}`);
+                handleOpenChange(false);
+              }}
+            />
           ) : results.isPending ? (
             <CommandEmpty>Searching…</CommandEmpty>
           ) : results.isError ? (

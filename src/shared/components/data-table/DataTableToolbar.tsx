@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Table } from "@tanstack/react-table";
 import { X } from "lucide-react";
 
@@ -10,12 +11,14 @@ interface DataTableToolbarProps<TData> {
   table: Table<TData>;
   facetedFilters?: FacetedFilterConfig[];
   searchPlaceholder?: string;
+  action?: ReactNode;
 }
 
 export function DataTableToolbar<TData>({
   table,
   facetedFilters = [],
   searchPlaceholder = "Search…",
+  action,
 }: DataTableToolbarProps<TData>) {
   const isFiltered =
     table.getState().columnFilters.length > 0 ||
@@ -43,6 +46,7 @@ export function DataTableToolbar<TData>({
           <X /> Reset
         </Button>
       )}
+      {action}
     </div>
   );
 }

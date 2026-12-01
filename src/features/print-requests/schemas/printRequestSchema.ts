@@ -22,6 +22,7 @@ export const printRequestSchema = z.object({
   resolvedBy: z.string().nullable(),
   printedAt: z.string().nullable(),
   patientName: z.string(),
+  patientCnic: z.string().nullable(),
   doctorName: z.string().nullable(),
   tokenLabel: z.string().nullable(),
 });

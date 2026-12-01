@@ -60,6 +60,8 @@ impl From<AppError> for ApiError {
             "NOT_FOUND" => StatusCode::NOT_FOUND,
             "RATE_LIMITED" => StatusCode::TOO_MANY_REQUESTS,
             "PATIENT_CONFLICT"
+            | "PATIENT_EXISTS"
+            | "VISIT_ALREADY_OPEN"
             | "PHONE_IN_USE"
             | "CNIC_IN_USE"
             | "USERNAME_TAKEN"

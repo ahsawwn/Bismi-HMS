@@ -5,6 +5,16 @@ import { Link } from "react-router-dom";
 import { CircleCheck } from "lucide-react";
 import { toast } from "sonner";
 
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/shared/components/ui/alert-dialog";
+import { ApiError } from "@/shared/lib/api";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { Label } from "@/shared/components/ui/label";
@@ -39,8 +49,15 @@ const DEFAULTS: LabIntakeInput = {
   notes: null,
 };
 
+interface SharedPhone {
+  values: LabIntakeInput;
+  owner: number;
+  question: string;
+}
+
 export function LabIntakeForm() {
   const [sent, setSent] = useState<LabIntakeResult | null>(null);
+  const [shared, setShared] = useState<SharedPhone | null>(null);
   const create = useCreateLabIntake();
   const form = useForm<LabIntakeInput>({
     resolver: zodResolver(labIntakeSchema),
@@ -48,17 +65,22 @@ export function LabIntakeForm() {
     mode: "onBlur",
   });
 
-  const submit = form.handleSubmit(
-    (values) =>
+  const save = (values: LabIntakeInput) =>
       create.mutate(values, {
         onSuccess: (result) => {
+          setShared(null);
           setSent(result);
           form.reset(DEFAULTS);
           toast.success("Patient registered and sent to reception for billing");
         },
-        onError: (error) => toast.error(error.message),
-      }),
-    () => toast.error("Check the highlighted fields and select at least one test"),
+        onError: (error) => {
+          const owner = error instanceof ApiError && error.code === "PHONE_IN_USE" && error.patientIds?.[0];
+          if (owner) setShared({ values, owner, question: error.message });
+          else toast.error(error.message);
+        },
+      });
+
+  const submit = form.handleSubmit(save, () => toast.error("Check the highlighted fields and select at least one test"),
   );
 
   return (
@@ -97,6 +119,32 @@ export function LabIntakeForm() {
           </Button>
         </div>
       </form>
+      <AlertDialog open={shared !== null} onOpenChange={(open) => !open && setShared(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{shared?.question}</AlertDialogTitle>
+            <AlertDialogDescription>
+              Families often share a phone. A different person gets a record of their own.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <Button
+              variant="outline"
+              disabled={create.isPending}
+              onClick={() => shared && save({ ...shared.values, allowSharedPhone: true })}
+            >
+              No, different person
+            </Button>
+            <Button
+              disabled={create.isPending}
+              onClick={() => shared && save({ ...shared.values, existingPatientId: shared.owner })}
+            >
+              Yes, same person
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </FormProvider>
   );
 }

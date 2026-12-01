@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 import {
-  BadgeCheck, Banknote, BedDouble, Building2, Database, FlaskConical, Globe2, HandCoins, History, Info,
+  BadgeCheck, Banknote, BedDouble, Building2, Database, FileUp, FlaskConical, Globe2, HandCoins, History, Info,
   Layers3, LayoutTemplate, MonitorDown, MoonStar, Pill, Printer, ShieldCheck, Stethoscope,
   TestTubes, UserRound, UsersRound, type LucideIcon,
 } from "lucide-react";
 
 import { RolesSettings } from "@/features/roles/components/RolesSettings";
 import { DoctorsTable } from "@/features/doctors/components/DoctorsTable";
+import { ImportPatientsTab } from "@/features/patients/components/import/ImportPatientsTab";
 import { StaffTable } from "@/features/staff/components/StaffTable";
 import { UsersTable } from "@/features/users/components/UsersTable";
 import { AboutSettingsTab } from "./components/AboutSettingsTab";
@@ -94,6 +95,8 @@ export const SETTINGS_TABS: SettingsTab[] = [
   tab("shifts", "Operations", "Shift Types", Banknote, "Shift types",
     "Labels and ordering for the operating day.", <ShiftDefinitions />),
 
+  tab("data-import", "System", "Data Import", FileUp, "Data import",
+    "Bring paper patient records in from a CSV file.", <ImportPatientsTab />),
   tab("backup", "System", "Backup", Database, "Backup & restore",
     "Consistent SQLite copies and safe restores.", <BackupPanel />),
   tab("audit", "System", "Audit Log", History, "Audit log",

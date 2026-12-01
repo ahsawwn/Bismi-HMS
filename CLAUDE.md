@@ -183,6 +183,26 @@ Append-only ledger (`payments`, migration 027). Details in `docs/architecture.md
 - Desk roles collect, reverse and void; finance roles read (`/payments`). `visit_charges.paid_method`
   is deprecated: kept for rollback, written and read by nothing.
 
+## Patient registration
+
+Patient registration: CNIC-first, no auto-merge, walk-in exempt with reason. Migration 028 (v32).
+
+- **One screen.** `usePatientRegistration` holds the search box (13 digits = CNIC, 03… = phone, else
+  name) and the create form, which opens by itself when nothing matches. `create_reception_visit`
+  takes `patientId` or `newPatient` and saves patient, visit and token in one transaction.
+- **Server decides, UI explains.** `patient_service/identity.rs`: CNIC taken → `PATIENT_EXISTS`;
+  phone taken → `PHONE_IN_USE` until `allowSharedPhone` (which adds "Shared phone with patient #X"
+  to notes); CNIC and phone of different patients → `PATIENT_CONFLICT`, no override. The live check
+  is `check_patient_identity`. `patients.phone` is not unique, on purpose.
+- **One spelling.** Stored as `12345-1234567-1` and `0300-1234567`; compared by digits (+92/0092/0).
+- **Edits.** Only a changed phone or CNIC is checked, so old records stay editable. A missing CNIC
+  may be added by the desk; changing or removing one is admin-only with a reason. Audit events:
+  `patient.create`, `.rename`, `.cnic_add`, `.cnic_change`, `.update`, `.import`.
+- **Same-day visit.** `VISIT_ALREADY_OPEN` unless `allowSecondVisit` (shift's business date).
+- **History** comes from `get_patient_history` (all visits, money only for finance roles), never by
+  filtering `list_visits`, which stops at 500 rows. Reading it also records the "recent" view.
+- **Import** (Settings → Data Import, admin): the preview is the real import rolled back.
+
 ## Role matrix (6 roles)
 
 The canonical roles are in `src-tauri/src/auth.rs`. The frontend mirror (route gating only)
@@ -238,6 +258,12 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 | --- | --- |
 | `formatMoney`, `formatMonth`, `cn` | `src/shared/lib/utils.ts` |
 | Patient picker | `src/shared/components/ui/patient-picker.tsx` |
+| Patient registration (search, create form, conflicts) | `src/features/patients/components/registration/`, `hooks/usePatientRegistration.ts`; used by `features/visits/components/NewVisitDialog.tsx` → `reception/components/PatientEntryForm.tsx` |
+| Patient rules (conflicts, edit audit, import, history) | `src-tauri/src/services/patient_service/` |
+| Patient page tabs | `src/features/patients/components/detail/` |
+| Patient summary PDF | `src-tauri/src/services/patient_summary_service.rs` |
+| Copyable CNIC / clipboard (works on plain-http LAN) | `src/shared/components/ui/copy-text.tsx`, `src/shared/lib/clipboard.ts` |
+| Table CSV export, expandable rows | `DataTable` props `csv`, `renderExpanded` |
 | Money input | `src/shared/components/ui/money-input.tsx` |
 | DataTable | `src/shared/components/data-table/DataTable.tsx` |
 | Page header / empty state | `src/shared/components/layout/` |
@@ -369,6 +395,11 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 22. **Raast QR requires bank verification — test with bank app before enabling.** Banks differ on
     tag 26 vs 27 and the sub-tags. No bank is contacted: staff record the payment only after seeing
     success on the patient's phone. Never mark Raast paid automatically.
+
+23. **Patient conflicts (CNIC vs phone different owners) MUST be resolved by reception — never
+    auto-merge.** Not even with `allowSharedPhone`. Never create a patient outside
+    `patient_service::{create_from_desk, register_in, register_for_lab, import}`;
+    `create_or_find` is test-only because it reuses a phone's owner without asking.
 
 ## Known limitations
 

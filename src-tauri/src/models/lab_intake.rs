@@ -7,6 +7,12 @@ use crate::models::patient::CreatePatient;
 #[serde(rename_all = "camelCase")]
 pub struct NewLabIntake {
     pub patient: CreatePatient,
+    /// "Yes, same person" to the shared-phone question: use this record.
+    #[serde(default)]
+    pub existing_patient_id: Option<i64>,
+    /// "No, different person": register despite the shared phone.
+    #[serde(default)]
+    pub allow_shared_phone: bool,
     #[serde(default)]
     pub test_ids: Vec<i64>,
     #[serde(default)]

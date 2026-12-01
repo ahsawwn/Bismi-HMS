@@ -23,6 +23,7 @@ pub struct PrintRequest {
     pub resolved_by: Option<String>,
     pub printed_at: Option<String>,
     pub patient_name: String,
+    pub patient_cnic: Option<String>,
     pub doctor_name: Option<String>,
     pub token_label: Option<String>,
 }
