@@ -376,7 +376,7 @@ fn build_print_packet(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
                 ]
             })
             .collect();
-        pdf.table_fitted(
+        pdf.table(
             &["Medicine", "Dosage", "Frequency", "Days", "Instructions"],
             &rows,
             &[3.0, 2.0, 2.0, 1.0, 4.0],
@@ -415,7 +415,7 @@ fn build_print_packet(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
             ]
         })
         .collect();
-    pdf.table_fitted(
+    pdf.table(
         &["Category", "Description", "Payment", "Amount"],
         &rows,
         &[2.0, 5.0, 2.0, 2.0],
