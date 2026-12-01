@@ -553,7 +553,7 @@ fn build_prescription(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
                 ]
             })
             .collect();
-        pdf.table_wrapped(
+        pdf.table(
             &["Medicine", "Dosage", "Frequency", "Days", "Instructions"],
             &rows,
             &[3.0, 2.0, 2.0, 1.0, 4.0],
@@ -1544,6 +1544,11 @@ mod tests {
             "Rs 12,345.67",
         ] {
             assert!(printed.iter().any(|text| text == whole), "{whole}: {printed:?}");
+        }
+        let sheet = build_prescription(&db_path, visit.id).expect("prescription");
+        let sheet = sheet.captured_text();
+        for whole in ["Amoxicillin clavulanate", "625mg tablet", "twice daily"] {
+            assert!(sheet.iter().any(|text| text == whole), "{whole}: {sheet:?}");
         }
         let invoice = || {
             let pdf = build_invoice(&db_path, visit.id, false).expect("invoice");

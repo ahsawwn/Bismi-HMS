@@ -16,9 +16,10 @@ const FONT_BYTES: &[u8] = include_bytes!("../../assets/fonts/DejaVuSans.ttf");
 const PAGE_WIDTH: f32 = 210.0;
 const PAGE_HEIGHT: f32 = 297.0;
 const MARGIN: f32 = 18.0;
-const CONTENT_WIDTH: f32 = PAGE_WIDTH - 2.0 * MARGIN;
 /// `chars_per_line` takes 0.52 mm per point; DejaVu Sans averages 0.64 em.
 const FITTED_SCALE: f32 = 0.64 * 0.3528 / 0.52;
+/// How far a table row's shading reaches above its text baseline, in mm.
+const ROW_ABOVE_BASELINE: f32 = 5.6;
 const TOP: f32 = PAGE_HEIGHT - 18.0;
 const BOTTOM: f32 = 20.0;
 
@@ -116,20 +117,23 @@ impl PdfReport {
     pub fn title(&mut self, text: &str) {
         self.ensure_space(16.0);
         self.write_colored(text, 15.0, ACCENT);
+        // The rule runs below the letters' descenders.
+        self.y.0 -= 2.5;
         self.rule();
     }
 
     pub fn section(&mut self, text: &str) {
-        self.ensure_space(14.0);
+        // Room for a table heading and its first row, so no title is left alone.
+        self.ensure_space(38.0);
         self.y.0 -= 3.0;
-        self.fill_rect(self.margin, self.y.0 - 2.0, 1.6, 11.0, ACCENT);
+        self.fill_rect(self.margin, self.y.0 - 1.7, 1.6, 6.0, ACCENT);
         self.write_colored_at(text, 10.5, self.margin + 4.0, INK);
-        self.blank(1.5);
+        self.blank(6.5);
     }
 
     /// Soft card for summary values, used by invoices and clinical reports.
     pub fn summary_card(&mut self, rows: &[(&str, String)]) {
-        let height = rows.len() as f32 * 11.0 + 6.0;
+        let height = rows.len() as f32 * 10.0 + 2.0;
         self.ensure_space(height + 4.0);
         let top = self.y.0 + 3.0;
         self.fill_rect(self.margin, top - height, self.content_width, height, PALE);
@@ -145,9 +149,9 @@ impl PdfReport {
     pub fn status_badge(&mut self, text: &str, paid: bool) {
         self.ensure_space(14.0);
         let color = if paid { ACCENT } else { INK };
-        let width = (text.chars().count() as f32 * 4.2 + 12.0).min(self.content_width);
+        let width = (text_width(text, 8.0) + 10.0).min(self.content_width);
         let x = self.margin + self.content_width - width;
-        self.fill_rect(x, self.y.0 - 8.0, width, 11.0, color);
+        self.fill_rect(x, self.y.0 - 3.0, width, 8.0, color);
         self.write_colored_at(text, 8.0, x + 5.0, WHITE);
         self.y.0 -= 14.0;
     }
@@ -159,7 +163,10 @@ impl PdfReport {
     /// Clinical free text: every word is emitted, across as many lines as needed.
     pub fn paragraph_wrapped(&mut self, text: &str) {
         let size = 8.5;
-        for line in wrap_text(text, chars_per_line(size, CONTENT_WIDTH)) {
+        for line in wrap_text(
+            text,
+            chars_per_line(size * FITTED_SCALE, self.content_width),
+        ) {
             self.write(&line, size);
         }
     }
@@ -171,7 +178,7 @@ impl PdfReport {
     /// Wrapped value with a hanging indent so later lines stay associated with the key.
     pub fn key_value_wrapped(&mut self, key: &str, value: &str) {
         let size = 8.5;
-        let max = chars_per_line(size, CONTENT_WIDTH);
+        let max = chars_per_line(size * FITTED_SCALE, self.content_width);
         let prefix = format!("{key}: ");
         let prefix_len = prefix.chars().count();
         if prefix_len + 4 > max {
@@ -196,7 +203,7 @@ impl PdfReport {
         self.ensure_space(12.0);
         let value = format_pkr(paise);
         self.write_at(label, 8.5, self.margin, INK);
-        let value_x = self.margin + self.content_width - value.chars().count() as f32 * 4.0;
+        let value_x = self.margin + self.content_width - text_width(&value, 8.5);
         self.write_at(&value, 8.5, value_x, INK);
         self.y.0 -= 11.5;
     }
@@ -257,15 +264,6 @@ impl PdfReport {
     /// Columns are given as relative widths; they are scaled to the content width.
     /// Cells wrap within their column, so no text or amount is cut off.
     pub fn table(&mut self, headers: &[&str], rows: &[Vec<String>], widths: &[f32]) {
-        self.wrapped(headers, rows, widths, FITTED_SCALE);
-    }
-
-    /// Table variant for the prescription sheet, whose cells wrap earlier.
-    pub fn table_wrapped(&mut self, headers: &[&str], rows: &[Vec<String>], widths: &[f32]) {
-        self.wrapped(headers, rows, widths, 1.0);
-    }
-
-    fn wrapped(&mut self, headers: &[&str], rows: &[Vec<String>], widths: &[f32], scale: f32) {
         let positions = self.column_positions(widths);
         let size = 7.5;
         self.table_header(headers, &positions);
@@ -278,18 +276,25 @@ impl PdfReport {
                         .get(index)
                         .map(|(_, width)| *width)
                         .unwrap_or(self.content_width);
-                    wrap_text(cell, chars_per_line(size * scale, (width - 2.0).max(1.0)))
+                    wrap_text(
+                        cell,
+                        chars_per_line(size * FITTED_SCALE, (width - 2.0).max(1.0)),
+                    )
                 })
                 .collect();
-            let height = cells.iter().map(Vec::len).max().unwrap_or(1);
+            let lines = cells.iter().map(Vec::len).max().unwrap_or(1);
+            let height = lines as f32 * (size + 2.0);
+            // A row moves to the next page whole, with its shading, if it fits there.
+            let fits = height <= self.top - self.bottom;
+            self.ensure_space(if fits { height } else { size + 2.0 });
             self.fill_rect(
                 self.margin,
-                self.y.0 - (height as f32 * (size + 2.0)),
+                self.y.0 + ROW_ABOVE_BASELINE - height,
                 self.content_width,
-                height as f32 * (size + 2.0),
+                height,
                 if index % 2 == 1 { PALE } else { WHITE },
             );
-            for line in 0..height {
+            for line in 0..lines {
                 self.ensure_space(size + 2.0);
                 for (column_index, cell) in cells.iter().enumerate() {
                     let Some((x, _)) = positions.get(column_index) else {
@@ -304,12 +309,14 @@ impl PdfReport {
     }
 
     fn table_header(&mut self, headers: &[&str], positions: &[(f32, f32)]) {
-        self.ensure_space(16.0);
+        // The heading and at least one row stay together.
+        self.ensure_space(28.0);
         let top = self.y.0;
         self.fill_rect(self.margin, top - 10.0, self.content_width, 10.0, ACCENT);
-        self.y.0 = top - 7.0;
+        self.y.0 = top - 6.0;
         let values: Vec<String> = headers.iter().map(|value| value.to_string()).collect();
         self.write_row(values, positions, 8.0, WHITE);
+        self.y.0 = top - 10.0 - ROW_ABOVE_BASELINE;
     }
 
     pub fn save(self, path: &Path) -> Result<(), AppError> {
@@ -358,7 +365,12 @@ impl PdfReport {
     fn write_colored_at(&mut self, text: &str, size: f32, x: f32, color: (f32, f32, f32)) {
         self.ensure_space(size + 2.0);
         let room = (self.content_width - (x - self.margin)).max(1.0);
-        let rendered = fit(text, chars_per_line(size * FITTED_SCALE, room));
+        // Right-aligned amounts use up the room exactly.
+        let rendered = if text_width(text, size) <= room + 0.1 {
+            text.replace('\n', " ")
+        } else {
+            fit(text, chars_per_line(size * FITTED_SCALE, room))
+        };
         self.layer().set_fill_color(rgb(color));
         self.layer()
             .use_text(&rendered, size, Mm(x), Mm(self.y.0), &self.font);
@@ -412,6 +424,22 @@ impl PdfReport {
 
 fn rgb(color: (f32, f32, f32)) -> Color {
     Color::Rgb(Rgb::new(color.0, color.1, color.2, None))
+}
+
+/// Width in mm from DejaVu Sans advances; exact for amounts, close for the rest.
+fn text_width(text: &str, size: f32) -> f32 {
+    let em: f32 = text
+        .chars()
+        .map(|character| match character {
+            '0'..='9' => 0.636,
+            '.' | ',' | ' ' => 0.3179,
+            '-' => 0.361,
+            'R' => 0.695,
+            's' => 0.521,
+            _ => 0.7,
+        })
+        .sum();
+    em * size * 0.3528
 }
 
 fn fit(text: &str, max_chars: usize) -> String {
@@ -474,7 +502,7 @@ mod tests {
         let advice = "Give this medicine after food and continue the full course even if the patient feels better before the course is finished. Review after seven days.";
         let mut pdf = PdfReport::new("Wrapped test").expect("document");
         pdf.key_value_wrapped("Advice", advice);
-        pdf.table_wrapped(
+        pdf.table(
             &["Medicine", "Instructions"],
             &[vec!["Paracetamol".into(), advice.into()]],
             &[2.0, 6.0],
