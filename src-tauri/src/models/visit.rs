@@ -34,6 +34,15 @@ pub struct VisitCharge {
     pub voided_reason: Option<String>,
 }
 
+impl VisitCharge {
+    /// A charge with no payment method has not been paid.
+    pub fn is_unpaid(&self) -> bool {
+        self.paid_method
+            .as_deref()
+            .is_none_or(|method| method == "unpaid")
+    }
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VisitDetail {

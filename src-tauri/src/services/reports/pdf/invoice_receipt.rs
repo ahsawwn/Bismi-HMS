@@ -109,12 +109,7 @@ fn model(connection: &Connection, visit_id: i64) -> Result<InvoiceReceipt, AppEr
         .collect();
     let balance: i64 = charges
         .iter()
-        .filter(|charge| {
-            charge
-                .paid_method
-                .as_deref()
-                .is_none_or(|value| value == "unpaid")
-        })
+        .filter(|charge| charge.is_unpaid())
         .map(|charge| charge.amount_paise)
         .sum();
     let registration = [
