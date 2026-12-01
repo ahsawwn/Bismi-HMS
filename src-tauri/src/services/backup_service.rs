@@ -226,6 +226,14 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
                 ));
             }
         }
+        "lab.pathologist_name" | "lab.pathologist_pmdc" => {
+            let limit = if key == "lab.pathologist_name" { 100 } else { 50 };
+            if trimmed.chars().count() > limit {
+                return Err(AppError::Validation(format!(
+                    "{key} must be at most {limit} characters"
+                )));
+            }
+        }
         "print.thermal_printer_name" => {
             if trimmed.len() > 200 {
                 return Err(AppError::Validation(

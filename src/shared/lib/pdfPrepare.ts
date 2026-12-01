@@ -19,7 +19,7 @@ export function normalizePdfInput(data: PdfData): Record<string, string | number
 }
 
 /** Lab templates carry row samples. Older saved ones do not and stay plain pdfme. */
-function isLabReportTemplate(template: Template): boolean {
+export function isLabReportTemplate(template: Template): boolean {
   const names = new Set(template.schemas.flat().map((schema) => schema.name));
   return [
     "categoryBand", "profileName", "headTest", "cellTest", "cellResult", "cellUnit",

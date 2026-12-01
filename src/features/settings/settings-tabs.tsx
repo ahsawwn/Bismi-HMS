@@ -70,7 +70,7 @@ export const SETTINGS_TABS: SettingsTab[] = [
     "Reference fluids and additives for IV notes.", <IvCatalogSettingsTab />),
 
   tab("lab", "Lab & Pharmacy", "Lab", FlaskConical, "Laboratory",
-    "Tests and reference ranges.", <LabSettingsTab />),
+    "Report signatory, tests and reference ranges.", <LabSettingsTab />),
   tab("lab-profiles", "Lab & Pharmacy", "Lab Profiles", Layers3, "Lab profiles",
     "Group frequently ordered tests into reusable panels.", <LabProfilesSettingsTab />),
   tab("external-labs", "Lab & Pharmacy", "External Labs", TestTubes, "External labs",

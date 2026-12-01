@@ -79,6 +79,7 @@ const schemas = [
   line("headRule", LEFT, 92, WIDTH),
   ...cells,
   fixed("cellCalc", 40, 92.5, 12, 5, 8, ITALIC, "(calc)", gray),
+  fixed("cellNote", 18, 97.5, 157, 3, 8, ITALIC, "Fasting sample", gray),
   svg("cellTrend", trendColumn.x + 1, 92.5, 18, 5),
   svg("trendChart", LEFT, 110, 90, 40),
   fixed("trendLabel", LEFT, 150, 90, 5, 8, REGULAR, "Hemoglobin - Reference: 13.0 - 17.0 g/dL", gray),
@@ -105,7 +106,8 @@ const tests = [
     ["Bilirubin Total", "0.8", "mg/dL", 0.2, 1.2], ["ALT (SGPT)", "62", "U/L", 7, 56],
     ["AST (SGOT)", "38", "U/L", 10, 40], ["Alkaline Phosphatase", "96", "U/L", 44, 147],
   ]),
-  ...panel("Biochemistry", null, [["Fasting Blood Sugar", "104", "mg/dL", 70, 100]]),
+  ...panel("Biochemistry", null, [["Fasting Blood Sugar", "104", "mg/dL", 70, 100]])
+    .map((test) => ({ ...test, note: "Fasting sample" })),
   ...panel("Biochemistry", null, [["Cholesterol, Total", "214", "mg/dL", 125, 200]])
     .map((test) => ({ ...test, history: [{ date: "2026-08-20", value: 238 }] })),
 ];

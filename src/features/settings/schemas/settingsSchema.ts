@@ -44,6 +44,8 @@ export const printPreferencesSchema = z.object({
   autoInvoiceReceipt: z.boolean(),
   displayShowFullName: z.boolean(),
   invoiceFormat: invoiceFormatSchema,
+  pathologistName: z.string(),
+  pathologistPmdc: z.string(),
 });
 export type PrintPreferences = z.infer<typeof printPreferencesSchema>;
 

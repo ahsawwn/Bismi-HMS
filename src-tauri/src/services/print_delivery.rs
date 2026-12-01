@@ -4,6 +4,7 @@
 use std::path::Path;
 
 use crate::errors::AppError;
+use crate::models::print_request::PrintRequest;
 use crate::models::user::SessionUser;
 use crate::services::{
     pdf_spool, print_request_service, raw_print, report_service,
@@ -21,22 +22,44 @@ fn require_clinical_pdf(kind: &str) -> Result<(), AppError> {
     }
 }
 
+/// A lab report the SPA rendered from its pdfme template, or the Rust document.
+fn clinical_bytes(
+    db_path: &Path,
+    request: &PrintRequest,
+    rendered: Option<Vec<u8>>,
+) -> Result<Vec<u8>, AppError> {
+    print_request_service::ensure_printable(request)?;
+    let Some(bytes) = rendered else {
+        return report_service::print_request_bytes(db_path, request.id);
+    };
+    if request.kind != "lab_report" {
+        return Err(AppError::Validation(format!(
+            "{} is not rendered from a template",
+            request.kind
+        )));
+    }
+    if !bytes.starts_with(b"%PDF") {
+        return Err(AppError::Validation("The report is not a PDF".into()));
+    }
+    Ok(bytes)
+}
+
 /// Save a released prescription/lab report to a path chosen by the desktop user.
 pub fn save_clinical_pdf(
     db_path: &Path,
     request_id: i64,
     destination: &Path,
+    rendered: Option<Vec<u8>>,
 ) -> Result<(), AppError> {
     let request = print_request_service::get(db_path, request_id)?;
     require_clinical_pdf(&request.kind)?;
-    print_request_service::ensure_printable(&request)?;
     if !destination
         .extension()
         .is_some_and(|extension| extension.eq_ignore_ascii_case("pdf"))
     {
         return Err(AppError::Validation("Choose a .pdf destination".into()));
     }
-    let bytes = report_service::print_request_bytes(db_path, request_id)?;
+    let bytes = clinical_bytes(db_path, &request, rendered)?;
     if let Some(parent) = destination
         .parent()
         .filter(|path| !path.as_os_str().is_empty())
@@ -51,11 +74,13 @@ pub fn save_clinical_pdf(
 pub fn print_clinical_pdf(
     db_path: &Path,
     request_id: i64,
+    rendered: Option<Vec<u8>>,
     actor: &SessionUser,
 ) -> Result<(), AppError> {
     let request = print_request_service::get(db_path, request_id)?;
     require_clinical_pdf(&request.kind)?;
-    let path = report_service::print_request_pdf(db_path, request_id)?;
+    let bytes = clinical_bytes(db_path, &request, rendered)?;
+    let path = report_service::save_print_request_bytes(&bytes)?;
     pdf_spool::spool(&path)?;
     if request.printed_at.is_none() {
         print_request_service::mark_printed(db_path, request_id, actor)?;

@@ -64,7 +64,7 @@ export default function PrintInboxPage() {
                 request={request}
                 onOpen={() => open.mutate(request)}
                 onSave={() => save.mutate(request)}
-                onDirectPrint={() => direct.mutate(request.id)}
+                onDirectPrint={() => direct.mutate(request)}
                 canDirectPrint={desktopPrint.data === true}
                 busy={busy}
               />

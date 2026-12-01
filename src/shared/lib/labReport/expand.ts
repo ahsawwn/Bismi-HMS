@@ -10,7 +10,7 @@ import { labTrendSvg } from "./trendSvg";
 const SAMPLES = new Set([
   "categoryBand", "categoryTitle", "profileName", "profileSuffix", "headRule",
   "headTest", "headResult", "headUnit", "headRef", "headFlag", "headTrend",
-  "cellTest", "cellResult", "cellUnit", "cellRef", "cellFlag", "cellTrend", "cellCalc",
+  "cellTest", "cellResult", "cellUnit", "cellRef", "cellFlag", "cellTrend", "cellCalc", "cellNote",
   "trendChart", "trendLabel", "continuedLabel",
   "signatureLine", "signatureName", "signatureTitle", "signaturePmdc",
 ]);
@@ -67,13 +67,16 @@ function drawSignature(canvas: ReportCanvas, data: LabReportData): void {
   const { signatureName, signaturePmdc } = reportFields(data);
   canvas.draw("signatureLine", "");
   if (signatureName) canvas.draw("signatureName", signatureName);
-  if (canvas.has("signatureTitle")) {
-    const title = canvas.style("signatureTitle");
-    const raised = !signatureName && canvas.has("signatureName");
-    const y = raised ? canvas.style("signatureName").position.y : title.position.y;
-    canvas.draw("signatureTitle", String(title.content ?? ""), { y });
-  }
-  if (signaturePmdc) canvas.draw("signaturePmdc", signaturePmdc);
+  // Without a name, the lines below it move up into its place.
+  const raised = !signatureName && canvas.has("signatureName") && canvas.has("signatureTitle");
+  const lift = raised
+    ? canvas.style("signatureTitle").position.y - canvas.style("signatureName").position.y
+    : 0;
+  const below = (name: string, value: string) => {
+    if (value && canvas.has(name)) canvas.draw(name, value, { y: canvas.style(name).position.y - lift });
+  };
+  below("signatureTitle", canvas.has("signatureTitle") ? String(canvas.style("signatureTitle").content ?? "") : "");
+  below("signaturePmdc", signaturePmdc);
 }
 
 /** Turns the designer template plus report data into finished, fixed pages. */

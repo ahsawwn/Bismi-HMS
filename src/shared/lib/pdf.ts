@@ -106,14 +106,18 @@ export async function renderPdf(
     templateSchema,
   );
   const bytes = await generatePdfBytes(JSON.parse(template.templateJson), data);
-  const filename = `${kind}-${Date.now()}.pdf`;
+  await openPdfBytes(bytes, `${kind}-${Date.now()}.pdf`);
+}
+
+/** Desktop saves on the host and opens the file; every other client gets a blob. */
+export async function openPdfBytes(bytes: Uint8Array, filename: string): Promise<void> {
   if (await usesHttp()) {
     await previewPdfBytes(bytes, filename);
     return;
   }
   const path = await apiCall(
     "POST",
-    "/pdf/save",
+    "/save_pdf_bytes",
     { bytes: Array.from(bytes), defaultName: filename },
     pathSchema,
   );

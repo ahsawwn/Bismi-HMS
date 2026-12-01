@@ -45,8 +45,8 @@ fn normalize_engine(value: &str) -> Result<&'static str, AppError> {
 }
 
 /// Effective engine for one kind. The per-kind setting wins; the global
-/// setting is only a legacy override. Missing settings stay on printpdf so a
-/// new install never renders an unverified template.
+/// setting is only a legacy override. A missing setting means printpdf, so no
+/// unverified template renders; `lab_report_a4` ships on pdfme (migration 026).
 pub fn engine_for(db_path: &Path, kind: Option<&str>) -> Result<String, AppError> {
     let connection = db::open(db_path)?;
     let value = match kind {

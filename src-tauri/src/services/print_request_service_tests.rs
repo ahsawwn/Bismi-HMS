@@ -148,25 +148,40 @@ fn save_clinical_pdf_writes_only_released_clinical_jobs() {
     let visit = seed_visit(&path);
     let rx = ask(&path, visit, "prescription");
     let destination = path.with_extension("pdf");
-    crate::services::print_delivery::save_clinical_pdf(&path, rx.id, &destination)
+    crate::services::print_delivery::save_clinical_pdf(&path, rx.id, &destination, None)
         .expect("save A4 PDF");
     let bytes = std::fs::read(&destination).expect("saved bytes");
     assert!(bytes.starts_with(b"%PDF"));
 
     let pending = ask(&path, visit, "lab_report");
     let pending_path = path.with_extension("pending.pdf");
-    let blocked =
-        crate::services::print_delivery::save_clinical_pdf(&path, pending.id, &pending_path);
+    let rendered = || Some(b"%PDF-1.7 rendered".to_vec());
+    let save = crate::services::print_delivery::save_clinical_pdf;
+    let blocked = save(&path, pending.id, &pending_path, rendered());
     assert_eq!(
         blocked.err().map(|error| error.code()),
         Some("PRINT_REQUEST_NOT_APPROVED")
     );
     assert!(!pending_path.exists());
 
+    // A rendered lab report is written as it is; nothing else may be replaced.
+    approve(&path, &EventBus::new(), pending.id, &actor(Role::Lab)).expect("approve");
+    save(&path, pending.id, &destination, rendered()).expect("rendered report");
+    assert_eq!(std::fs::read(&destination).ok(), rendered());
+    for (id, bytes) in [
+        (rx.id, rendered()),
+        (pending.id, Some(b"<html>".to_vec())),
+    ] {
+        assert!(matches!(
+            save(&path, id, &pending_path, bytes),
+            Err(AppError::Validation(_))
+        ));
+    }
+    assert!(!pending_path.exists());
+
     let invoice = ask(&path, visit, "invoice");
     let invoice_path = path.with_extension("invoice.pdf");
-    let invalid =
-        crate::services::print_delivery::save_clinical_pdf(&path, invoice.id, &invoice_path);
+    let invalid = save(&path, invoice.id, &invoice_path, None);
     assert!(matches!(invalid, Err(AppError::Validation(_))));
     assert!(!invoice_path.exists());
 

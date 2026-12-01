@@ -230,6 +230,9 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 | Lab report fonts (Source Sans 3, OFL) | `src/assets/fonts/source-sans-3/`, loaded by `src/shared/lib/pdfFonts.ts` |
 | Lab report template | `src-tauri/src/pdf_builtins/lab_report_a4.json` (generated from `scripts/lab-report-builtin.mjs`) |
 | Lab report layout (grouping, page breaks, trend SVG) | `src/shared/lib/labReport/` |
+| Lab report print dispatcher | `src/shared/lib/labReport/print.ts` (`generateLabReport`), called by `print-requests/api/printRequestApi.ts` |
+| Lab report data merge | `src/features/labs/api/labReportApi.ts`, `labs/lib/lab-report-input.ts` |
+| Lab report signatory settings | `src/features/settings/components/ReportSignatoryCard.tsx` |
 | Template designer | `src/features/settings/PdfTemplateEditorPage.tsx` |
 | Engine verification procedure | `docs/pdf-template-verification.md` |
 | Auth guard (backend) | `src-tauri/src/auth.rs` → `require_any`, `require_authenticated` |
@@ -325,8 +328,14 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 
 19. **Lab report PDF uses Source Sans 3 bundled font, no hospital header (letterhead is
     pre-printed), 55mm top reserve on page 1.** Pages 2+ start at 15mm. This is the pdfme
-    `lab_report_a4` template, repeated per test by `shared/lib/labReport`; printed lab reports
-    stay on the Rust builder until a data provider is wired and the kind is verified.
+    `lab_report_a4` template, repeated per test by `shared/lib/labReport`; reception
+    prints it since migration 026. The physical letterhead has not been measured yet.
+
+20. **Lab report generation dispatches on settings `pdf.engine.lab_report_a4` (per kind; not the
+    legacy global `pdf.engine`). Default 'pdfme'. Rust builder remains as fallback.** Pathologist
+    name/PMDC are in `settings.lab.*`; reception reads them through `get_print_preferences`, because
+    `list_settings` is admin-only. The visit packet and the phone's "Print Report" still use the
+    Rust builder (the phone button is to be removed: prints happen at reception).
 
 ## Known tech debt
 
@@ -379,8 +388,10 @@ Vite modules, zero failed requests).
 - pdfme is **opt-in per kind**. A new install keeps every kind on `printpdf` until
   staff compare the two outputs and flip that one kind in Settings → Templates.
   Procedure and checklist: `docs/pdf-template-verification.md`.
-- `httpCall()` prefixes `/api`, so TS paths omit it: `/pdf/save` reaches
-  `POST /api/pdf/save`.
+- `httpCall()` prefixes `/api`, so TS paths omit it. Use command names (`/save_pdf_bytes`): on
+  desktop the path becomes the Tauri command, and `/pdf/save` has none.
+- Desktop `openPath` is limited to PDFs in the app's `prints`/`reports` folders
+  (`src-tauri/capabilities/default.json`).
 - pdfme v6: templates use `schemas: [[...]]`; register `text/image/line/rectangle/svg`
   from `@pdfme/schemas`; `Designer` takes `domContainer` and exposes
   `onChangeTemplate(fn)` as a method, not a prop.
@@ -389,7 +400,7 @@ Vite modules, zero failed requests).
 - Physical print spooling, print-request documents (clinical redaction), and reports
   with no template stay on the Rust engine.
 - Features currently pass IDs into `renderPdf`; a flipped kind still needs a real
-  data provider instead of the template's sample data.
+  data provider instead of the template's sample data. `lab_report_a4` has one.
 
 ### Checks
 
