@@ -141,7 +141,7 @@ impl PdfReport {
         self.y.0 = top - height - 3.0;
     }
 
-    /// Small right-aligned status pill such as PAID or BALANCE DUE.
+    /// Small right-aligned status pill such as PAID or DUE Rs 500.00.
     pub fn status_badge(&mut self, text: &str, paid: bool) {
         self.ensure_space(14.0);
         let color = if paid { ACCENT } else { INK };

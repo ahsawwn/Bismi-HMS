@@ -265,7 +265,17 @@ fn build_invoice(db_path: &Path, visit_id: i64, half_a4: bool) -> Result<PdfRepo
         &[2.0, 5.0, 2.0, 2.0],
     );
     pdf.money_row("Total", detail.visit.total_paise);
-    pdf.status_badge("PAID", detail.visit.total_paise >= 0);
+    let due: i64 = detail
+        .charges
+        .iter()
+        .filter(|charge| charge.is_unpaid())
+        .map(|charge| charge.amount_paise)
+        .sum();
+    if due > 0 {
+        pdf.status_badge(&format!("DUE {}", format_pkr(due)), false);
+    } else {
+        pdf.status_badge("PAID", true);
+    }
     pdf.signature_lines();
     Ok(pdf)
 }
@@ -1535,6 +1545,27 @@ mod tests {
         ] {
             assert!(printed.iter().any(|text| text == whole), "{whole}: {printed:?}");
         }
+        let invoice = || {
+            let pdf = build_invoice(&db_path, visit.id, false).expect("invoice");
+            pdf.captured_text().to_vec()
+        };
+        let set_method = |method: Option<&str>| {
+            db::open(&db_path)
+                .expect("open")
+                .execute("UPDATE visit_charges SET paid_method = ?1", [method])
+                .expect("method");
+        };
+        for method in [Some("unpaid"), None] {
+            set_method(method);
+            let text = invoice();
+            assert!(text.contains(&"DUE Rs 12,345.67".to_owned()), "{text:?}");
+            assert!(!text.contains(&"PAID".to_owned()), "{text:?}");
+        }
+        set_method(Some("cash"));
+        let text = invoice();
+        assert!(text.contains(&"PAID".to_owned()), "{text:?}");
+        assert!(!text.iter().any(|line| line.starts_with("DUE")), "{text:?}");
+
         let cut: Vec<_> = printed.iter().filter(|text| text.contains('…')).collect();
         assert!(cut.is_empty(), "{cut:?}");
         assert!(printed.iter().any(|text| text.contains("changes")), "{printed:?}");
