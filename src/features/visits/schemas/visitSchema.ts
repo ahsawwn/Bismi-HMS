@@ -47,6 +47,7 @@ export const visitSchema = z.object({
   notes: z.string().nullable(),
   createdAt: z.string(),
   totalPaise: moneyPaiseSchema.optional(),
+  patientCnic: z.string().nullable().optional(),
 });
 
 export type Visit = z.infer<typeof visitSchema>;

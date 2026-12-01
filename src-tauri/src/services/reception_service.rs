@@ -1,16 +1,21 @@
-//! The 15-second desk flow: register the visit and issue its token together.
-//! Both writes share one transaction, so a failed token issue never leaves an
+//! The 15-second desk flow: register the patient if new, then the visit, and
+//! issue its token together. All writes share one transaction, so a failed token issue never leaves an
 //! orphaned visit behind.
 
 use std::path::Path;
 
-use crate::db::{self, repositories::shift_repo};
+use rusqlite::{Connection, TransactionBehavior};
+
+use crate::db::{
+    self,
+    repositories::{patient_search_repo, shift_repo},
+};
 use crate::errors::AppError;
 use crate::models::queue::IssueToken;
 use crate::models::reception::{NewReceptionVisit, ReceptionVisitResult};
 use crate::models::user::{Role, SessionUser};
 use crate::models::visit::CreateVisit;
-use crate::services::{audit_service, queue_service, visit_service};
+use crate::services::{audit_service, patient_service, queue_service, visit_service};
 
 pub fn create(
     db_path: &Path,
@@ -25,16 +30,28 @@ pub fn create(
     }
 
     let mut connection = db::open(db_path)?;
-    let transaction = connection.transaction()?;
+    let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
     let shift = shift_repo::active(&transaction)?.ok_or_else(|| AppError::Domain {
         code: "SHIFT_CLOSED",
         message: "Open a shift before registering a visit".into(),
     })?;
+    let patient_id = match (input.patient_id, input.new_patient) {
+        (Some(id), None) => id,
+        (None, Some(new)) => patient_service::register_in(&transaction, actor, new)?.id,
+        _ => {
+            return Err(AppError::Validation(
+                "choose an existing patient or enter a new one".into(),
+            ))
+        }
+    };
+    if !input.allow_second_visit {
+        ensure_no_open_visit(&transaction, patient_id, &shift.business_date)?;
+    }
     let visit = visit_service::create_in(
         &transaction,
         &CreateVisit {
             shift_id: shift.id,
-            patient_id: input.patient_id,
+            patient_id,
             doctor_id: Some(input.doctor_id),
             notes: input.notes,
         },
@@ -59,8 +76,28 @@ pub fn create(
         ),
         Some(&actor.username),
     )?;
+    patient_search_repo::record_view(&transaction, actor.id, patient_id)?;
     transaction.commit()?;
     Ok(ReceptionVisitResult { visit, token })
+}
+
+fn ensure_no_open_visit(
+    connection: &Connection,
+    patient_id: i64,
+    business_date: &str,
+) -> Result<(), AppError> {
+    let Some(open) = patient_service::open_visit_on(connection, patient_id, business_date)? else {
+        return Ok(());
+    };
+    let token = open.token_label.unwrap_or_else(|| "no token".into());
+    let doctor = open.doctor_name.map(|name| format!(" with {name}")).unwrap_or_default();
+    Err(AppError::Domain {
+        code: "VISIT_ALREADY_OPEN",
+        message: format!(
+            "This patient already has an open visit ({token}{doctor}). \
+             Open it or create a new visit?"
+        ),
+    })
 }
 
 #[cfg(test)]
@@ -151,7 +188,9 @@ mod tests {
             &db_path,
             &actor(Role::Reception),
             NewReceptionVisit {
-                patient_id,
+                patient_id: Some(patient_id),
+                new_patient: None,
+                allow_second_visit: false,
                 doctor_id,
                 notes: Some("Walk-in".into()),
             },
@@ -178,7 +217,9 @@ mod tests {
             &db_path,
             &actor(Role::Reception),
             NewReceptionVisit {
-                patient_id,
+                patient_id: Some(patient_id),
+                new_patient: None,
+                allow_second_visit: false,
                 doctor_id,
                 notes: None,
             },
@@ -188,6 +229,58 @@ mod tests {
         assert!(visit_service::list(&db_path, None)
             .expect("visits")
             .is_empty());
+        std::fs::remove_file(db_path).ok();
+    }
+
+    fn visit_for(patient_id: Option<i64>, doctor_id: i64) -> NewReceptionVisit {
+        NewReceptionVisit {
+            patient_id,
+            new_patient: None,
+            allow_second_visit: false,
+            doctor_id,
+            notes: None,
+        }
+    }
+
+    #[test]
+    fn a_second_visit_the_same_day_needs_confirmation() {
+        let db_path = test_db();
+        db::run_migrations(&db_path).expect("migrations");
+        open_shift(&db_path);
+        let patient_id = patient(&db_path);
+        let doctor_id = doctor(&db_path, true);
+        let desk = actor(Role::Reception);
+        create(&db_path, &desk, visit_for(Some(patient_id), doctor_id)).expect("first");
+        let error = create(&db_path, &desk, visit_for(Some(patient_id), doctor_id))
+            .expect_err("already open");
+        assert_eq!(error.code(), "VISIT_ALREADY_OPEN");
+        assert!(error.to_string().contains("T-001 with Dr Ahmed"), "{error}");
+        let mut again = visit_for(Some(patient_id), doctor_id);
+        again.allow_second_visit = true;
+        create(&db_path, &desk, again).expect("confirmed");
+        std::fs::remove_file(db_path).ok();
+    }
+
+    #[test]
+    fn a_new_patient_and_their_visit_are_saved_together_or_not_at_all() {
+        let db_path = test_db();
+        db::run_migrations(&db_path).expect("migrations");
+        open_shift(&db_path);
+        let desk = actor(Role::Reception);
+        // The HTTP door sends both spellings of every key.
+        let new_patient = serde_json::json!({
+            "name": "Bilal", "cnic": "35202-1234567-1", "cnicReason": null, "cnic_reason": null,
+            "gender": "male", "ageYears": 40, "age_years": 40, "phone": "03001234567",
+            "allowSharedPhone": false, "allow_shared_phone": false
+        });
+        let mut input = visit_for(None, doctor(&db_path, false));
+        input.new_patient = Some(serde_json::from_value(new_patient).expect("patient"));
+        create(&db_path, &desk, input.clone()).expect_err("doctor off duty");
+        assert!(patient_service::list(&db_path).expect("list").is_empty());
+        doctor_service::set_duty(&db_path, &actor(Role::Admin), input.doctor_id, true)
+            .expect("duty");
+        let result = create(&db_path, &desk, input).expect("registered");
+        assert_eq!(result.visit.patient_cnic.as_deref(), Some("35202-1234567-1"));
         std::fs::remove_file(db_path).ok();
     }
 }

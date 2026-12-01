@@ -8,7 +8,8 @@ fn select() -> String {
     format!(
         "SELECT pr.id, pr.visit_id, pr.lab_order_id, pr.kind, pr.requested_by, pr.status,
             pr.reason, pr.created_at, pr.resolved_at, pr.resolved_by, pr.printed_at,
-            v.patient_name, d.name, {}
+            v.patient_name, d.name, {},
+            (SELECT p.cnic FROM patients p WHERE p.id = v.patient_id)
          FROM print_requests pr JOIN visits v ON v.id = pr.visit_id
          LEFT JOIN doctors d ON d.id = v.doctor_id",
         token_repo::VISIT_TOKEN_NUMBER
@@ -31,6 +32,7 @@ fn map(row: &Row<'_>) -> rusqlite::Result<PrintRequest> {
         patient_name: row.get(11)?,
         doctor_name: row.get(12)?,
         token_label: row.get::<_, Option<i64>>(13)?.map(token_repo::label),
+        patient_cnic: row.get(14)?,
     })
 }
 

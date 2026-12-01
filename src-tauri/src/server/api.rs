@@ -17,7 +17,8 @@ use crate::models::session::LoginResponse;
 use crate::models::user::{AuthStatus, ChangePassword, LoginInput, SessionUser, SetupAdmin};
 use crate::services::reports::pdf::{invoice_receipt, token_slip};
 use crate::services::{
-    auth_service, pdf_save_service, queue_service, report_service, session_service,
+    auth_service, patient_summary_service, pdf_save_service, queue_service, report_service,
+    session_service,
 };
 
 use super::auth::{bearer, lan_only, require_auth, AuthUser, ClientIp};
@@ -104,6 +105,7 @@ pub fn router(state: AppState) -> Router<AppState> {
         // the bearer-only command layer but still behind the LAN guard.
         .route("/events", get(sse::events))
         .route("/print-packet/{visit_id}", get(print_packet_download))
+        .route("/patient-summary/{id}", get(patient_summary_download))
         .route("/print-request/{id}/pdf", get(print_request_download))
         .route("/thermal/token/{visit_id}", get(token_slip_download))
         .route("/thermal/invoice/{visit_id}", get(invoice_receipt_download))
@@ -240,6 +242,17 @@ async fn print_packet_download(
     session_service::authorize(&state.db_path, &token, &auth::DESK_ROLES)?;
     let bytes = report_service::print_packet_bytes(&state.db_path, visit_id)?;
     pdf_response(bytes, &format!("packet-{visit_id}.pdf"))
+}
+
+async fn patient_summary_download(
+    State(state): State<AppState>,
+    Path(id): Path<i64>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    let token = bearer(&headers)?.to_owned();
+    session_service::authorize(&state.db_path, &token, &auth::DESK_ROLES)?;
+    let bytes = patient_summary_service::bytes(&state.db_path, id)?;
+    pdf_response(bytes, &format!("patient-{id}-summary.pdf"))
 }
 
 /// The reception print inbox downloads one released job by request id.

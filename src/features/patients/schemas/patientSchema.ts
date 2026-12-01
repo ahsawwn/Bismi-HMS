@@ -32,6 +32,7 @@ export const patientSchema = z.object({
   notes: z.string().max(1000).nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
+  importedAt: z.string().nullable(),
 });
 
 export const patientSummarySchema = z.object({
@@ -45,9 +46,14 @@ export const patientFieldsSchema = patientSchema.omit({
   id: true,
   createdAt: true,
   updatedAt: true,
+  importedAt: true,
 });
+export type PatientFields = z.infer<typeof patientFieldsSchema>;
 
-export const createPatientSchema = patientFieldsSchema.superRefine((value, context) => {
+/** `allowSharedPhone` is the answer "No, different person" to a shared phone. */
+export const createPatientSchema = patientFieldsSchema
+  .extend({ allowSharedPhone: z.boolean().optional() })
+  .superRefine((value, context) => {
   if (!value.cnic && !value.cnicReason) {
     context.addIssue({
       code: "custom",
@@ -58,7 +64,11 @@ export const createPatientSchema = patientFieldsSchema.superRefine((value, conte
 });
 
 /** Legacy patients may keep a null CNIC, so updates do not require one. */
-export const updatePatientSchema = patientFieldsSchema;
+export const updatePatientSchema = patientFieldsSchema.extend({
+  allowSharedPhone: z.boolean().optional(),
+  /** Admin only, and only when an existing CNIC changes. */
+  cnicChangeReason: z.string().max(300).nullable().optional(),
+});
 
 export type Patient = z.infer<typeof patientSchema>;
 export type PatientSummary = z.infer<typeof patientSummarySchema>;

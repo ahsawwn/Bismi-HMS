@@ -33,7 +33,7 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "generate_doctor_performance_report" | "generate_expense_report"
         | "generate_day_book_report" | "generate_payslip_report"
         | "generate_payroll_summary_report" | "list_audit_log" | "search_audit_log"
-        | "list_settings" | "get_lan_info" | "set_setting" | "backup_database" | "restore_database"
+        | "list_settings" | "import_patients" | "get_lan_info" | "set_setting" | "backup_database" | "restore_database"
         | "finalize_daily_record" | "reopen_daily_record"
         | "update_daily_record_notes" | "create_doctor" | "update_doctor"
         | "deactivate_doctor" | "set_lab_test_price" | "list_staff"
@@ -48,7 +48,8 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         // Deletes are admin-only; reception sets a day to "off" instead.
         | "delete_roster_entry" => &ADMIN_ONLY,
 
-        "create_patient" | "update_patient" | "create_visit" | "set_visit_status"
+        "create_patient" | "update_patient" | "check_patient_identity"
+        | "get_patient_open_visit" | "generate_patient_summary" | "create_visit" | "set_visit_status"
         | "add_visit_charge" | "record_payment" | "reverse_payment" | "void_visit_charge"
         | "get_payment_preferences" | "generate_raast_qr" | "open_shift" | "create_ward" | "update_ward"
         | "create_bed" | "update_bed" | "admit_patient" | "discharge_patient"
@@ -70,7 +71,8 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         "get_current_shift" | "list_shift_definitions" | "get_pdf_template"
         | "get_pdf_engine" | "save_pdf_bytes" => &ALL_ROLES,
 
-        "list_patients" | "search_patients" | "get_patient" | "list_visits" | "get_visit"
+        "list_patients" | "search_patients" | "get_patient" | "list_recent_patients"
+        | "get_patient_history" | "list_patient_iv_recordings" | "list_visits" | "get_visit"
         | "get_consultation" | "get_print_readiness" | "list_wards" | "list_beds"
         | "list_admissions" | "list_bed_transfers" | "get_ipd_summary"
         | "list_visit_iv_recordings" => &CLINICAL_READ_ROLES,
@@ -192,6 +194,8 @@ mod tests {
             capabilities_for("print_print_request_pdf"),
             Some(&DESK_ROLES[..])
         );
+        assert_eq!(capabilities_for("import_patients"), Some(&ADMIN_ONLY[..]));
+        assert_eq!(capabilities_for("check_patient_identity"), Some(&DESK_ROLES[..]));
         assert_eq!(capabilities_for("call_staff"), Some(&CONSULT_ROLES[..]));
         assert_eq!(capabilities_for("list_notifications"), Some(&ALL_ROLES[..]));
         assert_eq!(capabilities_for("save_roster_entry"), Some(&DESK_ROLES[..]));

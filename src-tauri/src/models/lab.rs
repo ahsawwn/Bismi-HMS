@@ -140,6 +140,7 @@ pub struct LabOrder {
     pub visit_id: i64,
     pub patient_id: Option<i64>,
     pub patient_name: Option<String>,
+    pub patient_cnic: Option<String>,
     pub doctor_name: Option<String>,
     /// The visit's queue token; unique per doctor and day, not globally.
     pub token_label: Option<String>,
@@ -157,6 +158,7 @@ pub struct LabOrderSummary {
     pub visit_id: i64,
     pub patient_id: Option<i64>,
     pub patient_name: Option<String>,
+    pub patient_cnic: Option<String>,
     pub doctor_name: Option<String>,
     /// The visit's queue token; unique per doctor and day, not globally.
     pub token_label: Option<String>,

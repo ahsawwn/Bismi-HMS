@@ -24,10 +24,14 @@ pub enum AppError {
     #[error("invariant violated: {0}")]
     InvariantViolated(String),
 
-    /// Two different patient records matched the supplied phone and CNIC.
-    /// The IDs travel with the error so the desk can choose; never auto-merge.
-    #[error("patient conflict: records {} match different identifiers", ids.iter().map(|id| id.to_string()).collect::<Vec<_>>().join(", "))]
-    PatientConflict { ids: Vec<i64> },
+    /// The phone or CNIC already belongs to other patient records. The IDs
+    /// travel with the error so the desk can choose; never auto-merge.
+    #[error("{message}")]
+    PatientMatch {
+        code: &'static str,
+        message: String,
+        ids: Vec<i64>,
+    },
 
     #[error("{message}")]
     Domain { code: &'static str, message: String },
@@ -43,7 +47,7 @@ impl AppError {
             Self::PasswordHash(_) => "PASSWORD_ERROR",
             Self::Pdf(_) => "PDF_ERROR",
             Self::InvariantViolated(_) => "INVARIANT_VIOLATED",
-            Self::PatientConflict { .. } => "PATIENT_CONFLICT",
+            Self::PatientMatch { code, .. } => code,
             Self::Domain { code, .. } => code,
         }
     }
@@ -53,7 +57,8 @@ impl AppError {
 struct ErrorBody<'a> {
     code: &'static str,
     message: &'a str,
-    #[serde(skip_serializing_if = "Option::is_none")]
+    /// Same spelling as the HTTP body; the SPA reads `patientIds` on both doors.
+    #[serde(rename = "patientIds", skip_serializing_if = "Option::is_none")]
     patient_ids: Option<&'a [i64]>,
 }
 
@@ -63,7 +68,7 @@ impl Serialize for AppError {
         S: serde::Serializer,
     {
         let patient_ids = match self {
-            Self::PatientConflict { ids } => Some(ids.as_slice()),
+            Self::PatientMatch { ids, .. } => Some(ids.as_slice()),
             _ => None,
         };
         ErrorBody {
@@ -79,7 +84,7 @@ impl AppError {
     /// Patient IDs attached to the error, if any.
     pub fn patient_ids(&self) -> Option<&[i64]> {
         match self {
-            Self::PatientConflict { ids } => Some(ids),
+            Self::PatientMatch { ids, .. } => Some(ids),
             _ => None,
         }
     }

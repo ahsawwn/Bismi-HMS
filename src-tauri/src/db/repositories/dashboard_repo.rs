@@ -102,6 +102,7 @@ fn map_visit(row: &Row<'_>) -> rusqlite::Result<Visit> {
         notes: row.get(12)?,
         created_at: row.get(13)?,
         total_paise: row.get(14)?,
+        patient_cnic: None,
     })
 }
 

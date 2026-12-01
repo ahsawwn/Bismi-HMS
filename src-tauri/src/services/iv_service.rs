@@ -98,6 +98,21 @@ pub fn for_visit(db_path: &Path, visit_id: i64) -> Result<Vec<IvRecording>, AppE
     iv_repo::find_by_visit(&db::open(db_path)?, visit_id)
 }
 
+/// A patient's IV orders, newest first. Doctors see their own orders only.
+pub fn for_patient(
+    db_path: &Path,
+    patient_id: i64,
+    actor: &SessionUser,
+) -> Result<Vec<IvRecording>, AppError> {
+    let connection = db::open(db_path)?;
+    doctor_scope::ensure_patient_access(&connection, actor, patient_id)?;
+    let mut recordings = iv_repo::find_by_patient(&connection, patient_id)?;
+    if let Some(doctor_id) = doctor_scope::scope(actor) {
+        recordings.retain(|recording| recording.doctor_id == doctor_id);
+    }
+    Ok(recordings)
+}
+
 /// Front-desk conversion: the existing `admit` service owns all bed and
 /// duplicate-stay guards. This wrapper only proves the IV order exists and
 /// links the admission back to the original OPD visit.

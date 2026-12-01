@@ -268,7 +268,7 @@ pub fn expand_profiles(connection: &Connection, profile_ids: &[i64]) -> Result<V
 fn order_select() -> String {
     format!(
         "SELECT o.id, o.visit_id, v.patient_id, p.name, o.status, o.ordered_at, \
-         o.completed_at, o.notes, d.name, {} FROM lab_orders o \
+         o.completed_at, o.notes, d.name, {}, p.cnic FROM lab_orders o \
          JOIN visits v ON v.id = o.visit_id \
          LEFT JOIN patients p ON p.id = v.patient_id \
          LEFT JOIN doctors d ON d.id = v.doctor_id",
@@ -287,6 +287,7 @@ fn map_order_summary(row: &Row<'_>) -> rusqlite::Result<LabOrderSummary> {
         completed_at: row.get(6)?,
         doctor_name: row.get(8)?,
         token_label: row.get::<_, Option<i64>>(9)?.map(token_repo::label),
+        patient_cnic: row.get(10)?,
         test_count: 0,
     })
 }
@@ -349,6 +350,7 @@ fn order_detail(connection: &Connection, id: i64) -> Result<Option<LabOrder>, Ap
         visit_id: summary.visit_id,
         patient_id: summary.patient_id,
         patient_name: summary.patient_name,
+        patient_cnic: summary.patient_cnic,
         doctor_name: summary.doctor_name,
         token_label: summary.token_label,
         status: summary.status,

@@ -7,7 +7,7 @@ import { hasCapability } from "@/features/auth/lib/permissions";
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
-import { AddPatientDialog } from "./AddPatientDialog";
+import { AddPatientButton } from "./AddPatientButton";
 import { createPatientColumns } from "./patients-columns";
 import { EditPatientDialog } from "./EditPatientDialog";
 import { usePatients } from "../hooks/usePatients";
@@ -37,20 +37,19 @@ export function PatientsTable() {
         icon={Users}
         title="No patients yet"
         description="Register a patient to link visits, prescriptions and invoices."
-        action={<AddPatientDialog />}
+        action={<AddPatientButton />}
       />
     );
   }
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end"><AddPatientDialog /></div>
+      <div className="flex justify-end"><AddPatientButton /></div>
       <DataTable
-        columns={createPatientColumns(setEditing, canViewBilling)}
+        columns={createPatientColumns(canEdit ? setEditing : null, canViewBilling)}
         data={patients.data ?? []}
         isLoading={patients.isPending}
-        searchKey="patient.name"
-        searchPlaceholder="Search patients…"
+        searchPlaceholder="Search name, CNIC or phone…"
         onRowClick={(row) => navigate(`/patients/${row.patient.id}`)}
         rowActionsLabel="Patient actions"
         rowActions={(row) => [

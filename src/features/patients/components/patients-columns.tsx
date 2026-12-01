@@ -3,6 +3,7 @@ import { format, parseISO } from "date-fns";
 import { Pencil } from "lucide-react";
 
 import { DataTableColumnHeader } from "@/shared/components/data-table/DataTableColumnHeader";
+import { PatientCnic } from "@/shared/components/ui/copy-text";
 import { Button } from "@/shared/components/ui/button";
 import { formatMoney } from "@/shared/lib/utils";
 import type { PatientSummary } from "../schemas/patientSchema";
@@ -20,7 +21,7 @@ const billingColumns: ColumnDef<PatientSummary>[] = [
 ];
 
 export function createPatientColumns(
-  onEdit: (patient: PatientSummary["patient"]) => void,
+  onEdit: ((patient: PatientSummary["patient"]) => void) | null,
   canViewBilling: boolean
 ): ColumnDef<PatientSummary>[] {
   return [
@@ -30,6 +31,11 @@ export function createPatientColumns(
       cell: ({ row }) => (
         <div className="font-medium">{row.original.patient.name}</div>
       ),
+    },
+    {
+      accessorKey: "patient.cnic",
+      header: ({ column }) => <DataTableColumnHeader column={column} title="CNIC" />,
+      cell: ({ row }) => <PatientCnic cnic={row.original.patient.cnic} />,
     },
     {
       accessorKey: "patient.phone",
@@ -55,7 +61,14 @@ export function createPatientColumns(
           : "—",
     },
     ...(canViewBilling ? billingColumns : []),
-    {
+    ...(onEdit ? [editColumn(onEdit)] : []),
+  ];
+}
+
+function editColumn(
+  onEdit: (patient: PatientSummary["patient"]) => void,
+): ColumnDef<PatientSummary> {
+  return {
       id: "actions",
       header: () => <span className="sr-only">Actions</span>,
       cell: ({ row }) => (
@@ -74,6 +87,5 @@ export function createPatientColumns(
           </Button>
         </div>
       ),
-    },
-  ];
+  };
 }

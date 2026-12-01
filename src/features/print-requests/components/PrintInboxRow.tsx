@@ -3,6 +3,7 @@ import { ArrowUpRight, CheckCircle2, Download, Printer } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
+import { PatientCnic } from "@/shared/components/ui/copy-text";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { PRINT_KIND_LABELS, visitLine, type PrintRequest } from "../schemas/printRequestSchema";
 import { VisitChargesSummary } from "./VisitChargesSummary";
@@ -33,7 +34,10 @@ export function PrintInboxRow({
     <Card>
       <CardContent className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
-          <p className="truncate font-medium">{request.patientName}</p>
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <p className="truncate font-medium">{request.patientName}</p>
+            <PatientCnic cnic={request.patientCnic} />
+          </div>
           <p className="text-xs text-muted-foreground">
             {visitLine(request)} · from {request.requestedBy} · {request.createdAt}
           </p>

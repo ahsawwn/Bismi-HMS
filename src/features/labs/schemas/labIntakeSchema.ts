@@ -9,6 +9,9 @@ export const labIntakeSchema = z.object({
   testIds: z.array(idSchema).min(1, "Select at least one test"),
   profileIds: z.array(idSchema),
   notes: z.string().max(500).nullable(),
+  /** The answer to "This phone is used by …. Same person?" */
+  existingPatientId: idSchema.nullable().optional(),
+  allowSharedPhone: z.boolean().optional(),
 });
 export type LabIntakeInput = z.infer<typeof labIntakeSchema>;
 

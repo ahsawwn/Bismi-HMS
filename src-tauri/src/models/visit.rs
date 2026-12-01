@@ -20,6 +20,8 @@ pub struct Visit {
     pub notes: Option<String>,
     pub created_at: String,
     pub total_paise: i64,
+    /// Current CNIC of the linked patient, shown beside the name.
+    pub patient_cnic: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]

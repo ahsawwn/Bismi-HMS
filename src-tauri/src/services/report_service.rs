@@ -26,7 +26,7 @@ use crate::services::{
 use lab_table::write_lab_table;
 
 /// Builds a PDF with the configured hospital letterhead and report title.
-fn branded(
+pub(crate) fn branded(
     db_path: &Path,
     document_title: &str,
     report_title: &str,
@@ -1139,7 +1139,7 @@ fn output_path_in(directory: &Path, report_type: &str) -> Result<PathBuf, AppErr
     Ok(directory.join(format!("{report_type}_{stamp}.pdf")))
 }
 
-fn finish_in(
+pub(crate) fn finish_in(
     mut pdf: PdfReport,
     report_type: &str,
     output_dir: Option<&Path>,

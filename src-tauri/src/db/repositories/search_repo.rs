@@ -40,25 +40,10 @@ fn collect(
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 
+/// Everything except patients, which `patient_service::search_in` finds.
 pub fn search(connection: &Connection, raw: &str) -> Result<Vec<SearchResult>, AppError> {
     let pattern = pattern(raw.trim());
     let mut results = Vec::new();
-
-    results.extend(collect(
-        connection,
-        "SELECT id, name, phone FROM patients \
-         WHERE name LIKE ?1 ESCAPE '\\' OR COALESCE(phone, '') LIKE ?1 ESCAPE '\\' \
-         ORDER BY name LIMIT 6",
-        &pattern,
-        "patient",
-        "/patients/",
-        |row| {
-            let id: i64 = row.get(0)?;
-            let name: String = row.get(1)?;
-            let phone: Option<String> = row.get(2)?;
-            Ok((id.to_string(), name, phone))
-        },
-    )?);
 
     results.extend(collect(
         connection,
@@ -133,7 +118,7 @@ mod tests {
     use crate::db;
 
     #[test]
-    fn search_matches_patients_visits_and_catalogs() {
+    fn search_matches_visits_and_catalogs() {
         let nanos = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap_or_default()
@@ -158,38 +143,10 @@ mod tests {
         let connection = db::open(&path).expect("open");
         let results = search(&connection, "ali").expect("search");
         let kinds: Vec<&str> = results.iter().map(|result| result.kind.as_str()).collect();
-        assert!(kinds.contains(&"patient"));
         assert!(kinds.contains(&"visit"));
         assert!(kinds.contains(&"doctor"));
         assert!(kinds.contains(&"lab_test"));
         assert!(kinds.contains(&"pharmacy_item"));
-        let patient = results
-            .iter()
-            .find(|result| result.kind == "patient")
-            .expect("patient");
-        assert_eq!(patient.route, format!("/patients/{}", patient.id));
-        drop(connection);
-        std::fs::remove_file(path).ok();
-    }
-
-    #[test]
-    fn wildcard_characters_are_literal() {
-        let nanos = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_nanos();
-        let path = std::env::temp_dir().join(format!("bismi-search-wild-test-{nanos}.db"));
-        db::run_migrations(&path).expect("migrations");
-        {
-            let connection = db::open(&path).expect("open");
-            connection
-                .execute_batch("INSERT INTO patients (name) VALUES ('Ali Khan'), ('Ali_ Khan');")
-                .expect("seed");
-        }
-        let connection = db::open(&path).expect("open");
-        let results = search(&connection, "Ali_").expect("search");
-        assert_eq!(results.len(), 1);
-        assert_eq!(results[0].title, "Ali_ Khan");
         drop(connection);
         std::fs::remove_file(path).ok();
     }

@@ -10,6 +10,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
+import { PatientCnic } from "@/shared/components/ui/copy-text";
 import { DataTableColumnHeader } from "@/shared/components/data-table/DataTableColumnHeader";
 import { formatMoney } from "@/shared/lib/utils";
 import type { LabOrderSummary, LabProfile, LabTest } from "../schemas/labSchema";
@@ -181,14 +182,17 @@ export function labOrderColumns(
     accessorKey: "patientName",
     header: ({ column }) => <DataTableColumnHeader column={column} title="Patient" />,
     cell: ({ row }) => (
-      <Button
-        size="sm"
-        variant="link"
-        className="h-auto p-0"
-        onClick={() => onOpen(row.original.id)}
-      >
-        {row.getValue<string | null>("patientName") ?? "Unknown patient"}
-      </Button>
+      <div className="flex flex-col items-start">
+        <Button
+          size="sm"
+          variant="link"
+          className="h-auto p-0"
+          onClick={() => onOpen(row.original.id)}
+        >
+          {row.getValue<string | null>("patientName") ?? "Unknown patient"}
+        </Button>
+        <PatientCnic cnic={row.original.patientCnic} />
+      </div>
     ),
   },
   {

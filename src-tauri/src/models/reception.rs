@@ -1,12 +1,20 @@
 use serde::{Deserialize, Serialize};
 
+use crate::models::patient::DeskPatient;
 use crate::models::queue::VisitToken;
 use crate::models::visit::Visit;
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NewReceptionVisit {
-    pub patient_id: i64,
+    /// An existing patient, or `new_patient` to register one in the same step.
+    #[serde(default)]
+    pub patient_id: Option<i64>,
+    #[serde(default)]
+    pub new_patient: Option<DeskPatient>,
+    /// The desk was told about today's open visit and wants another one.
+    #[serde(default)]
+    pub allow_second_visit: bool,
     pub doctor_id: i64,
     pub notes: Option<String>,
 }
