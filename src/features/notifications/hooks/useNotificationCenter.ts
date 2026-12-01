@@ -37,6 +37,12 @@ export function useUnreadCount(enabled = true) {
   });
 }
 
+/** Unread rows of one kind, for a badge. The server lists unread rows first. */
+export function useUnreadOfKind(kind: string, enabled: boolean) {
+  const list = useNotifications(enabled);
+  return (list.data ?? []).filter((row) => row.kind === kind && row.readAt === null).length;
+}
+
 export function useMarkNotificationRead() {
   const queryClient = useQueryClient();
   return useMutation({

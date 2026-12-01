@@ -2,8 +2,10 @@ import 'package:bismi_staff/features/attendance/attendance_card.dart';
 import 'package:bismi_staff/features/attendance/check_in_button.dart';
 import 'package:bismi_staff/features/lab/lab_order_screen.dart';
 import 'package:bismi_staff/features/notifications/alerts_controller.dart';
+import 'package:bismi_staff/features/notifications/notification_tile.dart';
 import 'package:bismi_staff/features/notifications/notifications_screen.dart';
 import 'package:bismi_staff/features/print_approvals/print_approvals_screen.dart';
+import 'package:bismi_staff/shared/models/app_notification.dart';
 import 'package:bismi_staff/shared/pdf_viewer.dart';
 import 'package:bismi_staff/shared/time.dart';
 import 'package:dio/dio.dart';
@@ -375,5 +377,23 @@ void main() {
     expect(sent('/notifications/8/read'), hasLength(1));
     expect(sent('/notifications/7/read'), isEmpty);
     await stop(tester);
+  });
+
+  test('a lab hand-off opens its order or the approvals', () {
+    String? route(String kind, [Map<String, Object?>? payload]) =>
+        notificationRoute(
+          AppNotification.fromJson({
+            'id': 1,
+            'kind': kind,
+            'title': 'T',
+            'body': 'B',
+            'scheduledFor': '2026-12-01 04:00:00',
+            'payload': payload,
+          }),
+        );
+    expect(route('lab_order_new', {'lab_order_id': 7}), '/lab/order/7');
+    expect(route('print_request_pending'), '/lab/print-approvals');
+    expect(route('lab_order_new'), isNull);
+    expect(route('staff_call', {'lab_order_id': 7}), isNull);
   });
 }

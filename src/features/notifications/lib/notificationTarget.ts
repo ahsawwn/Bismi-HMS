@@ -1,0 +1,30 @@
+import { z } from "zod";
+
+import { canAccess, rolesForPath } from "@/features/auth/lib/roles";
+import type { Role } from "@/features/auth/schemas/authSchema";
+import type { AppNotification } from "../schemas/notificationCenterSchema";
+
+export const LAB_REPORT_READY = "lab_report_ready";
+
+const PAGES: Record<string, string> = {
+  [LAB_REPORT_READY]: "/print-inbox",
+  print_request_approved: "/print-inbox",
+  print_request_rejected: "/print-inbox",
+  print_request_pending: "/lab/print-approvals",
+  lab_order_new: "/labs",
+};
+
+const visitPayloadSchema = z.object({ visit_id: z.number().int().positive() });
+
+/** Whether clicking this kind of notification leads somewhere. */
+export function hasTarget(kind: string): boolean {
+  return kind in PAGES;
+}
+
+/** Where a notification leads, or null when this role cannot open it. */
+export function notificationTarget(notification: AppNotification, role: Role | undefined): string | null {
+  const page = PAGES[notification.kind];
+  if (!page || !canAccess(role, rolesForPath(page))) return null;
+  const payload = visitPayloadSchema.safeParse(notification.payload);
+  return payload.success ? `${page}?visit=${payload.data.visit_id}` : page;
+}

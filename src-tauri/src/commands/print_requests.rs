@@ -12,7 +12,7 @@ pub fn request_print(
     state: State<'_, AppState>,
 ) -> Result<PrintRequest, AppError> {
     let actor = auth::require_any(&state, &auth::PRINT_REQUEST_ROLES)?;
-    print_request_service::request(&state.db_path, input, &actor)
+    print_request_service::request(&state.db_path, &state.events, input, &actor)
 }
 
 #[tauri::command]
@@ -29,7 +29,7 @@ pub fn approve_print_request(
     state: State<'_, AppState>,
 ) -> Result<PrintRequest, AppError> {
     let actor = auth::require_any(&state, &auth::LAB_ROLES)?;
-    print_request_service::approve(&state.db_path, id, &actor)
+    print_request_service::approve(&state.db_path, &state.events, id, &actor)
 }
 
 #[tauri::command]
@@ -39,7 +39,7 @@ pub fn reject_print_request(
     state: State<'_, AppState>,
 ) -> Result<PrintRequest, AppError> {
     let actor = auth::require_any(&state, &auth::LAB_ROLES)?;
-    print_request_service::reject(&state.db_path, id, input, &actor)
+    print_request_service::reject(&state.db_path, &state.events, id, input, &actor)
 }
 
 #[tauri::command]

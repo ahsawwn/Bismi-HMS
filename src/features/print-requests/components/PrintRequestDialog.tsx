@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { CircleCheck, Loader2, Printer, XCircle } from "lucide-react";
+import { Printer } from "lucide-react";
 
 import { usePrintVisitPacket } from "@/features/reports/hooks/useReports";
-import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -12,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/components/ui/dialog";
+import { RequestState } from "./RequestState";
 import { useMarkPrinted, usePollPrintRequest, useRequestPrint } from "../hooks/usePrintRequests";
 
 type Props = {
@@ -61,7 +61,7 @@ export function PrintRequestDialog({ visitId, open, onOpenChange }: Props) {
           </DialogDescription>
         </DialogHeader>
 
-        <RequestState status={current?.status} reason={current?.reason ?? null} error={poll.error?.message} />
+        <RequestState document="packet" status={current?.status} reason={current?.reason ?? null} error={poll.error?.message} />
 
         <DialogFooter>
           {current?.status === "rejected" ? (
@@ -80,40 +80,5 @@ export function PrintRequestDialog({ visitId, open, onOpenChange }: Props) {
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function RequestState({
-  status,
-  reason,
-  error,
-}: {
-  status?: string;
-  reason: string | null;
-  error?: string;
-}) {
-  if (error) return <p className="text-sm text-destructive">Could not check the request: {error}</p>;
-  if (!status) return <p className="text-sm text-muted-foreground">No request sent yet.</p>;
-  if (status === "pending") {
-    return (
-      <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <Loader2 className="size-4 animate-spin" /> Waiting for the lab to approve…
-      </p>
-    );
-  }
-  if (status === "rejected") {
-    return (
-      <Alert variant="destructive">
-        <XCircle />
-        <AlertTitle>The lab rejected this print</AlertTitle>
-        <AlertDescription>{reason ?? "No reason given."}</AlertDescription>
-      </Alert>
-    );
-  }
-  return (
-    <p className="flex items-center gap-2 text-sm">
-      <CircleCheck className="size-4 text-primary" />
-      {status === "printed" ? "Printed." : "Approved — opening the packet…"}
-    </p>
   );
 }

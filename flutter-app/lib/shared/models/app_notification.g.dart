@@ -14,6 +14,7 @@ _AppNotification _$AppNotificationFromJson(Map<String, dynamic> json) =>
       body: json['body'] as String,
       scheduledFor: json['scheduledFor'] as String,
       readAt: json['readAt'] as String?,
+      payload: json['payload'] as Map<String, dynamic>? ?? const {},
     );
 
 Map<String, dynamic> _$AppNotificationToJson(_AppNotification instance) =>
@@ -24,4 +25,5 @@ Map<String, dynamic> _$AppNotificationToJson(_AppNotification instance) =>
       'body': instance.body,
       'scheduledFor': instance.scheduledFor,
       'readAt': instance.readAt,
+      'payload': instance.payload,
     };

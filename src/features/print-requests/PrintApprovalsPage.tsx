@@ -10,7 +10,7 @@ import { Card, CardContent } from "@/shared/components/ui/card";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { RejectPrintDialog } from "./components/RejectPrintDialog";
 import { useApprovePrintRequest, usePendingPrintRequests } from "./hooks/usePrintRequests";
-import { PRINT_KIND_LABELS, type PrintRequest } from "./schemas/printRequestSchema";
+import { PRINT_KIND_LABELS, visitLine, type PrintRequest } from "./schemas/printRequestSchema";
 import { PageContainer } from "@/shared/components/layout/PageContainer";
 
 function useNewRequestToasts(requests: PrintRequest[] | undefined) {
@@ -56,7 +56,7 @@ export default function PrintApprovalsPage() {
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{request.patientName}</p>
                   <p className="text-xs text-muted-foreground">
-                    Visit #{request.visitId} · asked by {request.requestedBy} · {request.createdAt}
+                    {visitLine(request)} · asked by {request.requestedBy} · {request.createdAt}
                   </p>
                 </div>
                 <Badge variant="secondary">{PRINT_KIND_LABELS[request.kind]}</Badge>

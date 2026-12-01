@@ -172,3 +172,34 @@ pub fn replace_content(
     )?;
     Ok(row)
 }
+
+/// Whether the user was ever told about this subject (`payload.<key> = id`).
+pub fn exists_about(
+    connection: &Connection,
+    user_id: i64,
+    kind: &str,
+    key: &str,
+    id: i64,
+) -> Result<bool, AppError> {
+    Ok(connection.query_row(
+        "SELECT EXISTS(SELECT 1 FROM notification_queue \
+         WHERE user_id = ?1 AND kind = ?2 AND json_extract(payload, ?3) = ?4)",
+        params![user_id, kind, format!("$.{key}"), id],
+        |row| row.get(0),
+    )?)
+}
+
+/// Marks every user's row about a subject read once nobody needs to act on it.
+pub fn mark_read_about(
+    connection: &Connection,
+    kind: &str,
+    key: &str,
+    id: i64,
+) -> Result<(), AppError> {
+    connection.execute(
+        "UPDATE notification_queue SET read_at = datetime('now') \
+         WHERE kind = ?1 AND read_at IS NULL AND json_extract(payload, ?2) = ?3",
+        params![kind, format!("$.{key}"), id],
+    )?;
+    Ok(())
+}

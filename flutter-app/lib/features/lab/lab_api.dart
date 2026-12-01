@@ -5,7 +5,7 @@ import '../../shared/api/api_client.dart';
 import '../../shared/api/polling.dart';
 import '../../shared/models/lab_order.dart';
 
-/// The server broadcasts no lab events, so the list polls as well.
+/// SSE announces new orders; results and cancellations are only polled.
 const labPollInterval = Duration(seconds: 10);
 
 class LabApi {

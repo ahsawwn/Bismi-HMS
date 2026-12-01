@@ -15,6 +15,7 @@ abstract class AppNotification with _$AppNotification {
     required String body,
     required String scheduledFor,
     String? readAt,
+    @Default({}) Map<String, dynamic> payload,
   }) = _AppNotification;
 
   factory AppNotification.fromJson(Map<String, dynamic> json) =>

@@ -1,5 +1,5 @@
 import { formatDistanceToNow } from "date-fns";
-import { Bell, CalendarClock, Megaphone, type LucideIcon } from "lucide-react";
+import { Bell, CalendarClock, FlaskConical, Megaphone, Printer, type LucideIcon } from "lucide-react";
 
 import { parseUtcStamp } from "@/features/attendance/lib/time";
 import { cn } from "@/shared/lib/utils";
@@ -8,6 +8,11 @@ import type { AppNotification } from "../schemas/notificationCenterSchema";
 const KIND_ICONS: Record<string, LucideIcon> = {
   staff_call: Megaphone,
   roster: CalendarClock,
+  lab_order_new: FlaskConical,
+  lab_report_ready: FlaskConical,
+  print_request_pending: Printer,
+  print_request_approved: Printer,
+  print_request_rejected: Printer,
 };
 
 interface NotificationRowProps {

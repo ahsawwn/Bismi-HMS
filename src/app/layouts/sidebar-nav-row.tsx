@@ -24,12 +24,12 @@ export function NavItemRow({
   item,
   child,
   onNavigate,
-  lowStock,
+  badge = 0,
 }: {
   item: NavItem;
   child: boolean;
   onNavigate?: () => void;
-  lowStock: number | undefined;
+  badge?: number;
 }) {
   const Icon = item.icon;
   const { pathname } = useLocation();
@@ -41,9 +41,9 @@ export function NavItemRow({
   );
   const trailing = (
     <>
-      {item.to === "/pharmacy" && Boolean(lowStock) && (
+      {badge > 0 && (
         <Badge variant="destructive" className="ml-auto px-1.5 py-0 tabular">
-          {lowStock}
+          {badge > 99 ? "99+" : badge}
         </Badge>
       )}
       {item.comingSoon && (
@@ -80,8 +80,11 @@ export function NavItemRow({
     >
       <Icon className="size-4 shrink-0" aria-hidden="true" />
       <span className="truncate">{item.label}</span>
-      {active && <span className="ml-auto size-1 rounded-full bg-primary" aria-hidden="true" />}
-      {!active && trailing}
+      {active && badge === 0 ? (
+        <span className="ml-auto size-1 rounded-full bg-primary" aria-hidden="true" />
+      ) : (
+        trailing
+      )}
     </NavLink>
   );
 }

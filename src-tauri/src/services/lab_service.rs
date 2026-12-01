@@ -14,8 +14,9 @@ use crate::models::lab::{
 };
 use crate::models::user::{Role, SessionUser};
 use crate::models::visit::CreateVisitCharge;
+use crate::services::events::EventBus;
 use crate::services::lab_test_rules::{self, TestDefinition};
-use crate::services::{audit_service, doctor_scope, lab_ranges, visit_service};
+use crate::services::{audit_service, doctor_scope, lab_notifications, lab_ranges, visit_service};
 
 const STATUSES: [&str; 4] = ["ordered", "in_progress", "completed", "cancelled"];
 
@@ -119,43 +120,88 @@ pub fn list_orders_for(
         .collect())
 }
 
+/// The lab hears about every committed order from here, not from a screen.
 pub fn create_order_for(
     db_path: &Path,
+    events: &EventBus,
     input: CreateLabOrder,
     actor: &SessionUser,
 ) -> Result<LabOrder, AppError> {
     doctor_scope::ensure_visit_access(&db::open(db_path)?, actor, input.visit_id)?;
-    Ok(redact_order(create_order(db_path, input)?, actor))
+    let order = create_order(db_path, input)?;
+    lab_notifications::order_created(db_path, events, &order, actor);
+    Ok(redact_order(order, actor))
+}
+
+/// Runs a lab write and, when it made the order's report ready (the status flip,
+/// or the last result of an order already completed), notifies reception.
+fn notifying_when_ready<T>(
+    db_path: &Path,
+    events: &EventBus,
+    order_id: i64,
+    actor: &SessionUser,
+    write: impl FnOnce() -> Result<T, AppError>,
+) -> Result<T, AppError> {
+    let was_ready = lab_notifications::find_ready(db_path, order_id)?.is_some();
+    let written = write()?;
+    if !was_ready {
+        match lab_notifications::find_ready(db_path, order_id) {
+            Ok(Some(order)) => lab_notifications::report_ready(db_path, events, &order, actor),
+            Ok(None) => {}
+            // The write is committed; failing it now would make the client retry.
+            Err(error) => lab_notifications::log(Err(error)),
+        }
+    }
+    Ok(written)
+}
+
+fn order_of_item(db_path: &Path, item_id: i64) -> Result<i64, AppError> {
+    lab_repo::order_id_for_item(&db::open(db_path)?, item_id)?
+        .ok_or_else(|| AppError::NotFound(format!("lab order item {item_id}")))
 }
 
 pub fn set_order_status_for(
     db_path: &Path,
+    events: &EventBus,
     id: i64,
     input: SetLabOrderStatus,
     actor: &SessionUser,
 ) -> Result<LabOrder, AppError> {
-    Ok(redact_order(set_order_status(db_path, id, input)?, actor))
+    let order = notifying_when_ready(db_path, events, id, actor, || {
+        set_order_status(db_path, id, input)
+    })?;
+    if matches!(order.status.as_str(), "completed" | "cancelled") {
+        lab_notifications::order_closed(db_path, id);
+    }
+    Ok(redact_order(order, actor))
 }
 
 pub fn record_result_for(
     db_path: &Path,
+    events: &EventBus,
     id: i64,
     input: RecordLabResult,
     actor: &SessionUser,
 ) -> Result<LabOrderItem, AppError> {
-    Ok(redact_item(record_result(db_path, id, input)?, actor))
+    let order_id = order_of_item(db_path, id)?;
+    let item = notifying_when_ready(db_path, events, order_id, actor, || {
+        record_result(db_path, id, input)
+    })?;
+    Ok(redact_item(item, actor))
 }
 
 pub fn refuse_item_for(
     db_path: &Path,
+    events: &EventBus,
     id: i64,
     input: RefuseLabItem,
     actor: &SessionUser,
 ) -> Result<LabOrderItem, AppError> {
-    Ok(redact_item(
-        refuse_item(db_path, id, input, &actor.username)?,
-        actor,
-    ))
+    let order_id = order_of_item(db_path, id)?;
+    let item = notifying_when_ready(db_path, events, order_id, actor, || {
+        refuse_item(db_path, id, input, &actor.username)
+    })?;
+    Ok(redact_item(item, actor))
 }
 
 pub fn create_test(db_path: &Path, input: CreateLabTest) -> Result<LabTest, AppError> {
@@ -837,15 +883,20 @@ mod tests {
         };
 
         assert_eq!(
-            create_order_for(&path, input(), &other)
+            create_order_for(&path, &EventBus::new(), input(), &other)
                 .err()
                 .map(|error| error.code()),
             Some("FORBIDDEN")
         );
         assert_eq!(
-            create_order_for(&path, input(), &SessionUser::test(Role::Doctor, None))
-                .err()
-                .map(|error| error.code()),
+            create_order_for(
+                &path,
+                &EventBus::new(),
+                input(),
+                &SessionUser::test(Role::Doctor, None)
+            )
+            .err()
+            .map(|error| error.code()),
             Some("FORBIDDEN")
         );
 
@@ -863,7 +914,8 @@ mod tests {
         assert_eq!(charges, 0);
         drop(connection);
 
-        let allowed = create_order_for(&path, input(), &owner).expect("owner order");
+        let allowed =
+            create_order_for(&path, &EventBus::new(), input(), &owner).expect("owner order");
         assert_eq!(allowed.items.len(), 1);
         assert!(allowed.items.iter().all(|item| item.price_paise.is_none()));
         std::fs::remove_file(path).ok();

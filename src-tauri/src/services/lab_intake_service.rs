@@ -12,12 +12,16 @@ use crate::models::lab::CreateLabOrder;
 use crate::models::lab_intake::{LabIntakeResult, NewLabIntake};
 use crate::models::user::{Role, SessionUser};
 use crate::models::visit::CreateVisit;
-use crate::services::{audit_service, lab_service, patient_service, visit_service};
+use crate::services::events::EventBus;
+use crate::services::{
+    audit_service, lab_notifications, lab_service, patient_service, visit_service,
+};
 
 const HANDOFF_NOTE: &str = "Lab intake — send to reception for invoice";
 
 pub fn create(
     db_path: &Path,
+    events: &EventBus,
     actor: &SessionUser,
     input: NewLabIntake,
 ) -> Result<LabIntakeResult, AppError> {
@@ -74,6 +78,7 @@ pub fn create(
         Some(&actor.username),
     )?;
     transaction.commit()?;
+    lab_notifications::order_created(db_path, events, &order, actor);
 
     Ok(LabIntakeResult {
         patient_id: patient.id,

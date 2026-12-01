@@ -124,6 +124,8 @@ export const labOrderSchema = z.object({
   visitId: idSchema,
   patientId: idSchema.nullable(),
   patientName: z.string().nullable(),
+  doctorName: z.string().nullable(),
+  tokenLabel: z.string().nullable(),
   status: z.enum(LAB_STATUSES),
   orderedAt: z.string(),
   completedAt: z.string().nullable(),

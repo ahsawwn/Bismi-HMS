@@ -68,6 +68,7 @@ fn seed_visit(path: &Path) -> i64 {
 fn ask(path: &Path, visit_id: i64, kind: &str) -> PrintRequest {
     request(
         path,
+        &crate::services::events::EventBus::new(),
         RequestPrint {
             visit_id,
             lab_order_id: None,
@@ -94,6 +95,7 @@ fn prescriptions_auto_approve_and_lab_reports_wait_with_dedup() {
 
     let bad = request(
         &path,
+        &crate::services::events::EventBus::new(),
         RequestPrint {
             visit_id: visit,
             lab_order_id: None,
@@ -113,7 +115,13 @@ fn reception_inbox_only_contains_released_work() {
     assert_eq!(list_inbox(&path).expect("inbox").len(), 1);
     assert!(ensure_printable(&report).is_err());
 
-    let released = approve(&path, report.id, &actor(Role::Lab)).expect("approve");
+    let released = approve(
+        &path,
+        &crate::services::events::EventBus::new(),
+        report.id,
+        &actor(Role::Lab),
+    )
+    .expect("approve");
     assert!(ensure_printable(&released).is_ok());
     mark_printed(&path, rx.id, &actor(Role::Reception)).expect("printed");
     let inbox = list_inbox(&path).expect("inbox");
@@ -172,6 +180,7 @@ fn clinical_roles_cannot_request_another_departments_print() {
     let visit = seed_visit(&path);
     let doctor_packet = request(
         &path,
+        &crate::services::events::EventBus::new(),
         RequestPrint {
             visit_id: visit,
             lab_order_id: None,
@@ -182,6 +191,7 @@ fn clinical_roles_cannot_request_another_departments_print() {
     assert!(matches!(doctor_packet, Err(AppError::Domain { .. })));
     let lab_prescription = request(
         &path,
+        &crate::services::events::EventBus::new(),
         RequestPrint {
             visit_id: visit,
             lab_order_id: None,
@@ -226,6 +236,7 @@ fn lab_report_request_rejects_an_order_from_another_visit() {
 
     let mismatched = request(
         &path,
+        &crate::services::events::EventBus::new(),
         RequestPrint {
             visit_id: visit,
             lab_order_id: Some(order_id),
@@ -237,6 +248,7 @@ fn lab_report_request_rejects_an_order_from_another_visit() {
 
     let missing = request(
         &path,
+        &crate::services::events::EventBus::new(),
         RequestPrint {
             visit_id: visit,
             lab_order_id: Some(999_999),
@@ -258,6 +270,7 @@ fn approval_flow_enforces_state_and_reason() {
 
     let short = reject(
         &path,
+        &crate::services::events::EventBus::new(),
         pending.id,
         RejectPrintRequest {
             reason: "no".into(),
@@ -266,15 +279,28 @@ fn approval_flow_enforces_state_and_reason() {
     );
     assert!(matches!(short, Err(AppError::Validation(_))));
 
-    let approved = approve(&path, pending.id, &lab).expect("approve");
+    let approved = approve(
+        &path,
+        &crate::services::events::EventBus::new(),
+        pending.id,
+        &lab,
+    )
+    .expect("approve");
     assert_eq!(approved.status, "approved");
-    assert!(approve(&path, pending.id, &lab).is_err());
+    assert!(approve(
+        &path,
+        &crate::services::events::EventBus::new(),
+        pending.id,
+        &lab
+    )
+    .is_err());
     let printed = mark_printed(&path, pending.id, &actor(Role::Reception)).expect("printed");
     assert_eq!(printed.status, "printed");
 
     let other = ask(&path, visit, "lab_report");
     let rejected = reject(
         &path,
+        &crate::services::events::EventBus::new(),
         other.id,
         RejectPrintRequest {
             reason: "Results not verified".into(),

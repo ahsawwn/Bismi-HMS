@@ -243,6 +243,9 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 | EventSource hook | `src/shared/hooks/useNotificationStream.ts` (mounted once in `app/providers.tsx`) |
 | Duty rosters (CRUD, bulk assign, week/my/today reads, roster notifications) | `src-tauri/src/services/roster_service.rs` (+ `roster_service/notify.rs`); UI `src/features/roster/` (`/roster`, `/my-roster`) |
 | Shift-reminder task (every 15 min, shifts starting in 20–35 min, `duty_rosters.reminder_sent_at`) | `notification_worker::run_shift_reminders` → `roster_service::send_shift_reminders` |
+| Lab notifications (new order, report ready) | `lab_service.rs`: `create_order_for` and `notifying_when_ready` around the status transition; wording, recipients and once-per-order check in `services/lab_notifications.rs` |
+| Print request notifications (pending, approved, rejected) | `print_request_service.rs` → `services/lab_notifications.rs`; SPA `print-requests/components/LabReportPrintDialog.tsx` |
+| Notification → page, nav badges | `features/notifications/lib/notificationTarget.ts`, `app/layouts/useNavBadges.ts`; Flutter `notification_tile.dart` → `notificationRoute` |
 | De-duplicating enqueue (`payload.mergeKey`, 10-min window) | `notification_worker::enqueue_or_merge` |
 | Offline strip (NETWORK_ERROR → banner, auto-retry 10s) | `shared/lib/queryClient.ts` + `connectivity.ts`; UI `features/connect/components/OfflineBanner.tsx` mounted in `app/AppShell.tsx` |
 | Flutter doctor flow (queue, consult, prescription, labs, IV, history) | `flutter-app/lib/features/queue/` and `flutter-app/lib/features/consult/` |
@@ -309,6 +312,13 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 
 17. **No `#[serde(alias = "snake_case")]` on HTTP inputs.** `dispatch::with_aliases` already sends
     both spellings; an alias makes the field a duplicate and every HTTP call fails.
+
+18. **Lab completion and new-order notifications are enqueued in `lab_service` at status
+    flip/create, not from a UI action.** Reception hears once per order, only when it is completed,
+    every test has a result or a refusal, and at least one has a result. The actor is never
+    notified. They run after the commit and only log failures: an error would make the client order
+    or complete twice. Completing stays an explicit tap; results are autosaved, so flipping the
+    status on the last one would announce half-typed values. Payload keys are snake_case.
 
 ## Known tech debt
 
