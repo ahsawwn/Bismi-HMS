@@ -80,7 +80,7 @@ export function LabIntakeForm() {
         },
       });
 
-  const submit = form.handleSubmit(save, () => toast.error("Check the highlighted fields and select at least one test"),
+  const submit = form.handleSubmit(save, () => toast.error("Check the highlighted fields and select at least one test or profile"),
   );
 
   return (

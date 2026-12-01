@@ -17,13 +17,13 @@ use crate::errors::AppError;
 // 020_thermal_receipt_style.sql as version 24, 021_attendance.sql as version 25,
 // 022_lan_override.sql as version 26, 023_notification_queue.sql as version 27,
 // 024_roster.sql as version 28, 025_push_tokens.sql as version 29,
-// 026_lab_signatory.sql as version 30, 027_payments.sql as version 31 and
-// 028_patient_registration.sql as version 32.
+// 026_lab_signatory.sql as version 30, 027_payments.sql as version 31,
+// 028_patient_registration.sql as version 32 and 029_billing_handoff.sql as version 33.
 // The duplicate 005 label is intentional
 // and documented here. Versions 17 and 18 rebuild parent tables, so the runner
 // briefly sets foreign_keys=OFF outside its transaction and verifies the schema
 // afterwards.
-const MIGRATIONS: [&str; 32] = [
+const MIGRATIONS: [&str; 33] = [
     include_str!("migrations/001_init.sql"),
     include_str!("migrations/002_visits_shifts.sql"),
     include_str!("migrations/003_users.sql"),
@@ -56,6 +56,7 @@ const MIGRATIONS: [&str; 32] = [
     include_str!("migrations/026_lab_signatory.sql"),
     include_str!("migrations/027_payments.sql"),
     include_str!("migrations/028_patient_registration.sql"),
+    include_str!("migrations/029_billing_handoff.sql"),
 ];
 const CURRENT_VERSION: u32 = MIGRATIONS.len() as u32;
 
@@ -413,6 +414,43 @@ mod tests {
             )
             .expect("backfilled sequence");
         assert_eq!(last_seq, 7);
+        drop(connection);
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn billing_handoff_rebuild_keeps_print_requests_and_their_counter() {
+        let path = test_db_path();
+        let mut connection = db::open(&path).expect("open");
+        for sql in &MIGRATIONS[..32] {
+            connection.execute_batch("PRAGMA foreign_keys = OFF").expect("fk");
+            connection.execute_batch(sql).expect("script");
+        }
+        connection.pragma_update(None, "user_version", 32_u32).expect("version");
+        connection
+            .execute_batch(
+                "INSERT INTO shifts (id, shift_type, business_date) VALUES (1, 'morning', '2026-12-01'); \
+                 INSERT INTO visits (id, shift_id, patient_name) VALUES (1, 1, 'Ayesha'); \
+                 INSERT INTO print_requests (id, visit_id, kind, requested_by, status, reason) \
+                   VALUES (4, 1, 'invoice', 'desk', 'rejected', 'wrong'), (9, 1, 'packet', 'desk', 'approved', NULL); \
+                 DELETE FROM print_requests WHERE id = 9;",
+            )
+            .expect("seed");
+        run(&mut connection).expect("upgrade");
+        let kept: (i64, String, String) = connection
+            .query_row("SELECT id, kind, reason FROM print_requests", [], |row| {
+                Ok((row.get(0)?, row.get(1)?, row.get(2)?))
+            })
+            .expect("kept");
+        assert_eq!(kept, (4, "invoice".into(), "wrong".into()));
+        connection
+            .execute(
+                "INSERT INTO print_requests (visit_id, kind, requested_by) \
+                 VALUES (1, 'billing_handoff', 'lab')",
+                [],
+            )
+            .expect("handoff");
+        assert_eq!(connection.last_insert_rowid(), 10);
         drop(connection);
         std::fs::remove_file(path).ok();
     }
