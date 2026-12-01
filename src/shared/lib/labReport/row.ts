@@ -1,5 +1,5 @@
 import type { ReportCanvas } from "./canvas";
-import type { LabReportTest } from "./data";
+import { EXPECTED_NEGATIVE, type LabReportTest } from "./data";
 import { testFlag, trendPoints } from "./group";
 import { drawNote, fitNote, NOTE_LINE } from "./notes";
 import { labTrendSvg } from "./trendSvg";
@@ -38,7 +38,8 @@ export async function measureRow(canvas: ReportCanvas, test: LabReportTest): Pro
   const wide = resultHeight > line * 2;
   if (wide) {
     const range = [test.reference, test.unit].filter(Boolean).join(" ");
-    if (range) result += `\nReference: ${range}`;
+    if (test.reference === EXPECTED_NEGATIVE) result += `\n${EXPECTED_NEGATIVE}`;
+    else if (range) result += `\n${test.reference ? "Reference" : "Unit"}: ${range}`;
     resultHeight = await canvas.textHeight("cellResult", result, wideResultWidth(canvas));
   } else {
     heights.push(await canvas.textHeight("cellUnit", test.unit ?? ""));

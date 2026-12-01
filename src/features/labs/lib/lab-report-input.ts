@@ -3,6 +3,7 @@ import { differenceInYears, parseISO } from "date-fns";
 import type { Patient } from "@/features/patients/schemas/patientSchema";
 import type { PrintPreferences } from "@/features/settings/schemas/settingsSchema";
 import type { Visit } from "@/features/visits/schemas/visitSchema";
+import { EXPECTED_NEGATIVE } from "@/shared/lib/labReport/data";
 import { formatRange } from "../components/result-entry/range-status";
 import type { LabOrder, LabOrderItem, LabProfile, LabTest } from "../schemas/labSchema";
 
@@ -48,8 +49,12 @@ function historyOf(item: LabOrderItem, { order, patientOrders }: LabReportSource
     .map(({ date, raw }) => ({ date, value: Number(raw) }));
 }
 
-/** Only numeric ranges: a text test's `textRange` lists its answers, not a normal one. */
+/**
+ * `textRange` lists the possible answers of a positive/negative or text test, not the expected
+ * one, so it is never printed. Keep in step with `report_service/lab_table.rs`.
+ */
 function referenceOf(item: LabOrderItem, test: LabTest | undefined): string | null {
+  if (item.resultType === "positive_negative") return EXPECTED_NEGATIVE;
   if (item.resultType !== "numeric") return null;
   const range = item.referenceRange;
   // The unit has its own column.

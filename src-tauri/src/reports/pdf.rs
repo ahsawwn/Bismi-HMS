@@ -17,6 +17,8 @@ const PAGE_WIDTH: f32 = 210.0;
 const PAGE_HEIGHT: f32 = 297.0;
 const MARGIN: f32 = 18.0;
 const CONTENT_WIDTH: f32 = PAGE_WIDTH - 2.0 * MARGIN;
+/// `chars_per_line` takes 0.52 mm per point; DejaVu Sans averages 0.64 em.
+const FITTED_SCALE: f32 = 0.64 * 0.3528 / 0.52;
 const TOP: f32 = PAGE_HEIGHT - 18.0;
 const BOTTOM: f32 = 20.0;
 
@@ -266,6 +268,16 @@ impl PdfReport {
 
     /// Table variant for clinical cells: each cell wraps within its column.
     pub fn table_wrapped(&mut self, headers: &[&str], rows: &[Vec<String>], widths: &[f32]) {
+        self.wrapped(headers, rows, widths, 1.0);
+    }
+
+    /// Like `table_wrapped`, but measures the font in millimetres: cells hold
+    /// more text before they wrap, so five columns fit.
+    pub fn table_fitted(&mut self, headers: &[&str], rows: &[Vec<String>], widths: &[f32]) {
+        self.wrapped(headers, rows, widths, FITTED_SCALE);
+    }
+
+    fn wrapped(&mut self, headers: &[&str], rows: &[Vec<String>], widths: &[f32], scale: f32) {
         let positions = self.column_positions(widths);
         let size = 7.5;
         self.table_header(headers, &positions);
@@ -278,7 +290,7 @@ impl PdfReport {
                         .get(index)
                         .map(|(_, width)| *width)
                         .unwrap_or(self.content_width);
-                    wrap_text(cell, chars_per_line(size, (width - 2.0).max(1.0)))
+                    wrap_text(cell, chars_per_line(size * scale, (width - 2.0).max(1.0)))
                 })
                 .collect();
             let height = cells.iter().map(Vec::len).max().unwrap_or(1);

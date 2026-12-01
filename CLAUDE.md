@@ -92,9 +92,9 @@ remain desktop-only.
 - **Doctor and token** (`doctorName`, `tokenLabel`, null without one or when cancelled) come on lab
   orders and print requests; age and gender do not. External lab dispatches do not exist on the
   server.
-- **Reports.** "Print Report" opens `GET /api/lab-report/{order_id}/pdf` (lab, completed orders
-  only, audited) through `shared/pdf_viewer.dart`, which keeps one file in the private cache and
-  clears it on logout. "Send to reception" is `request_print`, approved in Approvals.
+- **Reports.** The phone does not print or open reports. "Send to reception" is `request_print`,
+  approved in Approvals. `shared/report_cache.dart` only clears, on logout, a report an earlier
+  version left in the cache.
 - **`completedAt` is server local time**; `orderedAt` and the other stamps are UTC.
 - **Staff calls never open a visit:** the payload has only a token label, and labels restart for
   each doctor.
@@ -334,8 +334,19 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 20. **Lab report generation dispatches on settings `pdf.engine.lab_report_a4` (per kind; not the
     legacy global `pdf.engine`). Default 'pdfme'. Rust builder remains as fallback.** Pathologist
     name/PMDC are in `settings.lab.*`; reception reads them through `get_print_preferences`, because
-    `list_settings` is admin-only. The visit packet and the phone's "Print Report" still use the
-    Rust builder (the phone button is to be removed: prints happen at reception).
+    `list_settings` is admin-only. The visit packet still uses the Rust builder.
+
+21. **For pos-neg tests, reference column shows 'Expected: Negative' — the
+    reference_range.text_range field for these tests stores acceptable VALUES, not the expected
+    value. Never display raw text_range for pos-neg tests.** Text tests show a blank reference;
+    numeric ones their range. The rule is in `referenceOf` (`labs/lib/lab-report-input.ts`, feeds
+    the pdfme template) and `report_service/lab_table.rs` (Rust); change both together.
+
+## Known limitations
+
+- The visit packet still uses the Rust builder (old layout). Reception's individual lab report
+  prints use the new pdfme template. This inconsistency is expected until packet rebuild is
+  scheduled. The Rust table has no Unit column, so its reference carries the unit.
 
 ## Known tech debt
 
