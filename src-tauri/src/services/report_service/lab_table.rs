@@ -29,7 +29,7 @@ pub(super) fn write_lab_table(
             item.completed_at.clone().unwrap_or_else(|| "—".into()),
         ]);
     }
-    pdf.table_fitted(
+    pdf.table(
         &["Test", "Result", "Reference", "Notes", "Completed"],
         &rows,
         &[36.0, 34.0, 40.0, 28.0, 36.0],

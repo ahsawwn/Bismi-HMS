@@ -255,32 +255,20 @@ impl PdfReport {
     }
 
     /// Columns are given as relative widths; they are scaled to the content width.
+    /// Cells wrap within their column, so no text or amount is cut off.
     pub fn table(&mut self, headers: &[&str], rows: &[Vec<String>], widths: &[f32]) {
-        let positions = self.column_positions(widths);
-        self.table_header(headers, &positions, 1.0);
-        for (index, row) in rows.iter().enumerate() {
-            if index % 2 == 1 {
-                self.row_band(&positions);
-            }
-            self.write_row(row.clone(), &positions, 7.5, INK, 1.0);
-        }
+        self.wrapped(headers, rows, widths, FITTED_SCALE);
     }
 
-    /// Table variant for clinical cells: each cell wraps within its column.
+    /// Table variant for the prescription sheet, whose cells wrap earlier.
     pub fn table_wrapped(&mut self, headers: &[&str], rows: &[Vec<String>], widths: &[f32]) {
         self.wrapped(headers, rows, widths, 1.0);
-    }
-
-    /// Like `table_wrapped`, but measures the font in millimetres: cells hold
-    /// more text before they wrap, so five columns fit.
-    pub fn table_fitted(&mut self, headers: &[&str], rows: &[Vec<String>], widths: &[f32]) {
-        self.wrapped(headers, rows, widths, FITTED_SCALE);
     }
 
     fn wrapped(&mut self, headers: &[&str], rows: &[Vec<String>], widths: &[f32], scale: f32) {
         let positions = self.column_positions(widths);
         let size = 7.5;
-        self.table_header(headers, &positions, scale);
+        self.table_header(headers, &positions);
         for (index, row) in rows.iter().enumerate() {
             let cells: Vec<Vec<String>> = row
                 .iter()
@@ -315,17 +303,13 @@ impl PdfReport {
         }
     }
 
-    fn table_header(&mut self, headers: &[&str], positions: &[(f32, f32)], scale: f32) {
+    fn table_header(&mut self, headers: &[&str], positions: &[(f32, f32)]) {
         self.ensure_space(16.0);
         let top = self.y.0;
         self.fill_rect(self.margin, top - 10.0, self.content_width, 10.0, ACCENT);
         self.y.0 = top - 7.0;
         let values: Vec<String> = headers.iter().map(|value| value.to_string()).collect();
-        self.write_row(values, positions, 8.0, WHITE, scale);
-    }
-
-    fn row_band(&mut self, _positions: &[(f32, f32)]) {
-        self.fill_rect(self.margin, self.y.0 - 10.5, self.content_width, 10.5, PALE);
+        self.write_row(values, positions, 8.0, WHITE);
     }
 
     pub fn save(self, path: &Path) -> Result<(), AppError> {
@@ -412,14 +396,13 @@ impl PdfReport {
         positions: &[(f32, f32)],
         size: f32,
         color: (f32, f32, f32),
-        scale: f32,
     ) {
         self.ensure_space(size + 2.0);
         for (index, cell) in cells.iter().enumerate() {
             let Some((x, width)) = positions.get(index) else {
                 break;
             };
-            let max_chars = chars_per_line(size * scale, (width - 2.0).max(1.0)).max(4);
+            let max_chars = chars_per_line(size * FITTED_SCALE, (width - 2.0).max(1.0)).max(4);
             let rendered = fit(cell, max_chars);
             self.write_colored_at(&rendered, size, *x, color);
         }
@@ -503,6 +486,79 @@ mod tests {
         );
         for word in advice.split_whitespace() {
             assert!(rendered.contains(word), "missing word {word}");
+        }
+    }
+
+    /// Column sets of the invoice and finance reports, at their tightest.
+    #[test]
+    fn table_cells_and_headings_are_never_cut() {
+        let tables: [(&[&str], &[&str], &[f32]); 3] = [
+            (
+                &["Category", "Description", "Payment", "Amount"],
+                &[
+                    "doctor_fee",
+                    "Follow-up consultation, evening clinic",
+                    "bank_transfer",
+                    "Rs 1,234,567.89",
+                ],
+                &[2.0, 5.0, 2.0, 2.0],
+            ),
+            (
+                &["Date", "Visits", "Revenue", "Expenses", "Net"],
+                &[
+                    "2026-12-01",
+                    "124",
+                    "Rs 1,234,567.89",
+                    "Rs 234,567.89",
+                    "-Rs 1,000,000.00",
+                ],
+                &[2.0, 1.5, 2.5, 2.5, 2.5],
+            ),
+            (
+                &["ID", "Patient", "Doctor", "Status", "Total"],
+                &[
+                    "12345",
+                    "Muhammad Abdul Rehman Siddiqui",
+                    "Dr. Ayesha Khan",
+                    "in_progress",
+                    "Rs 12,345.67",
+                ],
+                &[1.0, 3.0, 3.0, 2.0, 2.0],
+            ),
+        ];
+        for half_a4 in [false, true] {
+            for (headers, cells, widths) in tables {
+                let mut pdf = match half_a4 {
+                    true => PdfReport::new_half_a4("Cut test"),
+                    false => PdfReport::new("Cut test"),
+                }
+                .expect("document");
+                let row = cells.iter().map(|cell| cell.to_string()).collect();
+                pdf.table(headers, &[row], widths);
+                let printed = pdf.captured_text();
+                assert!(
+                    !printed.iter().any(|text| text.contains('…')),
+                    "{printed:?}"
+                );
+                for heading in headers {
+                    assert!(
+                        printed.iter().any(|text| text == heading),
+                        "{heading}: {printed:?}"
+                    );
+                }
+                for word in cells.iter().flat_map(|cell| cell.split_whitespace()) {
+                    let whole = half_a4 || printed.iter().any(|text| text.contains(word));
+                    assert!(whole, "{word}: {printed:?}");
+                }
+                // An amount stays on one line on A4.
+                let amounts = cells.iter().filter(|cell| cell.contains("Rs "));
+                for amount in amounts.filter(|_| !half_a4) {
+                    assert!(
+                        printed.iter().any(|text| text == amount),
+                        "{amount}: {printed:?}"
+                    );
+                }
+            }
         }
     }
 }
