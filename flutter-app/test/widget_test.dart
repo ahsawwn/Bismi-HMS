@@ -122,7 +122,7 @@ void main() {
     await tester.tap(find.text('Test Patient'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Coming in Prompt 2'), findsOneWidget);
+    expect(find.text('This patient is next.'), findsOneWidget);
     await stop(tester, container);
   });
 

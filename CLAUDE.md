@@ -35,6 +35,20 @@ cd flutter-app && flutter run         # dev, on a connected phone
 cd flutter-app && flutter test        # tests (and `flutter analyze`)
 ```
 
+## Flutter doctor workflow
+
+Flutter doctor workflow complete — mirrors React DoctorQueuePage + consult.
+
+- **Same endpoints as React.** Text saves as a server draft (2s after leaving a field); medicines,
+  lab tests and the IV order stay in an encrypted on-phone draft until Complete Consult.
+- **Complete is several calls** in order: draft, prescription, labs, IV, then `complete: true`
+  (which closes the token). Lab and IV attempts are stored before sending, so a retry after a lost
+  reply checks the server instead of ordering twice. Keep that when adding a step.
+- **No prices:** the server redacts them for doctors, so lab selection shows a test count.
+- **No drug catalogue on the server:** medicine names are suggested from the patient's earlier
+  prescriptions. **No token SSE event:** the queue polls every 10s and on any SSE event.
+- IV additives go into `medicineName`; there are no separate fields for them.
+
 ## Flutter notifications
 
 Code: `flutter-app/lib/features/notifications/`.
@@ -208,6 +222,7 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 | Shift-reminder task (every 15 min, shifts starting in 20–35 min, `duty_rosters.reminder_sent_at`) | `notification_worker::run_shift_reminders` → `roster_service::send_shift_reminders` |
 | De-duplicating enqueue (`payload.mergeKey`, 10-min window) | `notification_worker::enqueue_or_merge` |
 | Offline strip (NETWORK_ERROR → banner, auto-retry 10s) | `shared/lib/queryClient.ts` + `connectivity.ts`; UI `features/connect/components/OfflineBanner.tsx` mounted in `app/AppShell.tsx` |
+| Flutter doctor flow (queue, consult, prescription, labs, IV, history) | `flutter-app/lib/features/queue/` and `flutter-app/lib/features/consult/` |
 
 ## Common pitfalls
 
