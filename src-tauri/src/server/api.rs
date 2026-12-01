@@ -99,6 +99,7 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/events", get(sse::events))
         .route("/print-packet/{visit_id}", get(print_packet_download))
         .route("/print-request/{id}/pdf", get(print_request_download))
+        .route("/lab-report/{order_id}/pdf", get(lab_report_download))
         .route("/thermal/token/{visit_id}", get(token_slip_download))
         .route("/thermal/invoice/{visit_id}", get(invoice_receipt_download))
         .route(
@@ -247,6 +248,18 @@ async fn print_request_download(
     session_service::authorize(&state.db_path, &token, &auth::DESK_ROLES)?;
     let bytes = report_service::print_request_bytes(&state.db_path, id)?;
     pdf_response(bytes, &format!("print-request-{id}.pdf"))
+}
+
+/// Lab staff open the report of an order they completed.
+async fn lab_report_download(
+    State(state): State<AppState>,
+    Path(order_id): Path<i64>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    let token = bearer(&headers)?.to_owned();
+    let user = session_service::authorize(&state.db_path, &token, &auth::LAB_ROLES)?;
+    let bytes = report_service::lab_order_report_bytes(&state.db_path, order_id, &user)?;
+    pdf_response(bytes, &format!("lab-report-{order_id}.pdf"))
 }
 
 /// Desk clients download the exact 80mm token slip generated on the host.

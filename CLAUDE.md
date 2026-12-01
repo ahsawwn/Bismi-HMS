@@ -89,9 +89,12 @@ remain desktop-only.
   no longer be refused, so autosave is held while the refuse dialog is open.
 - **Done** means a non-blank value or a refusal, not `completedAt` (stamped even when a result is
   cleared). Complete re-reads the order first: the server would reopen a cancelled one.
-- **The server's limits for the lab role:** no doctor, token, age or gender on orders or print
-  requests, and no PDF download. "Print Report" is `request_print`; the lab approves it in
-  Approvals and reception prints it. External lab dispatches do not exist on the server.
+- **Doctor and token** (`doctorName`, `tokenLabel`, null without one or when cancelled) come on lab
+  orders and print requests; age and gender do not. External lab dispatches do not exist on the
+  server.
+- **Reports.** "Print Report" opens `GET /api/lab-report/{order_id}/pdf` (lab, completed orders
+  only, audited) through `shared/pdf_viewer.dart`, which keeps one file in the private cache and
+  clears it on logout. "Send to reception" is `request_print`, approved in Approvals.
 - **`completedAt` is server local time**; `orderedAt` and the other stamps are UTC.
 - **Staff calls never open a visit:** the payload has only a token label, and labels restart for
   each doctor.

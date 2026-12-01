@@ -7,6 +7,7 @@ import '../../shared/widgets/app_messages.dart';
 import '../../shared/widgets/async_list.dart';
 import '../../shared/widgets/reason_dialog.dart';
 import '../../shared/widgets/status_badge.dart';
+import '../lab/lab_groups.dart' show visitLine;
 import 'print_approvals_api.dart';
 
 class PrintApprovalsScreen extends ConsumerWidget {
@@ -85,8 +86,8 @@ class _RequestCardState extends ConsumerState<_RequestCard> {
           ListTile(
             title: Text(request.patientName),
             subtitle: Text(
-              'Visit #${request.visitId} · asked by ${request.requestedBy}\n'
-              'Waiting ${waitText(request.createdAt).toLowerCase()}',
+              '${visitLine(request.visitId, request.tokenLabel, request.doctorName)}\n'
+              'Asked by ${request.requestedBy} · waiting ${waitText(request.createdAt).toLowerCase()}',
             ),
             trailing: StatusBadge(printKindLabel(request.kind)),
           ),

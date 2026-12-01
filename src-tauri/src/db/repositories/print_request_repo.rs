@@ -1,12 +1,19 @@
 use rusqlite::{params, Connection, OptionalExtension, Row};
 
+use crate::db::repositories::token_repo;
 use crate::errors::AppError;
 use crate::models::print_request::PrintRequest;
 
-const SELECT: &str =
-    "SELECT pr.id, pr.visit_id, pr.lab_order_id, pr.kind, pr.requested_by, pr.status,
-        pr.reason, pr.created_at, pr.resolved_at, pr.resolved_by, pr.printed_at, v.patient_name
-     FROM print_requests pr JOIN visits v ON v.id = pr.visit_id";
+fn select() -> String {
+    format!(
+        "SELECT pr.id, pr.visit_id, pr.lab_order_id, pr.kind, pr.requested_by, pr.status,
+            pr.reason, pr.created_at, pr.resolved_at, pr.resolved_by, pr.printed_at,
+            v.patient_name, d.name, {}
+         FROM print_requests pr JOIN visits v ON v.id = pr.visit_id
+         LEFT JOIN doctors d ON d.id = v.doctor_id",
+        token_repo::VISIT_TOKEN_NUMBER
+    )
+}
 
 fn map(row: &Row<'_>) -> rusqlite::Result<PrintRequest> {
     Ok(PrintRequest {
@@ -22,11 +29,13 @@ fn map(row: &Row<'_>) -> rusqlite::Result<PrintRequest> {
         resolved_by: row.get(9)?,
         printed_at: row.get(10)?,
         patient_name: row.get(11)?,
+        doctor_name: row.get(12)?,
+        token_label: row.get::<_, Option<i64>>(13)?.map(token_repo::label),
     })
 }
 
 pub fn get(conn: &Connection, id: i64) -> Result<Option<PrintRequest>, AppError> {
-    let sql = format!("{SELECT} WHERE pr.id = ?1");
+    let sql = format!("{} WHERE pr.id = ?1", select());
     Ok(conn.query_row(&sql, [id], map).optional()?)
 }
 
@@ -71,7 +80,7 @@ pub fn insert(
 }
 
 pub fn list_pending(conn: &Connection) -> Result<Vec<PrintRequest>, AppError> {
-    let sql = format!("{SELECT} WHERE pr.status = 'pending' ORDER BY pr.created_at, pr.id");
+    let sql = format!("{} WHERE pr.status = 'pending' ORDER BY pr.created_at, pr.id", select());
     let mut stmt = conn.prepare(&sql)?;
     let rows = stmt.query_map([], map)?;
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
@@ -82,8 +91,8 @@ pub fn list_pending(conn: &Connection) -> Result<Vec<PrintRequest>, AppError> {
 /// so a lost sheet can be reprinted.
 pub fn list_for_inbox(conn: &Connection) -> Result<Vec<PrintRequest>, AppError> {
     let sql = format!(
-        "{SELECT} WHERE pr.status IN ('approved', 'printed') \
-         ORDER BY pr.printed_at IS NOT NULL, pr.created_at DESC, pr.id DESC LIMIT 200"
+        "{} WHERE pr.status IN ('approved', 'printed') \
+         ORDER BY pr.printed_at IS NOT NULL, pr.created_at DESC, pr.id DESC LIMIT 200", select()
     );
     let mut stmt = conn.prepare(&sql)?;
     let rows = stmt.query_map([], map)?;

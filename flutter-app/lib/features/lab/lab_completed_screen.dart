@@ -23,7 +23,8 @@ class LabCompletedScreen extends ConsumerWidget {
               leading: const Icon(Icons.task_alt),
               title: Text(order.patientName ?? 'Unknown patient'),
               subtitle: Text(
-                'Visit #${order.visitId} · ${testsText(order.testCount)}',
+                '${visitLine(order.visitId, order.tokenLabel, order.doctorName)}'
+                '\n${testsText(order.testCount)}',
               ),
               trailing: Text(localClock(order.completedAt)),
               onTap: () => context.push('/lab/order/${order.id}'),

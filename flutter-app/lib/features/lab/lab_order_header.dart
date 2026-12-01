@@ -21,7 +21,8 @@ class LabOrderHeader extends StatelessWidget {
             order.patientName ?? 'Unknown patient',
             style: Theme.of(context).textTheme.titleMedium,
           ),
-          Text('Visit #${order.visitId} · ${testsText(order.items.length)}'),
+          Text(visitLine(order.visitId, order.tokenLabel, order.doctorName)),
+          Text(testsText(order.items.length)),
           Text(
             [
               'Ordered ${dateClockText(order.orderedAt)}',

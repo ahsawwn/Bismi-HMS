@@ -18,6 +18,8 @@ abstract class LabOrderSummary with _$LabOrderSummary {
     required String orderedAt,
     required int testCount,
     String? patientName,
+    String? doctorName,
+    String? tokenLabel,
     String? completedAt,
   }) = _LabOrderSummary;
 
@@ -34,6 +36,8 @@ abstract class LabOrder with _$LabOrder {
     required String orderedAt,
     required List<LabItem> items,
     String? patientName,
+    String? doctorName,
+    String? tokenLabel,
     String? completedAt,
     String? notes,
   }) = _LabOrder;

@@ -14,6 +14,8 @@ _PrintRequest _$PrintRequestFromJson(Map<String, dynamic> json) =>
       requestedBy: json['requestedBy'] as String,
       createdAt: json['createdAt'] as String,
       patientName: json['patientName'] as String,
+      doctorName: json['doctorName'] as String?,
+      tokenLabel: json['tokenLabel'] as String?,
     );
 
 Map<String, dynamic> _$PrintRequestToJson(_PrintRequest instance) =>
@@ -24,6 +26,8 @@ Map<String, dynamic> _$PrintRequestToJson(_PrintRequest instance) =>
       'requestedBy': instance.requestedBy,
       'createdAt': instance.createdAt,
       'patientName': instance.patientName,
+      'doctorName': instance.doctorName,
+      'tokenLabel': instance.tokenLabel,
     };
 
 const _$PrintKindEnumMap = {

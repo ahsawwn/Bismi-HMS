@@ -13,9 +13,10 @@ use crate::db::{
 use crate::errors::AppError;
 use crate::models::report::{DateRange, PayslipInput};
 use crate::models::settings::{normalize_invoice_format, INVOICE_FORMAT_HALF_A4};
+use crate::models::user::SessionUser;
 use crate::reports::pdf::{format_pkr, PdfReport};
 use crate::services::{
-    consultation_service, daily_record_service, print_request_service, salary_service,
+    audit_service, consultation_service, daily_record_service, print_request_service, salary_service,
     settings_service,
 };
 
@@ -565,6 +566,34 @@ fn build_prescription(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
     }
     pdf.signature_lines();
     Ok(pdf)
+}
+
+/// A finished order's report for the lab's own copy. Reception's copy still
+/// goes through an approved print request.
+pub fn lab_order_report_bytes(
+    db_path: &Path,
+    order_id: i64,
+    actor: &SessionUser,
+) -> Result<Vec<u8>, AppError> {
+    let connection = db::open(db_path)?;
+    let order = lab_repo::find_order(&connection, order_id)?
+        .ok_or_else(|| AppError::NotFound(format!("lab order {order_id}")))?;
+    if order.status != "completed" {
+        return Err(AppError::Domain {
+            code: "LAB_ORDER_NOT_COMPLETED",
+            message: "The report is available once the order is completed".into(),
+        });
+    }
+    let bytes = build_lab_report(db_path, order.visit_id, Some(order_id))?.into_bytes()?;
+    audit_service::record_in(
+        &connection,
+        "lab_report.downloaded",
+        "lab_order",
+        Some(&order_id.to_string()),
+        &format!("Lab report for visit {}", order.visit_id),
+        Some(&actor.username),
+    )?;
+    Ok(bytes)
 }
 
 fn build_lab_report(
@@ -1508,6 +1537,7 @@ mod tests {
             },
         )
         .expect("lab result");
+        assert_lab_report(&db_path, order.id, visit.id, doctor.id);
         visit_service::set_status(
             &db_path,
             visit.id,
@@ -1548,5 +1578,50 @@ mod tests {
         let bytes = std::fs::read(&path).expect("pdf bytes");
         assert!(bytes.starts_with(b"%PDF"));
         std::fs::remove_dir_all(&base).ok();
+    }
+
+    /// Lab staff get the doctor, the token and, once it is done, the report.
+    fn assert_lab_report(db_path: &Path, order_id: i64, visit_id: i64, doctor_id: i64) {
+        use crate::models::lab::SetLabOrderStatus;
+        use crate::models::user::Role;
+        use crate::services::lab_service;
+
+        let lab = SessionUser::test(Role::Lab, None);
+        let read = || lab_service::get_order_for(db_path, order_id, &lab).expect("order");
+        assert_eq!(read().token_label, None);
+        db::open(db_path)
+            .expect("open")
+            .execute(
+                "INSERT INTO visit_tokens (visit_id, doctor_id, token_number, business_date) \
+                 VALUES (?1, ?2, 7, '2026-11-26')",
+                [visit_id, doctor_id],
+            )
+            .expect("token");
+        assert!(read().doctor_name.is_some());
+        assert_eq!(read().token_label.as_deref(), Some("T-007"));
+        let payload = serde_json::to_string(&read()).expect("json");
+        assert!(!payload.to_lowercase().contains("paise"));
+        let listed = lab_service::list_orders_for(db_path, &lab).expect("orders");
+        assert_eq!(listed[0].token_label.as_deref(), Some("T-007"));
+
+        let report = || lab_order_report_bytes(db_path, order_id, &lab);
+        assert_eq!(
+            report().err().map(|error| error.code()),
+            Some("LAB_ORDER_NOT_COMPLETED")
+        );
+        lab_service::set_order_status(
+            db_path,
+            order_id,
+            SetLabOrderStatus {
+                status: "completed".into(),
+            },
+        )
+        .expect("complete order");
+        assert!(report().expect("pdf").starts_with(b"%PDF"));
+        db::open(db_path)
+            .expect("open")
+            .execute("UPDATE visit_tokens SET status = 'cancelled'", [])
+            .expect("cancel");
+        assert_eq!(read().token_label, None);
     }
 }

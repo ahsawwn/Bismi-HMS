@@ -136,6 +136,8 @@ void main() {
           'visitId': 12,
           'patientId': 1,
           'patientName': 'Lab Patient',
+          'doctorName': 'Dr Ayesha',
+          'tokenLabel': 'T-004',
           'status': 'ordered',
           'orderedAt': '2026-11-30 10:00:00',
           'completedAt': null,
@@ -148,7 +150,7 @@ void main() {
       MemorySessionStore(storedSession('lab')),
     );
     expect(find.text('Lab Patient'), findsOneWidget);
-    expect(find.text('Visit #12 · 3 tests'), findsOneWidget);
+    expect(find.text('T-004 · Dr Ayesha · Visit #12\n3 tests'), findsOneWidget);
     expect(find.text('Approvals'), findsOneWidget);
     await stop(tester, container);
   });

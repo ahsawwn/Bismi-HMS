@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$PrintRequest {
 
- int get id; int get visitId; PrintKind get kind; String get requestedBy; String get createdAt; String get patientName;
+ int get id; int get visitId; PrintKind get kind; String get requestedBy; String get createdAt; String get patientName; String? get doctorName; String? get tokenLabel;
 /// Create a copy of PrintRequest
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $PrintRequestCopyWith<PrintRequest> get copyWith => _$PrintRequestCopyWithImpl<P
 @override
 bool operator ==(Object other) {
   final _this = this as PrintRequest;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is PrintRequest&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.visitId, _this.visitId) || other.visitId == _this.visitId)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.requestedBy, _this.requestedBy) || other.requestedBy == _this.requestedBy)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.patientName, _this.patientName) || other.patientName == _this.patientName));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is PrintRequest&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.visitId, _this.visitId) || other.visitId == _this.visitId)&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.requestedBy, _this.requestedBy) || other.requestedBy == _this.requestedBy)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.patientName, _this.patientName) || other.patientName == _this.patientName)&&(identical(other.doctorName, _this.doctorName) || other.doctorName == _this.doctorName)&&(identical(other.tokenLabel, _this.tokenLabel) || other.tokenLabel == _this.tokenLabel));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as PrintRequest;
-  return Object.hash(runtimeType,_this.id,_this.visitId,_this.kind,_this.requestedBy,_this.createdAt,_this.patientName);
+  return Object.hash(runtimeType,_this.id,_this.visitId,_this.kind,_this.requestedBy,_this.createdAt,_this.patientName,_this.doctorName,_this.tokenLabel);
 }
 
 @override
 String toString() {
   final _this = this as PrintRequest;
-  return 'PrintRequest(id: ${_this.id}, visitId: ${_this.visitId}, kind: ${_this.kind}, requestedBy: ${_this.requestedBy}, createdAt: ${_this.createdAt}, patientName: ${_this.patientName})';
+  return 'PrintRequest(id: ${_this.id}, visitId: ${_this.visitId}, kind: ${_this.kind}, requestedBy: ${_this.requestedBy}, createdAt: ${_this.createdAt}, patientName: ${_this.patientName}, doctorName: ${_this.doctorName}, tokenLabel: ${_this.tokenLabel})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $PrintRequestCopyWith<$Res>  {
   factory $PrintRequestCopyWith(PrintRequest value, $Res Function(PrintRequest) _then) = _$PrintRequestCopyWithImpl;
 @useResult
 $Res call({
- int id, int visitId, PrintKind kind, String requestedBy, String createdAt, String patientName
+ int id, int visitId, PrintKind kind, String requestedBy, String createdAt, String patientName, String? doctorName, String? tokenLabel
 });
 
 
@@ -71,7 +71,7 @@ class _$PrintRequestCopyWithImpl<$Res>
 
 /// Create a copy of PrintRequest
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? visitId = null,Object? kind = null,Object? requestedBy = null,Object? createdAt = null,Object? patientName = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? visitId = null,Object? kind = null,Object? requestedBy = null,Object? createdAt = null,Object? patientName = null,Object? doctorName = freezed,Object? tokenLabel = freezed,}) {
   return _then(PrintRequest(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,visitId: null == visitId ? _self.visitId : visitId // ignore: cast_nullable_to_non_nullable
@@ -79,7 +79,9 @@ as int,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nu
 as PrintKind,requestedBy: null == requestedBy ? _self.requestedBy : requestedBy // ignore: cast_nullable_to_non_nullable
 as String,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as String,patientName: null == patientName ? _self.patientName : patientName // ignore: cast_nullable_to_non_nullable
-as String,
+as String,doctorName: freezed == doctorName ? _self.doctorName : doctorName // ignore: cast_nullable_to_non_nullable
+as String?,tokenLabel: freezed == tokenLabel ? _self.tokenLabel : tokenLabel // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -164,10 +166,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  int visitId,  PrintKind kind,  String requestedBy,  String createdAt,  String patientName)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  int visitId,  PrintKind kind,  String requestedBy,  String createdAt,  String patientName,  String? doctorName,  String? tokenLabel)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _PrintRequest() when $default != null:
-return $default(_that.id,_that.visitId,_that.kind,_that.requestedBy,_that.createdAt,_that.patientName);case _:
+return $default(_that.id,_that.visitId,_that.kind,_that.requestedBy,_that.createdAt,_that.patientName,_that.doctorName,_that.tokenLabel);case _:
   return orElse();
 
 }
@@ -185,10 +187,10 @@ return $default(_that.id,_that.visitId,_that.kind,_that.requestedBy,_that.create
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  int visitId,  PrintKind kind,  String requestedBy,  String createdAt,  String patientName)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  int visitId,  PrintKind kind,  String requestedBy,  String createdAt,  String patientName,  String? doctorName,  String? tokenLabel)  $default,) {final _that = this;
 switch (_that) {
 case _PrintRequest():
-return $default(_that.id,_that.visitId,_that.kind,_that.requestedBy,_that.createdAt,_that.patientName);case _:
+return $default(_that.id,_that.visitId,_that.kind,_that.requestedBy,_that.createdAt,_that.patientName,_that.doctorName,_that.tokenLabel);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -205,10 +207,10 @@ return $default(_that.id,_that.visitId,_that.kind,_that.requestedBy,_that.create
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  int visitId,  PrintKind kind,  String requestedBy,  String createdAt,  String patientName)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  int visitId,  PrintKind kind,  String requestedBy,  String createdAt,  String patientName,  String? doctorName,  String? tokenLabel)?  $default,) {final _that = this;
 switch (_that) {
 case _PrintRequest() when $default != null:
-return $default(_that.id,_that.visitId,_that.kind,_that.requestedBy,_that.createdAt,_that.patientName);case _:
+return $default(_that.id,_that.visitId,_that.kind,_that.requestedBy,_that.createdAt,_that.patientName,_that.doctorName,_that.tokenLabel);case _:
   return null;
 
 }
@@ -220,7 +222,7 @@ return $default(_that.id,_that.visitId,_that.kind,_that.requestedBy,_that.create
 @JsonSerializable()
 
 class _PrintRequest implements PrintRequest {
-  const _PrintRequest({required this.id, required this.visitId, required this.kind, required this.requestedBy, required this.createdAt, required this.patientName});
+  const _PrintRequest({required this.id, required this.visitId, required this.kind, required this.requestedBy, required this.createdAt, required this.patientName, this.doctorName, this.tokenLabel});
   factory _PrintRequest.fromJson(Map<String, dynamic> json) => _$PrintRequestFromJson(json);
 
 @override final  int id;
@@ -229,6 +231,8 @@ class _PrintRequest implements PrintRequest {
 @override final  String requestedBy;
 @override final  String createdAt;
 @override final  String patientName;
+@override final  String? doctorName;
+@override final  String? tokenLabel;
 
 /// Create a copy of PrintRequest
 /// with the given fields replaced by the non-null parameter values.
@@ -243,18 +247,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PrintRequest&&(identical(other.id, id) || other.id == id)&&(identical(other.visitId, visitId) || other.visitId == visitId)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.requestedBy, requestedBy) || other.requestedBy == requestedBy)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.patientName, patientName) || other.patientName == patientName));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _PrintRequest&&(identical(other.id, id) || other.id == id)&&(identical(other.visitId, visitId) || other.visitId == visitId)&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.requestedBy, requestedBy) || other.requestedBy == requestedBy)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.patientName, patientName) || other.patientName == patientName)&&(identical(other.doctorName, doctorName) || other.doctorName == doctorName)&&(identical(other.tokenLabel, tokenLabel) || other.tokenLabel == tokenLabel));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,visitId,kind,requestedBy,createdAt,patientName);
+    return Object.hash(runtimeType,id,visitId,kind,requestedBy,createdAt,patientName,doctorName,tokenLabel);
 }
 
 @override
 String toString() {
-    return 'PrintRequest(id: $id, visitId: $visitId, kind: $kind, requestedBy: $requestedBy, createdAt: $createdAt, patientName: $patientName)';
+    return 'PrintRequest(id: $id, visitId: $visitId, kind: $kind, requestedBy: $requestedBy, createdAt: $createdAt, patientName: $patientName, doctorName: $doctorName, tokenLabel: $tokenLabel)';
 }
 
 
@@ -265,7 +269,7 @@ abstract mixin class _$PrintRequestCopyWith<$Res> implements $PrintRequestCopyWi
   factory _$PrintRequestCopyWith(_PrintRequest value, $Res Function(_PrintRequest) _then) = __$PrintRequestCopyWithImpl;
 @override @useResult
 $Res call({
- int id, int visitId, PrintKind kind, String requestedBy, String createdAt, String patientName
+ int id, int visitId, PrintKind kind, String requestedBy, String createdAt, String patientName, String? doctorName, String? tokenLabel
 });
 
 
@@ -282,7 +286,7 @@ class __$PrintRequestCopyWithImpl<$Res>
 
 /// Create a copy of PrintRequest
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? visitId = null,Object? kind = null,Object? requestedBy = null,Object? createdAt = null,Object? patientName = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? visitId = null,Object? kind = null,Object? requestedBy = null,Object? createdAt = null,Object? patientName = null,Object? doctorName = freezed,Object? tokenLabel = freezed,}) {
   return _then(_PrintRequest(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,visitId: null == visitId ? _self.visitId : visitId // ignore: cast_nullable_to_non_nullable
@@ -290,7 +294,9 @@ as int,kind: null == kind ? _self.kind : kind // ignore: cast_nullable_to_non_nu
 as PrintKind,requestedBy: null == requestedBy ? _self.requestedBy : requestedBy // ignore: cast_nullable_to_non_nullable
 as String,createdAt: null == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as String,patientName: null == patientName ? _self.patientName : patientName // ignore: cast_nullable_to_non_nullable
-as String,
+as String,doctorName: freezed == doctorName ? _self.doctorName : doctorName // ignore: cast_nullable_to_non_nullable
+as String?,tokenLabel: freezed == tokenLabel ? _self.tokenLabel : tokenLabel // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

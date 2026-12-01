@@ -1,5 +1,6 @@
 use rusqlite::{params, Connection, OptionalExtension, Row};
 
+use crate::db::repositories::token_repo;
 use crate::errors::AppError;
 use crate::models::lab::{
     CreateLabOrder, CreateLabProfile, CreateLabTest, LabOrder, LabOrderItem, LabOrderSummary,
@@ -264,11 +265,16 @@ pub fn expand_profiles(connection: &Connection, profile_ids: &[i64]) -> Result<V
     Ok(expanded)
 }
 
-const ORDER_SELECT: &str =
-    "SELECT o.id, o.visit_id, v.patient_id, p.name, o.status, o.ordered_at, \
-     o.completed_at, o.notes FROM lab_orders o \
-     JOIN visits v ON v.id = o.visit_id \
-     LEFT JOIN patients p ON p.id = v.patient_id";
+fn order_select() -> String {
+    format!(
+        "SELECT o.id, o.visit_id, v.patient_id, p.name, o.status, o.ordered_at, \
+         o.completed_at, o.notes, d.name, {} FROM lab_orders o \
+         JOIN visits v ON v.id = o.visit_id \
+         LEFT JOIN patients p ON p.id = v.patient_id \
+         LEFT JOIN doctors d ON d.id = v.doctor_id",
+        token_repo::VISIT_TOKEN_NUMBER
+    )
+}
 
 fn map_order_summary(row: &Row<'_>) -> rusqlite::Result<LabOrderSummary> {
     Ok(LabOrderSummary {
@@ -279,6 +285,8 @@ fn map_order_summary(row: &Row<'_>) -> rusqlite::Result<LabOrderSummary> {
         status: row.get(4)?,
         ordered_at: row.get(5)?,
         completed_at: row.get(6)?,
+        doctor_name: row.get(8)?,
+        token_label: row.get::<_, Option<i64>>(9)?.map(token_repo::label),
         test_count: 0,
     })
 }
@@ -322,7 +330,7 @@ fn order_items(connection: &Connection, order_id: i64) -> Result<Vec<LabOrderIte
 }
 
 fn order_detail(connection: &Connection, id: i64) -> Result<Option<LabOrder>, AppError> {
-    let sql = format!("{ORDER_SELECT} WHERE o.id = ?1");
+    let sql = format!("{} WHERE o.id = ?1", order_select());
     let Some(mut summary) = connection
         .query_row(&sql, params![id], map_order_summary)
         .optional()?
@@ -341,6 +349,8 @@ fn order_detail(connection: &Connection, id: i64) -> Result<Option<LabOrder>, Ap
         visit_id: summary.visit_id,
         patient_id: summary.patient_id,
         patient_name: summary.patient_name,
+        doctor_name: summary.doctor_name,
+        token_label: summary.token_label,
         status: summary.status,
         ordered_at: summary.ordered_at,
         completed_at: summary.completed_at,
@@ -350,7 +360,7 @@ fn order_detail(connection: &Connection, id: i64) -> Result<Option<LabOrder>, Ap
 }
 
 pub fn list_orders(connection: &Connection, limit: i64) -> Result<Vec<LabOrderSummary>, AppError> {
-    let sql = format!("{ORDER_SELECT} ORDER BY o.id DESC LIMIT ?1");
+    let sql = format!("{} ORDER BY o.id DESC LIMIT ?1", order_select());
     let mut statement = connection.prepare(&sql)?;
     let rows = statement.query_map(params![limit], |row| {
         let mut summary = map_order_summary(row)?;
@@ -369,7 +379,7 @@ pub fn list_visit_orders(
     connection: &Connection,
     visit_id: i64,
 ) -> Result<Vec<LabOrder>, AppError> {
-    let sql = format!("{ORDER_SELECT} WHERE o.visit_id = ?1 ORDER BY o.id DESC");
+    let sql = format!("{} WHERE o.visit_id = ?1 ORDER BY o.id DESC", order_select());
     let mut statement = connection.prepare(&sql)?;
     let ids: Vec<i64> = statement
         .query_map(params![visit_id], |row| row.get::<_, i64>(0))?
@@ -383,7 +393,7 @@ pub fn list_patient_orders(
     connection: &Connection,
     patient_id: i64,
 ) -> Result<Vec<LabOrder>, AppError> {
-    let sql = format!("{ORDER_SELECT} WHERE v.patient_id = ?1 ORDER BY o.id DESC");
+    let sql = format!("{} WHERE v.patient_id = ?1 ORDER BY o.id DESC", order_select());
     let mut statement = connection.prepare(&sql)?;
     let ids: Vec<i64> = statement
         .query_map(params![patient_id], |row| row.get::<_, i64>(0))?
