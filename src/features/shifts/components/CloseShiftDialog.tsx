@@ -1,4 +1,4 @@
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 
@@ -11,13 +11,14 @@ import {
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
-import { MoneyInput, moneyInputOptions } from "@/shared/components/ui/money-input";
-import { useActiveShift, useCloseShift } from "../hooks/useShifts";
+import { MoneyInput, paiseFromRupees } from "@/shared/components/ui/money-input";
+import { useCloseShift } from "../hooks/useShifts";
 import {
   closeShiftFormSchema,
-  type CloseShiftInput,
+  type CloseShiftFormValues,
   type ShiftContext,
 } from "../schemas/shiftSchema";
+import { CloseShiftSummary } from "./CloseShiftSummary";
 
 /**
  * Close-shift form. Admin closes directly; reception (and anyone else allowed
@@ -27,26 +28,33 @@ export function CloseShiftDialog({ shift, onDone }: { shift: ShiftContext; onDon
   const { user } = useAuth();
   const needsOtp = user?.role !== "admin";
   const closeShift = useCloseShift();
-  const activeShift = useActiveShift();
-  const form = useForm<CloseShiftInput>({
+  const form = useForm<CloseShiftFormValues>({
     resolver: zodResolver(closeShiftFormSchema(needsOtp)),
     defaultValues: {
-      shiftId: shift.id,
-      actualCashPaise: activeShift.data?.openingCashPaise ?? 0,
+      actualCashRupees: "",
       notes: null,
       otpCode: needsOtp ? "" : null,
     },
   });
-  const { register, formState } = form;
+  const { register, formState, control } = form;
+  const counted = useWatch({ control, name: "actualCashRupees" });
 
   const onSubmit = form.handleSubmit((values) =>
-    closeShift.mutate(values, {
-      onSuccess: () => {
-        toast.success("Shift closed");
-        onDone();
+    closeShift.mutate(
+      {
+        shiftId: shift.id,
+        actualCashPaise: paiseFromRupees(values.actualCashRupees),
+        notes: values.notes,
+        otpCode: values.otpCode,
       },
-      onError: (error) => toast.error(error.message),
-    })
+      {
+        onSuccess: () => {
+          toast.success("Shift closed");
+          onDone();
+        },
+        onError: (error) => toast.error(error.message),
+      },
+    )
   );
 
   return (
@@ -59,16 +67,17 @@ export function CloseShiftDialog({ shift, onDone }: { shift: ShiftContext; onDon
             {needsOtp && " Closing also checks you out."}
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <div className="space-y-4 py-4">
+        <div className="max-h-[60vh] space-y-4 overflow-y-auto py-4">
+          <CloseShiftSummary
+            shiftId={shift.id}
+            countedPaise={counted.trim() === "" ? null : paiseFromRupees(counted)}
+          />
           <div className="space-y-2">
             <Label htmlFor="actual-cash">Actual cash counted (PKR)</Label>
-            <MoneyInput
-              id="actual-cash"
-              {...register("actualCashPaise", moneyInputOptions())}
-            />
-            {formState.errors.actualCashPaise && (
+            <MoneyInput id="actual-cash" {...register("actualCashRupees")} />
+            {formState.errors.actualCashRupees && (
               <p role="alert" className="mt-1.5 text-sm text-destructive">
-                {formState.errors.actualCashPaise.message}
+                {formState.errors.actualCashRupees.message}
               </p>
             )}
           </div>

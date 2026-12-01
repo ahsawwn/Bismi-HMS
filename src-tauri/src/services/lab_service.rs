@@ -549,7 +549,8 @@ fn add_lab_charge(
             category: "lab".into(),
             description,
             amount_paise,
-            paid_method: Some("unpaid".into()),
+            paid_method: None,
+            paid_reference: None,
         },
     )?;
     Ok(charge.id)
@@ -694,11 +695,12 @@ pub fn refuse_item(
     let mut paid_charge_retained = false;
     if let Some(charge_id) = lab_repo::charge_id_for_item(&transaction, item_id)? {
         match visit_repo::find_charge(&transaction, charge_id)? {
-            Some(charge) if charge.paid_method.as_deref() != Some("unpaid") => {
+            // Reception decides what happens to money, so it stays with the charge.
+            Some(charge) if charge.paid_paise > 0 => {
                 paid_charge_retained = true;
             }
             Some(charge) => {
-                if !visit_repo::void_unpaid_charge(&transaction, charge_id, &input.reason)? {
+                if !visit_repo::void_charge(&transaction, charge_id, &input.reason)? {
                     return Err(AppError::Domain {
                         code: "CHARGE_ALREADY_CHANGED",
                         message: "The linked charge was changed by someone else".into(),
@@ -952,10 +954,10 @@ mod tests {
         assert_eq!(order.items.len(), 1);
 
         let connection = db::open(&path).expect("connection");
-        let charges: Vec<(String, i64, Option<String>)> = {
+        let charges: Vec<(String, i64, i64)> = {
             let mut statement = connection
                 .prepare(
-                    "SELECT category, amount_paise, paid_method FROM visit_charges WHERE visit_id = ?1",
+                    "SELECT category, amount_paise, (SELECT COUNT(*) FROM payments p \n                     WHERE p.charge_id = c.id) FROM visit_charges c WHERE visit_id = ?1",
                 )
                 .expect("prepare");
             statement
@@ -969,7 +971,7 @@ mod tests {
         assert_eq!(charges.len(), 1);
         assert_eq!(charges[0].0, "lab");
         assert_eq!(charges[0].1, 25_000);
-        assert_eq!(charges[0].2.as_deref(), Some("unpaid"));
+        assert_eq!(charges[0].2, 0);
         drop(connection);
 
         let cancelled = set_order_status(
@@ -1085,13 +1087,19 @@ mod tests {
             .expect("charge id")
             .expect("linked charge");
         // A settled charge must never be voided by a later refusal.
-        connection
-            .execute(
-                "UPDATE visit_charges SET paid_method = 'cash' WHERE id = ?1",
-                params![glucose_charge],
-            )
-            .expect("mark paid");
         drop(connection);
+        crate::services::payment_service::record_payment(
+            &path,
+            crate::models::payment::RecordPayment {
+                charge_id: glucose_charge,
+                amount_paise: 15_000,
+                method: "cash".into(),
+                reference: None,
+                notes: None,
+            },
+            "reception",
+        )
+        .expect("mark paid");
 
         let refused = refuse_item(
             &path,
@@ -1109,15 +1117,11 @@ mod tests {
         );
 
         let connection = db::open(&path).expect("connection");
-        let paid: (Option<String>, Option<String>) = connection
-            .query_row(
-                "SELECT paid_method, voided_at FROM visit_charges WHERE id = ?1",
-                params![glucose_charge],
-                |row| Ok((row.get(0)?, row.get(1)?)),
-            )
-            .expect("paid charge");
-        assert_eq!(paid.0.as_deref(), Some("cash"));
-        assert_eq!(paid.1, None);
+        let paid = visit_repo::find_charge(&connection, glucose_charge)
+            .expect("paid charge")
+            .expect("charge");
+        assert_eq!((paid.paid_paise, paid.status), (15_000, "paid"));
+        assert_eq!(paid.voided_at, None);
         drop(connection);
 
         let refused_unpaid = refuse_item(

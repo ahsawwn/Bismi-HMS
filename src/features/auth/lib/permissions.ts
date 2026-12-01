@@ -13,6 +13,11 @@ export function canViewBilling(user: SessionUser | null | undefined): boolean {
   return hasCapability(user, "finance");
 }
 
+/** Money is taken, returned and voided at the front desk. */
+export function canCollect(user: SessionUser | null | undefined): boolean {
+  return hasCapability(user, "desk");
+}
+
 /** Combined packets include an invoice, so only the front desk may print them. */
 export function canPrintPackets(user: SessionUser | null | undefined): boolean {
   return hasCapability(user, "desk");

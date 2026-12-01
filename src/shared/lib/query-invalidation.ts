@@ -8,6 +8,7 @@ const FINANCIAL_VIEW_QUERY_KEYS = [
   ["queue"],
   ["visits"],
   ["invoices"],
+  ["payments"],
   ["income"],
   ["expenses"],
   ["payroll"],

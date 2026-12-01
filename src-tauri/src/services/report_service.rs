@@ -8,13 +8,15 @@ use chrono::{Local, NaiveDate};
 use crate::db::{
     self,
     repositories::{
-        dashboard_repo, lab_repo, prescription_repo, print_request_repo, report_repo,
-        salary_payment_repo, shift_repo, staff_repo, visit_repo,
+        dashboard_repo, lab_repo, payment_repo, prescription_repo, print_request_repo,
+        report_repo, salary_payment_repo, shift_repo, staff_repo, visit_repo,
     },
 };
 use crate::errors::AppError;
+use crate::models::payment::{MethodTotals, METHODS};
 use crate::models::report::{DateRange, PayslipInput};
 use crate::models::settings::{normalize_invoice_format, INVOICE_FORMAT_HALF_A4};
+use crate::models::visit::VisitCharge;
 use crate::reports::pdf::{format_pkr, PdfReport};
 use crate::services::{
     consultation_service, daily_record_service, print_request_service, salary_service,
@@ -137,6 +139,12 @@ fn shift_report_in(
         None => pdf.paragraph("Actual closing cash: not recorded yet."),
     }
 
+    pdf.section("Receipts by method");
+    receipts_table(
+        &mut pdf,
+        &payment_repo::totals_for_shift(&connection, shift_id)?,
+    );
+
     pdf.section("Summary");
     pdf.key_value("Visits", &visits.to_string());
     pdf.key_value("Completed visits", &completed.to_string());
@@ -254,7 +262,7 @@ fn build_invoice(db_path: &Path, visit_id: i64, half_a4: bool) -> Result<PdfRepo
             vec![
                 charge.category.clone(),
                 charge.description.clone(),
-                charge.paid_method.clone().unwrap_or_else(|| "—".into()),
+                charge.payment_label(),
                 format_pkr(charge.amount_paise),
             ]
         })
@@ -265,12 +273,7 @@ fn build_invoice(db_path: &Path, visit_id: i64, half_a4: bool) -> Result<PdfRepo
         &[2.0, 5.0, 2.0, 2.0],
     );
     pdf.money_row("Total", detail.visit.total_paise);
-    let due: i64 = detail
-        .charges
-        .iter()
-        .filter(|charge| charge.is_unpaid())
-        .map(|charge| charge.amount_paise)
-        .sum();
+    let due = balance_rows(&mut pdf, &detail.charges);
     if due > 0 {
         pdf.status_badge(&format!("DUE {}", format_pkr(due)), false);
     } else {
@@ -420,7 +423,7 @@ fn build_print_packet(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
             vec![
                 charge.category.clone(),
                 charge.description.clone(),
-                charge.paid_method.clone().unwrap_or_else(|| "—".into()),
+                charge.payment_label(),
                 format_pkr(charge.amount_paise),
             ]
         })
@@ -431,8 +434,17 @@ fn build_print_packet(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
         &[2.0, 5.0, 2.0, 2.0],
     );
     pdf.money_row("Total", detail.visit.total_paise);
+    balance_rows(&mut pdf, &detail.charges);
     pdf.signature_lines();
     Ok(pdf)
+}
+
+/// Prints paid and balance under an invoice total; returns the balance.
+fn balance_rows(pdf: &mut PdfReport, charges: &[VisitCharge]) -> i64 {
+    let due: i64 = charges.iter().map(|charge| charge.balance_paise).sum();
+    pdf.money_row("Paid", charges.iter().map(|charge| charge.paid_paise).sum());
+    pdf.money_row("Balance", due);
+    due
 }
 
 /// Bytes for one released print-request job. The browser cannot open a
@@ -836,13 +848,16 @@ fn day_book_report_in(
 
     pdf.section("Cash summary");
     pdf.money_row("Opening balance", record.opening_balance_paise);
-    pdf.money_row("Patient charges", day.charge_income_paise);
+    pdf.money_row("Patient payments", day.charge_income_paise);
     pdf.money_row("Other income", day.misc_income_paise);
     pdf.money_row("Total income", record.total_income_paise);
     pdf.money_row("Expenses", record.total_expense_paise);
     pdf.money_row("Payroll", record.total_payroll_paise);
     pdf.money_row("Closing balance", record.closing_balance_paise);
     pdf.note("Opening + income - expenses - payroll = closing. Totals freeze when finalized.");
+
+    pdf.section("Receipts by method");
+    receipts_table(&mut pdf, &day.receipts_by_method);
 
     pdf.section("Shifts");
     pdf.table(
@@ -1038,6 +1053,15 @@ fn expense_rows(expenses: &[crate::models::expense::Expense]) -> Vec<Vec<String>
             ]
         })
         .collect()
+}
+
+fn receipts_table(pdf: &mut PdfReport, totals: &MethodTotals) {
+    let mut rows: Vec<Vec<String>> = METHODS
+        .iter()
+        .map(|(method, label)| vec![(*label).to_owned(), format_pkr(totals.get(method))])
+        .collect();
+    rows.push(vec!["Total".into(), format_pkr(totals.total())]);
+    pdf.table(&["Method", "Amount"], &rows, &[3.0, 2.0]);
 }
 
 fn doctor_table(rows: &[(String, i64, i64, i64)]) -> Vec<Vec<String>> {
@@ -1250,6 +1274,7 @@ mod tests {
                 description: "Consultation".into(),
                 amount_paise: 30_000,
                 paid_method: Some("cash".into()),
+                paid_reference: None,
             },
             "tester",
         )
@@ -1554,19 +1579,30 @@ mod tests {
             let pdf = build_invoice(&db_path, visit.id, false).expect("invoice");
             pdf.captured_text().to_vec()
         };
-        let set_method = |method: Option<&str>| {
-            db::open(&db_path)
-                .expect("open")
-                .execute("UPDATE visit_charges SET paid_method = ?1", [method])
-                .expect("method");
+        let pay = |amount_paise: i64| {
+            let connection = db::open(&db_path).expect("open");
+            let charge_id = connection
+                .query_row("SELECT id FROM visit_charges", [], |row| row.get(0))
+                .expect("charge");
+            let input = crate::models::payment::RecordPayment {
+                charge_id,
+                amount_paise,
+                method: "cash".into(),
+                reference: None,
+                notes: None,
+            };
+            crate::services::payment_service::record_payment(&db_path, input, "desk")
+                .expect("payment");
         };
-        for method in [Some("unpaid"), None] {
-            set_method(method);
+        for (paid, due) in [(0, "DUE Rs 12,345.67"), (234_567, "DUE Rs 10,000.00")] {
+            if paid > 0 {
+                pay(paid);
+            }
             let text = invoice();
-            assert!(text.contains(&"DUE Rs 12,345.67".to_owned()), "{text:?}");
+            assert!(text.contains(&due.to_owned()), "{text:?}");
             assert!(!text.contains(&"PAID".to_owned()), "{text:?}");
         }
-        set_method(Some("cash"));
+        pay(1_000_000);
         let text = invoice();
         assert!(text.contains(&"PAID".to_owned()), "{text:?}");
         assert!(!text.iter().any(|line| line.starts_with("DUE")), "{text:?}");

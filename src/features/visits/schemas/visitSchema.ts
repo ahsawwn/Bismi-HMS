@@ -1,11 +1,14 @@
 import { z } from "zod";
 
-import { idSchema, moneyPaiseSchema } from "@/shared/schemas/primitives";
+import { paymentMethodSchema } from "@/features/payments/lib/methods";
+import { chargeStatusSchema } from "@/features/payments/schemas/paymentSchema";
+import { idSchema, moneyPaiseSchema, signedMoneyPaiseSchema } from "@/shared/schemas/primitives";
 
 export const visitStatusSchema = z.enum(["open", "completed", "cancelled"]);
 export const genderSchema = z.enum(["male", "female", "other"]);
 export const chargeCategorySchema = z.enum(["doctor_fee", "lab", "pharmacy", "other"]);
-export const paidMethodSchema = z.enum(["cash", "card", "online", "unpaid"]);
+/** "Paid now" choice when adding a charge; part payments use the ledger. */
+export const paidMethodSchema = z.union([paymentMethodSchema, z.literal("unpaid")]);
 
 export type VisitStatus = z.infer<typeof visitStatusSchema>;
 export type ChargeCategory = z.infer<typeof chargeCategorySchema>;
@@ -17,8 +20,12 @@ export const visitChargeSchema = z.object({
   category: chargeCategorySchema,
   description: z.string(),
   amountPaise: moneyPaiseSchema,
-  paidMethod: paidMethodSchema.nullable(),
   createdAt: z.string(),
+  // Computed by the server from the payments ledger.
+  paidPaise: signedMoneyPaiseSchema,
+  balancePaise: signedMoneyPaiseSchema,
+  status: chargeStatusSchema,
+  methods: z.array(paymentMethodSchema),
 });
 
 export type VisitCharge = z.infer<typeof visitChargeSchema>;
@@ -77,6 +84,7 @@ export const createChargeSchema = z.object({
   description: z.string().min(1).max(200),
   amountPaise: moneyPaiseSchema,
   paidMethod: paidMethodSchema.nullable(),
+  paidReference: z.string().max(100).nullable(),
 });
 
 export type CreateChargeInput = z.infer<typeof createChargeSchema>;

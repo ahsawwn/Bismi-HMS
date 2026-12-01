@@ -379,16 +379,12 @@ pub fn cancel(
             if charge.voided_at.is_some() {
                 continue;
             }
-            if charge
-                .paid_method
-                .as_deref()
-                .is_some_and(|method| method != "unpaid")
-            {
-                // Settled charges stay on the ledger; cancelling a visit must
+            if charge.paid_paise > 0 {
+                // Money received stays on the ledger; cancelling a visit must
                 // not silently erase income that was already recorded.
                 continue;
             }
-            if !visit_repo::void_unpaid_charge(&transaction, charge.id, &input.reason)? {
+            if !visit_repo::void_charge(&transaction, charge.id, &input.reason)? {
                 return Err(AppError::Domain {
                     code: "CHARGE_ALREADY_CHANGED",
                     message: "A charge was changed by someone else".into(),
@@ -1048,6 +1044,7 @@ mod tests {
                 description: "Consultation fee".into(),
                 amount_paise: 50_000,
                 paid_method: None,
+                paid_reference: None,
             },
             "reception",
         )
@@ -1113,6 +1110,7 @@ mod tests {
                 description: "Consultation fee".into(),
                 amount_paise: 50_000,
                 paid_method: Some("cash".into()),
+                paid_reference: None,
             },
             "reception",
         )

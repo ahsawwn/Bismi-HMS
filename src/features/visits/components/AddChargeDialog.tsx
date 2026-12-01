@@ -1,9 +1,12 @@
 import { useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
+import {
+  needsPhoneConfirmation, PAYMENT_METHODS, referencePlaceholder,
+} from "@/features/payments/lib/methods";
 import { Button } from "@/shared/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/components/ui/dialog";
 import { Input } from "@/shared/components/ui/input";
@@ -13,12 +16,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAddVisitCharge } from "../hooks/useVisits";
 import { createChargeFormSchema, type CreateChargeFormValues } from "../schemas/visitSchema";
 
+/** Phone payments need the QR and confirmation in CollectPaymentDialog. */
+const PAID_NOW = PAYMENT_METHODS.filter((method) => !needsPhoneConfirmation(method.value));
+
 const defaults: CreateChargeFormValues = {
   visitId: 0,
   category: "doctor_fee",
   description: "",
   amountRupees: 0,
   paidMethod: "cash",
+  paidReference: null,
 };
 
 export function AddChargeDialog({ visitId }: { visitId: number }) {
@@ -29,6 +36,7 @@ export function AddChargeDialog({ visitId }: { visitId: number }) {
     defaultValues: { ...defaults, visitId },
   });
   const { register, control, formState } = form;
+  const paidMethod = useWatch({ control, name: "paidMethod" });
 
   function handleOpenChange(next: boolean) {
     setOpen(next);
@@ -46,6 +54,7 @@ export function AddChargeDialog({ visitId }: { visitId: number }) {
         description: values.description,
         amountPaise: Math.round(values.amountRupees * 100),
         paidMethod: values.paidMethod,
+        paidReference: values.paidReference?.trim() || null,
       },
       {
         onSuccess: () => {
@@ -86,7 +95,7 @@ export function AddChargeDialog({ visitId }: { visitId: number }) {
               />
             </div>
             <div className="space-y-2">
-              <Label>Payment method</Label>
+              <Label>Payment</Label>
               <Controller
                 control={control}
                 name="paidMethod"
@@ -94,10 +103,12 @@ export function AddChargeDialog({ visitId }: { visitId: number }) {
                   <Select value={field.value ?? "unpaid"} onValueChange={field.onChange}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="cash">Cash</SelectItem>
-                      <SelectItem value="card">Card</SelectItem>
-                      <SelectItem value="online">Online</SelectItem>
-                      <SelectItem value="unpaid">Unpaid</SelectItem>
+                      <SelectItem value="unpaid">Collect later</SelectItem>
+                      {PAID_NOW.map((method) => (
+                        <SelectItem key={method.value} value={method.value}>
+                          Paid now · {method.label}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 )}
@@ -114,6 +125,17 @@ export function AddChargeDialog({ visitId }: { visitId: number }) {
             <MoneyInput id="charge-amount" {...register("amountRupees", { setValueAs: (value) => Number(value) })} />
             {formState.errors.amountRupees && <p role="alert" className="mt-1.5 text-sm text-destructive">{formState.errors.amountRupees.message}</p>}
           </div>
+          {paidMethod && paidMethod !== "unpaid" && paidMethod !== "cash" && (
+            <div className="space-y-2">
+              <Label htmlFor="charge-reference">Reference</Label>
+              <Input
+                id="charge-reference"
+                maxLength={100}
+                placeholder={referencePlaceholder(paidMethod)}
+                {...register("paidReference")}
+              />
+            </div>
+          )}
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
             <Button type="submit" loading={addCharge.isPending}>{addCharge.isPending ? "Adding…" : "Add charge"}</Button>

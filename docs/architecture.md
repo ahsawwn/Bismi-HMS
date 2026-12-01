@@ -32,7 +32,7 @@ There are **no seeded users**. First launch shows administrator setup; later lau
 19. One `daily_record` per `business_date`, enforced by UNIQUE. It is created in `draft` status on first open; `finalized` days are locked.
 20. All money math uses integer paisa. `opening_balance_paise + total_income_paise - total_expense_paise - total_payroll_paise = closing_balance_paise` always holds; the service uses `debug_assert!` in debug and returns `AppError::InvariantViolated` in release.
 21. `opening_balance_paise` comes from the previous day's `closing_balance_paise` when present, otherwise from the sum of `opening_cash_paise` across that date's shifts, otherwise 0.
-22. `total_income_paise` counts only paid visit charges (`paid_method IN ('cash','card','online')`) plus every `incomes` row received on that date. Unpaid charges are receivables, never income.
+22. `total_income_paise` is the sum of every `payments` row of that date's shifts (reversals are negative rows) plus every `incomes` row received on that date. Unpaid balances are receivables, never income.
 23. `total_expense_paise` is the sum of `expenses.amount_paise` where `spent_on = business_date`.
 24. `total_payroll_paise` is the sum of `salary_payments.amount_paise` where `paid_on = business_date`.
 25. Finalizing requires all shifts for that date closed; otherwise return `OPEN_SHIFTS_EXIST` with the offending IDs. Reopening is allowed but requires `reopened_at` and `reopened_reason`.
@@ -40,13 +40,13 @@ There are **no seeded users**. First launch shows administrator setup; later lau
 27. Staff and doctors are deactivated, never hard-deleted.
 28. Daily-record totals are frozen at finalization. Late entries require an explicit reopen, edit, and re-finalize; finalized rows are never silently recomputed.
 
-**Money-row mutations.** A settled charge (`cash`/`card`/`online`) is never hard-deleted; only unpaid charges may be voided or removed. Queue cancellation refuses an invoiced visit with `INVOICE_ALREADY_ISSUED`, keeps paid charges on the ledger, and records `visit.cancel` plus one `visit_charge.void` per voided charge in the same transaction. Lab refusal applies the same invoice guard and audits its unpaid-charge void. Charge creates/deletes and visit deletion record `visit_charge.create`, `visit_charge.delete`, and `visit.delete` with the authenticated actor.
+**Money-row mutations.** A charge or visit that ever had a payment is never hard-deleted (`CHARGE_ALREADY_PAID`, `VISIT_HAS_PAYMENTS`); see [Payments](#payments) for voiding and reversals. Queue cancellation refuses an invoiced visit with `INVOICE_ALREADY_ISSUED`, keeps paid charges on the ledger, and records `visit.cancel` plus one `visit_charge.void` per voided charge in the same transaction. Lab refusal applies the same invoice guard and audits its unpaid-charge void. Charge creates/deletes and visit deletion record `visit_charge.create`, `visit_charge.delete`, and `visit.delete` with the authenticated actor.
 
 **Finalized days.** `visit_service::assert_day_mutable` checks the invoice marker and the visit's `business_date` before any money row changes; `assert_money_mutable_on` adds visit status/shift checks for desk-side create/delete paths. Charges, invoices, queue cancellations, and lab charge voids all return `DAY_FINALIZED` after finalization until the day is reopened. Finalize/reopen/notes writes record `daily_record.finalize`, `daily_record.reopen`, and `daily_record.notes_updated` with the authenticated actor. The Day Book PDF refreshes draft totals before rendering but never mutates finalized totals.
 
 **Money-write audit trail.** Every create/delete of income, expenses, and payroll records `income.create`/`income.delete`, `expense.create`/`expense.delete`, and `salary_payment.create`/`salary_payment.delete` inside the same transaction. Pharmacy purchase/sale movements additionally record the linked `expense.create` or `income.create` plus `pharmacy.movement`. Shift open/close record `shift.open`/`shift.close` with the operator from the authenticated session. Invoice issuance uses the single canonical event name `invoice.issue` (`audit_service::INVOICE_ISSUE`); no `invoice.issued` events remain.
 
-**Frontend invalidation.** All money, visit, queue, lab-charge, reception, consultation, shift and day-lifecycle mutations call `invalidateFinancialViews` from `src/shared/lib/query-invalidation.ts`. That single helper invalidates the queue, visits, invoices, income, expenses, payroll, pharmacy, daily records, dashboard, shifts, global search and audit-log roots, so a committed mutation cannot leave a stale money view behind.
+**Frontend invalidation.** All money, visit, queue, lab-charge, reception, consultation, shift and day-lifecycle mutations call `invalidateFinancialViews` from `src/shared/lib/query-invalidation.ts`. That single helper invalidates the queue, visits, invoices, payments, income, expenses, payroll, pharmacy, daily records, dashboard, shifts, global search and audit-log roots, so a committed mutation cannot leave a stale money view behind.
 
 ### Clinical, pharmacy, and records (29–37)
 
@@ -112,7 +112,8 @@ Every authorized call re-reads the user and its role permissions, then checks bo
 | --- | --- |
 | Settings, audit log, backup/restore, daily-record finalize/reopen/notes, doctor/staff/user CRUD, lab test create/update, delete shift, `list_attendance` (date range), shift-type CRUD, delete visit/charge/expense/income, `delete_roster_entry`, role definitions, all payroll commands and generated reports | `admin` |
 | Create/update patient, create visit, set visit status, add charges, open shift, close shift (non-admins must pass a shift-close OTP), `attendance_roster`, `create_shift_close_otp`, `list_roster`, `get_week_roster`, `save_roster_entry`, `bulk_assign_roster`, issue token, `print_packet`, `list_print_inbox`, `poll_print_request`, `mark_printed`, `generate_print_request_pdf`, `save_print_request_pdf`, `print_print_request_pdf`, ward/bed CRUD, admit/discharge/transfer | `desk` |
-| Daily-record reads, dashboard, create expenses/incomes, invoices/receipts, global search, shift reads | `finance` |
+| Daily-record reads, dashboard, create expenses/incomes, invoices/receipts, global search, shift reads, payment reads (`get_charge_state`, `list_charge_payments`, `list_visit_payments`, `list_payments`, `get_payments_summary`, `get_shift_close_summary`) | `finance` |
+| `record_payment`, `reverse_payment`, `void_visit_charge`, `get_payment_preferences`, `generate_raast_qr` | `desk` |
 | Patient/visit reads, `get_consultation`, `get_print_readiness`, IPD reads | `clinical_read` |
 | `create_lab_order` and all prescription commands | `prescriber` |
 | `set_lab_order_status`, `record_lab_result`, `refuse_lab_item`, print approvals | `lab` |
@@ -239,10 +240,40 @@ HTTP /api/<command> (src-tauri/src/server/api.rs + dispatch.rs)
 | 19 | `017_invoice_sequences.sql` |
 | 20 | `018_print_delivery.sql` |
 | 21 | `019_iv_recordings.sql` |
+| 22–30 | see the header of `migrations.rs` |
+| 31 | `027_payments.sql` |
+
+Version 31 adds the payments ledger and backfills it from `visit_charges.paid_method` (see [Payments](#payments)).
 
 Version 21 adds structured IV medication notes with an `requires_ipd` flag; no money columns are stored. Version 20 enables token auto-print by default and adds the invoice paper-format setting. Version 19 makes invoice numbering durable. Version 18 adds `roles`/`role_permissions`, seeds the six built-in definitions, and rebuilds `users.role` as a foreign key to `roles(code)` instead of a hardcoded `CHECK`; custom roles can now be assigned while the profile ceiling protects clinical redaction. Version 17 rebuilds `shifts` to remove the hardcoded shift-type check. Both rebuild migrations run with foreign keys briefly disabled outside the transaction, then `PRAGMA foreign_key_check` must pass. Version 16 makes token numbering sequential per doctor per business date. Version 9 adds partial unique indexes for one active admission per patient and per bed. Version 8 links each lab item to its created charge (`lab_order_items.charge_id`) and enforces one consultation and one token per visit with unique indexes. Version 7 rebuilds `users` with the six-role check constraint (legacy `manager`/`cashier` become `reception`), adds `sessions`, `visit_tokens`, `consultations`, the `voided_at`/`refused_at` columns, and seeds settings: `server.port=3777`, `server.enabled=true`, `queue.display_message`, `queue.show_full_name=false`. It also adds the IPD tables (`wards`, `beds`, `admissions`, `bed_transfers`) and `visits.visit_type`.
 
 Never edit an applied migration. Add the next numbered file, append it to `MIGRATIONS`, and bump the version through the array length. The SQLite file is gitignored.
+
+## Payments
+
+`payments` is an append-only ledger: one charge, many rows. `services/payment_service.rs` holds the rules, `payment_repo.rs` the SQL. There is no delete, and the only update marks a row as reversed; triggers in `027_payments.sql` refuse anything else.
+
+- **Charge state.** `paid = SUM(amount_paise)` of the charge's rows, `balance = amount − paid`; status is voided, paid (balance ≤ 0), partial or unpaid. `visit_repo` computes it on every read. A free charge is paid and has no rows.
+- **Recording** needs an open shift, a charge that is not voided, a visit that is not cancelled, `0 < amount ≤ balance`, and a reference for every method but cash while `payments.require_reference_for_non_cash` is on. It runs in an immediate transaction, so two desks cannot both collect one balance. It is allowed after the invoice is issued or the visit's shift is closed.
+- **Reversal.** The original gets `reversed_at`/`reversed_reason` and a second row with the negative amount and `reversal_of_payment_id` is added in the shift open now (once only, unique index). Because the negative row does the arithmetic, **sums never filter on `reversed_at`**: doing so would count a reversed payment as −amount instead of 0, and would change the day it was received.
+- **Dates.** A row belongs to `payments.shift_id`, and the day book uses that shift's `business_date`. `received_at` is UTC and is for display only; `date(received_at)` puts everything before 05:00 in Pakistan on the previous day. Since an open shift is required, a closed or finalized day never changes.
+- **Voiding** (`void_visit_charge`, open bills only). With money on the charge the caller must choose `same_method`, `different_method` (with `refundMethod`) or `keep`; otherwise `REFUND_CHOICE_REQUIRED`. Refunds are reversals. Kept money still counts as income and can be reversed later from `/payments`.
+- **Cancelling a visit** keeps its payments as income until they are reversed.
+- **Backfill.** Each paid legacy charge got one row in its visit's shift (`online` → `bank_transfer`). Legacy totals left out voided charges and cancelled visits, so those got a row plus its reversal, and every historical total is unchanged. `db/payments_migration_tests.rs` checks that against the old queries, and that dropping the table restores the old totals. `visit_charges.paid_method` is deprecated; payments taken after the migration are not written back to it, so a rollback loses sight of them.
+- **REST aliases:** `POST /api/payments`, `POST /api/payments/{id}/reverse`, `GET /api/charges/{id}/state`, `GET /api/visits/{id}/payments`, `GET /api/payments/summary?date=`, `POST /api/payments/raast-qr`. All go through the dispatcher.
+
+### Raast QR flow
+
+1. Admin fills Settings → Finance (`raast.*`). Raast cannot be enabled without merchant ID, name and city. **Test QR** makes a Rs 1 code.
+2. `CollectPaymentDialog` asks for a code for the typed amount, with reference `V{visit}-C{charge}`.
+3. `services/raast_qr.rs` builds the EMVCo payload (tags 00, 01 = dynamic, 27 merchant account, 52–54, 58–60, 62, CRC16-CCITT in 63) and returns it with a PNG data URL.
+4. The patient scans and pays. Reception ticks "I confirmed the patient's phone shows payment success", enters the TX ID and records the payment. Nothing is contacted or marked automatically.
+
+The payload has **not** been checked with a bank. Test it with the hospital's bank app before enabling; the merchant account tag is the constant `MERCHANT_ACCOUNT_TAG`. JazzCash and Easypaisa show the number from settings and use the same confirmation.
+
+### Shift close reconciliation
+
+Expected cash = opening cash + cash rows of the shift (reversals negative) − expenses linked to the shift. `get_shift_close_summary` feeds the close dialog: expected, counted and variance for cash, then per-method totals to check against statements. The shift-close and day-book PDFs print "Receipts by method".
 
 ## Adding a domain
 

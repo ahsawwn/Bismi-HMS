@@ -11,6 +11,7 @@ use crate::errors::AppError;
 use crate::models::attendance::{CheckOut, CreateShiftCloseOtp};
 use crate::models::role::Capability;
 use crate::models::shift::{CloseShift, OpenShift};
+use crate::models::payment::ReversePayment;
 use crate::models::user::SessionUser;
 use crate::services::{
     attendance_service, audit_service, backup_service, consultation_service, daily_record_service,
@@ -18,8 +19,9 @@ use crate::services::{
     dashboard_service, doctor_service, expense_service, income_service, invoice_service,
     ipd_service, iv_service, lab_intake_service, lab_service, notification_center_service,
     notification_service, otp_service,
-    owner_service, patient_service, pdf_save_service, pdf_template_service, pharmacy_service,
-    prescription_service, print_request_service, queue_service, reception_service, report_service,
+    owner_service, patient_service, payment_service, pdf_save_service, pdf_template_service, pharmacy_service,
+    prescription_service, print_request_service, queue_service, raast_qr, reception_service,
+    report_service,
     roster_service,
     reports::pdf::{invoice_receipt as invoice_receipt_service, token_slip as token_slip_service},
     role_service, salary_service, search_service, settings_service, shift_definition_service,
@@ -639,6 +641,46 @@ pub fn call(
             Some(&user.username),
         )),
         "add_visit_charge" => ok(visit_service::add_charge(db, parse(&args)?, &user.username)),
+        "record_payment" => ok(payment_service::record_payment(
+            db,
+            parse(&args)?,
+            &user.username,
+        )),
+        "reverse_payment" => {
+            let input: ReversePayment = parse(&args)?;
+            ok(payment_service::reverse_payment(
+                db,
+                arg_i64(&args, "id")?,
+                &input.reason,
+                &user.username,
+            ))
+        }
+        "void_visit_charge" => ok(payment_service::void_charge(
+            db,
+            arg_i64(&args, "id")?,
+            parse(&args)?,
+            &user.username,
+        )),
+        "get_charge_state" => ok(payment_service::get_charge_state(db, arg_i64(&args, "id")?)),
+        "list_charge_payments" => ok(payment_service::payments_for_charge_history(
+            db,
+            arg_i64(&args, "id")?,
+        )),
+        "list_visit_payments" => ok(payment_service::list_payments_for_visit(
+            db,
+            arg_i64(&args, "id")?,
+        )),
+        "list_payments" => ok(payment_service::list_payments(db, parse(&args)?)),
+        "get_payments_summary" => ok(payment_service::payments_summary_for_date(
+            db,
+            &arg_string(&args, "date")?,
+        )),
+        "get_shift_close_summary" => ok(payment_service::shift_close_summary(
+            db,
+            arg_i64(&args, "shiftId")?,
+        )),
+        "get_payment_preferences" => ok(payment_service::preferences(db)),
+        "generate_raast_qr" => ok(raast_qr::generate(db, parse(&args)?)),
         "delete_visit_charge" => ok(visit_service::delete_charge(
             db,
             arg_i64(&args, "id")?,

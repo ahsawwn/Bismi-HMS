@@ -163,6 +163,26 @@ docs/architecture.md   detailed rules + full role/command matrix
 - Deletes are admin-only; reception may create/edit its own desk records but never delete
 - Never call `invoke()` directly from a component — always through `shared/lib/api.ts`
 
+## Payments
+
+Append-only ledger (`payments`, migration 027). Details in `docs/architecture.md` → Payments.
+
+- **Partial payments.** A charge can have many payments. Its state (unpaid/partial/paid/voided) is
+  computed from them on every read and never stored. Overpayment is refused.
+- **Corrections are reversals only.** No edit, no delete (database triggers refuse both). A reversal
+  is a negative row pointing at the original; `reversed_at` is only a mark on the original.
+- **Totals are a plain `SUM(amount_paise)` over all rows. Never add `reversed_at IS NULL`:** it
+  would take a reversed payment off twice.
+- **The date is the receiving shift's** (`payments.shift_id` → `business_date`), not
+  `date(received_at)`, which is UTC. Taking or returning money needs an open shift, so finalized
+  days never change. A balance can be collected after the invoice or shift is closed.
+- **Expected cash** at shift close = opening + cash payments − shift expenses. Other methods are
+  shown for reconciliation, outside the variance.
+- **Voiding** a charge with money asks: refund same method, refund another method, or keep it.
+  A charge or visit that ever had a payment cannot be deleted.
+- Desk roles collect, reverse and void; finance roles read (`/payments`). `visit_charges.paid_method`
+  is deprecated: kept for rollback, written and read by nothing.
+
 ## Role matrix (6 roles)
 
 The canonical roles are in `src-tauri/src/auth.rs`. The frontend mirror (route gating only)
@@ -253,6 +273,10 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 | Print request notifications (pending, approved, rejected) | `print_request_service.rs` → `services/lab_notifications.rs`; SPA `print-requests/components/LabReportPrintDialog.tsx` |
 | Notification → page, nav badges | `features/notifications/lib/notificationTarget.ts`, `app/layouts/useNavBadges.ts`; Flutter `notification_tile.dart` → `notificationRoute` |
 | De-duplicating enqueue (`payload.mergeKey`, 10-min window) | `notification_worker::enqueue_or_merge` |
+| Payments ledger (record, reverse, void, summaries) | `src-tauri/src/services/payment_service.rs`; SQL in `db/repositories/payment_repo.rs` |
+| Raast QR payload + PNG | `src-tauri/src/services/raast_qr.rs` |
+| Collect / void / history UI, `/payments` page | `visits/components/CollectPaymentDialog.tsx`; `src/features/payments/` |
+| Finance settings (Raast, wallets, reference rule) | `src/features/settings/components/FinanceSettingsTab.tsx` |
 | Offline strip (NETWORK_ERROR → banner, auto-retry 10s) | `shared/lib/queryClient.ts` + `connectivity.ts`; UI `features/connect/components/OfflineBanner.tsx` mounted in `app/AppShell.tsx` |
 | Flutter doctor flow (queue, consult, prescription, labs, IV, history) | `flutter-app/lib/features/queue/` and `flutter-app/lib/features/consult/` |
 | Flutter lab flow (queue, result entry, completed) | `flutter-app/lib/features/lab/` |
@@ -341,6 +365,10 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
     value. Never display raw text_range for pos-neg tests.** Text tests show a blank reference;
     numeric ones their range. The rule is in `referenceOf` (`labs/lib/lab-report-input.ts`, feeds
     the pdfme template) and `report_service/lab_table.rs` (Rust); change both together.
+
+22. **Raast QR requires bank verification — test with bank app before enabling.** Banks differ on
+    tag 26 vs 27 and the sub-tags. No bank is contacted: staff record the payment only after seeing
+    success on the patient's phone. Never mark Raast paid automatically.
 
 ## Known limitations
 

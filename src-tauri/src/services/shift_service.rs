@@ -140,7 +140,7 @@ fn close_inner(
 }
 
 /// Admin-only removal of a mistaken open shift. A closed shift is a financial
-/// record, and shifts with visits or expenses are kept for the day book.
+/// record, and shifts with visits, expenses or payments are kept for the day book.
 pub fn delete(db_path: &Path, id: i64, actor: &str) -> Result<bool, AppError> {
     if id <= 0 {
         return Err(AppError::Validation("id must be positive".into()));
@@ -158,7 +158,7 @@ pub fn delete(db_path: &Path, id: i64, actor: &str) -> Result<bool, AppError> {
     if shift_repo::linked_count(&transaction, id)? > 0 {
         return Err(AppError::Domain {
             code: "SHIFT_HAS_RECORDS",
-            message: "Delete or move this shift's visits and expenses first".into(),
+            message: "A shift with visits, expenses or payments is kept for the day book".into(),
         });
     }
     let deleted = shift_repo::delete(&transaction, id)?;

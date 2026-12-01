@@ -8,8 +8,9 @@ import { DataTable } from "@/shared/components/data-table/DataTable";
 import { Button } from "@/shared/components/ui/button";
 import { DatePicker, toIsoDate } from "@/shared/components/ui/date-picker";
 import { Label } from "@/shared/components/ui/label";
+import { downloadCsv } from "@/shared/lib/csv";
 import { useAttendanceHistory } from "../hooks/useAttendance";
-import { attendanceCsv, downloadCsv } from "../lib/csv";
+import { attendanceCsv } from "../lib/csv";
 import { historyColumns } from "./historyColumns";
 
 const OTP_FILTER = {

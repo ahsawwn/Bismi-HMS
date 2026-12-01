@@ -16,13 +16,13 @@ use crate::errors::AppError;
 // 016_pdf_templates.sql as version 22, 017_pdf_engine_per_kind.sql as version 23,
 // 020_thermal_receipt_style.sql as version 24, 021_attendance.sql as version 25,
 // 022_lan_override.sql as version 26, 023_notification_queue.sql as version 27,
-// 024_roster.sql as version 28, 025_push_tokens.sql as version 29 and
-// 026_lab_signatory.sql as version 30.
+// 024_roster.sql as version 28, 025_push_tokens.sql as version 29,
+// 026_lab_signatory.sql as version 30 and 027_payments.sql as version 31.
 // The duplicate 005 label is intentional
 // and documented here. Versions 17 and 18 rebuild parent tables, so the runner
 // briefly sets foreign_keys=OFF outside its transaction and verifies the schema
 // afterwards.
-const MIGRATIONS: [&str; 30] = [
+const MIGRATIONS: [&str; 31] = [
     include_str!("migrations/001_init.sql"),
     include_str!("migrations/002_visits_shifts.sql"),
     include_str!("migrations/003_users.sql"),
@@ -53,6 +53,7 @@ const MIGRATIONS: [&str; 30] = [
     include_str!("migrations/024_roster.sql"),
     include_str!("migrations/025_push_tokens.sql"),
     include_str!("migrations/026_lab_signatory.sql"),
+    include_str!("migrations/027_payments.sql"),
 ];
 const CURRENT_VERSION: u32 = MIGRATIONS.len() as u32;
 
@@ -93,6 +94,10 @@ fn verify_foreign_keys(connection: &Connection) -> Result<(), AppError> {
         })
     }
 }
+
+#[cfg(test)]
+#[path = "payments_migration_tests.rs"]
+mod payments_migration_tests;
 
 #[cfg(test)]
 mod tests {

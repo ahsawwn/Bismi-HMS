@@ -2,6 +2,7 @@ use rusqlite::{params, Connection, OptionalExtension, Row};
 
 use crate::errors::AppError;
 use crate::models::patient::Patient;
+use crate::models::payment::charge_status;
 use crate::models::visit::{CreateVisit, CreateVisitCharge, Visit, VisitCharge, VisitDetail};
 
 const SUMMARY_SELECT: &str =
@@ -33,21 +34,36 @@ fn map_summary(row: &Row<'_>) -> rusqlite::Result<Visit> {
     })
 }
 
+/// The two ledger columns read every payment row: a reversal is a negative row,
+/// so the plain sum is the money still held for the charge.
 const CHARGE_COLUMNS: &str =
-    "id, visit_id, category, description, amount_paise, paid_method, created_at, \
-     voided_at, voided_reason";
+    "c.id, c.visit_id, c.category, c.description, c.amount_paise, c.created_at, \
+     c.voided_at, c.voided_reason, \
+     (SELECT COALESCE(SUM(p.amount_paise), 0) FROM payments p WHERE p.charge_id = c.id), \
+     (SELECT group_concat(method) FROM (SELECT p.method AS method FROM payments p \
+        WHERE p.charge_id = c.id GROUP BY p.method \
+        HAVING SUM(p.amount_paise) > 0 ORDER BY MIN(p.id)))";
 
 fn map_charge(row: &Row<'_>) -> rusqlite::Result<VisitCharge> {
+    let amount_paise: i64 = row.get(4)?;
+    let voided_at: Option<String> = row.get(6)?;
+    let paid_paise: i64 = row.get(8)?;
+    let methods: Option<String> = row.get(9)?;
     Ok(VisitCharge {
         id: row.get(0)?,
         visit_id: row.get(1)?,
         category: row.get(2)?,
         description: row.get(3)?,
-        amount_paise: row.get(4)?,
-        paid_method: row.get(5)?,
-        created_at: row.get(6)?,
-        voided_at: row.get(7)?,
-        voided_reason: row.get(8)?,
+        amount_paise,
+        created_at: row.get(5)?,
+        status: charge_status(amount_paise, paid_paise, voided_at.is_some()),
+        voided_at,
+        voided_reason: row.get(7)?,
+        paid_paise,
+        balance_paise: amount_paise - paid_paise,
+        methods: methods
+            .map(|list| list.split(',').map(str::to_owned).collect())
+            .unwrap_or_default(),
     })
 }
 
@@ -87,8 +103,8 @@ pub fn find_detail(connection: &Connection, id: i64) -> Result<Option<VisitDetai
         return Ok(None);
     };
     let sql = format!(
-        "SELECT {CHARGE_COLUMNS} FROM visit_charges \
-         WHERE visit_id = ?1 AND voided_at IS NULL ORDER BY id"
+        "SELECT {CHARGE_COLUMNS} FROM visit_charges c \
+         WHERE c.visit_id = ?1 AND c.voided_at IS NULL ORDER BY c.id"
     );
     let mut statement = connection.prepare(&sql)?;
     let charges = statement
@@ -133,42 +149,34 @@ pub fn add_charge(
     input: &CreateVisitCharge,
 ) -> Result<VisitCharge, AppError> {
     connection.execute(
-        "INSERT INTO visit_charges (visit_id, category, description, amount_paise, paid_method) \
-         VALUES (?1, ?2, ?3, ?4, ?5)",
+        "INSERT INTO visit_charges (visit_id, category, description, amount_paise) \
+         VALUES (?1, ?2, ?3, ?4)",
         params![
             input.visit_id,
             input.category,
             input.description.trim(),
-            input.amount_paise,
-            input.paid_method
+            input.amount_paise
         ],
     )?;
     find_charge(connection, connection.last_insert_rowid())?
         .ok_or_else(|| AppError::NotFound("created charge".into()))
 }
 
-/// Soft-voids a charge only while it is unpaid. Paid rows are never altered.
-pub fn void_unpaid_charge(
-    connection: &Connection,
-    id: i64,
-    reason: &str,
-) -> Result<bool, AppError> {
+/// Soft-voids a charge. Callers settle any money on it first (see
+/// `payment_service::void_charge`); false when it was already voided.
+pub fn void_charge(connection: &Connection, id: i64, reason: &str) -> Result<bool, AppError> {
     let voided_at = chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
     Ok(connection.execute(
         "UPDATE visit_charges SET voided_at = ?2, voided_reason = ?3 \
-         WHERE id = ?1 AND (paid_method = 'unpaid' OR paid_method IS NULL) AND voided_at IS NULL",
+         WHERE id = ?1 AND voided_at IS NULL",
         params![id, voided_at, reason],
     )? == 1)
 }
 
 pub fn find_charge(connection: &Connection, id: i64) -> Result<Option<VisitCharge>, AppError> {
+    let sql = format!("SELECT {CHARGE_COLUMNS} FROM visit_charges c WHERE c.id = ?1");
     Ok(connection
-        .query_row(
-            "SELECT id, visit_id, category, description, amount_paise, paid_method, created_at, \
-             voided_at, voided_reason FROM visit_charges WHERE id = ?1",
-            params![id],
-            map_charge,
-        )
+        .query_row(&sql, params![id], map_charge)
         .optional()?)
 }
 

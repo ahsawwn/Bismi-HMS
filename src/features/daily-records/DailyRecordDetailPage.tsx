@@ -5,6 +5,7 @@ import { AlertTriangle, ArrowLeft, LockKeyhole, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuthStatus } from "@/features/auth/hooks/useAuth";
+import { MethodTotalsList } from "@/features/payments/components/MethodTotalsList";
 import {
   Alert, AlertDescription, AlertTitle,
 } from "@/shared/components/ui/alert";
@@ -150,7 +151,7 @@ export default function DailyRecordDetailPage() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <TotalCard label="Opening balance" value={formatMoney(record.openingBalancePaise)} />
-        <TotalCard label="Patient charges" value={formatMoney(detail.chargeIncomePaise)} hint="Paid cash, card and online charges" />
+        <TotalCard label="Patient payments" value={formatMoney(detail.chargeIncomePaise)} hint="Received by this day's shifts, less reversals" />
         <TotalCard label="Other income" value={formatMoney(detail.miscIncomePaise)} hint="Donations, canteen and similar receipts" />
         <TotalCard label="Expenses" value={formatMoney(record.totalExpensePaise)} />
         <TotalCard label="Payroll" value={formatMoney(record.totalPayrollPaise)} />
@@ -158,6 +159,11 @@ export default function DailyRecordDetailPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
+        <Card>
+          <CardHeader><CardTitle>Receipts by method</CardTitle></CardHeader>
+          <CardContent><MethodTotalsList totals={detail.receiptsByMethod} /></CardContent>
+        </Card>
+
         <Card>
           <CardHeader><CardTitle>Shifts</CardTitle></CardHeader>
           <CardContent className="p-0">

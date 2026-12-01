@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import {
-  BadgeCheck, Banknote, BedDouble, Building2, Database, FlaskConical, Globe2, History, Info,
+  BadgeCheck, Banknote, BedDouble, Building2, Database, FlaskConical, Globe2, HandCoins, History, Info,
   Layers3, LayoutTemplate, MonitorDown, MoonStar, Pill, Printer, ShieldCheck, Stethoscope,
   TestTubes, UserRound, UsersRound, type LucideIcon,
 } from "lucide-react";
@@ -13,6 +13,7 @@ import { AboutSettingsTab } from "./components/AboutSettingsTab";
 import { AuditLogTable } from "./components/AuditLogTable";
 import { BackupPanel } from "./components/BackupPanel";
 import { ExternalLabsSettingsTab } from "./components/ExternalLabsSettingsTab";
+import { FinanceSettingsTab } from "./components/FinanceSettingsTab";
 import { HospitalSettingsTab } from "./components/HospitalSettingsTab";
 import { InstallationSettingsTab } from "./components/InstallationSettingsTab";
 import { IvCatalogSettingsTab } from "./components/IvCatalogSettingsTab";
@@ -80,6 +81,8 @@ export const SETTINGS_TABS: SettingsTab[] = [
   tab("night-pharmacy", "Lab & Pharmacy", "Night Pharmacy", MoonStar, "Night pharmacy",
     "Default stock levels for the night pharmacy.", <NightPharmacySettingsTab />),
 
+  tab("finance", "Operations", "Finance", HandCoins, "Finance",
+    "Raast QR, wallet numbers and payment rules.", <FinanceSettingsTab />),
   tab("printing", "Operations", "Printing", Printer, "Printing & display",
     "80mm receipt layout with live preview, paper formats and waiting-screen text.",
     <PrintingSettings />),

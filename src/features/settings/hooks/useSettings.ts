@@ -63,6 +63,8 @@ export function useUpdateSettings() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: settingsKeys.values() });
       void queryClient.invalidateQueries({ queryKey: settingsKeys.lanInfo() });
+      // Payment preferences and Raast codes are built from settings.
+      void queryClient.invalidateQueries({ queryKey: ["payments"] });
       void queryClient.invalidateQueries({ queryKey: settingsKeys.printPreferences() });
       void queryClient.invalidateQueries({ queryKey: settingsKeys.audit() });
     },

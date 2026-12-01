@@ -1,6 +1,8 @@
 import { z } from "zod";
 
-import { idSchema, isoDateSchema, moneyPaiseSchema } from "@/shared/schemas/primitives";
+import {
+  idSchema, isoDateSchema, moneyPaiseSchema, signedMoneyPaiseSchema,
+} from "@/shared/schemas/primitives";
 
 /** Stable shift key. Labels are configurable, so the code is never an enum. */
 export const shiftCodeSchema = z
@@ -16,7 +18,8 @@ export const shiftSchema = z.object({
   openingCashPaise: moneyPaiseSchema,
   closedAt: z.string().nullable(),
   closedBy: z.string().nullable(),
-  closingCashExpectedPaise: moneyPaiseSchema.nullable(),
+  // Cash refunds can exceed what the drawer held.
+  closingCashExpectedPaise: signedMoneyPaiseSchema.nullable(),
   closingCashActualPaise: moneyPaiseSchema.nullable(),
   notes: z.string().nullable(),
 });
@@ -57,9 +60,14 @@ export const closeShiftSchema = z.object({
 
 export type CloseShiftInput = z.infer<typeof closeShiftSchema>;
 
-/** Form variant: the code is required up front when the closer is not admin. */
+/** Form variant: rupees as typed, and the code is required up front for non-admins. */
 export function closeShiftFormSchema(needsOtp: boolean) {
-  return closeShiftSchema.superRefine((values, ctx) => {
+  const form = closeShiftSchema.pick({ notes: true, otpCode: true }).extend({
+    actualCashRupees: z
+      .string()
+      .refine((value) => value.trim() !== "" && Number(value) >= 0, "Enter the cash you counted"),
+  });
+  return form.superRefine((values, ctx) => {
     if (needsOtp && !values.otpCode) {
       ctx.addIssue({
         code: "custom",
@@ -69,6 +77,8 @@ export function closeShiftFormSchema(needsOtp: boolean) {
     }
   });
 }
+
+export type CloseShiftFormValues = z.infer<ReturnType<typeof closeShiftFormSchema>>;
 
 export const shiftDefinitionSchema = z.object({
   id: idSchema,

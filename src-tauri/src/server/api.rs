@@ -22,7 +22,7 @@ use crate::services::{
 
 use super::auth::{bearer, lan_only, require_auth, AuthUser, ClientIp};
 use super::dispatch;
-use super::{notification_routes, roster_routes, sse};
+use super::{notification_routes, payment_routes, roster_routes, sse};
 use super::error::ApiError;
 
 #[derive(Debug, Deserialize)]
@@ -71,6 +71,12 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/notifications/unread-count", get(notification_routes::unread_count))
         .route("/notifications/{id}/read", post(notification_routes::mark_read))
         .route("/call-staff", post(notification_routes::call_staff))
+        .route("/payments", post(payment_routes::record))
+        .route("/payments/summary", get(payment_routes::summary))
+        .route("/payments/raast-qr", post(payment_routes::raast_qr))
+        .route("/payments/{id}/reverse", post(payment_routes::reverse))
+        .route("/charges/{id}/state", get(payment_routes::charge_state))
+        .route("/visits/{id}/payments", get(payment_routes::for_visit))
         .route("/roster", get(roster_routes::list).post(roster_routes::save))
         .route("/roster/bulk", post(roster_routes::bulk))
         .route("/roster/me", get(roster_routes::mine))

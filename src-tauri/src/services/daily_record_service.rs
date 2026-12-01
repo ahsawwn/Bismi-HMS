@@ -5,7 +5,9 @@ use rusqlite::Connection;
 
 use crate::db::{
     self,
-    repositories::{daily_record_repo, expense_repo, income_repo, salary_payment_repo},
+    repositories::{
+        daily_record_repo, expense_repo, income_repo, payment_repo, salary_payment_repo,
+    },
 };
 use crate::errors::AppError;
 use crate::models::daily_record::{
@@ -217,11 +219,13 @@ fn assemble(
     record: DailyRecord,
     date: &str,
 ) -> Result<DailyRecordDetail, AppError> {
+    let receipts_by_method = payment_repo::totals_for_date(connection, date)?;
     Ok(DailyRecordDetail {
         record,
         shifts: daily_record_repo::shifts(connection, date)?,
         open_shift_ids: daily_record_repo::open_shift_ids(connection, date)?,
-        charge_income_paise: daily_record_repo::charge_income_total(connection, date)?,
+        charge_income_paise: receipts_by_method.total(),
+        receipts_by_method,
         misc_income_paise: daily_record_repo::misc_income_total(connection, date)?,
         misc_income: income_repo::by_date(connection, date)?,
         expenses: expense_repo::by_date(connection, date)?,
@@ -647,6 +651,7 @@ mod tests {
                 description: "Paid cash".into(),
                 amount_paise: 10_000,
                 paid_method: Some("cash".into()),
+                paid_reference: None,
             },
             "tester",
         )
@@ -669,6 +674,7 @@ mod tests {
                 description: "Paid card".into(),
                 amount_paise: 5_000,
                 paid_method: Some("card".into()),
+                paid_reference: Some("A1".into()),
             },
             "tester",
         )
@@ -691,6 +697,7 @@ mod tests {
                 description: "Not paid".into(),
                 amount_paise: 7_000,
                 paid_method: Some("unpaid".into()),
+                paid_reference: None,
             },
             "tester",
         )
@@ -735,6 +742,7 @@ mod tests {
                 description: "Other date".into(),
                 amount_paise: 9_000,
                 paid_method: Some("cash".into()),
+                paid_reference: None,
             },
             "tester",
         )
