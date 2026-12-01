@@ -13,7 +13,7 @@ const _reconnectDelay = Duration(seconds: 5);
 
 /// Holds `/api/events` open while someone is signed in and the app is on
 /// screen. It keeps the connection indicator live and refreshes the lists when
-/// something arrives; background delivery is a later milestone.
+/// something arrives; alerts come from the background listener service.
 final eventStreamProvider = Provider<void>((ref) {
   final userId = ref.watch(
     authProvider.select((auth) => auth is SignedIn ? auth.user.id : null),

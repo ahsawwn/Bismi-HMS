@@ -35,6 +35,35 @@ cd flutter-app && flutter run         # dev, on a connected phone
 cd flutter-app && flutter test        # tests (and `flutter analyze`)
 ```
 
+## Flutter notifications
+
+Code: `flutter-app/lib/features/notifications/`.
+
+- **Service.** `listener_service.dart` is a `flutter_background_service` foreground service
+  ("Bismi Hospital — listening") in its own isolate. It reads the token from secure storage and
+  `server_url` from shared preferences, holds `GET /api/events?token=` open (`event_listener.dart`:
+  backoff 1s→60s) and is started/stopped by `alerts_controller.dart` on sign-in/logout. A rejected
+  session shows a "Signed out" notification and stops it. The SSE event has no `payload`; caller
+  and message come from `title`/`body`.
+- **Catch-up.** On every `ready`/`resync` it reads `GET /api/notifications` and delivers unread
+  rows above the last seen id. Missed staff calls ring only if under 2 minutes old.
+- **Type `specialUse`, not `dataSync`:** Android 15 forbids starting `dataSync` at boot and stops
+  it after 6 hours a day. Boot restart is the plugin's own `BootReceiver`; no custom receiver.
+- **Call UI.** `staff_call.dart` → `flutter_callkit_incoming`: 30s ring (`res/raw/staff_call.ogg`),
+  Acknowledge → `POST /api/notifications/{id}/read`; Dismiss and timeout leave it unread. The call
+  is shown twice on purpose: first the ringing notification, then (with "display over other
+  apps") `isFullScreen`, which only opens the screen and never rings by itself.
+- **Channels.** `bismi_general` (updates), `bismi_service` (the persistent notification),
+  `bismi_calls` (created, but callkit posts on its own hard-coded channel of the same name).
+- **Permissions.** Notifications are asked at launch, the battery exemption once, and
+  `PermissionBanner` stays up while notifications, full-screen intents or overlay are off. Without
+  overlay, a phone in use gets a heads-up whose Answer/Decline labels belong to Android.
+- **Android limits.** Force-stop: nothing arrives until the app is opened. Silent mode: no sound,
+  but screen and vibration (sent as an alarm, since callkit skips it). DND: may mute sound, and
+  its settings decide about vibration and the screen. Sessions last 12h, then calls stop.
+- **XOS (Infinix/Tecno) freezes the service anyway** — see `docs/mobile-setup.md`. Do not rely on
+  SSE alone for calls on those phones.
+
 ## Architecture
 
 ```
@@ -229,6 +258,9 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
     Flutter talks to the same Axum endpoints.** Do not add phone-only routes or fork the SPA for
     it. `isAndroidApp()` branches in React and `pdf_viewer.rs` / `native_notifications.rs` in
     Rust are leftovers of the earlier Android app.
+
+16. **staff_call uses flutter_callkit_incoming, everything else uses flutter_local_notifications —
+    do not mix channels.**
 
 ## Known tech debt
 
