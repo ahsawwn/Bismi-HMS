@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- The hospital server is a plain-http LAN address (http://{lan-ip}:3777), so
-     cleartext must be allowed. Port 3777 is never forwarded to the internet. -->
-<network-security-config>
-    <base-config cleartextTrafficPermitted="true" />
-</network-security-config>

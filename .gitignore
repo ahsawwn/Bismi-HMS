@@ -26,5 +26,11 @@ dist-ssr
 # Local side-by-side PDF comparison output
 artifacts/pdf-verification/
 
-# Locally built Android APKs for sideloading
-dist-apk/
+# Flutter app build output and APKs
+flutter-app/build/
+flutter-app/.dart_tool/
+flutter-app/android/.gradle/
+*.apk
+
+# Firebase service-account key (belongs in %APPDATA%, never here)
+fcm-key.json

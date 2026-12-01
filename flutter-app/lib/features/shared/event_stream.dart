@@ -1,0 +1,53 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/providers.dart';
+import '../auth/auth_controller.dart';
+import '../auth/auth_state.dart';
+import '../lab/lab_api.dart';
+import '../queue/queue_api.dart';
+
+const _reconnectDelay = Duration(seconds: 5);
+
+/// Holds `/api/events` open while someone is signed in and the app is on
+/// screen. It keeps the connection indicator live and refreshes the lists when
+/// something arrives; background delivery is a later milestone.
+final eventStreamProvider = Provider<void>((ref) {
+  final userId = ref.watch(
+    authProvider.select((auth) => auth is SignedIn ? auth.user.id : null),
+  );
+  if (userId == null) return;
+  final client = ref.watch(apiClientProvider);
+
+  StreamSubscription<Object?>? subscription;
+  Timer? retry;
+
+  void stop() {
+    retry?.cancel();
+    subscription?.cancel();
+    subscription = null;
+  }
+
+  void refresh() {
+    ref.invalidate(doctorQueueProvider);
+    ref.invalidate(labOrdersProvider);
+  }
+
+  void start() {
+    stop();
+    subscription = client.events().listen(
+      (_) => refresh(),
+      onError: (_) {},
+      onDone: () => retry = Timer(_reconnectDelay, start),
+    );
+  }
+
+  final lifecycle = AppLifecycleListener(onShow: start, onHide: stop);
+  start();
+  ref.onDispose(() {
+    lifecycle.dispose();
+    stop();
+  });
+});
