@@ -11,6 +11,9 @@ import '../auth/auth_state.dart';
 
 const pollInterval = Duration(seconds: 20);
 
+/// The server broadcasts no token events, so the queue polls as well.
+const queuePollInterval = Duration(seconds: 10);
+
 class QueueApi {
   const QueueApi(this._client);
 
@@ -37,6 +40,19 @@ class QueueApi {
         .where((group) => group.doctorId == doctorId)
         .firstOrNull;
   }
+
+  /// The next waiting token, or the current one again while a patient is in
+  /// consultation. Null when nobody is waiting.
+  Future<VisitToken?> callNext(int doctorId) async {
+    final json = await _client.post<Map<String, dynamic>?>('/call_next_token', {
+      'doctor_id': doctorId,
+      'business_date': await businessDate(),
+    });
+    return json == null ? null : VisitToken.fromJson(json);
+  }
+
+  Future<void> markDone(int tokenId) =>
+      _client.post<Object?>('/mark_token_done', {'id': tokenId});
 }
 
 final queueApiProvider = Provider<QueueApi>(
@@ -50,7 +66,7 @@ final doctorQueueProvider = FutureProvider.autoDispose<QueueGroup?>((ref) {
   );
   final api = ref.watch(queueApiProvider);
   if (doctorId == null) return null;
-  final timer = Timer(pollInterval, ref.invalidateSelf);
+  final timer = Timer(queuePollInterval, ref.invalidateSelf);
   ref.onDispose(timer.cancel);
   return api.doctorQueue(doctorId);
 });

@@ -1,0 +1,111 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../shared/api/api_exception.dart';
+import '../../shared/widgets/app_messages.dart';
+import '../auth/auth_controller.dart';
+import '../auth/auth_state.dart';
+import '../queue/queue_api.dart';
+import 'action_bar.dart';
+import 'consult_api.dart';
+import 'consult_controller.dart';
+import 'consult_form.dart';
+import 'draft_store.dart';
+import 'order_attempt.dart';
+import 'section_card.dart';
+
+class ConsultEditor extends ConsumerStatefulWidget {
+  const ConsultEditor({
+    super.key,
+    required this.visitId,
+    required this.tokenLabel,
+  });
+
+  final int visitId;
+  final String tokenLabel;
+
+  @override
+  ConsumerState<ConsultEditor> createState() => _ConsultEditorState();
+}
+
+class _ConsultEditorState extends ConsumerState<ConsultEditor> {
+  late final ConsultController _consult;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _consult = ConsultController(
+      api: ref.read(consultApiProvider),
+      store: ref.read(draftStoreProvider),
+      // Only a signed-in doctor with a profile has a token to open this from.
+      doctorId: (ref.read(authProvider) as SignedIn).user.doctorId!,
+      visitId: widget.visitId,
+      onFailure: _failed,
+    )..load();
+    _lifecycle = AppLifecycleListener(onHide: _consult.flush);
+  }
+
+  void _failed(Object error) => error is ConsultProblem
+      ? showMessage(error.message)
+      : showFailure(error, saving: _consult.kept);
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    _consult.dispose();
+    super.dispose();
+  }
+
+  Future<void> _saveDraft() async {
+    closeKeyboard();
+    if (await _consult.saveDraft(manual: true)) showMessage('Draft saved');
+  }
+
+  Future<void> _complete() async {
+    closeKeyboard();
+    final done = await _consult.complete();
+    if (done) showMessage('Consult complete · ${widget.tokenLabel}');
+    if (!mounted) return;
+    // Orders may have gone through even when completing did not.
+    ref
+      ..invalidate(visitLabOrdersProvider(widget.visitId))
+      ..invalidate(visitIvOrdersProvider(widget.visitId));
+    if (!done) return;
+    ref.invalidate(doctorQueueProvider);
+    context.go('/doctor/queue');
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: _consult,
+    builder: (context, _) {
+      if (_consult.loadError case final error?) {
+        return Center(
+          child: TextButton(
+            onPressed: _consult.load,
+            child: Text('${errorText(error)} Tap to retry.'),
+          ),
+        );
+      }
+      if (!_consult.loaded) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      return Column(
+        children: [
+          // Rebuilt when another device's changes replace what is shown.
+          Expanded(
+            child: ConsultForm(_consult, key: ValueKey(_consult.completedAt)),
+          ),
+          if (_consult.completedAt == null)
+            ConsultActionBar(
+              _consult,
+              onSaveDraft: _saveDraft,
+              onComplete: _complete,
+            ),
+        ],
+      );
+    },
+  );
+}

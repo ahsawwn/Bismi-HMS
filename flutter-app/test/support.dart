@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:bismi_staff/features/consult/draft_store.dart';
 import 'package:bismi_staff/features/notifications/staff_alerts.dart';
 import 'package:bismi_staff/app/providers.dart';
 import 'package:bismi_staff/features/connect/server_probe.dart';
@@ -120,6 +121,7 @@ Future<ProviderContainer> testContainer({
   String? serverUrl = 'http://10.0.0.5:3777',
   ServerProbe? probe,
   StaffAlerts? alerts,
+  DraftStore drafts = const SecureDraftStore(),
 }) async {
   SharedPreferences.setMockInitialValues({serverUrlKey: ?serverUrl});
   final prefs = await SharedPreferences.getInstance();
@@ -128,6 +130,7 @@ Future<ProviderContainer> testContainer({
     overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
       sessionStoreProvider.overrideWithValue(store),
+      draftStoreProvider.overrideWithValue(drafts),
       staffAlertsProvider.overrideWithValue(alerts ?? FakeStaffAlerts()),
       serverProbeProvider.overrideWithValue(probe ?? (_) async => false),
       apiClientProvider.overrideWith(
