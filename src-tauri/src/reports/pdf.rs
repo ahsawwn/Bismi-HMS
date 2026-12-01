@@ -257,12 +257,12 @@ impl PdfReport {
     /// Columns are given as relative widths; they are scaled to the content width.
     pub fn table(&mut self, headers: &[&str], rows: &[Vec<String>], widths: &[f32]) {
         let positions = self.column_positions(widths);
-        self.table_header(headers, &positions);
+        self.table_header(headers, &positions, 1.0);
         for (index, row) in rows.iter().enumerate() {
             if index % 2 == 1 {
                 self.row_band(&positions);
             }
-            self.write_row(row.clone(), &positions, 7.5, INK);
+            self.write_row(row.clone(), &positions, 7.5, INK, 1.0);
         }
     }
 
@@ -280,7 +280,7 @@ impl PdfReport {
     fn wrapped(&mut self, headers: &[&str], rows: &[Vec<String>], widths: &[f32], scale: f32) {
         let positions = self.column_positions(widths);
         let size = 7.5;
-        self.table_header(headers, &positions);
+        self.table_header(headers, &positions, scale);
         for (index, row) in rows.iter().enumerate() {
             let cells: Vec<Vec<String>> = row
                 .iter()
@@ -315,13 +315,13 @@ impl PdfReport {
         }
     }
 
-    fn table_header(&mut self, headers: &[&str], positions: &[(f32, f32)]) {
+    fn table_header(&mut self, headers: &[&str], positions: &[(f32, f32)], scale: f32) {
         self.ensure_space(16.0);
         let top = self.y.0;
         self.fill_rect(self.margin, top - 10.0, self.content_width, 10.0, ACCENT);
         self.y.0 = top - 7.0;
         let values: Vec<String> = headers.iter().map(|value| value.to_string()).collect();
-        self.write_row(values, positions, 8.0, WHITE);
+        self.write_row(values, positions, 8.0, WHITE, scale);
     }
 
     fn row_band(&mut self, _positions: &[(f32, f32)]) {
@@ -411,13 +411,14 @@ impl PdfReport {
         positions: &[(f32, f32)],
         size: f32,
         color: (f32, f32, f32),
+        scale: f32,
     ) {
         self.ensure_space(size + 2.0);
         for (index, cell) in cells.iter().enumerate() {
             let Some((x, width)) = positions.get(index) else {
                 break;
             };
-            let max_chars = chars_per_line(size, (width - 2.0).max(1.0)).max(4);
+            let max_chars = chars_per_line(size * scale, (width - 2.0).max(1.0)).max(4);
             let rendered = fit(cell, max_chars);
             self.write_colored_at(&rendered, size, *x, color);
         }
