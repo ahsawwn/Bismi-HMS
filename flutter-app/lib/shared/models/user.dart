@@ -14,6 +14,7 @@ abstract class User with _$User {
     @JsonKey(unknownEnumValue: UserRole.unknown) required UserRole role,
     required String roleLabel,
     int? doctorId,
+    int? staffId,
   }) = _User;
 
   factory User.fromJson(Map<String, dynamic> json) => _$UserFromJson(json);

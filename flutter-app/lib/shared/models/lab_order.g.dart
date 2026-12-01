@@ -34,3 +34,81 @@ const _$LabStatusEnumMap = {
   LabStatus.completed: 'completed',
   LabStatus.cancelled: 'cancelled',
 };
+
+_LabOrder _$LabOrderFromJson(Map<String, dynamic> json) => _LabOrder(
+  id: (json['id'] as num).toInt(),
+  visitId: (json['visitId'] as num).toInt(),
+  status: $enumDecode(_$LabStatusEnumMap, json['status']),
+  orderedAt: json['orderedAt'] as String,
+  items: (json['items'] as List<dynamic>)
+      .map((e) => LabItem.fromJson(e as Map<String, dynamic>))
+      .toList(),
+  patientName: json['patientName'] as String?,
+  completedAt: json['completedAt'] as String?,
+  notes: json['notes'] as String?,
+);
+
+Map<String, dynamic> _$LabOrderToJson(_LabOrder instance) => <String, dynamic>{
+  'id': instance.id,
+  'visitId': instance.visitId,
+  'status': _$LabStatusEnumMap[instance.status]!,
+  'orderedAt': instance.orderedAt,
+  'items': instance.items,
+  'patientName': instance.patientName,
+  'completedAt': instance.completedAt,
+  'notes': instance.notes,
+};
+
+_LabItem _$LabItemFromJson(Map<String, dynamic> json) => _LabItem(
+  id: (json['id'] as num).toInt(),
+  labTestId: (json['labTestId'] as num).toInt(),
+  testName: json['testName'] as String,
+  resultType: $enumDecode(_$LabResultTypeEnumMap, json['resultType']),
+  isCalculated: json['isCalculated'] as bool,
+  pendingInputs: (json['pendingInputs'] as List<dynamic>)
+      .map((e) => e as String)
+      .toList(),
+  resultValue: json['resultValue'] as String?,
+  resultNotes: json['resultNotes'] as String?,
+  completedAt: json['completedAt'] as String?,
+  refusedAt: json['refusedAt'] as String?,
+  refusedReason: json['refusedReason'] as String?,
+  referenceRange: json['referenceRange'] == null
+      ? null
+      : LabRange.fromJson(json['referenceRange'] as Map<String, dynamic>),
+);
+
+Map<String, dynamic> _$LabItemToJson(_LabItem instance) => <String, dynamic>{
+  'id': instance.id,
+  'labTestId': instance.labTestId,
+  'testName': instance.testName,
+  'resultType': _$LabResultTypeEnumMap[instance.resultType]!,
+  'isCalculated': instance.isCalculated,
+  'pendingInputs': instance.pendingInputs,
+  'resultValue': instance.resultValue,
+  'resultNotes': instance.resultNotes,
+  'completedAt': instance.completedAt,
+  'refusedAt': instance.refusedAt,
+  'refusedReason': instance.refusedReason,
+  'referenceRange': instance.referenceRange,
+};
+
+const _$LabResultTypeEnumMap = {
+  LabResultType.numeric: 'numeric',
+  LabResultType.text: 'text',
+  LabResultType.positiveNegative: 'positive_negative',
+};
+
+_LabRange _$LabRangeFromJson(Map<String, dynamic> json) => _LabRange(
+  minValue: (json['minValue'] as num?)?.toDouble(),
+  maxValue: (json['maxValue'] as num?)?.toDouble(),
+  textRange: json['textRange'] as String?,
+  unit: json['unit'] as String?,
+);
+
+Map<String, dynamic> _$LabRangeToJson(_LabRange instance) => <String, dynamic>{
+  'minValue': instance.minValue,
+  'maxValue': instance.maxValue,
+  'textRange': instance.textRange,
+  'unit': instance.unit,
+};

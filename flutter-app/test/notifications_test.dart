@@ -201,9 +201,18 @@ void main() {
       final alerts = FakeStaffAlerts();
       final container = await start(tester, alerts);
       expect(alerts.calls, ['start']);
-      await tester.tap(find.byTooltip('Log out'));
-      await tester.pump(const Duration(milliseconds: 100));
-      await tester.pump(const Duration(milliseconds: 500));
+      Future<void> tap(Finder target) async {
+        await tester.tap(target);
+        await tester.pump(const Duration(milliseconds: 100));
+        await tester.pump(const Duration(milliseconds: 500));
+      }
+
+      await tap(find.text('Profile'));
+      await tester.drag(find.byType(ListView), const Offset(0, -600));
+      await tester.pump();
+      await tap(find.text('Log out'));
+      expect(alerts.calls, ['start']);
+      await tap(find.widgetWithText(TextButton, 'Log out'));
       expect(alerts.calls, ['start', 'stop']);
       await stop(tester, container);
     });

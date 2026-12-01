@@ -1,16 +1,24 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../features/auth/profile_screen.dart';
 import '../features/consult/consult_screen.dart';
-import '../features/consult/current_consult_screen.dart';
 import '../features/lab/lab_completed_screen.dart';
+import '../features/lab/lab_order_screen.dart';
 import '../features/lab/lab_queue_screen.dart';
-import '../features/lab/lab_visit_screen.dart';
+import '../features/notifications/notification_center_api.dart';
+import '../features/notifications/notifications_screen.dart';
+import '../features/print_approvals/print_approvals_api.dart';
+import '../features/print_approvals/print_approvals_screen.dart';
+import '../features/profile/profile_screen.dart';
 import '../features/queue/doctor_queue_screen.dart';
 import '../shared/widgets/main_scaffold.dart';
 
 const _profile = NavDestination('Profile', Icons.person_outline);
+final _notifications = NavDestination(
+  'Notifications',
+  Icons.notifications_outlined,
+  badge: unreadBadgeProvider,
+);
 
 StatefulShellRoute _shell(Map<NavDestination, GoRoute> tabs) =>
     StatefulShellRoute.indexedStack(
@@ -31,9 +39,9 @@ final List<RouteBase> shellRoutes = [
       path: '/doctor/queue',
       builder: (_, _) => const DoctorQueueScreen(),
     ),
-    const NavDestination('Consult', Icons.medical_services_outlined): GoRoute(
-      path: '/doctor/consult',
-      builder: (_, _) => const CurrentConsultScreen(),
+    _notifications: GoRoute(
+      path: '/doctor/notifications',
+      builder: (_, _) => const NotificationsScreen(),
     ),
     _profile: GoRoute(
       path: '/doctor/profile',
@@ -45,9 +53,21 @@ final List<RouteBase> shellRoutes = [
       path: '/lab/queue',
       builder: (_, _) => const LabQueueScreen(),
     ),
+    NavDestination(
+      'Approvals',
+      Icons.print_outlined,
+      badge: pendingPrintCountProvider,
+    ): GoRoute(
+      path: '/lab/print-approvals',
+      builder: (_, _) => const PrintApprovalsScreen(),
+    ),
     const NavDestination('Completed', Icons.task_alt): GoRoute(
       path: '/lab/completed',
       builder: (_, _) => const LabCompletedScreen(),
+    ),
+    _notifications: GoRoute(
+      path: '/lab/notifications',
+      builder: (_, _) => const NotificationsScreen(),
     ),
     _profile: GoRoute(
       path: '/lab/profile',
@@ -60,8 +80,8 @@ final List<RouteBase> shellRoutes = [
         ConsultScreen(visitId: int.parse(state.pathParameters['visitId']!)),
   ),
   GoRoute(
-    path: '/lab/visit/:visitId',
+    path: '/lab/order/:orderId',
     builder: (_, state) =>
-        LabVisitScreen(visitId: int.parse(state.pathParameters['visitId']!)),
+        LabOrderScreen(orderId: int.parse(state.pathParameters['orderId']!)),
   ),
 ];

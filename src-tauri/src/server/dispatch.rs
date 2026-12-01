@@ -831,6 +831,24 @@ mod tests {
 
     use super::*;
 
+    /// `with_aliases` sends both spellings of a key, so a serde alias on the
+    /// field makes it a duplicate and every HTTP call fails.
+    #[test]
+    fn one_time_code_inputs_parse_from_http_payloads() {
+        let envelope = |input: Value| serde_json::json!({ "input": input });
+        let otp: CreateShiftCloseOtp =
+            parse(&envelope(serde_json::json!({ "userId": 7 }))).expect("otp");
+        assert_eq!(otp.user_id, 7);
+        let out: CheckOut =
+            parse(&envelope(serde_json::json!({ "otpCode": "123456" }))).expect("check out");
+        assert_eq!(out.otp_code, "123456");
+        let close: CloseShift = parse(&envelope(serde_json::json!({
+            "shiftId": 1, "actualCashPaise": 0, "notes": null, "otpCode": "123456"
+        })))
+        .expect("close shift");
+        assert_eq!(close.otp_code.as_deref(), Some("123456"));
+    }
+
     /// Matrix tests run as a local (loopback) client.
     fn call(
         state: &AppState,

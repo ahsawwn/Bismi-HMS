@@ -20,3 +20,25 @@ String waitText(String since, {DateTime? now}) {
 String isoDate(DateTime date) =>
     '${date.year}-${date.month.toString().padLeft(2, '0')}-'
     '${date.day.toString().padLeft(2, '0')}';
+
+/// "09:14" on this phone's clock.
+String clockText(String stamp) {
+  final at = parseServerTime(stamp);
+  if (at == null) return '';
+  return '${at.hour.toString().padLeft(2, '0')}:'
+      '${at.minute.toString().padLeft(2, '0')}';
+}
+
+const _months = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', //
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+/// "09:14" for today, "30 Nov, 09:14" before that.
+String dateClockText(String stamp, {DateTime? now}) {
+  final at = parseServerTime(stamp);
+  if (at == null) return '';
+  final clock = clockText(stamp);
+  if (isoDate(at) == isoDate(now ?? DateTime.now())) return clock;
+  return '${at.day} ${_months[at.month - 1]}, $clock';
+}

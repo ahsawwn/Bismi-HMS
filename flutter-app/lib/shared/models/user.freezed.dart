@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$User {
 
- int get id; String get username; String get fullName;@JsonKey(unknownEnumValue: UserRole.unknown) UserRole get role; String get roleLabel; int? get doctorId;
+ int get id; String get username; String get fullName;@JsonKey(unknownEnumValue: UserRole.unknown) UserRole get role; String get roleLabel; int? get doctorId; int? get staffId;
 /// Create a copy of User
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $UserCopyWith<User> get copyWith => _$UserCopyWithImpl<User>(this as User, _$ide
 @override
 bool operator ==(Object other) {
   final _this = this as User;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is User&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.username, _this.username) || other.username == _this.username)&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.roleLabel, _this.roleLabel) || other.roleLabel == _this.roleLabel)&&(identical(other.doctorId, _this.doctorId) || other.doctorId == _this.doctorId));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is User&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.username, _this.username) || other.username == _this.username)&&(identical(other.fullName, _this.fullName) || other.fullName == _this.fullName)&&(identical(other.role, _this.role) || other.role == _this.role)&&(identical(other.roleLabel, _this.roleLabel) || other.roleLabel == _this.roleLabel)&&(identical(other.doctorId, _this.doctorId) || other.doctorId == _this.doctorId)&&(identical(other.staffId, _this.staffId) || other.staffId == _this.staffId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as User;
-  return Object.hash(runtimeType,_this.id,_this.username,_this.fullName,_this.role,_this.roleLabel,_this.doctorId);
+  return Object.hash(runtimeType,_this.id,_this.username,_this.fullName,_this.role,_this.roleLabel,_this.doctorId,_this.staffId);
 }
 
 @override
 String toString() {
   final _this = this as User;
-  return 'User(id: ${_this.id}, username: ${_this.username}, fullName: ${_this.fullName}, role: ${_this.role}, roleLabel: ${_this.roleLabel}, doctorId: ${_this.doctorId})';
+  return 'User(id: ${_this.id}, username: ${_this.username}, fullName: ${_this.fullName}, role: ${_this.role}, roleLabel: ${_this.roleLabel}, doctorId: ${_this.doctorId}, staffId: ${_this.staffId})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $UserCopyWith<$Res>  {
   factory $UserCopyWith(User value, $Res Function(User) _then) = _$UserCopyWithImpl;
 @useResult
 $Res call({
- int id, String username, String fullName,@JsonKey(unknownEnumValue: UserRole.unknown) UserRole role, String roleLabel, int? doctorId
+ int id, String username, String fullName,@JsonKey(unknownEnumValue: UserRole.unknown) UserRole role, String roleLabel, int? doctorId, int? staffId
 });
 
 
@@ -71,7 +71,7 @@ class _$UserCopyWithImpl<$Res>
 
 /// Create a copy of User
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? username = null,Object? fullName = null,Object? role = null,Object? roleLabel = null,Object? doctorId = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? username = null,Object? fullName = null,Object? role = null,Object? roleLabel = null,Object? doctorId = freezed,Object? staffId = freezed,}) {
   return _then(User(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,username: null == username ? _self.username : username // ignore: cast_nullable_to_non_nullable
@@ -79,6 +79,7 @@ as String,fullName: null == fullName ? _self.fullName : fullName // ignore: cast
 as String,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
 as UserRole,roleLabel: null == roleLabel ? _self.roleLabel : roleLabel // ignore: cast_nullable_to_non_nullable
 as String,doctorId: freezed == doctorId ? _self.doctorId : doctorId // ignore: cast_nullable_to_non_nullable
+as int?,staffId: freezed == staffId ? _self.staffId : staffId // ignore: cast_nullable_to_non_nullable
 as int?,
   ));
 }
@@ -164,10 +165,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String username,  String fullName, @JsonKey(unknownEnumValue: UserRole.unknown)  UserRole role,  String roleLabel,  int? doctorId)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  String username,  String fullName, @JsonKey(unknownEnumValue: UserRole.unknown)  UserRole role,  String roleLabel,  int? doctorId,  int? staffId)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _User() when $default != null:
-return $default(_that.id,_that.username,_that.fullName,_that.role,_that.roleLabel,_that.doctorId);case _:
+return $default(_that.id,_that.username,_that.fullName,_that.role,_that.roleLabel,_that.doctorId,_that.staffId);case _:
   return orElse();
 
 }
@@ -185,10 +186,10 @@ return $default(_that.id,_that.username,_that.fullName,_that.role,_that.roleLabe
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String username,  String fullName, @JsonKey(unknownEnumValue: UserRole.unknown)  UserRole role,  String roleLabel,  int? doctorId)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  String username,  String fullName, @JsonKey(unknownEnumValue: UserRole.unknown)  UserRole role,  String roleLabel,  int? doctorId,  int? staffId)  $default,) {final _that = this;
 switch (_that) {
 case _User():
-return $default(_that.id,_that.username,_that.fullName,_that.role,_that.roleLabel,_that.doctorId);case _:
+return $default(_that.id,_that.username,_that.fullName,_that.role,_that.roleLabel,_that.doctorId,_that.staffId);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -205,10 +206,10 @@ return $default(_that.id,_that.username,_that.fullName,_that.role,_that.roleLabe
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String username,  String fullName, @JsonKey(unknownEnumValue: UserRole.unknown)  UserRole role,  String roleLabel,  int? doctorId)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  String username,  String fullName, @JsonKey(unknownEnumValue: UserRole.unknown)  UserRole role,  String roleLabel,  int? doctorId,  int? staffId)?  $default,) {final _that = this;
 switch (_that) {
 case _User() when $default != null:
-return $default(_that.id,_that.username,_that.fullName,_that.role,_that.roleLabel,_that.doctorId);case _:
+return $default(_that.id,_that.username,_that.fullName,_that.role,_that.roleLabel,_that.doctorId,_that.staffId);case _:
   return null;
 
 }
@@ -220,7 +221,7 @@ return $default(_that.id,_that.username,_that.fullName,_that.role,_that.roleLabe
 @JsonSerializable()
 
 class _User implements User {
-  const _User({required this.id, required this.username, required this.fullName, @JsonKey(unknownEnumValue: UserRole.unknown) required this.role, required this.roleLabel, this.doctorId});
+  const _User({required this.id, required this.username, required this.fullName, @JsonKey(unknownEnumValue: UserRole.unknown) required this.role, required this.roleLabel, this.doctorId, this.staffId});
   factory _User.fromJson(Map<String, dynamic> json) => _$UserFromJson(json);
 
 @override final  int id;
@@ -229,6 +230,7 @@ class _User implements User {
 @override@JsonKey(unknownEnumValue: UserRole.unknown) final  UserRole role;
 @override final  String roleLabel;
 @override final  int? doctorId;
+@override final  int? staffId;
 
 /// Create a copy of User
 /// with the given fields replaced by the non-null parameter values.
@@ -243,18 +245,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _User&&(identical(other.id, id) || other.id == id)&&(identical(other.username, username) || other.username == username)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.role, role) || other.role == role)&&(identical(other.roleLabel, roleLabel) || other.roleLabel == roleLabel)&&(identical(other.doctorId, doctorId) || other.doctorId == doctorId));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _User&&(identical(other.id, id) || other.id == id)&&(identical(other.username, username) || other.username == username)&&(identical(other.fullName, fullName) || other.fullName == fullName)&&(identical(other.role, role) || other.role == role)&&(identical(other.roleLabel, roleLabel) || other.roleLabel == roleLabel)&&(identical(other.doctorId, doctorId) || other.doctorId == doctorId)&&(identical(other.staffId, staffId) || other.staffId == staffId));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,username,fullName,role,roleLabel,doctorId);
+    return Object.hash(runtimeType,id,username,fullName,role,roleLabel,doctorId,staffId);
 }
 
 @override
 String toString() {
-    return 'User(id: $id, username: $username, fullName: $fullName, role: $role, roleLabel: $roleLabel, doctorId: $doctorId)';
+    return 'User(id: $id, username: $username, fullName: $fullName, role: $role, roleLabel: $roleLabel, doctorId: $doctorId, staffId: $staffId)';
 }
 
 
@@ -265,7 +267,7 @@ abstract mixin class _$UserCopyWith<$Res> implements $UserCopyWith<$Res> {
   factory _$UserCopyWith(_User value, $Res Function(_User) _then) = __$UserCopyWithImpl;
 @override @useResult
 $Res call({
- int id, String username, String fullName,@JsonKey(unknownEnumValue: UserRole.unknown) UserRole role, String roleLabel, int? doctorId
+ int id, String username, String fullName,@JsonKey(unknownEnumValue: UserRole.unknown) UserRole role, String roleLabel, int? doctorId, int? staffId
 });
 
 
@@ -282,7 +284,7 @@ class __$UserCopyWithImpl<$Res>
 
 /// Create a copy of User
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? username = null,Object? fullName = null,Object? role = null,Object? roleLabel = null,Object? doctorId = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? username = null,Object? fullName = null,Object? role = null,Object? roleLabel = null,Object? doctorId = freezed,Object? staffId = freezed,}) {
   return _then(_User(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,username: null == username ? _self.username : username // ignore: cast_nullable_to_non_nullable
@@ -290,6 +292,7 @@ as String,fullName: null == fullName ? _self.fullName : fullName // ignore: cast
 as String,role: null == role ? _self.role : role // ignore: cast_nullable_to_non_nullable
 as UserRole,roleLabel: null == roleLabel ? _self.roleLabel : roleLabel // ignore: cast_nullable_to_non_nullable
 as String,doctorId: freezed == doctorId ? _self.doctorId : doctorId // ignore: cast_nullable_to_non_nullable
+as int?,staffId: freezed == staffId ? _self.staffId : staffId // ignore: cast_nullable_to_non_nullable
 as int?,
   ));
 }

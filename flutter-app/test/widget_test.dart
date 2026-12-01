@@ -149,6 +149,7 @@ void main() {
     );
     expect(find.text('Lab Patient'), findsOneWidget);
     expect(find.text('Visit #12 · 3 tests'), findsOneWidget);
+    expect(find.text('Approvals'), findsOneWidget);
     await stop(tester, container);
   });
 

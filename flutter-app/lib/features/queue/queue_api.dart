@@ -9,8 +9,6 @@ import '../../shared/time.dart';
 import '../auth/auth_controller.dart';
 import '../auth/auth_state.dart';
 
-const pollInterval = Duration(seconds: 20);
-
 /// The server broadcasts no token events, so the queue polls as well.
 const queuePollInterval = Duration(seconds: 10);
 

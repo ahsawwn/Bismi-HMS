@@ -53,14 +53,12 @@ pub struct ShiftCloseOtp {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CreateShiftCloseOtp {
-    #[serde(alias = "user_id")]
     pub user_id: i64,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CheckOut {
-    #[serde(alias = "otp_code")]
     pub otp_code: String,
 }
 
