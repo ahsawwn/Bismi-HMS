@@ -56,7 +56,7 @@ applies.
 | Doctor | `/doctor/queue` (Doctor Queue) | Doctor Manual | Emergency Procedures, Checklists |
 | Lab | `/labs` (Lab Queue) | Lab Manual | Emergency Procedures, Checklists |
 | Pharmacy | `/pharmacy` (Main Pharmacy) | Pharmacy Manual | Checklists |
-| Accountant | `/dashboard` (Dashboard) | Admin Manual §8 (Finance) | Checklists |
+| Accountant | `/dashboard` (Dashboard) | Admin Manual §7 (Finance) | Checklists |
 
 ---
 
@@ -64,8 +64,8 @@ applies.
 
 Manuals refer to each other by manual name and section number, for example:
 
-- “see Reception Manual §2.3”
-- “see Admin Manual §5.1”
+- “see Reception Manual §3.4”
+- “see Admin Manual §6.2”
 - “see FAQ §3 (error codes)”
 
 Section numbers are local to each manual. The number after `§` is the section number
@@ -128,8 +128,8 @@ Do not place real patient data in screenshots. Use a training patient.
 | --- | --- |
 | New button or renamed label | The manual for that role |
 | New error code | `08-faq.md` error table |
-| New settings tab | Admin Manual §4 |
-| New role or capability | Admin Manual §3 and this index |
+| New settings tab | Admin Manual §1 |
+| New role or capability | Admin Manual §4 and this index |
 | New emergency contact | Emergency Procedures, all `Contact:` lines |
 | New daily duty | `07-daily-checklists.md` |
 

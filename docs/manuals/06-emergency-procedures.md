@@ -141,10 +141,7 @@ admit.
 ![Screenshot: Admit patient dialog with patient, bed, doctor, and linked visit](screenshots/placeholder.png)
 
 **Note:** If no bed is available, the **Admit patient** button is disabled. Escalate to
-the nursing in-charge; do not create a bed just to bypass the block.
-
-**Note:** `SHIFT_HAS_OPEN_VISITS` means the visit cannot be closed yet. Finish the
-clinical record first.
+the nursing in-charge. An administrator can add beds in **Settings → Wards & Beds**.
 
 `Contact: ______`
 

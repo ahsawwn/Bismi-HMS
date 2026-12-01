@@ -242,8 +242,8 @@ visible to finance and must be settled before the day is finalised.
 3. Select the delete icon on that line.
 4. Read **Delete charge?** and confirm.
 
-Only an administrator or an authorised role can delete. If the delete icon is not
-shown, ask the administrator.
+Only an administrator can delete. If the delete icon is not shown, ask the
+administrator.
 
 **Do not** add a negative charge to correct a mistake. Delete the wrong charge and add
 the correct one.
@@ -297,6 +297,7 @@ If the patient returns, create a new visit.
 3. Confirm.
 
 Reopen only when the supervisor approves it. The action is recorded in the audit log.
+If the **Reopen** button is not shown, ask an administrator to reopen the visit.
 
 ---
 

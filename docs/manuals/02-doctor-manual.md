@@ -201,7 +201,7 @@ Prescriptions are written from the doctor queue and sent to reception for printi
 
 ### 5.1 Open the prescription form
 
-1. In **My queue**, select **Send Rx** on the patient's row.
+1. In **My queue**, select **Prescribe** on the patient's row.
 2. The prescription dialog opens.
 3. The doctor is filled from your login where available. Do not re-enter it.
 
@@ -228,9 +228,9 @@ from it and shown read-only. Check them before saving.
 ### 5.4 Save and send
 
 1. Select **Save prescription**.
-2. A prescription record is created for the visit.
-3. Select **Send Rx** again if the prescription needs to be printed; the document
-   appears in reception's **Print inbox**.
+2. The prescription record is created for the visit.
+3. Select **Send Rx** on the queue row to send the saved prescription to reception.
+4. The document appears in reception's **Print inbox**.
 
 **Note:** Do not write a prescription in the consultation Advice field only. Use the
 prescription form so pharmacy and reception can read it.
