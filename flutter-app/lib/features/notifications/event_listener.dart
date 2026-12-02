@@ -22,6 +22,7 @@ class EventListener {
     required this.onEvent,
     required this.lastSeenId,
     required this.saveLastSeenId,
+    this.wakeId,
     this.wait = Future<void>.delayed,
   });
 
@@ -30,6 +31,10 @@ class EventListener {
   final Future<void> Function(NotificationEvent event) onEvent;
   final Future<void> Function(int id) saveLastSeenId;
   final Future<void> Function(Duration delay) wait;
+
+  /// The call a push woke the phone for. It rings whatever the phone's clock
+  /// says: the push itself expires after a minute.
+  final int? wakeId;
 
   /// The highest row handled; null until the first connection.
   int? lastSeenId;
@@ -87,8 +92,9 @@ class EventListener {
       if (event == null || (known != null && event.id <= known)) continue;
       await _saw(event.id);
       // The first connection only records where the list stands.
-      if (known == null || row['readAt'] != null) continue;
-      if (event.isStaffCall && !_isRecent(row['createdAt'])) continue;
+      final woken = event.id == wakeId;
+      if ((known == null && !woken) || row['readAt'] != null) continue;
+      if (event.isStaffCall && !woken && !_isRecent(row['createdAt'])) continue;
       _caughtUp[event.id] = event.body;
       await onEvent(event);
     }

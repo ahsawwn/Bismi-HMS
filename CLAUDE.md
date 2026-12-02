@@ -61,12 +61,21 @@ Code: `flutter-app/lib/features/notifications/`.
   and message come from `title`/`body`.
 - **Catch-up.** On every `ready`/`resync` it reads `GET /api/notifications` and delivers unread
   rows above the last seen id. Missed staff calls ring only if under 2 minutes old.
+- **Push wake.** `push_wake.dart` (`firebase_messaging`). The phone registers its token with
+  `POST /api/push/register` on sign-in and resume. For each staff call the server pushes only a
+  notification id; the push makes the listener reconnect, and catch-up rings that call. Ringing
+  stays in the listener, so a call that also arrives over SSE rings once. Needs
+  `flutter-app/android/app/google-services.json` (git-ignored; Firebase Android app
+  `com.bismicomplex.bismi_staff`), `fcm-key.json` beside the database, and internet on the server
+  and the phone. Without the file push is simply off.
 - **Type `specialUse`, not `dataSync`:** Android 15 forbids starting `dataSync` at boot and stops
   it after 6 hours a day. Boot restart is the plugin's own `BootReceiver`; no custom receiver.
 - **Call UI.** `staff_call.dart` → `flutter_callkit_incoming`: 30s ring (`res/raw/staff_call.ogg`),
   Acknowledge → `POST /api/notifications/{id}/read`; Dismiss and timeout leave it unread. The call
   is shown twice on purpose: first the ringing notification, then (with "display over other
   apps") `isFullScreen`, which only opens the screen and never rings by itself.
+- **No Telecom.** The manifest removes `MANAGE_OWN_CALLS`. With it the plugin registers a call
+  shown twice as two phone calls and one keeps ringing in Android's phone system. Keep it removed.
 - **Channels.** `bismi_general` (updates), `bismi_service` (the persistent notification),
   `bismi_calls` (created, but callkit posts on its own hard-coded channel of the same name).
 - **Permissions.** Notifications are asked at launch, the battery exemption once, and
@@ -76,7 +85,7 @@ Code: `flutter-app/lib/features/notifications/`.
   but screen and vibration (sent as an alarm, since callkit skips it). DND: may mute sound, and
   its settings decide about vibration and the screen. Sessions last 12h, then calls stop.
 - **XOS (Infinix/Tecno) freezes the service anyway** — see `docs/mobile-setup.md`. Do not rely on
-  SSE alone for calls on those phones.
+  SSE alone for calls on those phones; push wake is what reaches them.
 
 ## Flutter lab, attendance and notification center
 

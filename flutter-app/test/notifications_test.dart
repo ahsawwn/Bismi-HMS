@@ -103,7 +103,8 @@ void main() {
       waits = [];
     });
 
-    EventListener listener({int? lastSeenId}) => EventListener(
+    EventListener listener({int? lastSeenId, int? wakeId}) => EventListener(
+      wakeId: wakeId,
       client: ApiClient(
         baseUrl: 'http://10.0.0.5:3777',
         session: SessionHolder()..token = 't',
@@ -144,6 +145,23 @@ void main() {
       expect(delivered, isEmpty);
     });
 
+    test(
+      'a push rings its call whatever the clock says, but only once',
+      () async {
+        const old = Duration(minutes: 5);
+        server
+          ..rows = [row(14, age: old), row(13, age: old)]
+          ..streams.add(ready);
+        await listener(lastSeenId: 12, wakeId: 14).run();
+        expect(delivered, [14]);
+
+        // Already delivered over the stream (and perhaps dismissed).
+        server.streams.add(ready);
+        await listener(lastSeenId: 14, wakeId: 14).run();
+        expect(delivered, [14]);
+      },
+    );
+
     test('a reconnect delivers what was missed, once', () async {
       server
         ..rows = [
@@ -164,17 +182,19 @@ void main() {
 
     Future<ProviderContainer> start(
       WidgetTester tester,
-      FakeStaffAlerts alerts,
-    ) async {
-      server = FakeServer()
-        ..routes['/auth/session'] = (
-          200,
-          {
-            'hasUsers': true,
-            'currentUser': userJson('doctor', doctorId: 2),
-            'mustChangePassword': false,
-          },
-        );
+      FakeStaffAlerts alerts, {
+      (int, Object?)? register,
+    }) async {
+      server = FakeServer();
+      if (register != null) server.routes['/push/register'] = register;
+      server.routes['/auth/session'] = (
+        200,
+        {
+          'hasUsers': true,
+          'currentUser': userJson('doctor', doctorId: 2),
+          'mustChangePassword': false,
+        },
+      );
       final container = await testContainer(
         server: server,
         store: MemorySessionStore(storedSession('doctor', doctorId: 2)),
@@ -195,6 +215,35 @@ void main() {
       await tester.pumpWidget(const SizedBox());
       container.dispose();
       await tester.pump(const Duration(seconds: 1));
+    }
+
+    testWidgets('registers the phone for pushes', (tester) async {
+      final alerts = FakeStaffAlerts(token: 'device-1');
+      final container = await start(tester, alerts);
+      final sent = server.requests.where((r) => r.path == '/push/register');
+      expect(sent.single.data, {'deviceToken': 'device-1'});
+      await stop(tester, container);
+    });
+
+    for (final (name, reply, warning) in [
+      ('old server', (404, {'code': 'NOT_FOUND', 'message': 'x'}), 'too old'),
+      ('server without key', (200, {'pushEnabled': false}), 'fcm-key.json'),
+      ('server with push', (200, {'pushEnabled': true}), null),
+    ]) {
+      testWidgets('push warning: $name', (tester) async {
+        final alerts = FakeStaffAlerts(token: 'device-1');
+        final container = await start(tester, alerts, register: reply);
+        await tester.pump();
+        final banner = find.textContaining('ring while the phone is locked');
+        expect(banner, warning == null ? findsNothing : findsOneWidget);
+        if (warning != null) {
+          expect(find.textContaining(warning), findsOneWidget);
+          await tester.tap(find.text('Hide'));
+          await tester.pump();
+          expect(banner, findsNothing);
+        }
+        await stop(tester, container);
+      });
     }
 
     testWidgets('listens while signed in and stops on logout', (tester) async {

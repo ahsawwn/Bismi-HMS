@@ -6,6 +6,7 @@ import 'package:permission_handler/permission_handler.dart' show Permission;
 
 import 'listener_service.dart';
 import 'notification_channels.dart';
+import 'push_wake.dart';
 
 /// The UI's handle on notifications. Tests replace it.
 abstract interface class StaffAlerts {
@@ -21,6 +22,10 @@ abstract interface class StaffAlerts {
   Future<void> requestBatteryExemption();
   Future<void> openSettings();
 
+  /// This phone's push address; null when push is off.
+  Future<String?> deviceToken();
+  Stream<String> get deviceTokenChanges;
+
   /// A staff call was acknowledged while the UI is alive.
   Stream<void> get acknowledged;
 }
@@ -31,6 +36,7 @@ class AndroidStaffAlerts implements StaffAlerts {
   /// Before `runApp`: the service refuses to start without its channel.
   static Future<void> setUp() async {
     await setUpNotificationChannels();
+    await PushWake.setUp();
     await FlutterBackgroundService().configure(
       iosConfiguration: IosConfiguration(autoStart: false),
       androidConfiguration: AndroidConfiguration(
@@ -90,6 +96,12 @@ class AndroidStaffAlerts implements StaffAlerts {
 
   @override
   Future<void> openSettings() => permissions.openAppSettings();
+
+  @override
+  Future<String?> deviceToken() => PushWake.deviceToken();
+
+  @override
+  Stream<String> get deviceTokenChanges => PushWake.deviceTokenChanges;
 
   @override
   Stream<void> get acknowledged => _service.on(acknowledgedEvent);

@@ -16,6 +16,9 @@
     <!-- flutter_callkit_incoming asks for these; staff calls carry no voice or video. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove"/>
     <uses-permission android:name="android.permission.CAMERA" tools:node="remove"/>
+    <!-- Without it the plugin leaves Android's phone system alone. With it, showing a
+         call twice (staff_call.dart) registers it twice and one copy rings forever. -->
+    <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" tools:node="remove"/>
     <!-- The LAN server is plain HTTP unless TLS is set up (docs/lan-setup.md).
          Backups are off so the session never leaves the phone. -->
     <application

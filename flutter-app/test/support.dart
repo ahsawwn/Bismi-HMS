@@ -80,7 +80,10 @@ class FakeStaffAlerts implements StaffAlerts {
     this.fullScreen = true,
     this.overlay = true,
     this.battery = true,
+    this.token,
   });
+
+  final String? token;
 
   bool notifications;
   bool fullScreen;
@@ -110,6 +113,10 @@ class FakeStaffAlerts implements StaffAlerts {
   Future<void> requestBatteryExemption() async => calls.add('battery');
   @override
   Future<void> openSettings() async => calls.add('settings');
+  @override
+  Future<String?> deviceToken() async => token;
+  @override
+  Stream<String> get deviceTokenChanges => const Stream.empty();
   @override
   Stream<void> get acknowledged => const Stream.empty();
 }
