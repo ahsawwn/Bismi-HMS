@@ -2,6 +2,7 @@ import { Clock, Droplets, FlaskConical, Printer } from "lucide-react";
 
 import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { Skeleton } from "@/shared/components/ui/skeleton";
+import { TrolleyStatusCard } from "@/features/pharmacy/trolley/components/TrolleyStatusCard";
 import { DoctorTokensCard } from "./components/DoctorTokensCard";
 import { StatTile } from "./components/StatTile";
 import { useOwnerOps } from "./hooks/useOwnerOps";
@@ -38,6 +39,7 @@ export default function OwnerPage() {
             <StatTile icon={Printer} label="Prints awaiting approval" value={ops.data.printPending} />
             <StatTile icon={Droplets} label="IV drips running" value={ops.data.ivRunning} hint="Tracking arrives with IV module" />
           </div>
+          <TrolleyStatusCard />
           <DoctorTokensCard doctors={ops.data.doctors} />
         </>
       )}

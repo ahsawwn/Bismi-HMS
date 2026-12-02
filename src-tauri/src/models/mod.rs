@@ -33,3 +33,4 @@ pub mod staff;
 pub mod user;
 pub mod visit;
 pub mod roster;
+pub mod trolley;

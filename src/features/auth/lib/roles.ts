@@ -17,6 +17,8 @@ export const PRESCRIBER_ROLES: readonly Role[] = ["admin", "reception", "doctor"
 export const LAB_READ_ROLES: readonly Role[] = ["admin", "reception", "doctor", "lab"];
 export const LAB_ROLES: readonly Role[] = ["admin", "lab"];
 export const PHARMACY_ROLES: readonly Role[] = ["admin", "pharmacy"];
+/** Emergency trolley: backend TROLLEY_ROLES (pharmacy or desk capability). */
+export const TROLLEY_ROLES: readonly Role[] = ["admin", "reception", "pharmacy"];
 export const QUEUE_ROLES: readonly Role[] = ["admin", "reception"];
 export const DOCTOR_QUEUE_ROLES: readonly Role[] = ["admin", "doctor"];
 
@@ -38,6 +40,7 @@ const LAB_ADMIN_PATHS = [
 ];
 const DESK_PATHS = ["/print-inbox", "/attendance", "/roster"];
 const IPD_PATHS = ["/ipd"];
+const TROLLEY_PATHS = ["/pharmacy/trolley"];
 const PHARMACY_PATHS = ["/pharmacy"];
 const QUEUE_PATHS = ["/queue"];
 const DOCTOR_QUEUE_PATHS = ["/doctor/queue"];
@@ -65,6 +68,7 @@ export function rolesForPath(pathname: string): readonly Role[] {
   if (matches(path, LAB_PATHS)) return LAB_READ_ROLES;
   if (matches(path, DESK_PATHS)) return DESK_ROLES;
   if (matches(path, IPD_PATHS)) return CLINICAL_READ_ROLES;
+  if (matches(path, TROLLEY_PATHS)) return TROLLEY_ROLES;
   if (matches(path, PHARMACY_PATHS)) return PHARMACY_ROLES;
   if (matches(path, QUEUE_PATHS)) return QUEUE_ROLES;
   if (matches(path, DOCTOR_QUEUE_PATHS)) return DOCTOR_QUEUE_ROLES;

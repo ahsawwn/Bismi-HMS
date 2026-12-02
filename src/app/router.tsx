@@ -34,6 +34,10 @@ const PatientsPage = lazyWithRetry(() => import("@/features/patients/PatientsPag
 const PaymentsPage = lazyWithRetry(() => import("@/features/payments/PaymentsPage"));
 const PayrollPage = lazyWithRetry(() => import("@/features/payroll/PayrollPage"));
 const PharmacyPage = lazyWithRetry(() => import("@/features/pharmacy/PharmacyPage"));
+const TrolleyPage = lazyWithRetry(() => import("@/features/pharmacy/trolley/TrolleyPage"));
+const TrolleyActivityPage = lazyWithRetry(
+  () => import("@/features/pharmacy/trolley/TrolleyActivityPage"),
+);
 const PrintApprovalsPage = lazyWithRetry(() => import("@/features/print-requests/PrintApprovalsPage"));
 const PrintInboxPage = lazyWithRetry(() => import("@/features/print-requests/PrintInboxPage"));
 const PdfTemplateEditorPage = lazyWithRetry(
@@ -104,6 +108,8 @@ export const router = createBrowserRouter([
               { path: "owner", element: <OwnerPage /> },
               { path: "ipd", element: <IpdPage /> },
               { path: "pharmacy", element: <PharmacyPage /> },
+              { path: "pharmacy/trolley", element: <TrolleyPage /> },
+              { path: "pharmacy/trolley/activity", element: <TrolleyActivityPage /> },
               { path: "invoices", element: <InvoicesPage /> },
               { path: "payments", element: <PaymentsPage /> },
               { path: "dashboard", element: <DashboardPage /> },

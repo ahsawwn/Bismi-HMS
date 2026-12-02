@@ -90,7 +90,9 @@ impl From<AppError> for ApiError {
             | "CHARGE_VOIDED"
             | "VISIT_HAS_PAYMENTS"
             | "PAYMENT_ALREADY_REVERSED"
-            | "PAYMENT_IS_REVERSAL" => StatusCode::CONFLICT,
+            | "PAYMENT_IS_REVERSAL"
+            | "TROLLEY_ITEM_EXISTS"
+            | "BATCH_EXPIRY_MISMATCH" => StatusCode::CONFLICT,
             "VALIDATION_ERROR"
             | "INVALID_ARGUMENT"
             | "SHIFT_CLOSED"
@@ -118,6 +120,11 @@ impl From<AppError> for ApiError {
             | "SAME_BED"
             | "DOCTOR_INACTIVE"
             | "DOCTOR_NOT_ON_DUTY"
+            | "EXPIRY_NOT_FUTURE"
+            | "TROLLEY_ITEM_INACTIVE"
+            | "BATCH_EXPIRED"
+            | "BATCH_NOT_EXPIRED"
+            | "NOTHING_TO_DISPOSE"
             | "VISIT_PATIENT_MISMATCH"
             | "OTP_INVALID"
             | "OTP_REQUIRED" => StatusCode::BAD_REQUEST,
@@ -166,5 +173,12 @@ mod tests {
         );
         assert_eq!(domain("INVALID_PASSWORD").status, StatusCode::UNAUTHORIZED);
         assert_eq!(domain("ACCOUNT_INACTIVE").status, StatusCode::FORBIDDEN);
+    }
+
+    #[test]
+    fn trolley_refusals_are_client_errors() {
+        assert_eq!(domain("BATCH_EXPIRED").status, StatusCode::BAD_REQUEST);
+        assert_eq!(domain("EXPIRY_NOT_FUTURE").status, StatusCode::BAD_REQUEST);
+        assert_eq!(domain("BATCH_EXPIRY_MISMATCH").status, StatusCode::CONFLICT);
     }
 }

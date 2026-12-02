@@ -154,6 +154,20 @@ pub fn add_charge(
     input: CreateVisitCharge,
     actor: &str,
 ) -> Result<VisitCharge, AppError> {
+    let mut connection = db::open(db_path)?;
+    let transaction = connection.transaction()?;
+    let charge = add_charge_in(&transaction, input, actor)?;
+    transaction.commit()?;
+    Ok(charge)
+}
+
+/// Adds a charge inside the caller's transaction (the emergency trolley bills
+/// a visit this way), with the same guards and audit as `add_charge`.
+pub fn add_charge_in(
+    connection: &Connection,
+    input: CreateVisitCharge,
+    actor: &str,
+) -> Result<VisitCharge, AppError> {
     require_id(input.visit_id)?;
     if !matches!(
         input.category.as_str(),
@@ -169,12 +183,10 @@ pub fn add_charge(
     if input.amount_paise < 0 {
         return Err(AppError::Validation("amount cannot be negative".into()));
     }
-    let mut connection = db::open(db_path)?;
-    assert_money_mutable_on(&connection, input.visit_id)?;
-    let transaction = connection.transaction()?;
-    let charge = visit_repo::add_charge(&transaction, &input)?;
+    assert_money_mutable_on(connection, input.visit_id)?;
+    let charge = visit_repo::add_charge(connection, &input)?;
     audit_service::record_in(
-        &transaction,
+        connection,
         "visit_charge.create",
         "visit_charge",
         Some(&charge.id.to_string()),
@@ -188,7 +200,7 @@ pub fn add_charge(
         // A free charge owes nothing, so there is no payment to record.
         if charge.amount_paise > 0 {
             payment_service::record_in(
-                &transaction,
+                connection,
                 RecordPayment {
                     charge_id: charge.id,
                     amount_paise: charge.amount_paise,
@@ -200,9 +212,8 @@ pub fn add_charge(
             )?;
         }
     }
-    let charge = visit_repo::find_charge(&transaction, charge.id)?
+    let charge = visit_repo::find_charge(connection, charge.id)?
         .ok_or_else(|| AppError::NotFound("created charge".into()))?;
-    transaction.commit()?;
     Ok(charge)
 }
 

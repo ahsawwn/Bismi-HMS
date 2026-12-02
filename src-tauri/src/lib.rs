@@ -80,6 +80,9 @@ use crate::commands::pharmacy::{
     create_pharmacy_item, list_pharmacy_items, list_pharmacy_movements, pharmacy_low_stock_count,
     record_pharmacy_movement, update_pharmacy_item,
 };
+use crate::commands::trolley::{
+    list_trolley_items, get_trolley_item, create_trolley_item, update_trolley_item, deactivate_trolley_item, restock_trolley, consume_from_trolley, dispose_trolley_stock, trolley_low_stock, trolley_expiring_soon, trolley_status, trolley_activity, list_trolley_sources, list_trolley_visit_options, seed_trolley_items,
+};
 use crate::commands::prescriptions::{
     create_prescription, delete_prescription, get_prescription, list_patient_prescriptions,
     list_prescriptions, update_prescription,
@@ -247,6 +250,21 @@ pub fn run() {
             update_pharmacy_item,
             record_pharmacy_movement,
             list_pharmacy_movements,
+            list_trolley_items,
+            get_trolley_item,
+            create_trolley_item,
+            update_trolley_item,
+            deactivate_trolley_item,
+            restock_trolley,
+            consume_from_trolley,
+            dispose_trolley_stock,
+            trolley_low_stock,
+            trolley_expiring_soon,
+            trolley_status,
+            trolley_activity,
+            list_trolley_sources,
+            list_trolley_visit_options,
+            seed_trolley_items,
             list_lab_tests,
             create_lab_test,
             update_lab_test,
