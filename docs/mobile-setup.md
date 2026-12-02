@@ -96,3 +96,12 @@ the process was frozen and its sockets destroyed between 4 and about 45 seconds 
 the screen. Calls sent after that did not ring. On unfreeze the app reconnects and rings calls
 under 2 minutes old; older ones stay unread. XOS settings (auto-start, allowing background
 activity, locking the app in Recents) have not been tested.
+
+Push wake (FCM) gets past the freeze: with the process frozen and its sockets destroyed, a Call
+Staff rang full screen 4–5 seconds later, both with the phone in use and locked (3 calls, same
+phone, 2026-12-01). Each was made within seconds of the freeze; hours of idling are untested. Setup:
+
+1. Firebase console → project `bismi-complex-hospital` → add an Android app with package name
+   `com.bismicomplex.bismi_staff` (the existing `com.bismi.hospital` app is the old Tauri one).
+2. Save its `google-services.json` in `flutter-app/android/app/` and rebuild the APK.
+3. Run the server with `fcm-key.json` in `%APPDATA%/bismi-complex-hospital/` and restart it.

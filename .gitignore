@@ -34,3 +34,6 @@ flutter-app/android/.gradle/
 
 # Firebase service-account key (belongs in %APPDATA%, never here)
 fcm-key.json
+releases
+docs/android-keystore-password.txt
+flutter-app/android/build/

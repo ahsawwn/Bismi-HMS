@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'alert_permissions.dart';
+import 'push_status.dart';
 import 'staff_alerts.dart';
 
 /// Stays on screen while the phone would hide or shrink a staff call, and asks
@@ -15,6 +16,7 @@ class PermissionBanner extends ConsumerStatefulWidget {
 
 class _PermissionBannerState extends ConsumerState<PermissionBanner> {
   late final AppLifecycleListener _lifecycle;
+  bool _pushWarningHidden = false;
 
   @override
   void initState() {
@@ -82,6 +84,28 @@ class _PermissionBannerState extends ConsumerState<PermissionBanner> {
         'Allow display over other apps so calls fill the screen while the '
         'phone is in use',
         alerts.requestOverlay,
+      );
+    }
+    final push = ref.watch(pushStatusProvider);
+    final pushWarning = switch (push) {
+      PushStatus.serverTooOld =>
+        'The hospital server is too old to wake this phone. Calls may not '
+            'ring while the phone is locked. Ask admin to update the server.',
+      PushStatus.serverKeyMissing =>
+        'The hospital server has push switched off (no fcm-key.json). Calls '
+            'may not ring while the phone is locked. Tell admin.',
+      _ => null,
+    };
+    if (pushWarning != null && !_pushWarningHidden) {
+      return MaterialBanner(
+        content: Text(pushWarning),
+        leading: const Icon(Icons.phonelink_erase_outlined),
+        actions: [
+          TextButton(
+            onPressed: () => setState(() => _pushWarningHidden = true),
+            child: const Text('Hide'),
+          ),
+        ],
       );
     }
     return const SizedBox.shrink();

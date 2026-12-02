@@ -2,12 +2,15 @@ use std::collections::HashMap;
 
 use axum::body::Bytes;
 use axum::extract::{Path, Query, State};
+use axum::http::HeaderMap;
 use axum::{Extension, Json};
+use serde::Deserialize;
 use serde_json::{Map, Value};
 
 use crate::db::AppState;
+use crate::services::push_service;
 
-use super::auth::{AuthUser, ClientIp};
+use super::auth::{bearer, AuthUser, ClientIp};
 use super::dispatch;
 use super::error::ApiError;
 
@@ -65,6 +68,23 @@ pub async fn call_staff(
 ) -> Result<Json<Value>, ApiError> {
     let args = serde_json::from_slice::<Value>(&body)?;
     call(&state, &user, ip, "call_staff", args)
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RegisterPhone {
+    device_token: String,
+}
+
+/// Called by the Android listener, never by the SPA, so it has no command.
+pub async fn register_phone(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Result<Json<Value>, ApiError> {
+    let input = serde_json::from_slice::<RegisterPhone>(&body)?;
+    let enabled = push_service::register(&state.db_path, bearer(&headers)?, &input.device_token)?;
+    Ok(Json(serde_json::json!({ "pushEnabled": enabled })))
 }
 
 fn call(

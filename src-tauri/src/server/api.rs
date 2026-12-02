@@ -72,6 +72,7 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/notifications/unread-count", get(notification_routes::unread_count))
         .route("/notifications/{id}/read", post(notification_routes::mark_read))
         .route("/call-staff", post(notification_routes::call_staff))
+        .route("/push/register", post(notification_routes::register_phone))
         .route("/payments", post(payment_routes::record))
         .route("/payments/summary", get(payment_routes::summary))
         .route("/payments/raast-qr", post(payment_routes::raast_qr))

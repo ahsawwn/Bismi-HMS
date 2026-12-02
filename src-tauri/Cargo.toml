@@ -1,6 +1,6 @@
 [package]
 name = "bismi-complex-hospital"
-version = "0.1.0"
+version = "0.1.1"
 description = "Bismi Complex Hospital desktop app"
 authors = ["Bismi Complex Hospital"]
 edition = "2021"
@@ -35,6 +35,8 @@ tokio = { version = "1", features = ["net", "rt-multi-thread", "macros", "sync",
 futures-util = { version = "0.3", default-features = false }
 evalexpr = "12"
 tauri-plugin-http = "2"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+ring = "0.17"
 base64 = "0.22"
 qrcode = { version = "0.14", default-features = false }
 png = "0.18"

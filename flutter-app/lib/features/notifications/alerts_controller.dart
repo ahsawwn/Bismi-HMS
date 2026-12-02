@@ -9,6 +9,7 @@ import '../auth/auth_state.dart';
 import '../connect/server_url.dart';
 import 'alert_permissions.dart';
 import 'listener_service.dart' show lastAcknowledgedKey;
+import 'push_status.dart';
 import 'staff_alerts.dart';
 
 final scaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
@@ -56,13 +57,39 @@ final alertsControllerProvider = Provider<void>((ref) {
     );
   }
 
+  // Lets the server wake this phone when the system has frozen the listener.
+  Future<void> register([String? changed]) async {
+    final client = ref.read(apiClientProvider);
+    final token = changed ?? await alerts.deviceToken();
+    if (token == null || !ref.mounted) return;
+    final status = ref.read(pushStatusProvider.notifier);
+    try {
+      final response = await client.post<Object?>('/push/register', {
+        'deviceToken': token,
+      });
+      if (ref.mounted) status.registered(response);
+    } on Exception catch (error) {
+      // Tried again on the next resume.
+      debugPrint('push: phone not registered ($error)');
+      if (ref.mounted) status.failed(error);
+    }
+  }
+
   unawaited(alerts.startListening());
+  unawaited(register());
   final subscription = alerts.acknowledged.listen((_) => confirm());
   // Accepting a call may have just started the app.
-  final lifecycle = AppLifecycleListener(onResume: confirm);
+  final lifecycle = AppLifecycleListener(
+    onResume: () {
+      unawaited(confirm());
+      unawaited(register());
+    },
+  );
+  final tokens = alerts.deviceTokenChanges.listen(register);
   unawaited(confirm());
   ref.onDispose(() {
     subscription.cancel();
+    tokens.cancel();
     lifecycle.dispose();
   });
 });

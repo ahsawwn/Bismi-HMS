@@ -23,6 +23,7 @@ pub mod pdf_template_repo;
 pub mod pharmacy_repo;
 pub mod prescription_repo;
 pub mod print_request_repo;
+pub mod push_token_repo;
 pub mod record_repo;
 pub mod report_repo;
 pub mod role_repo;

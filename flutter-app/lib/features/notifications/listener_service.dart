@@ -18,6 +18,9 @@ const stopCommand = 'stop';
 const reloadCommand = 'reload';
 const acknowledgedEvent = 'acknowledged';
 
+/// The notification a push asked for, read on the next reload.
+const wakeIdKey = 'notifications.wake_id';
+
 /// Set when a call is accepted, so a UI that starts afterwards can say so.
 const lastAcknowledgedKey = 'notifications.last_acknowledged';
 
@@ -78,6 +81,10 @@ class _ListenerService {
     if (generation != _generation || _stopping) return;
     if (session == null || serverUrl == null) return stop();
 
+    final wakeId = prefs.getInt(wakeIdKey);
+    if (wakeId != null) await prefs.remove(wakeIdKey);
+    if (generation != _generation || _stopping) return;
+
     final client = ApiClient(
       baseUrl: serverUrl,
       session: SessionHolder()..token = session.token,
@@ -90,6 +97,7 @@ class _ListenerService {
       onEvent: _deliver,
       lastSeenId: prefs.getInt(seenKey),
       saveLastSeenId: (id) => prefs.setInt(seenKey, id),
+      wakeId: wakeId,
     );
     _client = client;
     _listener = listener;

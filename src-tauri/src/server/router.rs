@@ -46,6 +46,11 @@ pub async fn serve(state: AppState, dist: PathBuf, port: u16) -> Result<(), io::
         state.db_path.clone(),
         state.events.clone(),
     ));
+    // Wakes phones whose background listener is frozen.
+    tokio::spawn(crate::services::push_service::run(
+        state.db_path.clone(),
+        state.events.clone(),
+    ));
     let app = Router::new()
         .nest(
             "/api",
