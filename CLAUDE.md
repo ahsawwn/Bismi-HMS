@@ -220,6 +220,26 @@ Lab reports show prior results for numeric and pos-neg tests. Priors up to 5 yea
   `lab.prior_results_count` (1–10, default 3), read through `get_print_preferences`.
 - **Never on the lab entry screens** (web or Flutter): history would bias the technician.
 
+## Emergency trolley
+
+Emergency trolley is a third inventory stream with strict batch/expiry tracking. All restocks require
+batch + future expiry. Consuming expired batch is blocked. Migration 030 (v34).
+
+- **Own tables, never `pharmacy_items`.** `trolley_items` (par list: min/par, no stock column),
+  `trolley_stock` (one row per item + batch, `qty >= 0`), `trolley_consumption`, `trolley_restocks`.
+- **Restock is the only way in.** It deducts the main-pharmacy item through
+  `pharmacy_service::record_movement_in` (adjustment, reason `trolley-restock: …`) in the same
+  transaction and copies the pharmacy batch onto `trolley_restocks` for traceability. A batch number
+  already on the trolley must keep its expiry (`BATCH_EXPIRY_MISMATCH`). Never auto-restock.
+- **Out:** consume (`emergency`/`routine`) or dispose. Usable stock excludes expired batches; expired
+  ones are disposed whole with notes (`expired-disposal`), never consumed. A visit-linked use adds a
+  `pharmacy` charge at the source item's sale price via `visit_service::add_charge_in` (open visit in
+  an open shift only); without a visit a patient name is required and nothing is billed.
+- **Roles:** `TROLLEY_ROLES` = pharmacy or desk capability (admin, reception, pharmacy); seeding the
+  12 common items is admin-only. Expiry windows: `trolley.expiry_warning_days` (90) and
+  `trolley.expiry_critical_days` (30), Settings → Pharmacy.
+- **Night pharmacy** is still a "coming soon" sidebar row with no tables; the trolley does not depend on it.
+
 ## Role matrix (6 roles)
 
 The canonical roles are in `src-tauri/src/auth.rs`. The frontend mirror (route gating only)
@@ -228,14 +248,14 @@ is in `src/features/auth/lib/roles.ts`. Never change role definitions casually.
 | Role | Sees / can do | Lands on |
 | --- | --- | --- |
 | admin | Everything: settings, users, audit, backup, shift close (no OTP)/delete, all deletions/corrections | `/` |
-| reception | Front desk (queue, visits, patients), open shift, close shift with an OTP, attendance board + OTP issuing, add charges, IPD admit, finance reads. No deletes. | `/queue` |
+| reception | Front desk (queue, visits, patients), open shift, close shift with an OTP, attendance board + OTP issuing, add charges, IPD admit, emergency trolley, finance reads. No deletes. | `/queue` |
 | doctor | Clinical only: doctor desk (own tokens), visits/patients read, consultations, prescriptions, lab orders, IPD read. **No money.** | `/doctor/queue` |
 | lab | Lab orders/results/refusals, test catalog, and lab-led patient intake with a billing handoff to reception. **No money.** | `/labs` |
-| pharmacy | Pharmacy items, stock movements, low-stock | `/pharmacy` |
+| pharmacy | Pharmacy items, stock movements, low-stock, emergency trolley | `/pharmacy` |
 | accountant | Dashboard, invoices, income, expenses, payroll, daily records, reports | `/dashboard` |
 
 The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL_READ_ROLES`,
-`PRESCRIBER_ROLES`, `LAB_ROLES`, `LAB_READ_ROLES`, `PHARMACY_ROLES`, `QUEUE_ROLES`, `CONSULT_ROLES`
+`PRESCRIBER_ROLES`, `LAB_ROLES`, `LAB_READ_ROLES`, `PHARMACY_ROLES`, `TROLLEY_ROLES`, `QUEUE_ROLES`, `CONSULT_ROLES`
 and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 
 ## Code conventions
@@ -319,6 +339,8 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 | Print request notifications (pending, approved, rejected) | `print_request_service.rs` → `services/lab_notifications.rs`; SPA `print-requests/components/LabReportPrintDialog.tsx` |
 | Notification → page, nav badges | `features/notifications/lib/notificationTarget.ts`, `app/layouts/useNavBadges.ts`; Flutter `notification_tile.dart` → `notificationRoute` |
 | De-duplicating enqueue (`payload.mergeKey`, 10-min window) | `notification_worker::enqueue_or_merge` |
+| Emergency trolley (items, batches, restock, consume, dispose, activity) | `src-tauri/src/services/trolley_service.rs` (+ `trolley_service/`); SQL `db/repositories/trolley_*_repo.rs`; UI `src/features/pharmacy/trolley/` (`/pharmacy/trolley`, `/pharmacy/trolley/activity`) |
+| Trolley settings + seed button, owner status card | `settings/components/TrolleySettingsCard.tsx`; `pharmacy/trolley/components/TrolleyStatusCard.tsx` on `/owner` |
 | Payments ledger (record, reverse, void, summaries) | `src-tauri/src/services/payment_service.rs`; SQL in `db/repositories/payment_repo.rs` |
 | Raast QR payload + PNG | `src-tauri/src/services/raast_qr.rs` |
 | Collect / void / history UI, `/payments` page | `visits/components/CollectPaymentDialog.tsx`; `src/features/payments/` |

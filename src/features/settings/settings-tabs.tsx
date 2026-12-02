@@ -78,7 +78,7 @@ export const SETTINGS_TABS: SettingsTab[] = [
   tab("external-labs", "Lab & Pharmacy", "External Labs", TestTubes, "External labs",
     "Partner laboratories for send-out tests.", <ExternalLabsSettingsTab />),
   tab("pharmacy", "Lab & Pharmacy", "Pharmacy", Pill, "Pharmacy",
-    "The main pharmacy item catalog.", <PharmacySettingsTab />),
+    "The main pharmacy item catalog and the emergency trolley.", <PharmacySettingsTab />),
   tab("night-pharmacy", "Lab & Pharmacy", "Night Pharmacy", MoonStar, "Night pharmacy",
     "Default stock levels for the night pharmacy.", <NightPharmacySettingsTab />),
 

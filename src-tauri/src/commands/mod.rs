@@ -19,6 +19,7 @@ pub mod payments;
 pub mod payroll;
 pub mod pdf;
 pub mod pharmacy;
+pub mod trolley;
 pub mod prescriptions;
 pub mod print_requests;
 pub mod printing;

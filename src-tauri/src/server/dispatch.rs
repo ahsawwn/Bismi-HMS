@@ -19,7 +19,7 @@ use crate::services::{
     dashboard_service, doctor_service, expense_service, income_service, invoice_service,
     ipd_service, iv_service, lab_intake_service, lab_service, notification_center_service,
     notification_service, otp_service,
-    owner_service, patient_service, patient_summary_service, payment_service, pdf_save_service, pdf_template_service, pharmacy_service,
+    owner_service, patient_service, patient_summary_service, payment_service, pdf_save_service, pdf_template_service, pharmacy_service, trolley_service,
     prescription_service, print_request_service, queue_service, raast_qr, reception_service,
     report_service,
     roster_service,
@@ -471,6 +471,41 @@ pub fn call(
             arg_optional_i64(&args, "itemId")?,
         )),
 
+        // Emergency trolley.
+        "list_trolley_items" => ok(trolley_service::list_items(db, true)),
+        "get_trolley_item" => ok(trolley_service::get_item_with_batches(db, arg_i64(&args, "id")?)),
+        "create_trolley_item" => ok(trolley_service::create_item(db, parse(&args)?, &user.username)),
+        "update_trolley_item" => ok(trolley_service::update_item(
+            db,
+            arg_i64(&args, "id")?,
+            parse(&args)?,
+            &user.username,
+        )),
+        "deactivate_trolley_item" => ok(trolley_service::deactivate_item(
+            db,
+            arg_i64(&args, "id")?,
+            &user.username,
+        )),
+        "restock_trolley" => ok(trolley_service::restock(db, parse(&args)?, trolley_actor(user))),
+        "consume_from_trolley" => ok(trolley_service::consume(db, parse(&args)?, trolley_actor(user))),
+        "dispose_trolley_stock" => ok(trolley_service::dispose_expired(
+            db,
+            parse(&args)?,
+            trolley_actor(user),
+        )),
+        "trolley_low_stock" => ok(trolley_service::low_stock(db)),
+        "trolley_expiring_soon" => ok(trolley_service::expiring_soon(db)),
+        "trolley_status" => ok(trolley_service::status(db)),
+        "trolley_activity" => ok(trolley_service::activity(
+            db,
+            arg_optional_string(&args, "dateFrom")?,
+            arg_optional_string(&args, "dateTo")?,
+            arg_optional_i64(&args, "limit")?,
+        )),
+        "list_trolley_sources" => ok(trolley_service::list_sources(db)),
+        "list_trolley_visit_options" => ok(trolley_service::list_visit_options(db)),
+        "seed_trolley_items" => ok(trolley_service::seed_common_items(db, &user.username)),
+
         // Prescriptions.
         "list_prescriptions" => ok(prescription_service::list_for_visit_for(
             db,
@@ -731,6 +766,10 @@ pub fn call(
 
         _ => Err(ApiError::not_found()),
     }
+}
+
+fn trolley_actor(user: &SessionUser) -> trolley_service::Actor<'_> {
+    trolley_service::Actor { id: Some(user.id), name: &user.username }
 }
 
 fn ok<T: Serialize>(result: Result<T, AppError>) -> Result<Value, ApiError> {

@@ -16,6 +16,7 @@ import {
   Pill,
   Printer,
   Receipt,
+  Siren,
   Stethoscope,
   UserCheck,
   UserRound,
@@ -156,9 +157,17 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     label: "Pharmacy",
     icon: Pill,
-    roles: ["admin", "pharmacy"],
+    // Reception sees only the trolley: `rolesForPath` hides the other rows.
+    roles: ["admin", "reception", "pharmacy"],
     items: [
       { to: "/pharmacy", label: "Main Pharmacy", shortLabel: "Pharmacy", icon: Pill },
+      {
+        to: "/pharmacy/trolley",
+        label: "Emergency Trolley",
+        shortLabel: "Trolley",
+        icon: Siren,
+        detailPaths: ["/pharmacy/trolley"],
+      },
       {
         to: "/pharmacy/night",
         label: "Night Pharmacy",

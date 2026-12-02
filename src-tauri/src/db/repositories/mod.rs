@@ -37,3 +37,7 @@ pub mod token_repo;
 pub mod user_repo;
 pub mod visit_repo;
 pub mod roster_repo;
+pub mod trolley_activity_repo;
+pub mod trolley_batch_repo;
+pub mod trolley_repo;
+pub mod trolley_stock_repo;

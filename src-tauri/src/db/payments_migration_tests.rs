@@ -148,8 +148,8 @@ fn dropping_the_ledger_restores_the_legacy_totals() {
     let connection = db::open(&path).expect("open");
     connection
         .execute_batch(
-            // Version 32 (patient registration) sits on top and goes first.
-            "DROP TABLE patient_views; ALTER TABLE patients DROP COLUMN imported_at;              DROP TABLE payments; PRAGMA user_version = 30;",
+            // Version 34 (emergency trolley) and 32 (patient registration) sit on top and go first.
+            "DROP TABLE trolley_restocks; DROP TABLE trolley_consumption; DROP TABLE trolley_stock;              DROP TABLE trolley_items; DROP TABLE patient_views; ALTER TABLE patients DROP COLUMN imported_at;              DROP TABLE payments; PRAGMA user_version = 30;",
         )
         .expect("roll back");
     assert_eq!(legacy_totals(&connection), before);

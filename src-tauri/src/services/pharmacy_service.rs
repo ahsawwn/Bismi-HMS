@@ -73,6 +73,20 @@ pub fn record_movement(
     input: CreatePharmacyMovement,
     actor: &str,
 ) -> Result<PharmacyMovement, AppError> {
+    let mut connection = db::open(db_path)?;
+    let transaction = connection.transaction()?;
+    let movement = record_movement_in(&transaction, input, actor)?;
+    transaction.commit()?;
+    Ok(movement)
+}
+
+/// The one stock path for main pharmacy items, run inside the caller's
+/// transaction. The emergency trolley restocks through it (an adjustment).
+pub fn record_movement_in(
+    connection: &rusqlite::Connection,
+    input: CreatePharmacyMovement,
+    actor: &str,
+) -> Result<PharmacyMovement, AppError> {
     if input.item_id <= 0 {
         return Err(AppError::Validation("itemId must be positive".into()));
     }
@@ -103,29 +117,27 @@ pub fn record_movement(
     validate_optional(input.supplier.as_deref(), 100, "supplier")?;
     validate_optional(input.reason.as_deref(), 300, "reason")?;
 
-    let mut connection = db::open(db_path)?;
     if let Some(visit_id) = input.visit_id {
-        visit_service::assert_not_cancelled_on(&connection, visit_id)?;
+        visit_service::assert_not_cancelled_on(connection, visit_id)?;
     }
-    let item = pharmacy_repo::find_item(&connection, input.item_id)?
+    let item = pharmacy_repo::find_item(connection, input.item_id)?
         .ok_or_else(|| AppError::NotFound(format!("pharmacy item {}", input.item_id)))?;
     if !item.active {
         return Err(AppError::Validation(format!("{} is inactive", item.name)));
     }
-    let business_date = shift_repo::open_business_date(&connection)?
+    let business_date = shift_repo::open_business_date(connection)?
         .unwrap_or_else(|| Local::now().format("%Y-%m-%d").to_string());
-    daily_record_repo::assert_not_finalized(&connection, &business_date)?;
-    let active_shift_id = shift_repo::active(&connection)?.map(|shift| shift.id);
+    daily_record_repo::assert_not_finalized(connection, &business_date)?;
+    let active_shift_id = shift_repo::active(connection)?.map(|shift| shift.id);
     let total_paise = input.qty_change.unsigned_abs() as i64 * input.unit_price_paise;
 
-    let transaction = connection.transaction()?;
-    pharmacy_repo::adjust_stock(&transaction, input.item_id, input.qty_change)?;
+    pharmacy_repo::adjust_stock(connection, input.item_id, input.qty_change)?;
     let movement =
-        pharmacy_repo::create_movement(&transaction, input.item_id, &input, total_paise)?;
+        pharmacy_repo::create_movement(connection, input.item_id, &input, total_paise)?;
     match input.kind.as_str() {
         "purchase" => {
             let expense = expense_repo::create(
-                &transaction,
+                connection,
                 &CreateExpense {
                     shift_id: active_shift_id,
                     category: "supplies".into(),
@@ -135,7 +147,7 @@ pub fn record_movement(
                 },
             )?;
             audit_service::record_in(
-                &transaction,
+                connection,
                 "expense.create",
                 "expense",
                 Some(&expense.id.to_string()),
@@ -148,7 +160,7 @@ pub fn record_movement(
         }
         "sale" => {
             let income = income_repo::create(
-                &transaction,
+                connection,
                 &CreateIncome {
                     source: "pharmacy".into(),
                     description: format!("Pharmacy sale: {}", item.name),
@@ -158,7 +170,7 @@ pub fn record_movement(
                 },
             )?;
             audit_service::record_in(
-                &transaction,
+                connection,
                 "income.create",
                 "income",
                 Some(&income.id.to_string()),
@@ -172,7 +184,7 @@ pub fn record_movement(
         _ => {}
     }
     audit_service::record_in(
-        &transaction,
+        connection,
         "pharmacy.movement",
         "pharmacy_movement",
         Some(&movement.id.to_string()),
@@ -182,7 +194,6 @@ pub fn record_movement(
         ),
         Some(actor),
     )?;
-    transaction.commit()?;
     Ok(movement)
 }
 
