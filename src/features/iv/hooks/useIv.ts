@@ -10,12 +10,14 @@ import {
   listPendingIvRecordings,
   listVisitIvRecordings,
 } from "../api/ivApi";
+import { getIvSlipData } from "../api/ivSlipApi";
 
 export const ivKeys = {
   all: ["iv"] as const,
   pending: () => [...ivKeys.all, "pending"] as const,
   patient: (patientId: number) => [...ivKeys.all, "patient", patientId] as const,
   visit: (visitId: number) => [...ivKeys.all, "visit", visitId] as const,
+  slip: (visitId: number) => [...ivKeys.all, "slip", visitId] as const,
 };
 
 export function usePendingIvRecordings(enabled = true) {
@@ -30,6 +32,15 @@ export function useVisitIvRecordings(visitId: number, enabled = true) {
   return useQuery({
     queryKey: ivKeys.visit(visitId),
     queryFn: () => listVisitIvRecordings(visitId),
+    enabled: enabled && Number.isInteger(visitId) && visitId > 0,
+  });
+}
+
+/** Slip contents, including the verification code the pharmacy checks against. */
+export function useIvSlip(visitId: number, enabled = true) {
+  return useQuery({
+    queryKey: ivKeys.slip(visitId),
+    queryFn: () => getIvSlipData(visitId),
     enabled: enabled && Number.isInteger(visitId) && visitId > 0,
   });
 }

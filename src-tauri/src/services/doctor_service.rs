@@ -29,6 +29,14 @@ pub fn update(db_path: &Path, id: i64, input: UpdateDoctor) -> Result<Doctor, Ap
             "default fee cannot be negative".into(),
         ));
     }
+    let mut input = input;
+    input.pmdc_number = input
+        .pmdc_number
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty());
+    if input.pmdc_number.as_ref().is_some_and(|value| value.len() > 40) {
+        return Err(AppError::Validation("PMDC number must be at most 40 characters".into()));
+    }
     doctor_repo::update(&db::open(db_path)?, id, &input)
 }
 
@@ -136,11 +144,13 @@ mod tests {
                 specialty: None,
                 default_fee_paise: 35_000,
                 active: false,
+                pmdc_number: Some(" 12345-P ".into()),
             },
         )
         .expect("update");
         assert_eq!(updated.default_fee_paise, 35_000);
         assert!(!updated.active);
+        assert_eq!(updated.pmdc_number.as_deref(), Some("12345-P"));
         assert!(!deactivate(&path, doctor.id).expect("deactivate").active);
         std::fs::remove_file(path).ok();
     }

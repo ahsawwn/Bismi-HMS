@@ -171,13 +171,13 @@ fn build(connection: &Connection, visit_id: i64) -> Result<ThermalDoc, AppError>
     Ok(doc)
 }
 
-fn display_date(value: &str) -> String {
+pub(crate) fn display_date(value: &str) -> String {
     NaiveDate::parse_from_str(value, "%Y-%m-%d")
         .map(|date| date.format("%d %b %Y").to_string())
         .unwrap_or_else(|_| value.to_owned())
 }
 
-fn display_time(value: Option<&str>) -> String {
+pub(crate) fn display_time(value: Option<&str>) -> String {
     let Some(value) = value else {
         return "-".into();
     };

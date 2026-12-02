@@ -6,6 +6,9 @@ import { toast } from "sonner";
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { canAccess, DESK_ROLES } from "@/features/auth/lib/roles";
 import { useAuth } from "@/features/auth/providers/AuthProvider";
+import { IvOrdersCard } from "@/features/iv/components/IvOrdersCard";
+import { PrintIvSlipButton } from "@/features/iv/components/PrintIvSlipButton";
+import { useVisitIvRecordings } from "@/features/iv/hooks/useIv";
 import { LabsCard } from "@/features/labs/components/LabsCard";
 import { StockMovementDialog } from "@/features/pharmacy/components/StockMovementDialog";
 import { PrescriptionsCard } from "@/features/prescriptions/components/PrescriptionsList";
@@ -40,6 +43,8 @@ export default function VisitDetailPage() {
   const canPrintReceipt = canAccess(user?.role, DESK_ROLES);
   const preferences = usePrintPreferences(canPrintReceipt);
   const visit = useVisit(visitId);
+  const ivOrders = useVisitIvRecordings(visitId);
+  const ivCount = ivOrders.data?.length ?? 0;
   const shifts = useShifts();
   const setStatus = useSetVisitStatus();
   const deleteVisit = useDeleteVisit();
@@ -145,6 +150,7 @@ export default function VisitDetailPage() {
               <Printer /> Print token slip
             </Button>
           )}
+          {canPrintReceipt && ivCount > 0 && <PrintIvSlipButton visitId={visitId} count={ivCount} />}
           {canViewBilling && detail.invoiceNumber && (
             <>
               {(["80mm", "half-a4"] as const).map((format: InvoiceFormat) => (
@@ -212,6 +218,14 @@ export default function VisitDetailPage() {
           <LabsCard visitId={visitId} readOnly={readOnly} />
         </CardContent>
       </Card>
+
+      {ivCount > 0 && (
+        <Card>
+          <CardContent className="pt-6">
+            <IvOrdersCard visitId={visitId} canPrint={canPrintReceipt} />
+          </CardContent>
+        </Card>
+      )}
 
       {canViewBilling && (
         <Card>

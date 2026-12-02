@@ -10,6 +10,8 @@ pub struct Doctor {
     pub active: bool,
     pub on_duty: bool,
     pub created_at: String,
+    /// Printed under the signature on prescriptions.
+    pub pmdc_number: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -27,4 +29,6 @@ pub struct UpdateDoctor {
     pub specialty: Option<String>,
     pub default_fee_paise: i64,
     pub active: bool,
+    #[serde(default)]
+    pub pmdc_number: Option<String>,
 }

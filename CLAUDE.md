@@ -276,6 +276,26 @@ pharmacy, returns at 08:00. Migration 031 (v35).
   dispensing and normal open/close; item edits `PHARMACY_ROLES`; force open/close and the PDF admin.
 - Settings → Night Pharmacy (`/settings/night-pharmacy`): hours, auto open/close, items, copy from main.
 
+## IV slips and prescriptions
+
+IV slips print 80mm from visit detail. Prescriptions print A4 premium from templates.
+Migration 033 (v37). Details: `docs/architecture.md` → IV pharmacy slip, Prescription A4.
+
+- **IV slip.** One combined slip per visit with every IV order, read back out of
+  `medicineName`/`dosage`/`frequency` (`iv_slip::parse_item`). **No prices, ever.** The
+  verification code is random, stored once in `visits.slip_code`, and shown on the visit's IV
+  card for the pharmacy to compare. The host prints ESC/POS to the token-slip thermal printer;
+  LAN clients get `GET /api/thermal/iv/{visitId}`. Desk roles only. Phones never print.
+- **Prescription.** `prescription_a4` is a style-sample template laid out by
+  `shared/lib/prescription/expand.ts` (like the lab report): empty sections are skipped, rows
+  continue on page 2 with the header, the signature is on the last page only. Data from
+  `get_prescription_print_data(visitId)`: the newest prescription on the visit. PMDC is
+  `doctors.pmdc_number`; generic names come from the trolley/night item lists by name. Header
+  toggle = the `showHospitalHeader` element's content (`false` by default).
+- **Engines.** Both kinds ship on `printpdf`; flip them in Settings → Templates after a side-by-
+  side check. There is no `printers.routing` setting: 80mm slips use `print.thermal_printer_name`,
+  A4 documents spool to the OS default printer.
+
 ## Shifts
 
 Shift redesign: multiple shifts per day, pause/resume, session-based working hours, action gating
@@ -406,6 +426,8 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 | Collect / void / history UI, `/payments` page | `visits/components/CollectPaymentDialog.tsx`; `src/features/payments/` |
 | Finance settings (Raast, wallets, reference rule) | `src/features/settings/components/FinanceSettingsTab.tsx` |
 | Offline strip (NETWORK_ERROR → banner, auto-retry 10s) | `shared/lib/queryClient.ts` + `connectivity.ts`; UI `features/connect/components/OfflineBanner.tsx` mounted in `app/AppShell.tsx` |
+| IV pharmacy slip (data, 80mm PDF, ESC/POS, code) | `src-tauri/src/services/reports/pdf/iv_slip.rs` (+ `iv_slip_print.rs`); template `scripts/iv-slip-builtin.mjs`; UI `features/iv/components/IvOrdersCard.tsx`, `PrintIvSlipButton.tsx`, `api/ivSlipApi.ts` |
+| Prescription A4 (data, layout, dispatch) | `services/prescription_print.rs`; `src/shared/lib/prescription/` (`expand.ts`, `table.ts`, `print.ts`); template `scripts/prescription-builtin.mjs` |
 | Flutter doctor flow (queue, consult, prescription, labs, IV, history) | `flutter-app/lib/features/queue/` and `flutter-app/lib/features/consult/` |
 | Flutter lab flow (queue, result entry, completed) | `flutter-app/lib/features/lab/` |
 | Flutter print approvals | `flutter-app/lib/features/print_approvals/` |

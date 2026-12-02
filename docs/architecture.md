@@ -185,9 +185,53 @@ The pdfme `lab_report_a4` template assumes **pre-printed letterhead**: no hospit
 - **Data.** `getLabReportData` merges the order, visit, patient, catalog, profiles and the patient's earlier completed orders from existing endpoints. The date is the day the order was completed. Positive/negative tests print `Expected: Negative` and text tests print no reference, because their `textRange` lists the possible answers. The Rust table (`report_service/lab_table.rs`) follows the same rule.
 - **Plain paper.** `show_hospital_header: true` with `hospital_name`/`hospital_address` prints them in the reserve. Default off.
 - **Fonts.** Source Sans 3 (SIL OFL, licence beside the files). Its default figures are tabular. If a file cannot be loaded, pdfme's built-in Roboto is used.
-- **Dispatch.** `labReport/print.ts::generateLabReport` reads `pdf.engine.lab_report_a4` (`pdfme` since migration 026). Open, Save PDF and Print A4 in the print inbox use it; the desktop passes the bytes to `save_print_request_pdf`/`print_print_request_pdf`, which re-check the release and accept them for lab reports only. Set the engine to `printpdf` in Settings → Templates to go back to Rust `build_lab_report`.
+- **Dispatch.** `labReport/print.ts::generateLabReport` reads `pdf.engine.lab_report_a4` (`pdfme` since migration 026). Open, Save PDF and Print A4 in the print inbox use it; the desktop passes the bytes to `save_print_request_pdf`/`print_print_request_pdf`, which re-check the release and accept them for lab reports and prescriptions only. Set the engine to `printpdf` in Settings → Templates to go back to Rust `build_lab_report`.
 - **Still on Rust.** The visit packet and whole-visit requests without an order id.
 - **Letterhead check.** Letterhead-aware, 55 mm top reserve, verified at [X] mm on [date]: **not yet measured on paper.** Print on the real letterhead, adjust the reserve in the designer if it is off by more than 5 mm, then fill this in.
+
+## IV pharmacy slip
+
+The doctor orders IV in the consult; the patient carries an 80mm slip from reception to the
+pharmacy, which dispenses against it. One combined slip lists every IV order on the visit.
+
+- **No prices.** The slip travels with the patient; money stays on the invoice.
+- **Parsing.** IV orders are stored as `medicineName = "fluid + additive + …"`, `dosage = volume`,
+  `frequency = "rate over duration"`. `iv_slip::parse_item` takes them apart; the SPA mirrors the
+  wording in `features/iv/lib/ivSlipInput.ts`.
+- **Verification code.** Six characters without look-alikes (no 0/O/1/I/L), random, stored in
+  `visits.slip_code` on first print and never changed. Visits have integer ids, so there is no
+  UUID to cut it from. The desk sees it on the visit's IV card; the pharmacy compares the two.
+- **Printing.** `services/reports/pdf/iv_slip.rs` (+ `iv_slip_print.rs`). The desktop host sends
+  ESC/POS to the same thermal printer as token slips (`print.thermal_printer_name`, else the OS
+  default) through `print_iv_slip`; a printer problem opens the PDF instead. LAN clients download
+  `GET /api/thermal/iv/{visitId}`. Once `pdf.engine.iv_order_80mm` is flipped to `pdfme`, the
+  `iv_order_80mm` template (Settings → Templates) draws the PDF. Commands: `get_iv_slip_data`,
+  `generate_iv_slip_pdf`, `print_iv_slip`, all `DESK_ROLES`.
+- **Phones** do not print. After a consult with an IV order the Flutter app says "Print IV slip at
+  reception" with the token.
+
+## Prescription A4
+
+`prescription_a4` (pdfme, `scripts/prescription-builtin.mjs`) is a style-sample template like the
+lab report: `src/shared/lib/prescription/expand.ts` lays out the clinical sections, the ℞ mark,
+the medicines table (generic name under the brand, light band on every second row, header
+repeated on each page), investigations, advice, a boxed follow-up, the signature (last page only)
+and "Page X of Y · Generated …" on every page. Sections with no text are left out entirely; no
+medicines prints "No medications prescribed" and still signs.
+
+- **Data.** `get_prescription_print_data(visitId)` (`services/prescription_print.rs`,
+  `CLINICAL_READ_ROLES`): the newest prescription on the visit, patient details, the visit's
+  non-cancelled lab tests as investigations, and the doctor's name, specialty and PMDC number
+  (Doctors → Edit). No prices.
+- **Generic names** come from `trolley_items`/`night_pharmacy_items` by name, ignoring case. There
+  is no drug catalogue, so most medicines print without one.
+- **Header.** Off by default (letterhead). Set the `showHospitalHeader` element's content to
+  `true` in the designer to print the hospital name and "Prescription" at the top.
+- **Dispatch.** `prescription/print.ts::generatePrescription` reads `pdf.engine.prescription_a4`.
+  It is still `printpdf`, so print requests keep the Rust builder (every prescription on the visit)
+  until staff compare the two and flip the kind. Once flipped, the print inbox renders the
+  template and the desktop passes its bytes to `save_print_request_pdf`/`print_print_request_pdf`,
+  which spool to the default (desk) printer.
 
 ## Consult flow
 
@@ -251,6 +295,12 @@ HTTP /api/<command> (src-tauri/src/server/api.rs + dispatch.rs)
 | 21 | `019_iv_recordings.sql` |
 | 22–30 | see the header of `migrations.rs` |
 | 31 | `027_payments.sql` |
+| 32–36 | see the header of `migrations.rs` |
+| 37 | `033_print_documents.sql` |
+
+Version 37 adds `visits.slip_code` (the IV slip verification code, unique, issued on first print),
+`doctors.pmdc_number` (printed under the prescription signature) and seeds
+`pdf.engine.iv_order_80mm = printpdf`.
 
 Version 31 adds the payments ledger and backfills it from `visit_charges.paid_method` (see [Payments](#payments)).
 
@@ -470,6 +520,14 @@ side:
 - Both queues default to the **open shift's business date** (`useQueueBusinessDate`), not the
   calendar date: after midnight tokens still go to the open shift's date.
 - Check doctor screens at 1366×657 (1366×768 screen) and 1536×730 (1080p at 125%).
+
+### Chromebook access
+
+Chromebooks access the React SPA at `http://<lan-ip>:3777` in Chrome. Doctor role login works.
+No installation needed. For offline capability or native window, run `flutter build linux
+--release` in `flutter-app/` and distribute the bundle — this is optional and not the primary
+path. (The Linux target is not set up yet: `flutter create --platforms=linux .` first. No `.deb`
+or AppImage is built.)
 
 ### Phone limits
 

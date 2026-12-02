@@ -46,8 +46,8 @@ use crate::commands::ipd::{
     list_bed_transfers, list_beds, list_wards, transfer_patient, update_bed, update_ward,
 };
 use crate::commands::iv::{
-    convert_iv_to_ipd, create_iv_recording, list_patient_iv_recordings, list_pending_iv_recordings,
-    list_visit_iv_recordings,
+    convert_iv_to_ipd, create_iv_recording, generate_iv_slip_pdf, get_iv_slip_data,
+    list_patient_iv_recordings, list_pending_iv_recordings, list_visit_iv_recordings,
 };
 use crate::commands::labs::{
     create_lab_intake, create_lab_order, create_lab_profile, create_lab_test,
@@ -87,7 +87,8 @@ use crate::commands::trolley::{
     list_trolley_items, get_trolley_item, create_trolley_item, update_trolley_item, deactivate_trolley_item, restock_trolley, consume_from_trolley, dispose_trolley_stock, trolley_low_stock, trolley_expiring_soon, trolley_status, trolley_activity, list_trolley_sources, list_trolley_visit_options, seed_trolley_items,
 };
 use crate::commands::prescriptions::{
-    create_prescription, delete_prescription, get_prescription, list_patient_prescriptions,
+    create_prescription, delete_prescription, get_prescription, get_prescription_print_data,
+    list_patient_prescriptions,
     list_prescriptions, update_prescription,
 };
 use crate::commands::print_requests::{
@@ -96,7 +97,7 @@ use crate::commands::print_requests::{
     reject_print_request, request_print, save_print_request_pdf,
 };
 use crate::commands::printing::{
-    generate_invoice_document, print_invoice_document, print_invoice_receipt, print_token_slip,
+    generate_invoice_document, print_invoice_document, print_invoice_receipt, print_iv_slip, print_token_slip,
 };
 use crate::commands::queue::{
     call_next_token, get_queue_display, issue_token, list_queue, set_token_status,
@@ -244,6 +245,8 @@ pub fn run() {
             list_visit_iv_recordings,
             list_patient_iv_recordings,
             convert_iv_to_ipd,
+            get_iv_slip_data,
+            generate_iv_slip_pdf,
             list_daily_records,
             get_daily_record,
             finalize_daily_record,
@@ -257,6 +260,7 @@ pub fn run() {
             print_invoice_receipt,
             print_invoice_document,
             print_token_slip,
+            print_iv_slip,
             print_packet,
             list_pharmacy_items,
             pharmacy_low_stock_count,
@@ -330,6 +334,7 @@ pub fn run() {
             list_prescriptions,
             list_patient_prescriptions,
             get_prescription,
+            get_prescription_print_data,
             create_prescription,
             update_prescription,
             delete_prescription,

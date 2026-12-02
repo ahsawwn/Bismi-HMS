@@ -47,6 +47,14 @@ class IvSection extends ConsumerWidget {
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),
+        if (ordered.isNotEmpty || iv != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(
+              'Reception prints the 80mm IV slip the patient takes to the pharmacy.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
         IgnorePointer(
           ignoring: locked,
           child: Column(

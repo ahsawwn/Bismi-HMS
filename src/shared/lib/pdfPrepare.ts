@@ -27,12 +27,23 @@ export function isLabReportTemplate(template: Template): boolean {
   ].every((name) => names.has(name));
 }
 
+/** Prescription templates carry style samples that the A4 layout repeats per row. */
+export function isPrescriptionTemplate(template: Template): boolean {
+  const names = new Set(template.schemas.flat().map((schema) => schema.name));
+  return ["rxSymbol", "cellMedicine", "cellGeneric", "rowBand", "signatureName", "continuedLabel"]
+    .every((name) => names.has(name));
+}
+
 /** The template, input and fonts pdfme should draw, shared by PDFs and the preview. */
 export async function preparePdf(
   template: Template,
   data: PdfData,
 ): Promise<{ template: Template; input: Record<string, string | number>; font: Font }> {
   const font = await loadPdfFonts();
+  if (isPrescriptionTemplate(template)) {
+    const { expandPrescription } = await import("./prescription/expand");
+    return { ...(await expandPrescription(template, data, font)), font };
+  }
   if (!isLabReportTemplate(template)) return { template, input: normalizePdfInput(data), font };
   const { expandLabReport } = await import("./labReport/expand");
   return { ...(await expandLabReport(template, data, font)), font };

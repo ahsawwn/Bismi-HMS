@@ -65,7 +65,7 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "get_payment_preferences" | "generate_raast_qr" | "create_ward" | "update_ward"
         | "create_bed" | "update_bed" | "admit_patient" | "discharge_patient"
         | "transfer_patient" | "get_print_preferences" | "list_pending_iv_recordings"
-        | "convert_iv_to_ipd"
+        | "convert_iv_to_ipd" | "get_iv_slip_data" | "generate_iv_slip_pdf" | "print_iv_slip"
         | "attendance_roster" | "create_shift_close_otp"
         | "list_roster" | "get_week_roster" | "save_roster_entry" | "bulk_assign_roster" => &DESK_ROLES,
 
@@ -87,7 +87,7 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "get_patient_history" | "list_patient_iv_recordings" | "list_visits" | "get_visit"
         | "get_consultation" | "get_print_readiness" | "list_wards" | "list_beds"
         | "list_admissions" | "list_bed_transfers" | "get_ipd_summary"
-        | "list_visit_iv_recordings" => &CLINICAL_READ_ROLES,
+        | "list_visit_iv_recordings" | "get_prescription_print_data" => &CLINICAL_READ_ROLES,
 
         "create_lab_order" | "list_prescriptions" | "list_patient_prescriptions"
         | "get_prescription" | "create_prescription" | "update_prescription"

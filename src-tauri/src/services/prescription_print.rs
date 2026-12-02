@@ -1,0 +1,136 @@
+//! Data for the A4 prescription template. No prices: a prescription is a
+//! clinical document that doctors may also open.
+
+use std::path::Path;
+
+use rusqlite::Connection;
+use serde::Serialize;
+
+use crate::db::{
+    self,
+    repositories::{doctor_repo, lab_repo, patient_repo, prescription_repo, settings_repo, visit_repo},
+};
+use crate::errors::AppError;
+use crate::models::user::SessionUser;
+use crate::services::doctor_scope;
+
+#[cfg(test)]
+#[path = "prescription_print_tests.rs"]
+mod tests;
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PrescriptionPrintItem {
+    pub medicine_name: String,
+    pub generic_name: Option<String>,
+    pub dosage: Option<String>,
+    pub frequency: Option<String>,
+    pub duration: Option<String>,
+    pub notes: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PrescriptionPrint {
+    pub prescription_id: i64,
+    pub visit_id: i64,
+    pub hospital_name: String,
+    pub created_at: String,
+    pub patient_name: String,
+    pub age: Option<String>,
+    pub gender: Option<String>,
+    pub cnic: Option<String>,
+    pub phone: Option<String>,
+    pub doctor_name: Option<String>,
+    pub doctor_specialty: Option<String>,
+    pub doctor_pmdc: Option<String>,
+    pub complaints: Option<String>,
+    pub diagnosis: Option<String>,
+    pub advice: Option<String>,
+    pub follow_up_on: Option<String>,
+    pub investigations: Vec<String>,
+    pub items: Vec<PrescriptionPrintItem>,
+}
+
+fn blank_to_none(value: Option<String>) -> Option<String> {
+    value.map(|text| text.trim().to_owned()).filter(|text| !text.is_empty())
+}
+
+fn duration(days: Option<i64>) -> Option<String> {
+    match days? {
+        1 => Some("1 day".into()),
+        days => Some(format!("{days} days")),
+    }
+}
+
+/// The newest prescription on the visit, which is the one the doctor just wrote.
+fn model(connection: &Connection, visit_id: i64) -> Result<PrescriptionPrint, AppError> {
+    let visit = visit_repo::find_summary(connection, visit_id)?
+        .ok_or_else(|| AppError::NotFound(format!("visit {visit_id}")))?;
+    let detail = prescription_repo::list_for_visit(connection, visit_id)?
+        .into_iter()
+        .next()
+        .ok_or_else(|| AppError::Domain {
+            code: "PRESCRIPTION_REQUIRED",
+            message: "This visit has no prescription to print".into(),
+        })?;
+    let patient = match visit.patient_id {
+        Some(id) => patient_repo::find_by_id(connection, id)?,
+        None => None,
+    };
+    let doctor = match detail.prescription.doctor_id.or(visit.doctor_id) {
+        Some(id) => doctor_repo::find_by_id(connection, id)?,
+        None => None,
+    };
+    let mut investigations = Vec::new();
+    for order in lab_repo::list_visit_orders(connection, visit_id)? {
+        if order.status == "cancelled" {
+            continue;
+        }
+        for item in order.items {
+            if !investigations.contains(&item.test_name) {
+                investigations.push(item.test_name);
+            }
+        }
+    }
+    let mut items = Vec::with_capacity(detail.items.len());
+    for item in detail.items {
+        items.push(PrescriptionPrintItem {
+            generic_name: prescription_repo::generic_name(connection, &item.medicine_name)?,
+            medicine_name: item.medicine_name,
+            dosage: blank_to_none(item.dosage),
+            frequency: blank_to_none(item.frequency),
+            duration: duration(item.duration_days),
+            notes: blank_to_none(item.instructions),
+        });
+    }
+    let hospital = settings_repo::get(connection, "hospital.name")?.unwrap_or_default();
+    let age = visit.patient_age.or(patient.as_ref().and_then(|value| value.age_years));
+    let p = detail.prescription;
+    Ok(PrescriptionPrint {
+        prescription_id: p.id,
+        visit_id,
+        hospital_name: if hospital.trim().is_empty() { "Bismi Complex Hospital".into() } else { hospital },
+        created_at: p.created_at,
+        patient_name: visit.patient_name,
+        age: age.map(|years| format!("{years} Y")),
+        gender: blank_to_none(visit.patient_gender.or(patient.as_ref().and_then(|v| v.gender.clone()))),
+        cnic: blank_to_none(patient.as_ref().and_then(|value| value.cnic.clone())),
+        phone: blank_to_none(patient.as_ref().and_then(|v| v.phone.clone()).or(visit.patient_phone)),
+        doctor_name: p.doctor_name.or_else(|| doctor.as_ref().map(|value| value.name.clone())),
+        doctor_specialty: blank_to_none(doctor.as_ref().and_then(|value| value.specialty.clone())),
+        doctor_pmdc: blank_to_none(doctor.and_then(|value| value.pmdc_number)),
+        complaints: blank_to_none(p.complaints),
+        diagnosis: blank_to_none(p.diagnosis),
+        advice: blank_to_none(p.advice),
+        follow_up_on: blank_to_none(p.follow_up_on),
+        investigations,
+        items,
+    })
+}
+
+pub fn data(db_path: &Path, actor: &SessionUser, visit_id: i64) -> Result<PrescriptionPrint, AppError> {
+    let connection = db::open(db_path)?;
+    doctor_scope::ensure_visit_access(&connection, actor, visit_id)?;
+    model(&connection, visit_id)
+}

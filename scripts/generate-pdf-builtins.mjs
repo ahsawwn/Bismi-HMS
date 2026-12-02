@@ -1,9 +1,11 @@
-// Regenerates the 11 embedded pdfme templates. Keep field names stable:
+// Regenerates the 12 embedded pdfme templates. Keep field names stable:
 // features pass data by these keys in shared/lib/pdf.ts.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { ivSlipTemplate } from "./iv-slip-builtin.mjs";
 import { labReportTemplate } from "./lab-report-builtin.mjs";
+import { prescriptionTemplate } from "./prescription-builtin.mjs";
 
 const out = join(process.cwd(), "src-tauri/src/pdf_builtins");
 mkdirSync(out, { recursive: true });
@@ -150,39 +152,7 @@ const templates = {
     due: "BALANCE DUE Rs 1,000.00", footer: "Patient copy",
   }),
 
-  prescription_a4: template(210, 297, [
-    rect("headerBand", 15, 15, 180, 30, "#F8FAFC"),
-    image("logo", 18, 18, 22, 22),
-    bold("hospitalName", 45, 20, 110, 10, 15),
-    text("hospitalAddress", 45, 31, 110, 6, 8),
-    text("hospitalPhone", 45, 38, 110, 6, 8),
-    right("reportLabel", 145, 21, 45, 7, 9, { fontColor: "#6B7280" }),
-    right("prescriptionDate", 145, 30, 45, 7, 9, {}),
-    rect("patientBox", 15, 52, 180, 26, "#FFFFFF"),
-    text("patientLabel", 20, 55, 40, 6, 8, { fontColor: "#6B7280" }),
-    bold("patientName", 20, 62, 100, 8, 11),
-    text("patientMeta", 120, 62, 70, 8, 8, { alignment: "right" }),
-    rect("doctorBox", 15, 82, 180, 26, "#FFFFFF"),
-    text("doctorLabel", 20, 85, 40, 6, 8, { fontColor: "#6B7280" }),
-    bold("doctorName", 20, 92, 110, 8, 11),
-    text("doctorMeta", 130, 92, 60, 8, 8, { alignment: "right" }),
-    bold("diagnosisLabel", 15, 116, 60, 7, 9),
-    text("diagnosis", 15, 124, 180, 12, 9),
-    center("rx", 15, 141, 180, 16, 22, {}),
-    text("rxItems", 15, 160, 180, 68, 9),
-    bold("adviceLabel", 15, 233, 60, 7, 9),
-    text("advice", 15, 241, 180, 14, 8),
-    text("followUp", 15, 257, 120, 7, 8, { fontColor: "#4B5563" }),
-    center("signature", 145, 268, 50, 7, 8),
-  ], {
-    ...hospital, reportLabel: "PRESCRIPTION", prescriptionDate: "29 Nov 2026",
-    patientLabel: "PATIENT", patientName: "Ayesha Bint Karim", patientMeta: "Age 32 · CNIC 12345-1234567-1",
-    doctorLabel: "CONSULTANT", doctorName: "Dr Naveed Ahmed", doctorMeta: "MBBS, FCPS (Medicine)",
-    diagnosisLabel: "DIAGNOSIS", diagnosis: "Upper respiratory tract infection",
-    rx: "℞", rxItems: "1. Amoxicillin 500mg — 1 capsule three times a day for 7 days\n2. Paracetamol 500mg — 1 tablet as needed\n3. Vitamin C 1000mg — once daily for 10 days",
-    adviceLabel: "ADVICE", advice: "Take medicines after food. Drink plenty of fluids. Return if fever persists.",
-    followUp: "Follow up after 7 days.", signature: "Doctor's signature",
-  }),
+  prescription_a4: prescriptionTemplate,
 
   lab_report_a4: labReportTemplate,
 
@@ -262,6 +232,8 @@ const templates = {
     totals: "Gross Rs 130,000 · Deductions Rs 7,300 · Net Rs 122,700",
     signature: "Finance officer",
   }),
+
+  iv_order_80mm: ivSlipTemplate,
 
   external_lab_a4: template(210, 297, [
     bold("hospitalName", 15, 15, 120, 9, 14),
