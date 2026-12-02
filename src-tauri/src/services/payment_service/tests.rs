@@ -72,7 +72,7 @@ impl Desk {
         let input = OpenShift {
             shift_type: "morning".into(),
             business_date: date.into(),
-            opened_by: None,
+            opened_by: Some("desk".into()),
             opening_cash_paise: opening,
         };
         self.shift = shift_service::open(&self.path, input).expect("shift").id;
@@ -273,7 +273,7 @@ fn reversal_lands_on_its_own_day_and_leaves_the_finalized_day_alone() {
 
     assert_eq!(
         code(reverse_payment(&desk.path, paid.payments[0].id, "x", "desk")),
-        "NO_OPEN_SHIFT"
+        "NO_ACTIVE_SHIFT"
     );
     desk.open_shift(NEXT, 100_000);
     reverse_payment(&desk.path, paid.payments[0].id, "Refunded", "desk").expect("reverse");

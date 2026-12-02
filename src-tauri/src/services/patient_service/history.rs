@@ -57,7 +57,7 @@ pub fn history_for(
 /// The visit still open on the running shift's business date, if any.
 pub fn open_visit(db_path: &Path, patient_id: i64) -> Result<Option<OpenVisit>, AppError> {
     let connection = db::open(db_path)?;
-    match shift_repo::active(&connection)? {
+    match shift_repo::any_open(&connection)? {
         Some(shift) => open_visit_on(&connection, patient_id, &shift.business_date),
         None => Ok(None),
     }

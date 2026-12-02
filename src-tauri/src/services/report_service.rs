@@ -1,4 +1,7 @@
 mod lab_table;
+mod shift_history;
+
+pub use shift_history::shift_history_report;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};

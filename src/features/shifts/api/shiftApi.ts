@@ -5,13 +5,19 @@ import {
   closeShiftSchema,
   createShiftDefinitionSchema,
   openShiftSchema,
+  pauseShiftSchema,
   shiftContextSchema,
+  shiftWorkQuerySchema,
+  shiftWorkRowSchema,
   shiftDefinitionSchema,
   shiftSchema,
   updateShiftDefinitionSchema,
   type CloseShiftInput,
   type CreateShiftDefinitionInput,
   type OpenShiftInput,
+  type PauseShiftInput,
+  type ShiftWorkQuery,
+  type ShiftWorkRow,
   type Shift,
   type ShiftContext,
   type ShiftDefinition,
@@ -34,6 +40,25 @@ export function openShift(input: OpenShiftInput): Promise<Shift> {
 
 export function closeShift(input: CloseShiftInput): Promise<Shift> {
   return apiCall("POST", "/close_shift", { input: closeShiftSchema.parse(input) }, shiftSchema);
+}
+
+/** No OTP: the owner pauses their own shift; an admin may pause anyone's. */
+export function pauseShift(input: PauseShiftInput): Promise<Shift> {
+  return apiCall("POST", "/pause_shift", { input: pauseShiftSchema.parse(input) }, shiftSchema);
+}
+
+export function resumeShift(shiftId: number): Promise<Shift> {
+  return apiCall("POST", "/resume_shift", { input: { shiftId } }, shiftSchema);
+}
+
+/** Admins see everyone; everyone else only their own shifts. */
+export function listShiftWork(query: ShiftWorkQuery): Promise<ShiftWorkRow[]> {
+  return apiCall(
+    "POST",
+    "/list_shift_work",
+    { input: shiftWorkQuerySchema.parse(query) },
+    z.array(shiftWorkRowSchema),
+  );
 }
 
 export function listShifts(): Promise<Shift[]> {

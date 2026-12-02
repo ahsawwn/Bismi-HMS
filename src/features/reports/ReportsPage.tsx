@@ -27,6 +27,7 @@ import {
   useGenerateNightReport,
   useGeneratePayslipReport,
   useGeneratePayrollSummaryReport,
+  useGenerateShiftHistoryReport,
   useGenerateShiftReport,
 } from "./hooks/useReports";
 import { PageContainer } from "@/shared/components/layout/PageContainer";
@@ -46,6 +47,11 @@ const tabs = [
     title: "Night pharmacy",
     description: "Cycles restocked, dispensed, returned and discarded, with the discrepancy check. Pick one day for a daily summary or a whole month for a monthly one.",
   },
+  {
+    value: "shift-history",
+    title: "Shift history",
+    description: "Every staff shift in a range: open and close times, worked hours, pauses and late openings. Pick a week or a month.",
+  },
 ];
 
 export default function ReportsPage() {
@@ -59,6 +65,7 @@ export default function ReportsPage() {
   const expenses = useGenerateExpenseReport();
   const invoice = useGenerateInvoiceReport();
   const night = useGenerateNightReport();
+  const shiftHistory = useGenerateShiftHistoryReport();
   const monthStart = format(startOfMonth(new Date()), "yyyy-MM-dd");
   const today = format(new Date(), "yyyy-MM-dd");
 
@@ -127,6 +134,11 @@ export default function ReportsPage() {
           <div className="max-w-2xl">
             <DiscrepancyPanel from={monthStart} to={today} />
           </div>
+        </TabsContent>
+        <TabsContent value="shift-history">
+          <ReportCard tab={tabs[10]}>
+            <RangeReportForm mutation={shiftHistory} label="Generate shift history" />
+          </ReportCard>
         </TabsContent>
       </Tabs>
     </PageContainer>

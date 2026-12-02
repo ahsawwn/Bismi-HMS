@@ -21,6 +21,8 @@ export const PHARMACY_ROLES: readonly Role[] = ["admin", "pharmacy"];
 export const TROLLEY_ROLES: readonly Role[] = ["admin", "reception", "pharmacy"];
 /** Night pharmacy: backend NIGHT_PHARMACY_ROLES (pharmacy or desk capability). */
 export const NIGHT_PHARMACY_ROLES: readonly Role[] = ["admin", "reception", "pharmacy"];
+/** Roles that work in their own shifts: backend SHIFT_ROLES (desk, pharmacy, finance). */
+export const SHIFT_ROLES: readonly Role[] = ["admin", "reception", "pharmacy", "accountant"];
 export const QUEUE_ROLES: readonly Role[] = ["admin", "reception"];
 export const DOCTOR_QUEUE_ROLES: readonly Role[] = ["admin", "doctor"];
 

@@ -105,6 +105,7 @@ use crate::commands::reception::create_reception_visit;
 use crate::commands::reports::{
     generate_daily_report, generate_day_book_report, generate_doctor_performance_report,
     generate_expense_report, generate_monthly_report, generate_payroll_summary_report,
+    generate_shift_history_report,
     generate_payslip_report, generate_shift_report,
 };
 use crate::commands::roles::{create_role, list_role_profiles, list_roles, update_role};
@@ -115,7 +116,8 @@ use crate::commands::settings::{
 };
 use crate::commands::shifts::{
     close_shift, create_shift_definition, delete_shift, delete_shift_definition, get_active_shift,
-    get_current_shift, list_shift_definitions, list_shifts, open_shift, update_shift_definition,
+    get_current_shift, get_shift_state, list_shift_definitions, list_shift_work, list_shifts,
+    open_shift, pause_shift, resume_shift, update_shift_definition,
 };
 use crate::commands::staff::{
     create_staff, deactivate_staff, list_staff, reactivate_staff, update_staff,
@@ -157,6 +159,10 @@ pub fn run() {
                 events: services::events::EventBus::new(),
             };
             server::spawn(state.clone())?;
+            // Startup sweep of abandoned shifts (a crash), then every 5 minutes.
+            tauri::async_runtime::spawn(services::shift_service::worker::run(
+                state.db_path.clone(),
+            ));
             // Opens and closes the night pharmacy cycle on schedule, LAN server or not.
             tauri::async_runtime::spawn(services::night_pharmacy_service::worker::run(
                 state.db_path.clone(),
@@ -368,6 +374,10 @@ pub fn run() {
             set_notification_listener,
             get_current_shift,
             get_active_shift,
+            pause_shift,
+            resume_shift,
+            get_shift_state,
+            list_shift_work,
             open_shift,
             close_shift,
             list_shifts,
@@ -407,6 +417,7 @@ pub fn run() {
             generate_monthly_report,
             generate_doctor_performance_report,
             generate_expense_report,
+            generate_shift_history_report,
             generate_day_book_report,
             generate_payslip_report,
             generate_payroll_summary_report

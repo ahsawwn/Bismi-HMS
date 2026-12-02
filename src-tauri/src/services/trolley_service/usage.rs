@@ -48,6 +48,7 @@ pub fn consume(
 
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction()?;
+    crate::services::shift_service::require_active_session_named(&transaction, actor.name)?;
     let batch = load_batch(&transaction, input.trolley_stock_id)?;
     if batch.expired {
         return Err(domain(

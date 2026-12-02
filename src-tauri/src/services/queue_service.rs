@@ -64,20 +64,19 @@ pub fn issue_in(
             message: "That doctor is not on duty right now".into(),
         });
     }
-    let shift = shift_repo::active(connection)?.ok_or_else(|| AppError::Domain {
-        code: "SHIFT_CLOSED",
-        message: "Open today's shift before assigning a token".into(),
-    })?;
+    // Shifts are per user now: the token follows the visit's own shift, which
+    // must still be open and on the requested date.
+    let shift = shift_repo::find_by_id(connection, visit.shift_id)?
+        .filter(|shift| shift.closed_at.is_none())
+        .ok_or_else(|| AppError::Domain {
+            code: "SHIFT_CLOSED",
+            message: "Open today's shift before assigning a token".into(),
+        })?;
     if shift.business_date != input.business_date {
         return Err(AppError::Domain {
             code: "SHIFT_CLOSED",
             message: "The open shift belongs to a different date".into(),
         });
-    }
-    if visit.shift_id != shift.id {
-        return Err(AppError::Validation(
-            "visit does not belong to the open shift".into(),
-        ));
     }
     if token_repo::find_by_visit(connection, input.visit_id)?.is_some() {
         return Err(AppError::Domain {

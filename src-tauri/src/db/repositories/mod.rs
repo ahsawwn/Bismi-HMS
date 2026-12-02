@@ -32,6 +32,7 @@ pub mod session_repo;
 pub mod settings_repo;
 pub mod shift_definition_repo;
 pub mod shift_repo;
+pub mod shift_session_repo;
 pub mod staff_repo;
 pub mod token_repo;
 pub mod user_repo;

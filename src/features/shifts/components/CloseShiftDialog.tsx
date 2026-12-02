@@ -3,6 +3,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 
 import { OtpField } from "@/features/attendance/components/OtpField";
+import { formatWorked } from "@/features/attendance/lib/time";
+import { canAccess, FINANCE_ROLES } from "@/features/auth/lib/roles";
 import { useAuth } from "@/features/auth/providers/AuthProvider";
 import {
   AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -27,6 +29,8 @@ import { CloseShiftSummary } from "./CloseShiftSummary";
 export function CloseShiftDialog({ shift, onDone }: { shift: ShiftContext; onDone: () => void }) {
   const { user } = useAuth();
   const needsOtp = user?.role !== "admin";
+  // The drawer summary is a finance read; pharmacy closes without it.
+  const showsCash = canAccess(user?.role, FINANCE_ROLES);
   const closeShift = useCloseShift();
   const form = useForm<CloseShiftFormValues>({
     resolver: zodResolver(closeShiftFormSchema(needsOtp)),
@@ -68,10 +72,22 @@ export function CloseShiftDialog({ shift, onDone }: { shift: ShiftContext; onDon
           </AlertDialogDescription>
         </AlertDialogHeader>
         <div className="max-h-[60vh] space-y-4 overflow-y-auto py-4">
-          <CloseShiftSummary
-            shiftId={shift.id}
-            countedPaise={counted.trim() === "" ? null : paiseFromRupees(counted)}
-          />
+          <div className="rounded-md border p-3 text-sm">
+            <p>
+              Active for <span className="tabular font-medium">{formatWorked(shift.workedMinutes)}</span>
+              {", "}paused {shift.pauseCount} {shift.pauseCount === 1 ? "time" : "times"}
+              {shift.status === "paused" && " (paused now)"}.
+            </p>
+            {shift.lateMinutes > 0 && (
+              <p className="mt-1 text-muted-foreground">Opened {shift.lateMinutes} min late today.</p>
+            )}
+          </div>
+          {showsCash && (
+            <CloseShiftSummary
+              shiftId={shift.id}
+              countedPaise={counted.trim() === "" ? null : paiseFromRupees(counted)}
+            />
+          )}
           <div className="space-y-2">
             <Label htmlFor="actual-cash">Actual cash counted (PKR)</Label>
             <MoneyInput id="actual-cash" {...register("actualCashRupees")} />

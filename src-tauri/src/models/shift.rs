@@ -14,6 +14,16 @@ pub struct Shift {
     pub closing_cash_expected_paise: Option<i64>,
     pub closing_cash_actual_paise: Option<i64>,
     pub notes: Option<String>,
+    pub user_id: Option<i64>,
+    /// open | paused | closed | abandoned (auto-closed); derived, never stored.
+    pub status: String,
+    pub paused_at: Option<String>,
+    pub pause_reason: Option<String>,
+    pub paused_by: Option<String>,
+    pub scheduled_start_time: Option<String>,
+    pub late_minutes: i64,
+    pub total_worked_minutes: i64,
+    pub close_reason: Option<String>,
 }
 
 /// Shell context for every signed-in role. Deliberately carries no cash amounts.
@@ -24,6 +34,90 @@ pub struct ShiftContext {
     pub shift_type: String,
     pub business_date: String,
     pub opened_at: String,
+    /// open | paused. A clinical role sees the newest open shift in the
+    /// hospital; a shift-holding role sees only its own.
+    pub status: String,
+    pub own: bool,
+    pub paused_at: Option<String>,
+    pub pause_reason: Option<String>,
+    pub paused_by: Option<String>,
+    pub late_minutes: i64,
+    pub worked_minutes: i64,
+    pub pause_count: i64,
+}
+
+/// One stretch of work inside a shift.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShiftSession {
+    pub id: i64,
+    pub shift_id: i64,
+    pub user_id: i64,
+    pub started_at: String,
+    pub ended_at: Option<String>,
+    pub ended_reason: Option<String>,
+    pub opening_cash_paise: Option<i64>,
+    pub closing_cash_paise: Option<i64>,
+    pub notes: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShiftState {
+    pub shift_id: i64,
+    pub status: String,
+    pub is_active: bool,
+    pub sessions: Vec<ShiftSession>,
+    pub worked_minutes: i64,
+    pub pause_count: i64,
+    pub late_minutes: i64,
+    pub opened_at: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PauseShift {
+    pub shift_id: i64,
+    /// break | emergency | leaving-premises | other
+    pub reason: String,
+    #[serde(default)]
+    pub notes: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ResumeShift {
+    pub shift_id: i64,
+}
+
+/// One shift on the attendance and shift-history views. Money-free.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShiftWorkRow {
+    pub shift_id: i64,
+    pub user_id: Option<i64>,
+    pub username: Option<String>,
+    pub full_name: Option<String>,
+    pub shift_type: String,
+    pub business_date: String,
+    pub opened_at: String,
+    pub closed_at: Option<String>,
+    pub status: String,
+    pub close_reason: Option<String>,
+    pub worked_minutes: i64,
+    pub late_minutes: i64,
+    pub scheduled_start_time: Option<String>,
+    pub session_count: i64,
+    pub pause_count: i64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShiftWorkQuery {
+    pub from: String,
+    pub to: String,
+    #[serde(default)]
+    pub user_id: Option<i64>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

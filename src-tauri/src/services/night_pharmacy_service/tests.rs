@@ -27,6 +27,7 @@ pub(super) const ME: Actor<'static> = Actor {
 pub(super) fn test_db() -> PathBuf {
     let path = std::env::temp_dir().join(format!("bismi-night-{}.db", uuid::Uuid::new_v4()));
     db::run_migrations(&path).expect("migrations");
+    shift_service::open_for_test(&path, ME.name);
     path
 }
 

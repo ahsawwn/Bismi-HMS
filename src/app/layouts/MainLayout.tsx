@@ -3,9 +3,10 @@ import { Outlet } from "react-router-dom";
 import { Clock4, RefreshCw } from "lucide-react";
 
 import { useAuth } from "@/features/auth/providers/AuthProvider";
-import { canAccess, DESK_ROLES } from "@/features/auth/lib/roles";
+import { canAccess, SHIFT_ROLES } from "@/features/auth/lib/roles";
 import { ChangeServerLink } from "@/features/connect/components/ChangeServerLink";
 import { OpenShiftGate, OpenShiftGateSkeleton } from "@/features/shifts/components/OpenShiftGate";
+import { PausedShiftBanner } from "@/features/shifts/components/PausedShiftBanner";
 import { ShiftBar } from "@/features/shifts/components/ShiftBar";
 import { useCurrentShift } from "@/features/shifts/hooks/useShifts";
 import { RouteSkeleton } from "@/shared/components/layout/RouteSkeleton";
@@ -33,8 +34,11 @@ export function MainLayout() {
     );
   }
 
+  // Shift holders (desk, pharmacy, finance) work in their own shifts: no shift
+  // of theirs means the gate, whoever else is on duty. Clinical roles follow
+  // the hospital's open shift and only wait when nobody has one.
   if (!shift.data) {
-    if (canAccess(user?.role, DESK_ROLES)) return <OpenShiftGate />;
+    if (canAccess(user?.role, SHIFT_ROLES)) return <OpenShiftGate />;
     return (
       <div className="flex min-h-dvh items-center justify-center bg-muted/40 p-6">
         <div className="w-full max-w-sm space-y-4 rounded-xl border bg-card p-8 text-center">
@@ -68,6 +72,9 @@ export function MainLayout() {
       >
         <MobileHeader />
         <div className="p-4 md:p-6 2xl:p-8">
+          {shift.data.own && shift.data.status === "paused" && (
+            <PausedShiftBanner shift={shift.data} />
+          )}
           <ShiftBar shift={shift.data} />
           <Suspense fallback={<RouteSkeleton />}>
             <Outlet />

@@ -276,6 +276,24 @@ pharmacy, returns at 08:00. Migration 031 (v35).
   dispensing and normal open/close; item edits `PHARMACY_ROLES`; force open/close and the PDF admin.
 - Settings → Night Pharmacy (`/settings/night-pharmacy`): hours, auto open/close, items, copy from main.
 
+## Shifts
+
+Shift redesign: multiple shifts per day, pause/resume, session-based working hours, action gating
+on active session. Migration 032 (v36). Details and diagram: `docs/architecture.md` → Shift lifecycle.
+
+- **Per user.** A shift is one user's working period and cash drawer. Admin, reception, pharmacy and
+  accountant (`SHIFT_ROLES`) open their own; doctors and lab never do and follow the newest open
+  shift. One open (or paused) shift per user at a time, any number per day.
+- **Sessions.** `shift_sessions`: pause ends the running one, resume starts the next, close ends the
+  last. Status (open/paused/closed/abandoned) is derived, never stored.
+- **Close** needs the owner's OTP (and checks them out); an admin closes any shift without one
+  (`close_reason = 'forced'` when not theirs). Pause and resume never need an OTP; an admin may
+  force either. Shifts older than 12 h are closed by `shift_service::worker` (`'auto'`, no OTP).
+- **Worked time** = Σ session minutes (`total_worked_minutes`, `v_user_working_hours` per business
+  date). **Late** = minutes after the roster's `start_time` at open, never negative, 0 without one.
+- **Money follows the actor's shift:** visits (`create_as`), payments and reversals post to the
+  shift of the actor's running session. The day book still reads payments only.
+
 ## Role matrix (6 roles)
 
 The canonical roles are in `src-tauri/src/auth.rs`. The frontend mirror (route gating only)
@@ -287,11 +305,11 @@ is in `src/features/auth/lib/roles.ts`. Never change role definitions casually.
 | reception | Front desk (queue, visits, patients), open shift, close shift with an OTP, attendance board + OTP issuing, add charges, IPD admit, emergency trolley, finance reads. No deletes. | `/queue` |
 | doctor | Clinical only: doctor desk (own tokens), visits/patients read, consultations, prescriptions, lab orders, IPD read. **No money.** | `/doctor/queue` |
 | lab | Lab orders/results/refusals, test catalog, and lab-led patient intake with a billing handoff to reception. **No money.** | `/labs` |
-| pharmacy | Pharmacy items, stock movements, low-stock, emergency trolley | `/pharmacy` |
-| accountant | Dashboard, invoices, income, expenses, payroll, daily records, reports | `/dashboard` |
+| pharmacy | Pharmacy items, stock movements, low-stock, emergency trolley, own shift (OTP close) | `/pharmacy` |
+| accountant | Dashboard, invoices, income, expenses, payroll, daily records, reports, own shift (OTP close) | `/dashboard` |
 
 The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL_READ_ROLES`,
-`PRESCRIBER_ROLES`, `LAB_ROLES`, `LAB_READ_ROLES`, `PHARMACY_ROLES`, `TROLLEY_ROLES`, `QUEUE_ROLES`, `CONSULT_ROLES`
+`PRESCRIBER_ROLES`, `LAB_ROLES`, `LAB_READ_ROLES`, `PHARMACY_ROLES`, `TROLLEY_ROLES`, `SHIFT_ROLES`, `QUEUE_ROLES`, `CONSULT_ROLES`
 and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 
 ## Code conventions
@@ -361,7 +379,11 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 | Auth guard (frontend) | `src/features/auth/components/RequireAuth.tsx`, `RoleGate.tsx` |
 | Route → roles | `src/features/auth/lib/roles.ts` → `rolesForPath` |
 | Sidebar groups | `src/app/layouts/sidebar-nav.ts` |
-| Shift gate | `src/app/layouts/MainLayout.tsx` |
+| Shift gate, paused banner | `src/app/layouts/MainLayout.tsx`, `features/shifts/components/PausedShiftBanner.tsx` |
+| Shift sessions (`shift_sessions`, `v_user_working_hours`; migration `032_shift_sessions.sql`) | SQL `db/repositories/shift_session_repo.rs` (+ `/work.rs`), `shift_repo.rs` (+ `/lifecycle.rs`) |
+| Shift open / pause / resume / close / auto-close / gate | `src-tauri/src/services/shift_service.rs` + `shift_service/` (`open.rs`, `pause.rs`, `close.rs`, `gate.rs`, `late.rs`, `state.rs`, `worker.rs`) |
+| ShiftBar, pause dialog, resume button | `src/features/shifts/components/` |
+| Attendance shifts table, admin force actions, shift history PDF | `features/attendance/components/ShiftWorkSection.tsx`, `AdminShiftActions.tsx`; Rust `report_service/shift_history.rs` |
 | Theme tokens / utilities | `src/styles/globals.css` |
 | LAN override | Settings → Server & LAN (`LanAddressCard.tsx`; backend `services/lan_guard.rs`) |
 | SSE endpoint (`GET /api/events`, header or `?token=`) | `src-tauri/src/server/sse.rs` |
@@ -484,6 +506,14 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 24. **Cycle must have open status to dispense — check before every dispense action.** Every night
     dispense goes through `dispense::dispensing_cycle` (open cycle, and the night window unless the
     cycle was forced). Do not add a night stock path that skips it.
+
+25. **Money/inventory actions require active session — use require_active_session() helper.**
+    `shift_service::require_active_session(user_id)` / `require_active_session_named(username)`
+    returns `SHIFT_PAUSED` or `NO_ACTIVE_SHIFT`. Call it in every new money or stock write; never in
+    a read. Never post money to `shift_repo::any_open` (someone else's drawer) — use the actor's shift.
+
+26. **Pause does NOT require OTP — only final close does.** Each close needs a fresh OTP, also for a
+    second shift the same day. Admins close, pause and resume anyone's shift without one.
 
 ## Known limitations
 

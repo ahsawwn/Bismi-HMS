@@ -84,8 +84,7 @@ pub fn update(
         .ok_or_else(|| AppError::NotFound(format!("shift definition {id}")))?;
 
     if !input.active {
-        if shift_repo::active(&transaction)?.is_some_and(|shift| shift.shift_type == existing.code)
-        {
+        if shift_repo::open_of_type_exists(&transaction, &existing.code)? {
             return Err(AppError::Domain {
                 code: "SHIFT_DEFINITION_IN_USE",
                 message: "Close the current shift before deactivating its type".into(),

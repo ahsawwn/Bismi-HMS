@@ -4,27 +4,27 @@ use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::shift::{
-    CloseShift, CreateShiftDefinition, OpenShift, Shift, ShiftContext, ShiftDefinition,
-    UpdateShiftDefinition,
+    CloseShift, CreateShiftDefinition, OpenShift, PauseShift, ResumeShift, Shift, ShiftContext,
+    ShiftDefinition, ShiftState, ShiftWorkQuery, ShiftWorkRow, UpdateShiftDefinition,
 };
 use crate::services::{session_service, shift_definition_service, shift_service};
 
 /// Money-free shift status needed by every role to open the app shell.
 #[tauri::command]
 pub fn get_current_shift(state: State<'_, AppState>) -> Result<Option<ShiftContext>, AppError> {
-    auth::require_any(&state, &auth::ALL_ROLES)?;
-    shift_service::context(&state.db_path)
+    let actor = auth::require_any(&state, &auth::ALL_ROLES)?;
+    shift_service::context_for(&state.db_path, &actor)
 }
 
 #[tauri::command]
 pub fn get_active_shift(state: State<'_, AppState>) -> Result<Option<Shift>, AppError> {
-    auth::require_any(&state, &auth::FINANCE_ROLES)?;
-    shift_service::active(&state.db_path)
+    let actor = auth::require_any(&state, &auth::FINANCE_ROLES)?;
+    shift_service::active_for(&state.db_path, &actor)
 }
 
 #[tauri::command]
 pub fn open_shift(input: OpenShift, state: State<'_, AppState>) -> Result<Shift, AppError> {
-    let actor = auth::require_any(&state, &auth::DESK_ROLES)?;
+    let actor = auth::require_any(&state, &auth::SHIFT_ROLES)?;
     let mut input = input;
     input.opened_by = Some(actor.username);
     shift_service::open(&state.db_path, input)
@@ -32,9 +32,38 @@ pub fn open_shift(input: OpenShift, state: State<'_, AppState>) -> Result<Shift,
 
 #[tauri::command]
 pub fn close_shift(input: CloseShift, state: State<'_, AppState>) -> Result<Shift, AppError> {
-    let actor = auth::require_any(&state, &auth::DESK_ROLES)?;
+    let actor = auth::require_any(&state, &auth::SHIFT_ROLES)?;
     let ip = session_service::client_ip(&state)?;
     shift_service::close(&state.db_path, input, &actor, ip)
+}
+
+/// No OTP: the owner pauses their own shift, an admin anyone's.
+#[tauri::command]
+pub fn pause_shift(input: PauseShift, state: State<'_, AppState>) -> Result<Shift, AppError> {
+    let actor = auth::require_any(&state, &auth::SHIFT_ROLES)?;
+    shift_service::pause_shift(&state.db_path, input, &actor)
+}
+
+#[tauri::command]
+pub fn resume_shift(input: ResumeShift, state: State<'_, AppState>) -> Result<Shift, AppError> {
+    let actor = auth::require_any(&state, &auth::SHIFT_ROLES)?;
+    shift_service::resume_shift(&state.db_path, input, &actor)
+}
+
+#[tauri::command]
+pub fn get_shift_state(shift_id: i64, state: State<'_, AppState>) -> Result<ShiftState, AppError> {
+    let actor = auth::require_any(&state, &auth::ALL_ROLES)?;
+    shift_service::get_shift_state(&state.db_path, shift_id, &actor)
+}
+
+/// Admins see everyone's shifts; everyone else only their own.
+#[tauri::command]
+pub fn list_shift_work(
+    input: ShiftWorkQuery,
+    state: State<'_, AppState>,
+) -> Result<Vec<ShiftWorkRow>, AppError> {
+    let actor = auth::require_any(&state, &auth::ALL_ROLES)?;
+    shift_service::list_work(&state.db_path, input, &actor)
 }
 
 #[tauri::command]

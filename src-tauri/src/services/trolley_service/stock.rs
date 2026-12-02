@@ -66,6 +66,7 @@ pub fn restock(
 
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction()?;
+    crate::services::shift_service::require_active_session_named(&transaction, actor.name)?;
     let item = load_item(&transaction, input.trolley_item_id)?;
     if !item.active {
         return Err(domain(

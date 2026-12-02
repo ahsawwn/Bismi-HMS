@@ -16,7 +16,7 @@ use crate::models::visit::{
     ClinicalVisit, ClinicalVisitDetail, CreateVisit, CreateVisitCharge, SetVisitStatus, Visit,
     VisitCharge, VisitDetail, VisitDetailResponse, VisitListResponse,
 };
-use crate::services::{audit_service, doctor_scope, payment_service, settings_service};
+use crate::services::{audit_service, doctor_scope, payment_service, settings_service, shift_service};
 
 #[cfg(test)]
 mod admin_delete_tests;
@@ -82,8 +82,18 @@ fn is_clinical(role: Role) -> bool {
     matches!(role, Role::Doctor | Role::Lab)
 }
 
+/// Test fixture: no shift gate. Commands use `create_as`.
+#[cfg(test)]
 pub fn create(db_path: &Path, input: CreateVisit) -> Result<Visit, AppError> {
     create_in(&db::open(db_path)?, &input)
+}
+
+/// Desk entry point: the visit always joins the actor's own running shift,
+/// whatever shift id the client sent.
+pub fn create_as(db_path: &Path, mut input: CreateVisit, actor: &str) -> Result<Visit, AppError> {
+    let connection = db::open(db_path)?;
+    input.shift_id = shift_service::require_active_session_named(&connection, actor)?.shift_id;
+    create_in(&connection, &input)
 }
 
 /// Transaction-safe primitive shared with the combined reception flow.
@@ -156,6 +166,7 @@ pub fn add_charge(
 ) -> Result<VisitCharge, AppError> {
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction()?;
+    shift_service::require_active_session_named(&transaction, actor)?;
     let charge = add_charge_in(&transaction, input, actor)?;
     transaction.commit()?;
     Ok(charge)

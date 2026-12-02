@@ -14,7 +14,7 @@ use crate::models::payment::{
 };
 use crate::models::shift::Shift;
 use crate::models::visit::VisitCharge;
-use crate::services::{audit_service, visit_service};
+use crate::services::{audit_service, shift_service, visit_service};
 
 #[cfg(test)]
 mod tests;
@@ -75,7 +75,7 @@ pub fn record_in(
             ),
         ));
     }
-    let shift = open_shift(connection)?;
+    let shift = open_shift(connection, actor)?;
     let id = payment_repo::insert(connection, &input, shift.id, actor, None)?;
     audit_service::record_in(
         connection,
@@ -123,7 +123,7 @@ fn reverse_in(
             "A reversal cannot be reversed; record a new payment instead",
         ));
     }
-    let shift = open_shift(connection)?;
+    let shift = open_shift(connection, actor)?;
     if !payment_repo::mark_reversed(connection, payment.id, reason)? {
         return Err(domain(
             "PAYMENT_ALREADY_REVERSED",
@@ -325,14 +325,10 @@ fn flag(connection: &Connection, key: &str, fallback: bool) -> Result<bool, AppE
         .unwrap_or(fallback))
 }
 
-/// Money only moves while a shift is open and its day is not frozen.
-fn open_shift(connection: &Connection) -> Result<Shift, AppError> {
-    let shift = shift_repo::active(connection)?.ok_or_else(|| {
-        domain(
-            "NO_OPEN_SHIFT",
-            "Open a shift before taking or returning money",
-        )
-    })?;
+/// Money only moves through the actor's own running session, into that
+/// session's shift, and only while its day is not frozen.
+fn open_shift(connection: &Connection, actor: &str) -> Result<Shift, AppError> {
+    let shift = shift_service::require_active_shift_named(connection, actor)?;
     daily_record_repo::assert_not_finalized(connection, &shift.business_date)?;
     Ok(shift)
 }

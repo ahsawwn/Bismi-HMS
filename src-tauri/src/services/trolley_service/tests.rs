@@ -24,6 +24,7 @@ fn test_db() -> PathBuf {
         .as_nanos();
     let path = std::env::temp_dir().join(format!("bismi-trolley-test-{nanos}.db"));
     db::run_migrations(&path).expect("migrations");
+    crate::services::shift_service::open_for_test(&path, ME.name);
     path
 }
 

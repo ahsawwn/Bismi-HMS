@@ -104,6 +104,7 @@ pub fn dispense_at(
     }
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction()?;
+    crate::services::shift_service::require_active_session_named(&transaction, actor.name)?;
     let cycle = dispensing_cycle(&transaction, at)?;
     let today = day(at);
     let created_at = stamp(at);

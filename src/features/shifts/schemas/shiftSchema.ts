@@ -3,6 +3,9 @@ import { z } from "zod";
 import {
   idSchema, isoDateSchema, moneyPaiseSchema, signedMoneyPaiseSchema,
 } from "@/shared/schemas/primitives";
+import { shiftStatusSchema } from "./shiftSessionSchema";
+
+export * from "./shiftSessionSchema";
 
 /** Stable shift key. Labels are configurable, so the code is never an enum. */
 export const shiftCodeSchema = z
@@ -22,17 +25,40 @@ export const shiftSchema = z.object({
   closingCashExpectedPaise: signedMoneyPaiseSchema.nullable(),
   closingCashActualPaise: moneyPaiseSchema.nullable(),
   notes: z.string().nullable(),
+  userId: idSchema.nullable(),
+  status: shiftStatusSchema,
+  pausedAt: z.string().nullable(),
+  pauseReason: z.string().nullable(),
+  pausedBy: z.string().nullable(),
+  scheduledStartTime: z.string().nullable(),
+  lateMinutes: z.number().int().min(0),
+  totalWorkedMinutes: z.number().int().min(0),
+  closeReason: z.string().nullable(),
 });
 
 export type Shift = z.infer<typeof shiftSchema>;
 
-/** Deliberately excludes cash fields; safe to send to every role. */
-export const shiftContextSchema = shiftSchema.pick({
-  id: true,
-  shiftType: true,
-  businessDate: true,
-  openedAt: true,
-});
+/**
+ * Deliberately excludes cash fields; safe to send to every role. Shift holders
+ * get their own shift (`own`); clinical roles the newest open one.
+ */
+export const shiftContextSchema = shiftSchema
+  .pick({
+    id: true,
+    shiftType: true,
+    businessDate: true,
+    openedAt: true,
+    pausedAt: true,
+    pauseReason: true,
+    pausedBy: true,
+    lateMinutes: true,
+  })
+  .extend({
+    status: z.enum(["open", "paused"]),
+    own: z.boolean(),
+    workedMinutes: z.number().int().min(0),
+    pauseCount: z.number().int().min(0),
+  });
 
 export type ShiftContext = z.infer<typeof shiftContextSchema>;
 

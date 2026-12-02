@@ -9,9 +9,13 @@ import {
   getCurrentShift,
   listShiftDefinitions,
   listShifts,
+  listShiftWork,
   openShift,
+  pauseShift,
+  resumeShift,
   updateShiftDefinition,
 } from "../api/shiftApi";
+import type { ShiftWorkQuery } from "../schemas/shiftSchema";
 import { invalidateFinancialViews } from "@/shared/lib/query-invalidation";
 
 export const shiftKeys = {
@@ -20,6 +24,7 @@ export const shiftKeys = {
   current: () => [...shiftKeys.all, "current"] as const,
   list: () => [...shiftKeys.all, "list"] as const,
   definitions: () => [...shiftKeys.all, "definitions"] as const,
+  work: (query: ShiftWorkQuery) => [...shiftKeys.all, "work", query] as const,
 };
 
 /** Available to every role and free of billing amounts. */
@@ -73,6 +78,25 @@ export function useCloseShift() {
         queryClient.invalidateQueries({ queryKey: ["attendance"] }),
       ]);
     },
+  });
+}
+
+export function usePauseShift() {
+  const invalidate = useInvalidateShifts();
+  return useMutation({ mutationFn: pauseShift, onSuccess: invalidate });
+}
+
+export function useResumeShift() {
+  const invalidate = useInvalidateShifts();
+  return useMutation({ mutationFn: resumeShift, onSuccess: invalidate });
+}
+
+export function useShiftWork(query: ShiftWorkQuery, enabled = true) {
+  return useQuery({
+    queryKey: shiftKeys.work(query),
+    queryFn: () => listShiftWork(query),
+    enabled: enabled && query.from <= query.to,
+    refetchInterval: 60_000,
   });
 }
 

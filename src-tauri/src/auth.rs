@@ -21,6 +21,9 @@ pub const PHARMACY_ROLES: [Capability; 1] = [Capability::Pharmacy];
 pub const TROLLEY_ROLES: [Capability; 2] = [Capability::Pharmacy, Capability::Desk];
 /// Night pharmacy: pharmacy staff and the front desk, who cover the night.
 pub const NIGHT_PHARMACY_ROLES: [Capability; 2] = [Capability::Pharmacy, Capability::Desk];
+/// Roles that work in shifts (hold a drawer or stock): open, pause, resume
+/// and close their own shift.
+pub const SHIFT_ROLES: [Capability; 3] = [Capability::Desk, Capability::Pharmacy, Capability::Finance];
 pub const DUTY_ROLES: [Capability; 1] = [Capability::Duty];
 pub const DOCTOR_READ_ROLES: [Capability; 1] = [Capability::DoctorRead];
 pub const PRINT_REQUEST_ROLES: [Capability; 1] = [Capability::PrintRequest];
@@ -36,7 +39,7 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "generate_shift_report" | "generate_daily_report" | "generate_monthly_report"
         | "generate_doctor_performance_report" | "generate_expense_report"
         | "generate_day_book_report" | "generate_payslip_report"
-        | "generate_payroll_summary_report" | "list_audit_log" | "search_audit_log"
+        | "generate_payroll_summary_report" | "generate_shift_history_report" | "list_audit_log" | "search_audit_log"
         | "list_settings" | "import_patients" | "get_lan_info" | "set_setting" | "backup_database" | "restore_database"
         | "finalize_daily_record" | "reopen_daily_record"
         | "update_daily_record_notes" | "create_doctor" | "update_doctor"
@@ -59,12 +62,11 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         "create_patient" | "update_patient" | "check_patient_identity"
         | "get_patient_open_visit" | "generate_patient_summary" | "create_visit" | "set_visit_status"
         | "add_visit_charge" | "record_payment" | "reverse_payment" | "void_visit_charge"
-        | "get_payment_preferences" | "generate_raast_qr" | "open_shift" | "create_ward" | "update_ward"
+        | "get_payment_preferences" | "generate_raast_qr" | "create_ward" | "update_ward"
         | "create_bed" | "update_bed" | "admit_patient" | "discharge_patient"
         | "transfer_patient" | "get_print_preferences" | "list_pending_iv_recordings"
         | "convert_iv_to_ipd"
-        // Non-admins need a reception-issued OTP; enforced in shift_service.
-        | "close_shift" | "attendance_roster" | "create_shift_close_otp"
+        | "attendance_roster" | "create_shift_close_otp"
         | "list_roster" | "get_week_roster" | "save_roster_entry" | "bulk_assign_roster" => &DESK_ROLES,
 
         "list_daily_records" | "get_daily_record" | "get_dashboard_summary" | "list_expenses"
@@ -76,7 +78,9 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "get_active_shift" | "list_shifts" | "get_charge_state" | "list_charge_payments"
         | "list_visit_payments" | "list_payments" | "get_payments_summary"
         | "get_shift_close_summary" => &FINANCE_ROLES,
-        "get_current_shift" | "list_shift_definitions" | "get_pdf_template"
+        // Non-admins need a reception-issued OTP to close; enforced in shift_service.
+        "open_shift" | "close_shift" | "pause_shift" | "resume_shift" => &SHIFT_ROLES,
+        "get_current_shift" | "get_shift_state" | "list_shift_work" | "list_shift_definitions" | "get_pdf_template"
         | "get_pdf_engine" | "save_pdf_bytes" => &ALL_ROLES,
 
         "list_patients" | "search_patients" | "get_patient" | "list_recent_patients"
@@ -186,7 +190,7 @@ mod tests {
             Some(&ADMIN_ONLY[..])
         );
         assert_eq!(capabilities_for("delete_shift"), Some(&ADMIN_ONLY[..]));
-        assert_eq!(capabilities_for("close_shift"), Some(&DESK_ROLES[..]));
+        assert_eq!(capabilities_for("close_shift"), Some(&SHIFT_ROLES[..]));
         assert_eq!(
             capabilities_for("create_shift_close_otp"),
             Some(&DESK_ROLES[..])

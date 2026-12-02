@@ -12,7 +12,7 @@ use crate::models::owner::{OwnerOps, OwnerShift};
 pub fn ops(db_path: &Path) -> Result<OwnerOps, AppError> {
     let conn = db::open(db_path)?;
     let business_date = dashboard_repo::local_today(&conn)?;
-    let shift = shift_repo::active(&conn)?.map(|s| OwnerShift {
+    let shift = shift_repo::any_open(&conn)?.map(|s| OwnerShift {
         shift_type: s.shift_type,
         opened_at: s.opened_at,
         opened_by: s.opened_by,

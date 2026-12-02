@@ -17,6 +17,7 @@ import {
   printVisitPacket,
 } from "../api/reportApi";
 import type { DateRangeInput } from "../schemas/reportSchema";
+import { generateShiftHistoryPath } from "../api/shiftHistoryReportApi";
 
 /** Reports without a pdfme template keep the Rust path and named web route. */
 function useRustReportMutation<TArgs>(label: string, generate: (args: TArgs) => Promise<string>) {
@@ -107,6 +108,12 @@ export function useGenerateDoctorReport() {
 
 export function useGenerateExpenseReport() {
   return useRustReportMutation("Expense report", generateExpenseReport);
+}
+
+export function useGenerateShiftHistoryReport() {
+  return useRustReportMutation("Shift history", (range: DateRangeInput) =>
+    generateShiftHistoryPath({ from: range.startDate, to: range.endDate }),
+  );
 }
 
 export function usePrintVisitPacket() {
