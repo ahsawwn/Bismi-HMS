@@ -47,7 +47,8 @@ export async function measureRow(canvas: ReportCanvas, test: LabReportTest): Pro
   }
   const tallest = Math.max(resultHeight, ...heights);
   const cells = line * Math.max(1, Math.ceil(tallest / line - 0.05));
-  const notes = await fitNote(canvas, test.note);
+  // The trend line comes first, then the lab's own remark.
+  const notes = [...(await fitNote(canvas, test.trend)), ...(await fitNote(canvas, test.note))];
   return { test, result, wide, cells, notes, height: cells + notes.length * NOTE_LINE };
 }
 

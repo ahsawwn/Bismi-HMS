@@ -294,6 +294,11 @@ pub fn call(
             user,
         )),
         "get_lab_order" => ok(lab_service::get_order_for(db, arg_i64(&args, "id")?, user)),
+        "get_lab_history_for_report" => ok(lab_service::get_lab_history_for_report(
+            db,
+            arg_i64(&args, "labOrderId")?,
+            user,
+        )),
         "create_lab_order" => ok(lab_service::create_order_for(db, &state.events, parse(&args)?, user)),
         "create_lab_intake" => ok(lab_intake_service::create(db, &state.events, user, parse(&args)?)),
         "set_lab_order_status" => ok(lab_service::set_order_status_for(

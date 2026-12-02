@@ -218,7 +218,8 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
         | "raast.enabled"
         | "payment.jazzcash_enabled"
         | "payment.easypaisa_enabled"
-        | "payments.require_reference_for_non_cash" => {
+        | "payments.require_reference_for_non_cash"
+        | "lab.show_prior_results" => {
             if trimmed != "true" && trimmed != "false" {
                 return Err(AppError::Validation(format!("{key} must be true or false")));
             }
@@ -236,6 +237,13 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
                 return Err(AppError::Validation(format!(
                     "{key} must be at most {limit} characters"
                 )));
+            }
+        }
+        "lab.prior_results_count" => {
+            if !trimmed.parse::<u8>().is_ok_and(|count| (1..=10).contains(&count)) {
+                return Err(AppError::Validation(
+                    "lab.prior_results_count must be 1-10".into(),
+                ));
             }
         }
         "raast.merchant_id" => text_limit(key, trimmed, 40)?,

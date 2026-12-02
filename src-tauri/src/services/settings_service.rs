@@ -41,7 +41,23 @@ pub fn print_preferences(db_path: &Path) -> Result<PrintPreferences, AppError> {
         ),
         pathologist_name: text("lab.pathologist_name")?,
         pathologist_pmdc: text("lab.pathologist_pmdc")?,
+        show_prior_results: flag("lab.show_prior_results", true)?,
+        prior_results_count: prior_results_count(&connection)?,
     })
+}
+
+/// Default 3; anything outside 1-10 falls back to it.
+pub fn prior_results_count(connection: &Connection) -> Result<u8, AppError> {
+    Ok(settings_repo::get(connection, "lab.prior_results_count")?
+        .and_then(|value| value.trim().parse::<u8>().ok())
+        .filter(|count| (1..=10).contains(count))
+        .unwrap_or(3))
+}
+
+/// The report's prior-results switch (default on).
+pub fn show_prior_results(connection: &Connection) -> Result<bool, AppError> {
+    Ok(settings_repo::get(connection, "lab.show_prior_results")?
+        .is_none_or(|value| value.trim().eq_ignore_ascii_case("true")))
 }
 
 pub fn prefix_from(connection: &Connection) -> Result<String, AppError> {
@@ -84,6 +100,8 @@ mod tests {
         assert!(!defaults.display_show_full_name);
         assert_eq!(defaults.invoice_format, "80mm");
         assert_eq!(defaults.pathologist_name, "");
+        assert!(defaults.show_prior_results);
+        assert_eq!(defaults.prior_results_count, 3);
 
         let connection = db::open(&path).expect("open");
         settings_repo::set(&connection, "print.auto_token_slip", "false").expect("token flag");

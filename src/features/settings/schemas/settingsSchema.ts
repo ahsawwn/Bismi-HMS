@@ -46,6 +46,8 @@ export const printPreferencesSchema = z.object({
   invoiceFormat: invoiceFormatSchema,
   pathologistName: z.string(),
   pathologistPmdc: z.string(),
+  showPriorResults: z.boolean(),
+  priorResultsCount: z.number().int().min(1).max(10),
 });
 export type PrintPreferences = z.infer<typeof printPreferencesSchema>;
 

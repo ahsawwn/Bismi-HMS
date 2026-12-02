@@ -15,6 +15,10 @@ pub struct PrintPreferences {
     /// Printed under the lab report's signature line; blank when not set.
     pub pathologist_name: String,
     pub pathologist_pmdc: String,
+    /// Lab reports print earlier results of the same test (default on).
+    pub show_prior_results: bool,
+    /// How many earlier results each test shows, 1-10 (default 3).
+    pub prior_results_count: u8,
 }
 
 /// Unknown or legacy values fall back to the 80mm receipt instead of making

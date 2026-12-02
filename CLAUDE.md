@@ -203,6 +203,23 @@ Patient registration: CNIC-first, no auto-merge, walk-in exempt with reason. Mig
   filtering `list_visits`, which stops at 500 rows. Reading it also records the "recent" view.
 - **Import** (Settings → Data Import, admin): the preview is the real import rolled back.
 
+## Lab report prior results
+
+Lab reports show prior results for numeric and pos-neg tests. Priors up to 5 years old, last 3 by default.
+
+- **One query.** `get_lab_history_for_report(labOrderId)` (`services/lab_history.rs`, re-exported from
+  `lab_service`): same `patient_id` (never the name) and `lab_test_id`, completed orders only,
+  unrefused non-blank results, completed before this order, within 5 years, oldest first. Text
+  tests (Blood Group) never get history. Flags are computed against the range of that order.
+- **Both paths.** pdfme: `lab-report-input.ts` prints "Trend: 10.2 → 9.8 → 12.4" (or
+  "Previous: Negative", or one prior as "Previous: 98") under the test, a sparkline in the Trend
+  column from 2 priors, and "Prior results shown from: …" under the last table. The Rust table
+  (`report_service/lab_table.rs`, packet) adds a Trend column only when some test has priors, plus
+  the same note. Wording lives in `trendText` / `trend_text`; change both together.
+- **Settings → Lab:** `lab.show_prior_results` (default on; off removes the Trend column) and
+  `lab.prior_results_count` (1–10, default 3), read through `get_print_preferences`.
+- **Never on the lab entry screens** (web or Flutter): history would bias the technician.
+
 ## Role matrix (6 roles)
 
 The canonical roles are in `src-tauri/src/auth.rs`. The frontend mirror (route gating only)
@@ -278,6 +295,9 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 | Lab report layout (grouping, page breaks, trend SVG) | `src/shared/lib/labReport/` |
 | Lab report print dispatcher | `src/shared/lib/labReport/print.ts` (`generateLabReport`), called by `print-requests/api/printRequestApi.ts` |
 | Lab report data merge | `src/features/labs/api/labReportApi.ts`, `labs/lib/lab-report-input.ts` |
+| Lab report prior results (`get_lab_history_for_report`) | `lab_service.rs` → `services/lab_history.rs`; SPA `labs/api/labHistoryApi.ts` |
+| Lab report trend expansion (trend line, sparkline, prior-dates note) | `labs/lib/lab-report-input.ts`, `shared/lib/labReport/trend.ts`; Rust `report_service/lab_table.rs` |
+| Prior results settings | `src/features/settings/components/PriorResultsCard.tsx` |
 | Lab report signatory settings | `src/features/settings/components/ReportSignatoryCard.tsx` |
 | Template designer | `src/features/settings/PdfTemplateEditorPage.tsx` |
 | Engine verification procedure | `docs/pdf-template-verification.md` |

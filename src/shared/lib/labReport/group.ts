@@ -47,9 +47,9 @@ export function testFlag(test: LabReportTest): Flag | null {
   return "normal";
 }
 
-/** Earlier results plus this one, or null when there is nothing to compare. */
+/** Two or more earlier results plus this one; a single prior is no trend to chart. */
 export function trendPoints(test: LabReportTest, date: string) {
   const value = numericResult(test);
-  if (value === null || test.history.length === 0) return null;
+  if (value === null || test.history.length < 2) return null;
   return [...test.history, { date, value }];
 }

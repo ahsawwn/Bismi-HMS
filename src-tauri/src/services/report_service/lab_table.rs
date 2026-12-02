@@ -5,8 +5,9 @@ use rusqlite::Connection;
 use crate::db::repositories::lab_repo;
 use crate::errors::AppError;
 use crate::models::lab::{LabOrder, LabOrderItem};
+use crate::models::lab::{ReportLabHistory, TestHistory};
 use crate::reports::pdf::PdfReport;
-use crate::services::lab_results;
+use crate::services::{lab_history, lab_results};
 
 /// Needs the order's resolved ranges, so it fills them in first.
 pub(super) fn write_lab_table(
@@ -15,26 +16,106 @@ pub(super) fn write_lab_table(
     order: &mut LabOrder,
 ) -> Result<(), AppError> {
     lab_results::enrich_order(connection, order)?;
+    let history = lab_history::history_for(connection, order, None)?;
+    // Blank on every row would only squeeze the other columns.
+    let trend = !history.tests.is_empty();
     let mut rows = Vec::with_capacity(order.items.len());
     for item in &order.items {
         let result = match &item.refused_reason {
             Some(reason) => format!("REFUSED: {reason}"),
             None => item.result_value.clone().unwrap_or_else(|| "—".into()),
         };
-        rows.push(vec![
+        let mut row = vec![
             item.test_name.clone(),
             result,
             reference(connection, item)?,
             item.result_notes.clone().unwrap_or_else(|| "—".into()),
             item.completed_at.clone().unwrap_or_else(|| "—".into()),
-        ]);
+        ];
+        if trend {
+            let current = item
+                .refused_at
+                .is_none()
+                .then_some(item.result_value.as_deref())
+                .flatten();
+            let prior = history
+                .tests
+                .iter()
+                .find(|test| test.lab_test_id == item.lab_test_id);
+            row.insert(
+                4,
+                prior
+                    .map(|test| trend_text(test, current))
+                    .unwrap_or_default(),
+            );
+        }
+        rows.push(row);
     }
-    pdf.table(
-        &["Test", "Result", "Reference", "Notes", "Completed"],
-        &rows,
-        &[36.0, 34.0, 40.0, 28.0, 36.0],
-    );
+    if trend {
+        pdf.table(
+            &["Test", "Result", "Reference", "Notes", "Trend", "Completed"],
+            &rows,
+            &[30.0, 22.0, 36.0, 20.0, 40.0, 26.0],
+        );
+    } else {
+        pdf.table(
+            &["Test", "Result", "Reference", "Notes", "Completed"],
+            &rows,
+            &[36.0, 34.0, 40.0, 28.0, 36.0],
+        );
+    }
+    if let Some(note) = prior_dates_note(&history) {
+        pdf.note(&note);
+    }
     Ok(())
+}
+
+/// Same wording as `trendText` in the SPA's `labReport/trend.ts`: two or more
+/// numeric priors run into today's value; one prior, or a positive/negative
+/// test, prints as "Previous: …".
+pub(super) fn trend_text(test: &TestHistory, current: Option<&str>) -> String {
+    let priors = &test.prior_results;
+    let Some(last) = priors.last() else {
+        return String::new();
+    };
+    if test.result_type != "numeric" || priors.len() == 1 {
+        return format!("Previous: {}", last.result_value);
+    }
+    let mut values: Vec<&str> = priors
+        .iter()
+        .map(|prior| prior.result_value.as_str())
+        .collect();
+    if let Some(value) = current.map(str::trim).filter(|value| !value.is_empty()) {
+        values.push(value);
+    }
+    values.join(" → ")
+}
+
+/// "Prior results shown from: 01-Sep-2025, 15-Nov-2025", or None without priors.
+pub(super) fn prior_dates_note(history: &ReportLabHistory) -> Option<String> {
+    let mut dates: Vec<&str> = history
+        .tests
+        .iter()
+        .flat_map(|test| {
+            test.prior_results
+                .iter()
+                .map(|prior| prior.order_date.as_str())
+        })
+        .collect();
+    dates.sort_unstable();
+    dates.dedup();
+    if dates.is_empty() {
+        return None;
+    }
+    let shown: Vec<String> = dates
+        .iter()
+        .map(|date| {
+            chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d")
+                .map(|day| day.format("%d-%b-%Y").to_string())
+                .unwrap_or_else(|_| (*date).to_owned())
+        })
+        .collect();
+    Some(format!("Prior results shown from: {}", shown.join(", ")))
 }
 
 /// Same wording as `referenceOf` in the SPA's `lab-report-input.ts`. The unit
@@ -71,65 +152,5 @@ fn reference(connection: &Connection, item: &LabOrderItem) -> Result<String, App
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use rusqlite::params;
-
-    /// Seeded tests, as the lab has them.
-    #[test]
-    fn reference_follows_the_result_type() {
-        let path = std::env::temp_dir().join(format!(
-            "bismi-lab-reference-{}.db",
-            chrono::Utc::now().timestamp_nanos_opt().unwrap_or_default()
-        ));
-        crate::db::run_migrations(&path).expect("migrate");
-        let conn = Connection::open(&path).expect("open");
-        conn.execute_batch(
-            "INSERT INTO patients (id, name, gender, age_years) VALUES (901, 'Ali', 'male', 30);
-             INSERT INTO shifts (id, shift_type, business_date) VALUES (901, 'morning', '2026-12-01');
-             INSERT INTO visits (id, shift_id, patient_id, patient_name)
-               VALUES (901, 901, 901, 'Ali');
-             INSERT INTO lab_orders (id, visit_id) VALUES (901, 901);",
-        )
-        .expect("order");
-        for code in ["NS1", "BLOOD-GRP", "HGB", "URINE-PROT"] {
-            conn.execute(
-                "INSERT INTO lab_order_items (lab_order_id, lab_test_id,
-                   result_value, completed_at)
-                 SELECT 901, id, 'Reported', '2026-12-01 10:00:00' FROM lab_tests WHERE code = ?1",
-                params![code],
-            )
-            .expect("item");
-        }
-        let mut order = lab_repo::find_order(&conn, 901)
-            .expect("read")
-            .expect("order");
-        let mut pdf = PdfReport::new("Lab").expect("pdf");
-        write_lab_table(&mut pdf, &conn, &mut order).expect("table");
-        let of = |code: &str| {
-            let item = order
-                .items
-                .iter()
-                .find(|item| item.test_code.as_deref() == Some(code))
-                .expect(code);
-            reference(&conn, item).expect("reference")
-        };
-        assert_eq!(of("NS1"), "Expected: Negative");
-        assert_eq!(of("BLOOD-GRP"), "");
-        assert_eq!(of("URINE-PROT"), "");
-        assert_eq!(of("HGB"), "13 – 17 g/dL");
-
-        let printed = pdf.captured_text();
-        for whole in ["Reference", "Expected: Negative", "13 – 17 g/dL"] {
-            assert!(
-                printed.iter().any(|text| text == whole),
-                "{whole}: {printed:?}"
-            );
-        }
-        assert!(
-            !printed.iter().any(|text| text.contains("Positive")),
-            "{printed:?}"
-        );
-        std::fs::remove_file(&path).ok();
-    }
-}
+#[path = "lab_table_tests.rs"]
+mod tests;
