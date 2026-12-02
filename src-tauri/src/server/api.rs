@@ -15,7 +15,7 @@ use crate::db::AppState;
 use crate::models::queue::{QueueDisplay, QueueQuery};
 use crate::models::session::LoginResponse;
 use crate::models::user::{AuthStatus, ChangePassword, LoginInput, SessionUser, SetupAdmin};
-use crate::services::reports::pdf::{invoice_receipt, token_slip};
+use crate::services::reports::pdf::{invoice_receipt, iv_slip, token_slip};
 use crate::services::{
     auth_service, patient_summary_service, pdf_save_service, queue_service, report_service,
     session_service,
@@ -109,6 +109,7 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/print-request/{id}/pdf", get(print_request_download))
         .route("/thermal/token/{visit_id}", get(token_slip_download))
         .route("/thermal/invoice/{visit_id}", get(invoice_receipt_download))
+        .route("/thermal/iv/{visit_id}", get(iv_slip_download))
         .route(
             "/invoice/{visit_id}/document/{format}",
             get(invoice_document_download),
@@ -279,6 +280,18 @@ async fn token_slip_download(
     let bytes = token_slip::bytes(&state.db_path, visit_id)?;
     token_slip::mark_printed(&state.db_path, visit_id, "token", &user)?;
     pdf_response(bytes, &format!("token-{visit_id}.pdf"))
+}
+
+/// Desk clients download the 80mm IV pharmacy slip. It carries no prices.
+async fn iv_slip_download(
+    State(state): State<AppState>,
+    Path(visit_id): Path<i64>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    let token = bearer(&headers)?.to_owned();
+    session_service::authorize(&state.db_path, &token, &auth::DESK_ROLES)?;
+    let bytes = iv_slip::bytes(&state.db_path, visit_id)?;
+    pdf_response(bytes, &format!("iv-slip-{visit_id}.pdf"))
 }
 
 /// Finance/desk clients download the exact 80mm invoice receipt generated on the host.

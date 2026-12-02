@@ -3,365 +3,905 @@
     "width": 210,
     "height": 297,
     "padding": [
-      8.4,
-      8.4,
-      8.4,
-      8.4
+      15,
+      15,
+      15,
+      15
     ]
   },
   "schemas": [
     [
       {
-        "name": "headerBand",
-        "type": "rectangle",
+        "name": "showHospitalHeader",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 5
+        },
+        "width": 60,
+        "height": 4,
+        "fontSize": 6,
+        "fontName": "SourceSans",
+        "content": "false",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "headerName",
+        "type": "text",
         "position": {
           "x": 15,
           "y": 15
         },
         "width": 180,
-        "height": 30,
-        "color": "#F8FAFC"
-      },
-      {
-        "name": "logo",
-        "type": "image",
-        "position": {
-          "x": 18,
-          "y": 18
-        },
-        "width": 22,
-        "height": 22
-      },
-      {
-        "name": "hospitalName",
-        "type": "text",
-        "position": {
-          "x": 45,
-          "y": 20
-        },
-        "width": 110,
-        "height": 10,
-        "fontSize": 15,
-        "alignment": "left",
-        "lineHeight": 1.18,
-        "characterSpacing": 0,
-        "fontColor": "#111827"
-      },
-      {
-        "name": "hospitalAddress",
-        "type": "text",
-        "position": {
-          "x": 45,
-          "y": 31
-        },
-        "width": 110,
-        "height": 6,
-        "fontSize": 8,
-        "alignment": "left",
-        "lineHeight": 1.18,
-        "characterSpacing": 0,
-        "fontColor": "#111827"
-      },
-      {
-        "name": "hospitalPhone",
-        "type": "text",
-        "position": {
-          "x": 45,
-          "y": 38
-        },
-        "width": 110,
-        "height": 6,
-        "fontSize": 8,
-        "alignment": "left",
-        "lineHeight": 1.18,
-        "characterSpacing": 0,
-        "fontColor": "#111827"
-      },
-      {
-        "name": "reportLabel",
-        "type": "text",
-        "position": {
-          "x": 145,
-          "y": 21
-        },
-        "width": 45,
         "height": 7,
-        "fontSize": 9,
-        "alignment": "right",
-        "lineHeight": 1.18,
+        "fontSize": 14,
+        "fontName": "SourceSansSemibold",
+        "content": "Bismi Complex Hospital",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#6B7280"
+        "fontColor": "#111827",
+        "readOnly": true
       },
       {
-        "name": "prescriptionDate",
+        "name": "headerTagline",
         "type": "text",
-        "position": {
-          "x": 145,
-          "y": 30
-        },
-        "width": 45,
-        "height": 7,
-        "fontSize": 9,
-        "alignment": "right",
-        "lineHeight": 1.18,
-        "characterSpacing": 0,
-        "fontColor": "#111827"
-      },
-      {
-        "name": "patientBox",
-        "type": "rectangle",
         "position": {
           "x": 15,
-          "y": 52
+          "y": 22.5
         },
         "width": 180,
-        "height": 26,
-        "color": "#FFFFFF"
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSans",
+        "content": "Prescription",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
       },
       {
-        "name": "patientLabel",
+        "name": "headerRule",
+        "type": "line",
+        "position": {
+          "x": 15,
+          "y": 28.5
+        },
+        "width": 180,
+        "height": 0.176,
+        "color": "#6B7280",
+        "readOnly": true,
+        "content": ""
+      },
+      {
+        "name": "rxMeta",
         "type": "text",
         "position": {
-          "x": 20,
-          "y": 55
+          "x": 95,
+          "y": 31
         },
-        "width": 40,
-        "height": 6,
+        "width": 100,
+        "height": 9,
         "fontSize": 8,
-        "alignment": "left",
-        "lineHeight": 1.18,
+        "fontName": "SourceSans",
+        "content": "Rx #: 1042 · 02-Dec-2026\nRef: Dr. Ahmed Khan",
+        "alignment": "right",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
         "fontColor": "#6B7280"
+      },
+      {
+        "name": "patientNameLabel",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 41
+        },
+        "width": 20,
+        "height": 4.5,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "Name",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
       },
       {
         "name": "patientName",
         "type": "text",
         "position": {
-          "x": 20,
-          "y": 62
-        },
-        "width": 100,
-        "height": 8,
-        "fontSize": 11,
-        "alignment": "left",
-        "lineHeight": 1.18,
-        "characterSpacing": 0,
-        "fontColor": "#111827"
-      },
-      {
-        "name": "patientMeta",
-        "type": "text",
-        "position": {
-          "x": 120,
-          "y": 62
+          "x": 36,
+          "y": 41
         },
         "width": 70,
-        "height": 8,
-        "fontSize": 8,
-        "alignment": "right",
-        "lineHeight": 1.18,
+        "height": 4.5,
+        "fontSize": 9,
+        "fontName": "SourceSans",
+        "content": "Muhammad Abdullah",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#111827"
+        "fontColor": "#111827",
+        "dynamicFontSize": {
+          "min": 6,
+          "max": 9,
+          "fit": "horizontal"
+        }
       },
       {
-        "name": "doctorBox",
+        "name": "patientAgeLabel",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 46
+        },
+        "width": 20,
+        "height": 4.5,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "Age",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "patientAge",
+        "type": "text",
+        "position": {
+          "x": 36,
+          "y": 46
+        },
+        "width": 70,
+        "height": 4.5,
+        "fontSize": 9,
+        "fontName": "SourceSans",
+        "content": "42 Y",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "dynamicFontSize": {
+          "min": 6,
+          "max": 9,
+          "fit": "horizontal"
+        }
+      },
+      {
+        "name": "patientGenderLabel",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 51
+        },
+        "width": 20,
+        "height": 4.5,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "Gender",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "patientGender",
+        "type": "text",
+        "position": {
+          "x": 36,
+          "y": 51
+        },
+        "width": 70,
+        "height": 4.5,
+        "fontSize": 9,
+        "fontName": "SourceSans",
+        "content": "Male",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "dynamicFontSize": {
+          "min": 6,
+          "max": 9,
+          "fit": "horizontal"
+        }
+      },
+      {
+        "name": "patientCnicLabel",
+        "type": "text",
+        "position": {
+          "x": 110,
+          "y": 41
+        },
+        "width": 20,
+        "height": 4.5,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "CNIC",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "patientCnic",
+        "type": "text",
+        "position": {
+          "x": 131,
+          "y": 41
+        },
+        "width": 70,
+        "height": 4.5,
+        "fontSize": 9,
+        "fontName": "SourceSans",
+        "content": "12345-1234567-1",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "dynamicFontSize": {
+          "min": 6,
+          "max": 9,
+          "fit": "horizontal"
+        }
+      },
+      {
+        "name": "patientPhoneLabel",
+        "type": "text",
+        "position": {
+          "x": 110,
+          "y": 46
+        },
+        "width": 20,
+        "height": 4.5,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "Phone",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "patientPhone",
+        "type": "text",
+        "position": {
+          "x": 131,
+          "y": 46
+        },
+        "width": 70,
+        "height": 4.5,
+        "fontSize": 9,
+        "fontName": "SourceSans",
+        "content": "0300-1234567",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "dynamicFontSize": {
+          "min": 6,
+          "max": 9,
+          "fit": "horizontal"
+        }
+      },
+      {
+        "name": "dashedRule",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 57
+        },
+        "width": 180,
+        "height": 3,
+        "fontSize": 7,
+        "fontName": "SourceSans",
+        "content": "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#9CA3AF",
+        "readOnly": true
+      },
+      {
+        "name": "sectionLabel",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 62
+        },
+        "width": 180,
+        "height": 4.5,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "CHIEF COMPLAINTS:",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "complaintsText",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 66.5
+        },
+        "width": 180,
+        "height": 5,
+        "fontSize": 10,
+        "fontName": "SourceSans",
+        "content": "Fever and sore throat for 3 days",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "readOnly": true
+      },
+      {
+        "name": "diagnosisText",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 76
+        },
+        "width": 180,
+        "height": 5.5,
+        "fontSize": 10.5,
+        "fontName": "SourceSansSemibold",
+        "content": "Acute pharyngitis",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "readOnly": true
+      },
+      {
+        "name": "rxSymbol",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 87
+        },
+        "width": 14,
+        "height": 9,
+        "fontSize": 18,
+        "fontName": "SourceSansSemibold",
+        "content": "℞",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "readOnly": true
+      },
+      {
+        "name": "headNo",
+        "type": "text",
+        "position": {
+          "x": 16,
+          "y": 97
+        },
+        "width": 5,
+        "height": 4.5,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "#",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "headMedicine",
+        "type": "text",
+        "position": {
+          "x": 23,
+          "y": 97
+        },
+        "width": 66,
+        "height": 4.5,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "MEDICINE",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "headDosage",
+        "type": "text",
+        "position": {
+          "x": 91,
+          "y": 97
+        },
+        "width": 20,
+        "height": 4.5,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "DOSAGE",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "headFrequency",
+        "type": "text",
+        "position": {
+          "x": 113,
+          "y": 97
+        },
+        "width": 28,
+        "height": 4.5,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "FREQUENCY",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "headDuration",
+        "type": "text",
+        "position": {
+          "x": 143,
+          "y": 97
+        },
+        "width": 18,
+        "height": 4.5,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "DURATION",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "headNotes",
+        "type": "text",
+        "position": {
+          "x": 163,
+          "y": 97
+        },
+        "width": 31,
+        "height": 4.5,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "NOTES",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "headRule",
+        "type": "line",
+        "position": {
+          "x": 15,
+          "y": 102
+        },
+        "width": 180,
+        "height": 0.176,
+        "color": "#374151",
+        "readOnly": true,
+        "content": ""
+      },
+      {
+        "name": "rowBand",
         "type": "rectangle",
         "position": {
           "x": 15,
-          "y": 82
+          "y": 103
         },
         "width": 180,
-        "height": 26,
-        "color": "#FFFFFF"
-      },
-      {
-        "name": "doctorLabel",
-        "type": "text",
-        "position": {
-          "x": 20,
-          "y": 85
-        },
-        "width": 40,
-        "height": 6,
-        "fontSize": 8,
-        "alignment": "left",
-        "lineHeight": 1.18,
-        "characterSpacing": 0,
-        "fontColor": "#6B7280"
-      },
-      {
-        "name": "doctorName",
-        "type": "text",
-        "position": {
-          "x": 20,
-          "y": 92
-        },
-        "width": 110,
-        "height": 8,
-        "fontSize": 11,
-        "alignment": "left",
-        "lineHeight": 1.18,
-        "characterSpacing": 0,
-        "fontColor": "#111827"
-      },
-      {
-        "name": "doctorMeta",
-        "type": "text",
-        "position": {
-          "x": 130,
-          "y": 92
-        },
-        "width": 60,
-        "height": 8,
-        "fontSize": 8,
-        "alignment": "right",
-        "lineHeight": 1.18,
-        "characterSpacing": 0,
-        "fontColor": "#111827"
-      },
-      {
-        "name": "diagnosisLabel",
-        "type": "text",
-        "position": {
-          "x": 15,
-          "y": 116
-        },
-        "width": 60,
         "height": 7,
-        "fontSize": 9,
-        "alignment": "left",
-        "lineHeight": 1.18,
-        "characterSpacing": 0,
-        "fontColor": "#111827"
+        "borderWidth": 0,
+        "borderColor": "",
+        "color": "#F3F4F6",
+        "radius": 0,
+        "readOnly": true,
+        "content": ""
       },
       {
-        "name": "diagnosis",
+        "name": "cellNo",
         "type": "text",
         "position": {
-          "x": 15,
-          "y": 124
+          "x": 16,
+          "y": 104.5
         },
-        "width": 180,
-        "height": 12,
-        "fontSize": 9,
+        "width": 5,
+        "height": 4.5,
+        "fontSize": 10,
+        "fontName": "SourceSans",
+        "content": "1",
         "alignment": "left",
-        "lineHeight": 1.18,
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#111827"
+        "fontColor": "#6B7280",
+        "readOnly": true
       },
       {
-        "name": "rx",
+        "name": "cellMedicine",
         "type": "text",
         "position": {
-          "x": 15,
-          "y": 141
+          "x": 23,
+          "y": 104.5
         },
-        "width": 180,
-        "height": 16,
-        "fontSize": 22,
-        "alignment": "center",
-        "lineHeight": 1.18,
+        "width": 66,
+        "height": 4.5,
+        "fontSize": 10,
+        "fontName": "SourceSansSemibold",
+        "content": "Augmentin 625 mg",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#111827"
+        "fontColor": "#111827",
+        "readOnly": true
       },
       {
-        "name": "rxItems",
+        "name": "cellDosage",
+        "type": "text",
+        "position": {
+          "x": 91,
+          "y": 104.5
+        },
+        "width": 20,
+        "height": 4.5,
+        "fontSize": 10,
+        "fontName": "SourceSans",
+        "content": "1 tab",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "readOnly": true
+      },
+      {
+        "name": "cellFrequency",
+        "type": "text",
+        "position": {
+          "x": 113,
+          "y": 104.5
+        },
+        "width": 28,
+        "height": 4.5,
+        "fontSize": 10,
+        "fontName": "SourceSans",
+        "content": "1+0+1",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "readOnly": true
+      },
+      {
+        "name": "cellDuration",
+        "type": "text",
+        "position": {
+          "x": 143,
+          "y": 104.5
+        },
+        "width": 18,
+        "height": 4.5,
+        "fontSize": 10,
+        "fontName": "SourceSans",
+        "content": "5 days",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "readOnly": true
+      },
+      {
+        "name": "cellNotes",
+        "type": "text",
+        "position": {
+          "x": 163,
+          "y": 104.5
+        },
+        "width": 31,
+        "height": 4.5,
+        "fontSize": 8.5,
+        "fontName": "SourceSans",
+        "content": "After meals",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "cellGeneric",
+        "type": "text",
+        "position": {
+          "x": 23,
+          "y": 109
+        },
+        "width": 66,
+        "height": 3.5,
+        "fontSize": 7.5,
+        "fontName": "SourceSansItalic",
+        "content": "amoxicillin + clavulanic acid",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "emptyMedicines",
+        "type": "text",
+        "position": {
+          "x": 16,
+          "y": 104.5
+        },
+        "width": 178,
+        "height": 5,
+        "fontSize": 10,
+        "fontName": "SourceSansItalic",
+        "content": "No medications prescribed",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "listText",
+        "type": "text",
+        "position": {
+          "x": 17,
+          "y": 140
+        },
+        "width": 178,
+        "height": 4.5,
+        "fontSize": 8.5,
+        "fontName": "SourceSans",
+        "content": "•  CBC\n•  Urine R/E",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "readOnly": true
+      },
+      {
+        "name": "adviceText",
         "type": "text",
         "position": {
           "x": 15,
           "y": 160
         },
         "width": 180,
-        "height": 68,
-        "fontSize": 9,
+        "height": 5,
+        "fontSize": 10,
+        "fontName": "SourceSans",
+        "content": "Plenty of fluids. Paracetamol for fever.",
         "alignment": "left",
-        "lineHeight": 1.18,
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#111827"
+        "fontColor": "#111827",
+        "readOnly": true
       },
       {
-        "name": "adviceLabel",
-        "type": "text",
+        "name": "followUpBox",
+        "type": "rectangle",
         "position": {
           "x": 15,
-          "y": 233
+          "y": 180
         },
-        "width": 60,
-        "height": 7,
-        "fontSize": 9,
-        "alignment": "left",
-        "lineHeight": 1.18,
-        "characterSpacing": 0,
-        "fontColor": "#111827"
+        "width": 72,
+        "height": 9.6,
+        "borderWidth": 0.35,
+        "borderColor": "#111827",
+        "color": "",
+        "radius": 0,
+        "readOnly": true,
+        "content": ""
       },
       {
-        "name": "advice",
+        "name": "followUpText",
         "type": "text",
         "position": {
-          "x": 15,
-          "y": 241
+          "x": 17.8,
+          "y": 182.3
         },
-        "width": 180,
-        "height": 14,
-        "fontSize": 8,
+        "width": 66,
+        "height": 5,
+        "fontSize": 10,
+        "fontName": "SourceSansSemibold",
+        "content": "Follow-up: 09-Dec-2026",
         "alignment": "left",
-        "lineHeight": 1.18,
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#111827"
+        "fontColor": "#111827",
+        "readOnly": true
       },
       {
-        "name": "followUp",
+        "name": "continuedLabel",
         "type": "text",
         "position": {
           "x": 15,
-          "y": 257
+          "y": 15
         },
         "width": 120,
-        "height": 7,
+        "height": 4,
         "fontSize": 8,
+        "fontName": "SourceSans",
+        "content": "Continued from page 1",
         "alignment": "left",
-        "lineHeight": 1.18,
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#4B5563"
+        "fontColor": "#6B7280",
+        "readOnly": true
       },
       {
-        "name": "signature",
+        "name": "signatureLine",
+        "type": "line",
+        "position": {
+          "x": 135,
+          "y": 262
+        },
+        "width": 60,
+        "height": 0.176,
+        "color": "#111827",
+        "readOnly": true,
+        "content": ""
+      },
+      {
+        "name": "signatureName",
         "type": "text",
         "position": {
-          "x": 145,
-          "y": 268
+          "x": 115,
+          "y": 263.5
         },
-        "width": 50,
-        "height": 7,
-        "fontSize": 8,
-        "alignment": "center",
-        "lineHeight": 1.18,
+        "width": 80,
+        "height": 5,
+        "fontSize": 10,
+        "fontName": "SourceSansSemibold",
+        "content": "Dr. Ahmed Khan",
+        "alignment": "right",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#111827"
+        "fontColor": "#111827",
+        "readOnly": true
+      },
+      {
+        "name": "signaturePmdc",
+        "type": "text",
+        "position": {
+          "x": 115,
+          "y": 268.5
+        },
+        "width": 80,
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSans",
+        "content": "PMDC: 12345-P",
+        "alignment": "right",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "signatureSpecialty",
+        "type": "text",
+        "position": {
+          "x": 115,
+          "y": 272.5
+        },
+        "width": 80,
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSans",
+        "content": "General Medicine",
+        "alignment": "right",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "pageFooter",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 286
+        },
+        "width": 180,
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSans",
+        "content": "Page 1 of 1 · Generated 02-Dec-2026 10:30",
+        "alignment": "center",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
       }
     ]
   ],
   "sampledata": [
     {
+      "prescriptionId": 1042,
+      "visitId": 2210,
       "hospitalName": "Bismi Complex Hospital",
-      "hospitalAddress": "Main Road, Pakistan",
-      "hospitalPhone": "+92 300 0000000",
-      "reportLabel": "PRESCRIPTION",
-      "prescriptionDate": "29 Nov 2026",
-      "patientLabel": "PATIENT",
-      "patientName": "Ayesha Bint Karim",
-      "patientMeta": "Age 32 · CNIC 12345-1234567-1",
-      "doctorLabel": "CONSULTANT",
-      "doctorName": "Dr Naveed Ahmed",
-      "doctorMeta": "MBBS, FCPS (Medicine)",
-      "diagnosisLabel": "DIAGNOSIS",
-      "diagnosis": "Upper respiratory tract infection",
-      "rx": "℞",
-      "rxItems": "1. Amoxicillin 500mg — 1 capsule three times a day for 7 days\n2. Paracetamol 500mg — 1 tablet as needed\n3. Vitamin C 1000mg — once daily for 10 days",
-      "adviceLabel": "ADVICE",
-      "advice": "Take medicines after food. Drink plenty of fluids. Return if fever persists.",
-      "followUp": "Follow up after 7 days.",
-      "signature": "Doctor's signature"
+      "createdAt": "2026-12-02 05:30:00",
+      "patientName": "Muhammad Abdullah",
+      "age": "42 Y",
+      "gender": "male",
+      "cnic": "12345-1234567-1",
+      "phone": "0300-1234567",
+      "doctorName": "Dr. Ahmed Khan",
+      "doctorSpecialty": "General Medicine",
+      "doctorPmdc": "12345-P",
+      "complaints": "Fever and sore throat for 3 days, mild cough at night.",
+      "diagnosis": "Acute pharyngitis",
+      "followUpOn": "2026-12-09",
+      "advice": "Drink plenty of warm fluids.\nGargle with salt water three times a day.\nReturn earlier if fever stays above 102 F.",
+      "investigations": "[\"CBC\",\"Urine R/E\"]",
+      "items": "[{\"medicineName\":\"Augmentin 625 mg\",\"genericName\":\"amoxicillin + clavulanic acid\",\"dosage\":\"1 tab\",\"frequency\":\"1+0+1\",\"duration\":\"5 days\",\"notes\":\"After meals\"},{\"medicineName\":\"Panadol 500 mg\",\"genericName\":\"paracetamol\",\"dosage\":\"2 tab\",\"frequency\":\"SOS\",\"duration\":\"3 days\",\"notes\":\"Max 4 a day\"},{\"medicineName\":\"Brufen 400 mg\",\"genericName\":\"ibuprofen\",\"dosage\":\"1 tab\",\"frequency\":\"1+1+1\",\"duration\":\"3 days\",\"notes\":\"After meals\"},{\"medicineName\":\"Hydryllin syrup\",\"genericName\":null,\"dosage\":\"2 tsp\",\"frequency\":\"0+0+1\",\"duration\":\"5 days\",\"notes\":null},{\"medicineName\":\"Strepsils\",\"genericName\":null,\"dosage\":\"1 lozenge\",\"frequency\":\"When needed\",\"duration\":null,\"notes\":null}]"
     }
   ]
 }

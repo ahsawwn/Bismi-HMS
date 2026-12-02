@@ -1,0 +1,108 @@
+import type { Font, Template } from "@pdfme/common";
+import { format } from "date-fns";
+
+import { RxCanvas } from "./canvas";
+import { dayLabel, headerFields, parsePrescriptionPrint, withTitle, type PrescriptionPrint } from "./data";
+import { drawMedicines } from "./table";
+
+/** Fields that are placed by this layout rather than printed where they sit. */
+const SAMPLES = new Set([
+  "showHospitalHeader", "headerName", "headerTagline", "headerRule",
+  "sectionLabel", "complaintsText", "diagnosisText", "rxSymbol",
+  "headNo", "headMedicine", "headDosage", "headFrequency", "headDuration", "headNotes", "headRule",
+  "rowBand", "cellNo", "cellMedicine", "cellDosage", "cellFrequency", "cellDuration", "cellNotes",
+  "cellGeneric", "emptyMedicines", "listText", "adviceText", "followUpBox", "followUpText",
+  "continuedLabel", "signatureLine", "signatureName", "signaturePmdc", "signatureSpecialty", "pageFooter",
+]);
+const SECTION_GAP = 3;
+const SIGNING_SPACE = 8;
+
+function drawFirstPage(canvas: RxCanvas, template: Template, data: PrescriptionPrint): void {
+  const fields = headerFields(data);
+  for (const schema of template.schemas.flat()) {
+    if (SAMPLES.has(schema.name)) continue;
+    canvas.draw(schema.name, fields[schema.name] ?? String(schema.content ?? ""));
+  }
+  const toggle = String(canvas.style("showHospitalHeader").content ?? "").trim().toLowerCase();
+  if (toggle !== "true") return;
+  canvas.draw("headerName", data.hospitalName);
+  canvas.draw("headerTagline", String(canvas.style("headerTagline").content ?? "Prescription"));
+  canvas.draw("headerRule", "");
+}
+
+/** A label and its text, kept together; skipped entirely when there is no text. */
+async function section(canvas: RxCanvas, label: string, name: string, value: string | null) {
+  if (!value) return;
+  const labelHeight = canvas.style("sectionLabel").height;
+  const height = await canvas.heightOf(name, value);
+  if (!canvas.fits(labelHeight + height)) canvas.newPage();
+  canvas.draw("sectionLabel", label, { y: canvas.y });
+  canvas.draw(name, value, { y: canvas.y + labelHeight, height });
+  canvas.y += labelHeight + height + SECTION_GAP;
+}
+
+function drawRx(canvas: RxCanvas): void {
+  const rx = canvas.style("rxSymbol");
+  canvas.y = Math.max(canvas.y, rx.position.y);
+  canvas.draw("rxSymbol", String(rx.content ?? "℞"), { y: canvas.y });
+  canvas.y += rx.height;
+}
+
+function drawFollowUp(canvas: RxCanvas, followUpOn: string | null): void {
+  if (!followUpOn) return;
+  const box = canvas.style("followUpBox");
+  const offset = canvas.style("followUpText").position.y - box.position.y;
+  if (!canvas.fits(box.height)) canvas.newPage();
+  canvas.draw("followUpBox", "", { y: canvas.y });
+  canvas.draw("followUpText", `Follow-up: ${dayLabel(followUpOn)}`, { y: canvas.y + offset });
+  canvas.y += box.height + SECTION_GAP;
+}
+
+/** Only on the last page; a page that is too full hands it to a new one. */
+function drawSignature(canvas: RxCanvas, data: PrescriptionPrint): void {
+  const top = canvas.style("signatureLine").position.y;
+  if (canvas.y > top - SIGNING_SPACE) canvas.newPage();
+  canvas.draw("signatureLine", "");
+  if (data.doctorName) canvas.draw("signatureName", withTitle(data.doctorName));
+  const below = [
+    ["signaturePmdc", data.doctorPmdc ? `PMDC: ${data.doctorPmdc}` : null],
+    ["signatureSpecialty", data.doctorSpecialty],
+  ] as const;
+  // Lines without a value close up, so the block never shows a gap.
+  const slots = below.map(([name]) => canvas.style(name).position.y);
+  below.filter(([, value]) => value).forEach(([name, value], index) => {
+    canvas.draw(name, value as string, { y: slots[index] });
+  });
+}
+
+function drawFooters(canvas: RxCanvas): void {
+  const generated = format(new Date(), "dd-MMM-yyyy HH:mm");
+  const total = canvas.pages.length;
+  canvas.pages.forEach((_, page) => {
+    canvas.draw("pageFooter", `Page ${page + 1} of ${total} · Generated ${generated}`, {}, page);
+  });
+}
+
+/** Turns the designer template plus prescription data into finished pages. */
+export async function expandPrescription(
+  template: Template,
+  raw: Record<string, unknown>,
+  font: Font,
+): Promise<{ template: Template; input: Record<string, string> }> {
+  const data = parsePrescriptionPrint(raw);
+  const canvas = new RxCanvas(template, font);
+  drawFirstPage(canvas, template, data);
+  canvas.y = canvas.style("sectionLabel").position.y;
+  await section(canvas, "CHIEF COMPLAINTS:", "complaintsText", data.complaints);
+  await section(canvas, "DIAGNOSIS:", "diagnosisText", data.diagnosis);
+  drawRx(canvas);
+  await drawMedicines(canvas, data.items);
+  canvas.y += SECTION_GAP + 1;
+  const list = data.investigations.map((name) => `•  ${name}`).join("\n");
+  await section(canvas, "INVESTIGATIONS ADVISED:", "listText", list || null);
+  await section(canvas, "ADVICE:", "adviceText", data.advice);
+  drawFollowUp(canvas, data.followUpOn);
+  drawSignature(canvas, data);
+  drawFooters(canvas);
+  return { template: { ...template, schemas: canvas.pages }, input: canvas.input };
+}

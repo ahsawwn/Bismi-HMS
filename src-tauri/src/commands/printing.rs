@@ -13,6 +13,13 @@ pub fn print_token_slip(visit_id: i64, state: State<'_, AppState>) -> Result<boo
 }
 
 #[tauri::command]
+pub fn print_iv_slip(visit_id: i64, state: State<'_, AppState>) -> Result<bool, AppError> {
+    let actor = auth::require_any(&state, &auth::DESK_ROLES)?;
+    print_delivery::print_iv_slip(&state.db_path, visit_id, &actor)?;
+    Ok(true)
+}
+
+#[tauri::command]
 pub fn print_invoice_receipt(visit_id: i64, state: State<'_, AppState>) -> Result<bool, AppError> {
     let actor = auth::require_any(&state, &auth::FINANCE_ROLES)?;
     print_delivery::print_invoice_receipt(&state.db_path, visit_id, &actor)?;

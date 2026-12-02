@@ -3,7 +3,8 @@ use rusqlite::{params, Connection, OptionalExtension, Row};
 use crate::errors::AppError;
 use crate::models::doctor::{CreateDoctor, Doctor, UpdateDoctor};
 
-const COLUMNS: &str = "id, name, specialty, default_fee_paise, active, on_duty, created_at";
+const COLUMNS: &str =
+    "id, name, specialty, default_fee_paise, active, on_duty, created_at, pmdc_number";
 
 fn map_row(row: &Row<'_>) -> rusqlite::Result<Doctor> {
     Ok(Doctor {
@@ -14,6 +15,7 @@ fn map_row(row: &Row<'_>) -> rusqlite::Result<Doctor> {
         active: row.get::<_, i64>(4)? != 0,
         on_duty: row.get::<_, i64>(5)? != 0,
         created_at: row.get(6)?,
+        pmdc_number: row.get(7)?,
     })
 }
 
@@ -59,14 +61,15 @@ pub fn create(connection: &Connection, input: &CreateDoctor) -> Result<Doctor, A
 
 pub fn update(connection: &Connection, id: i64, input: &UpdateDoctor) -> Result<Doctor, AppError> {
     connection.execute(
-        "UPDATE doctors SET name = ?2, specialty = ?3, default_fee_paise = ?4, active = ?5 \
-         WHERE id = ?1",
+        "UPDATE doctors SET name = ?2, specialty = ?3, default_fee_paise = ?4, active = ?5, \
+         pmdc_number = ?6 WHERE id = ?1",
         params![
             id,
             input.name,
             input.specialty,
             input.default_fee_paise,
             i64::from(input.active),
+            input.pmdc_number,
         ],
     )?;
     find_by_id(connection, id)?.ok_or_else(|| AppError::NotFound(format!("doctor {id}")))

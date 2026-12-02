@@ -158,7 +158,10 @@ void main() {
       sent('/create_iv_recording')['medicineName'],
       'Normal saline 0.9% (NS) + KCl',
     );
-    expect(find.text('Consult complete · T-042'), findsOneWidget);
+    expect(
+      find.text('Consult complete · Print IV slip at reception · T-042'),
+      findsOneWidget,
+    );
     expect(find.text('Resume · T-042'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());

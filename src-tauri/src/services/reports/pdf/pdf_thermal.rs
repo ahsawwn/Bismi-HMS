@@ -94,6 +94,11 @@ impl ThermalDoc {
         self.push_rule(true);
     }
 
+    /// Single dashed rule between the sections of a slip.
+    pub fn draw_dashed_divider(&mut self) {
+        self.push_rule(false);
+    }
+
     /// Continuous rule used to frame a headline or a final total.
     pub fn draw_solid_divider(&mut self) {
         self.push_solid_rule();
@@ -175,6 +180,15 @@ impl ThermalDoc {
 
     /// Same wrapping with a left indent, used for profile member test lists.
     pub fn draw_indented(&mut self, text: &str, font_size: f32, indent_mm: f32) {
+        self.wrap(text, font_size, false, indent_mm);
+    }
+
+    /// Wrapped bold text from the left margin, e.g. an IV fluid on its slip.
+    pub fn draw_bold_paragraph(&mut self, text: &str, font_size: f32) {
+        self.wrap(text, font_size, true, 0.0);
+    }
+
+    fn wrap(&mut self, text: &str, font_size: f32, bold: bool, indent_mm: f32) {
         let available = THERMAL_CONTENT_WIDTH_MM - indent_mm;
         let mut line = String::new();
         for word in text.split_whitespace() {
@@ -184,14 +198,14 @@ impl ThermalDoc {
                 format!("{line} {word}")
             };
             if !line.is_empty() && measured_width_mm(&candidate, font_size) > available {
-                self.push_text(&line, font_size, false, Some(THERMAL_MARGIN_MM + indent_mm));
+                self.push_text(&line, font_size, bold, Some(THERMAL_MARGIN_MM + indent_mm));
                 line = word.to_owned();
             } else {
                 line = candidate;
             }
         }
         if !line.is_empty() {
-            self.push_text(&line, font_size, false, Some(THERMAL_MARGIN_MM + indent_mm));
+            self.push_text(&line, font_size, bold, Some(THERMAL_MARGIN_MM + indent_mm));
         }
     }
 

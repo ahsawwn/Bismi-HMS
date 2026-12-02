@@ -10,6 +10,7 @@ export const doctorSchema = z.object({
   active: z.boolean(),
   onDuty: z.boolean(),
   createdAt: z.string(),
+  pmdcNumber: z.string().nullable(),
 });
 
 export type Doctor = z.infer<typeof doctorSchema>;
@@ -23,5 +24,8 @@ const doctorFields = z.object({
 export const createDoctorSchema = doctorFields;
 export type CreateDoctorInput = z.infer<typeof createDoctorSchema>;
 
-export const updateDoctorSchema = doctorFields.extend({ active: z.boolean() });
+export const updateDoctorSchema = doctorFields.extend({
+  active: z.boolean(),
+  pmdcNumber: z.string().trim().max(40).nullable(),
+});
 export type UpdateDoctorInput = z.infer<typeof updateDoctorSchema>;

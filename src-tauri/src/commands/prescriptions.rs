@@ -4,6 +4,7 @@ use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::prescription::{CreatePrescription, PrescriptionDetail, UpdatePrescription};
+use crate::services::prescription_print::{self, PrescriptionPrint};
 use crate::services::prescription_service;
 
 #[tauri::command]
@@ -56,4 +57,14 @@ pub fn update_prescription(
 pub fn delete_prescription(id: i64, state: State<'_, AppState>) -> Result<bool, AppError> {
     let actor = auth::require_any(&state, &auth::PRESCRIBER_ROLES)?;
     prescription_service::delete(&state.db_path, id, &actor)
+}
+
+/// Data for the A4 prescription template (newest prescription on the visit).
+#[tauri::command]
+pub fn get_prescription_print_data(
+    visit_id: i64,
+    state: State<'_, AppState>,
+) -> Result<PrescriptionPrint, AppError> {
+    let actor = auth::require_any(&state, &auth::CLINICAL_READ_ROLES)?;
+    prescription_print::data(&state.db_path, &actor, visit_id)
 }

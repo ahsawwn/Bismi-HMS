@@ -201,3 +201,20 @@ fn normalized(value: Option<&str>) -> Option<String> {
         .filter(|value| !value.is_empty())
         .map(str::to_owned)
 }
+
+/// Generic name for a medicine name, from the drug lists that record one
+/// (emergency trolley and night pharmacy). Matched by name, ignoring case.
+pub fn generic_name(connection: &Connection, medicine: &str) -> Result<Option<String>, AppError> {
+    Ok(connection
+        .query_row(
+            "SELECT generic_name FROM (
+               SELECT name, generic_name FROM trolley_items
+               UNION ALL SELECT name, generic_name FROM night_pharmacy_items
+             ) WHERE lower(trim(name)) = lower(trim(?1))
+               AND generic_name IS NOT NULL AND trim(generic_name) <> ''
+             LIMIT 1",
+            params![medicine],
+            |row| row.get(0),
+        )
+        .optional()?)
+}

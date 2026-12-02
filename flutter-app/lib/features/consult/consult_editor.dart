@@ -65,8 +65,16 @@ class _ConsultEditorState extends ConsumerState<ConsultEditor> {
 
   Future<void> _complete() async {
     closeKeyboard();
+    // Phones do not print: the patient collects the IV slip from reception.
+    final ivOrdered = _consult.draft.iv != null;
     final done = await _consult.complete();
-    if (done) showMessage('Consult complete · ${widget.tokenLabel}');
+    if (done) {
+      showMessage(
+        ivOrdered
+            ? 'Consult complete · Print IV slip at reception · ${widget.tokenLabel}'
+            : 'Consult complete · ${widget.tokenLabel}',
+      );
+    }
     if (!mounted) return;
     // Orders may have gone through even when completing did not.
     ref

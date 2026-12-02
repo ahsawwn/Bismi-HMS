@@ -8,7 +8,7 @@ use crate::models::print_request::PrintRequest;
 use crate::models::user::SessionUser;
 use crate::services::{
     pdf_spool, print_request_service, raw_print, report_service,
-    reports::pdf::{invoice_receipt, token_slip},
+    reports::pdf::{invoice_receipt, iv_slip, token_slip},
     settings_service,
 };
 
@@ -22,7 +22,7 @@ fn require_clinical_pdf(kind: &str) -> Result<(), AppError> {
     }
 }
 
-/// A lab report the SPA rendered from its pdfme template, or the Rust document.
+/// A lab report or prescription the SPA rendered from its pdfme template, or the Rust document.
 fn clinical_bytes(
     db_path: &Path,
     request: &PrintRequest,
@@ -32,7 +32,7 @@ fn clinical_bytes(
     let Some(bytes) = rendered else {
         return report_service::print_request_bytes(db_path, request.id);
     };
-    if request.kind != "lab_report" {
+    if request.kind != "lab_report" && request.kind != "prescription" {
         return Err(AppError::Validation(format!(
             "{} is not rendered from a template",
             request.kind
@@ -99,6 +99,21 @@ pub fn print_token_slip(
     let printer = settings_service::thermal_printer_name(db_path)?;
     raw_print::print_to(&bytes, printer.as_deref())?;
     token_slip::mark_printed(db_path, visit_id, "token", actor)
+}
+
+/// IV slips go to the same 80mm thermal printer as tokens, as ESC/POS.
+pub fn print_iv_slip(db_path: &Path, visit_id: i64, actor: &SessionUser) -> Result<(), AppError> {
+    let bytes = iv_slip::escpos_for(db_path, visit_id)?;
+    let printer = settings_service::thermal_printer_name(db_path)?;
+    raw_print::print_to(&bytes, printer.as_deref())?;
+    crate::services::audit_service::record(
+        db_path,
+        "print.iv_slip",
+        "visit",
+        Some(&visit_id.to_string()),
+        &format!("Printed IV slip for visit {visit_id}"),
+        Some(&actor.username),
+    )
 }
 
 /// Render and physically print the 80mm invoice receipt as ESC/POS.

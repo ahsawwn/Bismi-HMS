@@ -148,9 +148,9 @@ fn dropping_the_ledger_restores_the_legacy_totals() {
     let connection = db::open(&path).expect("open");
     connection
         .execute_batch(
-            // Versions 36 (shift sessions), 35 (night pharmacy), 34 (emergency trolley)
-            // and 32 (patient registration) sit on top and go first.
-            "DROP VIEW v_user_working_hours; DROP TABLE shift_sessions; \
+            // Versions 37 (print documents), 36 (shift sessions), 35 (night pharmacy),
+            // 34 (emergency trolley) and 32 (patient registration) sit on top and go first.
+            "DROP INDEX idx_visits_slip_code; ALTER TABLE visits DROP COLUMN slip_code;              ALTER TABLE doctors DROP COLUMN pmdc_number;              DELETE FROM settings WHERE key = 'pdf.engine.iv_order_80mm';              DROP VIEW v_user_working_hours; DROP TABLE shift_sessions; \
              DROP INDEX idx_one_open_shift_per_user; DROP INDEX idx_shifts_user_date; \
              ALTER TABLE shifts DROP COLUMN user_id; ALTER TABLE shifts DROP COLUMN pause_reason; \
              ALTER TABLE shifts DROP COLUMN paused_at; ALTER TABLE shifts DROP COLUMN paused_by; \

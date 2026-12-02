@@ -6,6 +6,7 @@ use crate::errors::AppError;
 use crate::models::ipd::Admission;
 use crate::models::iv::{ConvertIvToIpd, CreateIvRecording, IvRecording};
 use crate::services::iv_service;
+use crate::services::reports::pdf::iv_slip::{self, IvSlip};
 
 #[tauri::command]
 pub fn create_iv_recording(
@@ -49,4 +50,18 @@ pub fn list_patient_iv_recordings(
 ) -> Result<Vec<IvRecording>, AppError> {
     let actor = auth::require_any(&state, &auth::CLINICAL_READ_ROLES)?;
     iv_service::for_patient(&state.db_path, patient_id, &actor)
+}
+
+#[tauri::command]
+pub fn get_iv_slip_data(visit_id: i64, state: State<'_, AppState>) -> Result<IvSlip, AppError> {
+    let actor = auth::require_any(&state, &auth::DESK_ROLES)?;
+    iv_slip::data(&state.db_path, &actor, visit_id)
+}
+
+#[tauri::command]
+pub fn generate_iv_slip_pdf(visit_id: i64, state: State<'_, AppState>) -> Result<String, AppError> {
+    auth::require_any(&state, &auth::DESK_ROLES)?;
+    Ok(iv_slip::generate(&state.db_path, visit_id)?
+        .to_string_lossy()
+        .into_owned())
 }

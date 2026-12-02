@@ -1,0 +1,73 @@
+import type { Font, Schema, Template } from "@pdfme/common";
+
+import { textHeight } from "../labReport/measure";
+
+type Overrides = { x?: number; y?: number; width?: number; height?: number };
+
+/** Pages of placed elements, each cloned from a designer style sample. */
+export class RxCanvas {
+  readonly pages: Schema[][] = [[]];
+  readonly input: Record<string, string> = {};
+  y = 0;
+  readonly bottom: number;
+  private readonly pageTop: number;
+  private readonly styles: Map<string, Schema>;
+  private readonly cache = new Map<string | number, unknown>();
+  private counter = 0;
+
+  constructor(
+    template: Template,
+    private readonly font: Font,
+  ) {
+    this.styles = new Map(template.schemas.flat().map((schema) => [schema.name, schema]));
+    const base = template.basePdf as { height: number; padding: number[] };
+    const continued = this.style("continuedLabel");
+    // The footer sits in the bottom margin, so the body runs to the padding.
+    this.bottom = base.height - base.padding[2];
+    this.pageTop = continued.position.y + continued.height + 3;
+  }
+
+  has(name: string): boolean {
+    return this.styles.has(name);
+  }
+
+  style(name: string): Schema {
+    const style = this.styles.get(name);
+    if (!style) throw new Error(`The prescription template has no "${name}" element`);
+    return style;
+  }
+
+  /** Values travel as inputs: pdfme evaluates {braces} inside read-only content. */
+  draw(name: string, value: string, overrides: Overrides = {}, page = this.pages.length - 1): void {
+    if (!this.has(name)) return;
+    const { x, y, ...rest } = overrides;
+    const base = this.style(name);
+    const key = `${name}_${(this.counter += 1)}`;
+    this.pages[page].push({
+      ...base,
+      readOnly: false,
+      ...rest,
+      name: key,
+      position: { x: x ?? base.position.x, y: y ?? base.position.y },
+    });
+    this.input[key] = value;
+  }
+
+  fits(height: number): boolean {
+    return this.y + height <= this.bottom + 0.01;
+  }
+
+  newPage(): void {
+    const from = this.pages.length;
+    this.pages.push([]);
+    this.draw("continuedLabel", `Continued from page ${from}`);
+    this.y = this.pageTop;
+  }
+
+  /** Wrapped height of a value in a sample's box, never below the sample's height. */
+  async heightOf(name: string, value: string): Promise<number> {
+    const style = this.style(name);
+    const measured = await textHeight(style, value, this.font, this.cache);
+    return Math.max(style.height, measured);
+  }
+}

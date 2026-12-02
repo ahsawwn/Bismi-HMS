@@ -82,3 +82,33 @@ pub fn list_pending(connection: &Connection) -> Result<Vec<IvRecording>, AppErro
     let rows = statement.query_map([], map)?;
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
+
+/// The visit's IV slip code, if a slip was ever printed.
+pub fn slip_code(connection: &Connection, visit_id: i64) -> Result<Option<String>, AppError> {
+    Ok(connection.query_row(
+        "SELECT slip_code FROM visits WHERE id = ?1",
+        params![visit_id],
+        |row| row.get(0),
+    )?)
+}
+
+/// Sets the code only while none exists. Returns false when another code won
+/// the race or the value is already taken by another visit.
+pub fn claim_slip_code(
+    connection: &Connection,
+    visit_id: i64,
+    code: &str,
+) -> Result<bool, AppError> {
+    match connection.execute(
+        "UPDATE visits SET slip_code = ?2 WHERE id = ?1 AND slip_code IS NULL",
+        params![visit_id, code],
+    ) {
+        Ok(changed) => Ok(changed == 1),
+        Err(rusqlite::Error::SqliteFailure(error, _))
+            if error.code == rusqlite::ErrorCode::ConstraintViolation =>
+        {
+            Ok(false)
+        }
+        Err(error) => Err(error.into()),
+    }
+}

@@ -23,7 +23,9 @@ use crate::services::{
     prescription_service, print_request_service, queue_service, raast_qr, reception_service,
     report_service,
     roster_service,
-    reports::pdf::{invoice_receipt as invoice_receipt_service, token_slip as token_slip_service},
+    reports::pdf::{
+        invoice_receipt as invoice_receipt_service, iv_slip, token_slip as token_slip_service,
+    },
     role_service, salary_service, search_service, settings_service, shift_definition_service,
     shift_service, staff_service, user_service, visit_service,
 };
@@ -224,6 +226,9 @@ pub fn call(
         "list_visit_iv_recordings" => ok(iv_service::for_visit(db, arg_i64(&args, "visitId")?)),
         "create_iv_recording" => ok(iv_service::create(db, user, parse(&args)?)),
         "convert_iv_to_ipd" => ok(iv_service::convert_to_ipd(db, user, parse(&args)?)),
+        "get_iv_slip_data" => ok(iv_slip::data(db, user, arg_i64(&args, "visitId")?)),
+        "generate_iv_slip_pdf" => ok(iv_slip::generate(db, arg_i64(&args, "visitId")?)
+            .map(|path| path.to_string_lossy().into_owned())),
         "admit_patient" => ok(ipd_service::admit(db, parse(&args)?, &user.username)),
         "discharge_patient" => ok(ipd_service::discharge(
             db,
@@ -543,6 +548,11 @@ pub fn call(
             db,
             arg_i64(&args, "patientId")?,
             user,
+        )),
+        "get_prescription_print_data" => ok(crate::services::prescription_print::data(
+            db,
+            user,
+            arg_i64(&args, "visitId")?,
         )),
         "get_prescription" => ok(prescription_service::get_for(
             db,

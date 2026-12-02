@@ -17,6 +17,7 @@ function toValues(doctor: Doctor): UpdateDoctorInput {
     specialty: doctor.specialty,
     defaultFeePaise: doctor.defaultFeePaise,
     active: doctor.active,
+    pmdcNumber: doctor.pmdcNumber,
   };
 }
 
@@ -56,6 +57,14 @@ export function EditDoctorDialog({ doctor, onOpenChange }: { doctor: Doctor; onO
           <div className="space-y-2">
             <Label htmlFor="edit-doctor-specialty">Specialty</Label>
             <Input id="edit-doctor-specialty" {...register("specialty")} />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="edit-doctor-pmdc">PMDC number</Label>
+            <Input
+              id="edit-doctor-pmdc"
+              placeholder="Printed under the signature on prescriptions"
+              {...register("pmdcNumber", { setValueAs: (value: string | null) => value?.trim() || null })}
+            />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">

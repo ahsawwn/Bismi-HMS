@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { ApiError, apiCall, apiDownload } from "@/shared/lib/api";
 import { generateLabReport } from "@/shared/lib/labReport/print";
+import { generatePrescription } from "@/shared/lib/prescription/print";
 import { openPdfBytes } from "@/shared/lib/pdf";
 import { getServerUrl } from "@/shared/lib/serverConfig";
 import { isTauri } from "@/shared/lib/tauri";
@@ -57,17 +58,19 @@ export function listPrintInbox(): Promise<PrintRequest[]> {
 }
 
 /**
- * The lab report drawn from its template, or null when Rust builds the document:
- * other kinds, the `printpdf` engine, and old whole-visit requests without an order.
- * The Rust routes refuse unreleased jobs, so this checks the live status as well.
+ * The lab report or prescription drawn from its template, or null when Rust builds
+ * the document: other kinds, the `printpdf` engine, and old whole-visit lab requests
+ * without an order. The Rust routes refuse unreleased jobs, so this checks the live
+ * status as well.
  */
 async function templateReport(request: PrintRequest): Promise<Uint8Array | null> {
-  if (request.kind !== "lab_report" || request.labOrderId === null) return null;
+  const labOrderId = request.kind === "lab_report" ? request.labOrderId : null;
+  if (labOrderId === null && request.kind !== "prescription") return null;
   const { status } = await pollPrintRequest(request.id);
   if (status !== "approved" && status !== "printed") {
     throw new ApiError("PRINT_REQUEST_NOT_APPROVED", "This print request is not ready for reception");
   }
-  return generateLabReport(request.labOrderId);
+  return labOrderId === null ? generatePrescription(request.visitId) : generateLabReport(labOrderId);
 }
 
 /** Desktop IPC sends bytes as a number array; undefined lets Rust build the PDF. */

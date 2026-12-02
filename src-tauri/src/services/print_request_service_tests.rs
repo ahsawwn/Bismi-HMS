@@ -164,19 +164,17 @@ fn save_clinical_pdf_writes_only_released_clinical_jobs() {
     );
     assert!(!pending_path.exists());
 
-    // A rendered lab report is written as it is; nothing else may be replaced.
+    // A rendered lab report or prescription is written as it is; anything that
+    // is not a PDF is refused.
     approve(&path, &EventBus::new(), pending.id, &actor(Role::Lab)).expect("approve");
     save(&path, pending.id, &destination, rendered()).expect("rendered report");
     assert_eq!(std::fs::read(&destination).ok(), rendered());
-    for (id, bytes) in [
-        (rx.id, rendered()),
-        (pending.id, Some(b"<html>".to_vec())),
-    ] {
-        assert!(matches!(
-            save(&path, id, &pending_path, bytes),
-            Err(AppError::Validation(_))
-        ));
-    }
+    save(&path, rx.id, &destination, rendered()).expect("rendered prescription");
+    assert_eq!(std::fs::read(&destination).ok(), rendered());
+    assert!(matches!(
+        save(&path, pending.id, &pending_path, Some(b"<html>".to_vec())),
+        Err(AppError::Validation(_))
+    ));
     assert!(!pending_path.exists());
 
     let invoice = ask(&path, visit, "invoice");
