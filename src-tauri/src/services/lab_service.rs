@@ -15,8 +15,8 @@ use crate::models::lab::{
 use crate::models::user::{Role, SessionUser};
 use crate::models::visit::CreateVisitCharge;
 use crate::services::events::EventBus;
-use crate::services::lab_test_rules::{self, TestDefinition};
 pub use crate::services::lab_history::get_lab_history_for_report;
+use crate::services::lab_test_rules::{self, TestDefinition};
 use crate::services::{audit_service, doctor_scope, lab_notifications, lab_ranges, visit_service};
 
 const STATUSES: [&str; 4] = ["ordered", "in_progress", "completed", "cancelled"];
@@ -83,8 +83,8 @@ pub fn list_patient_orders_for(
     actor: &SessionUser,
 ) -> Result<Vec<LabOrder>, AppError> {
     let conn = db::open(db_path)?;
-    doctor_scope::ensure_patient_access(&conn, actor, patient_id)?;
-    let visits = match doctor_scope::scope(actor) {
+    doctor_scope::ensure_patient_read(&conn, actor, patient_id)?;
+    let visits = match doctor_scope::read_scope(&conn, actor)? {
         Some(id) => Some(doctor_scope::doctor_visit_ids(&conn, id)?),
         None => None,
     };

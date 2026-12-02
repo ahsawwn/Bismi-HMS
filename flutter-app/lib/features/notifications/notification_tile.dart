@@ -8,10 +8,11 @@ import '../../shared/models/app_notification.dart';
 import '../../shared/time.dart';
 import '../../shared/widgets/app_messages.dart';
 import 'notification_center_api.dart';
-import 'notification_event.dart' show staffCallKind;
+import 'notification_event.dart' show staffCallKind, staffCallUrgentKind;
 
 IconData notificationIcon(String kind) => switch (kind) {
   staffCallKind => Icons.phone_in_talk_outlined,
+  staffCallUrgentKind => Icons.emergency_outlined,
   _ when kind.startsWith('roster') => Icons.calendar_month_outlined,
   _ when kind.startsWith('shift') => Icons.schedule,
   _ when kind.startsWith('lab_') => Icons.science_outlined,
@@ -39,7 +40,7 @@ class NotificationTile extends ConsumerWidget {
   /// doctor, so it cannot tell which patient is meant. Its text is shown
   /// instead of guessing a visit.
   Future<void> _open(BuildContext context, WidgetRef ref) async {
-    if (row.kind == staffCallKind) {
+    if (row.kind == staffCallKind || row.kind == staffCallUrgentKind) {
       unawaited(
         showDialog<void>(
           context: context,

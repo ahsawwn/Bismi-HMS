@@ -55,7 +55,7 @@ Map<String, Object?> row(
   int id, {
   Duration age = Duration.zero,
   String? readAt,
-  String kind = 'staff_call',
+  String kind = 'staff_call_urgent',
 }) => {
   'id': id,
   'kind': kind,
@@ -80,6 +80,18 @@ void main() {
       expect(params.duration, 30000);
       expect(params.android?.ringtonePath, 'staff_call');
       expect(notificationIdOf(params.id), 7);
+    });
+
+    test('only urgent calls ring; both name the caller', () {
+      expect(event.rings, isFalse);
+      const urgent = NotificationEvent(
+        id: 8,
+        kind: staffCallUrgentKind,
+        title: 'URGENT: Dr Ayesha needs help',
+        body: 'Room 3',
+      );
+      expect(urgent.isStaffCall && urgent.rings, isTrue);
+      expect(urgent.callerName, 'Dr Ayesha');
     });
 
     test('ready, resync and broken data are not notifications', () {

@@ -56,7 +56,7 @@ use crate::commands::labs::{
     set_lab_test_price, update_lab_profile, update_lab_test,
 };
 use crate::commands::notifications::{
-    call_staff, list_call_targets, list_doctor_notifications, list_notifications,
+    call_role, call_staff, get_patient_lookup, list_call_targets, lookup_patients, list_doctor_notifications, list_notifications,
     mark_doctor_notification_read, mark_notification_read, notification_unread_count,
     set_notification_listener,
 };
@@ -376,6 +376,9 @@ pub fn run() {
             mark_notification_read,
             list_call_targets,
             call_staff,
+            call_role,
+            lookup_patients,
+            get_patient_lookup,
             set_notification_listener,
             get_current_shift,
             get_active_shift,

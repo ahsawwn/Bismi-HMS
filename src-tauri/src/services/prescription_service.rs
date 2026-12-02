@@ -53,10 +53,11 @@ pub fn list_for_patient_for(
     patient_id: i64,
     actor: &SessionUser,
 ) -> Result<Vec<PrescriptionDetail>, AppError> {
-    let Some(doctor_id) = doctor_scope::scope(actor) else {
+    let connection = db::open(db_path)?;
+    let Some(doctor_id) = doctor_scope::read_scope(&connection, actor)? else {
         return list_for_patient(db_path, patient_id);
     };
-    doctor_scope::ensure_patient_access(&db::open(db_path)?, actor, patient_id)?;
+    doctor_scope::ensure_patient_access(&connection, actor, patient_id)?;
     Ok(list_for_patient(db_path, patient_id)?
         .into_iter()
         .filter(|detail| detail.prescription.doctor_id == Some(doctor_id))

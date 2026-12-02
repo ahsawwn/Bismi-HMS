@@ -94,7 +94,7 @@ class EventListener {
       // The first connection only records where the list stands.
       final woken = event.id == wakeId;
       if ((known == null && !woken) || row['readAt'] != null) continue;
-      if (event.isStaffCall && !woken && !_isRecent(row['createdAt'])) continue;
+      if (event.rings && !woken && !_isRecent(row['createdAt'])) continue;
       _caughtUp[event.id] = event.body;
       await onEvent(event);
     }

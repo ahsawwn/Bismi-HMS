@@ -15,7 +15,8 @@ use crate::models::user::SessionUser;
 use crate::services::doctor_scope;
 
 /// Opening a patient's page. It also marks the patient as recently viewed, so
-/// the caller must be the page itself. Doctors get their own visits only.
+/// the caller must be the page itself. Doctors get their own visits only,
+/// unless `clinical.doctors_see_all_patients` is on (the default).
 pub fn history_for(
     db_path: &Path,
     patient_id: i64,
@@ -24,11 +25,11 @@ pub fn history_for(
     let connection = db::open(db_path)?;
     patient_repo::find_by_id(&connection, patient_id)?
         .ok_or_else(|| AppError::NotFound(format!("patient {patient_id}")))?;
-    doctor_scope::ensure_patient_access(&connection, actor, patient_id)?;
+    doctor_scope::ensure_patient_read(&connection, actor, patient_id)?;
     patient_search_repo::record_view(&connection, actor.id, patient_id)?;
 
     let mut visits = patient_history_repo::visits(&connection, patient_id)?;
-    if let Some(doctor_id) = doctor_scope::scope(actor) {
+    if let Some(doctor_id) = doctor_scope::read_scope(&connection, actor)? {
         visits.retain(|visit| visit.doctor_id == Some(doctor_id));
     }
     let billing = actor.permissions.contains(&Capability::Finance)

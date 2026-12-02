@@ -19,7 +19,7 @@ use crate::services::{
     dashboard_service, doctor_service, expense_service, income_service, invoice_service,
     ipd_service, iv_service, lab_intake_service, lab_service, notification_center_service,
     notification_service, otp_service,
-    owner_service, patient_service, patient_summary_service, payment_service, pdf_save_service, pdf_template_service, pharmacy_service, trolley_service, night_pharmacy_service as night,
+    owner_service, patient_lookup_service, patient_service, patient_summary_service, payment_service, pdf_save_service, pdf_template_service, pharmacy_service, trolley_service, night_pharmacy_service as night,
     prescription_service, print_request_service, queue_service, raast_qr, reception_service,
     report_service,
     roster_service,
@@ -376,6 +376,22 @@ pub fn call(
             &state.events,
             user,
             parse(&args)?,
+        )),
+        "call_role" => ok(notification_center_service::call_role(
+            db,
+            &state.events,
+            user,
+            parse(&args)?,
+        )),
+        "lookup_patients" => ok(patient_lookup_service::lookup_patients(
+            db,
+            user,
+            &arg_optional_string(&args, "query")?.unwrap_or_default(),
+        )),
+        "get_patient_lookup" => ok(patient_lookup_service::get_patient_lookup(
+            db,
+            user,
+            arg_i64(&args, "patientId")?,
         )),
 
         // Duty rosters (notifications go through enqueue_and_broadcast).

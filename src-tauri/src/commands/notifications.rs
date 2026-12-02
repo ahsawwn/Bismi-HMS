@@ -4,10 +4,13 @@ use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::notification::{
-    AppNotification, CallStaffInput, CallTarget, DoctorNotification, NotificationListQuery,
+    AppNotification, CallRoleInput, CallStaffInput, CallTarget, DoctorNotification,
+    NotificationListQuery, RoleCallSent,
 };
+use crate::models::patient::{PatientCard, PatientLookup};
 use crate::services::{
     native_notification_service, notification_center_service, notification_service,
+    patient_lookup_service,
 };
 
 #[tauri::command]
@@ -66,6 +69,34 @@ pub fn call_staff(
 ) -> Result<AppNotification, AppError> {
     let actor = auth::require_any(&state, &auth::CONSULT_ROLES)?;
     notification_center_service::call_staff(&state.db_path, &state.events, &actor, input)
+}
+
+#[tauri::command]
+pub fn call_role(
+    input: CallRoleInput,
+    state: State<'_, AppState>,
+) -> Result<RoleCallSent, AppError> {
+    let actor = auth::require_any(&state, &auth::CONSULT_ROLES)?;
+    notification_center_service::call_role(&state.db_path, &state.events, &actor, input)
+}
+
+/// The doctor's patient lookup; lives here beside the call commands it feeds.
+#[tauri::command]
+pub fn lookup_patients(
+    query: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<Vec<PatientCard>, AppError> {
+    let actor = auth::require_any(&state, &auth::CONSULT_ROLES)?;
+    patient_lookup_service::lookup_patients(&state.db_path, &actor, query.as_deref().unwrap_or(""))
+}
+
+#[tauri::command]
+pub fn get_patient_lookup(
+    patient_id: i64,
+    state: State<'_, AppState>,
+) -> Result<PatientLookup, AppError> {
+    let actor = auth::require_any(&state, &auth::CONSULT_ROLES)?;
+    patient_lookup_service::get_patient_lookup(&state.db_path, &actor, patient_id)
 }
 
 /// Device-local: starts or stops Android's background notification listener.

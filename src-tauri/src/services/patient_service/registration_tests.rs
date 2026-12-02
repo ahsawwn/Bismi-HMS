@@ -243,8 +243,20 @@ fn recents_follow_the_user_and_doctors_stay_scoped() {
     let recent = recent_for(&db.0, &actor(Role::Reception), true).expect("recent");
     assert_eq!(recent.iter().map(|p| p.id).collect::<Vec<_>>(), [first.id, second.id]);
     let doctor = SessionUser::test(Role::Doctor, Some(9));
+    // Doctors read every patient by default (clinical.doctors_see_all_patients).
+    assert!(history_for(&db.0, first.id, &doctor).is_ok());
+    doctors_own_patients_only(&db.0);
     assert!(recent_for(&db.0, &doctor, false).expect("doctor").is_empty());
     assert!(history_for(&db.0, first.id, &doctor).is_err());
+}
+
+fn doctors_own_patients_only(path: &Path) {
+    crate::db::repositories::settings_repo::set(
+        &db::open(path).expect("open"),
+        "clinical.doctors_see_all_patients",
+        "false",
+    )
+    .expect("setting");
 }
 
 fn row(line: i64, name: &str, cnic: &str, gender: &str, age: &str) -> ImportPatientRow {
@@ -327,6 +339,9 @@ fn history_reads_every_visit_and_hides_money_from_clinical_roles() {
     assert_eq!(open_visit(&db.0, patient.id).expect("open").expect("visit").visit_id, 2);
 
     let own = SessionUser::test(Role::Doctor, Some(doctor.id));
+    let everything = history_for(&db.0, patient.id, &own).expect("doctor");
+    assert_eq!(everything.visits.len(), 3);
+    doctors_own_patients_only(&db.0);
     let clinical = history_for(&db.0, patient.id, &own).expect("doctor");
     assert_eq!(clinical.visits.len(), 1);
     let body = serde_json::to_string(&clinical).expect("json");
