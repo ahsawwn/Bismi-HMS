@@ -92,7 +92,10 @@ impl From<AppError> for ApiError {
             | "PAYMENT_ALREADY_REVERSED"
             | "PAYMENT_IS_REVERSAL"
             | "TROLLEY_ITEM_EXISTS"
-            | "BATCH_EXPIRY_MISMATCH" => StatusCode::CONFLICT,
+            | "BATCH_EXPIRY_MISMATCH"
+            | "NIGHT_ITEM_EXISTS"
+            | "NIGHT_CYCLE_OPEN"
+            | "NIGHT_CYCLE_ALREADY_RAN" => StatusCode::CONFLICT,
             "VALIDATION_ERROR"
             | "INVALID_ARGUMENT"
             | "SHIFT_CLOSED"
@@ -125,6 +128,10 @@ impl From<AppError> for ApiError {
             | "BATCH_EXPIRED"
             | "BATCH_NOT_EXPIRED"
             | "NOTHING_TO_DISPOSE"
+            | "NO_NIGHT_CYCLE"
+            | "OUTSIDE_NIGHT_WINDOW"
+            | "MAIN_PHARMACY_OPEN"
+            | "NIGHT_RETURN_FAILED"
             | "VISIT_PATIENT_MISMATCH"
             | "OTP_INVALID"
             | "OTP_REQUIRED" => StatusCode::BAD_REQUEST,

@@ -59,6 +59,7 @@ There are **no seeded users**. First launch shows administrator setup; later lau
 35. Backup is mandatory. `VACUUM INTO` writes `bismi_backup_{YYYYMMDD_HHMMSS_mmm}.db` to a user-chosen folder. Restore validates the candidate with `quick_check`, first writes `bismi_pre_restore_{YYYYMMDD_HHMMSS_mmm}.db`, then atomically replaces the live DB, re-runs migrations, and reports the safety backup path.
 36. Only high-stakes events go to `audit_log`: invoice issue, queue token issue/call/status changes, settings changes, backup/restore, and the lifecycle events recorded by services. Routine CRUD is not audited.
 36a. **Emergency trolley** (migration `030_emergency_trolley.sql`, `services/trolley_service.rs`) is a third inventory stream with its own tables (`trolley_items`, `trolley_stock` per batch, `trolley_consumption`, `trolley_restocks`); it never shares `pharmacy_items`. Every restock needs a batch and a future expiry and moves stock off a main-pharmacy item through `pharmacy_service::record_movement_in` (an `adjustment`, reason `trolley-restock: …`) in the same transaction. Usable stock excludes expired batches; an expired batch can only be disposed (all of it, notes required), never consumed (`BATCH_EXPIRED`). Use on a visit adds a `pharmacy` charge at the source item's sale price through `visit_service::add_charge_in`; use outside a visit needs a patient name and bills nothing. `qty >= 0` is a CHECK and every decrement is a guarded `UPDATE`.
+36b. **Night pharmacy** (migration `031_night_pharmacy.sql`, `services/night_pharmacy_service.rs`) is a time-based 23:00 → 08:00 cycle with its own tables, never the `shifts` table. Opening moves stock off main-pharmacy items (adjustment through `pharmacy_service::record_movement_in`) into night batches that copy the main batch number and expiry; closing returns the rest with `return` movements and discards only expired batches. Every dispense needs an open cycle. See **Night pharmacy cycle** below.
 37. PDFs are generated **only in Rust** via `printpdf` in `src-tauri/src/reports/pdf.rs`, using the bundled DejaVu font. Tauri opens the generated file path; web opens the same document as authenticated bytes. JavaScript never builds a PDF.
 
 **Doctor scope.** `doctor_scope::ensure_visit_access` is the single service-layer rule for doctor-owned clinical data: a linked doctor may only read or write visits assigned to their `doctor_id`, and an unlinked doctor account sees nothing. Lab order creation, prescription create/update/delete, consultation save, print readiness, and IPD bed-transfer reads all enforce it on both front doors. A doctor also cannot attribute a prescription to another doctor. Admin, reception, lab, pharmacy, and accountant roles remain global where their capability allows, and clinical payloads still omit every billing field.
@@ -122,6 +123,9 @@ Every authorized call re-reads the user and its role permissions, then checks bo
 | Pharmacy items, low-stock count, stock movements | `pharmacy` |
 | Emergency trolley: items, batches, restock, consume, dispose, status, activity, restock sources, visit options | `pharmacy` or `desk` |
 | `seed_trolley_items` | `admin` |
+| Night pharmacy: status, stock, open/close in the window, dispense, discard, cycles, discrepancies | `pharmacy` or `desk` |
+| Night items: create, update, copy from main, candidates | `pharmacy` |
+| `force_open_night_cycle`, `force_close_night_cycle`, `generate_night_pharmacy_report` | `admin` |
 | `list_queue`, `set_token_status` | `queue` |
 | `call_next_token`, `save_consultation`, `mark_token_done` | `consult` |
 | `set_doctor_duty` | `duty` |
@@ -277,6 +281,37 @@ The payload has **not** been checked with a bank. Test it with the hospital's ba
 ### Shift close reconciliation
 
 Expected cash = opening cash + cash rows of the shift (reversals negative) − expenses linked to the shift. `get_shift_close_summary` feeds the close dialog: expected, counted and variance for cash, then per-method totals to check against statements. The shift-close and day-book PDFs print "Receipts by method".
+
+## Night pharmacy cycle
+
+The night pharmacy covers 23:00 → 08:00, when the main pharmacy is closed. It is tied to the
+pharmacy's hours (`night_pharmacy.open_time`, `night_pharmacy.close_time`), not to the hospital's
+business shift. A night belongs to the evening it began (`business_date`): anything before the
+closing time counts as the previous evening.
+
+| Step | When | What happens |
+| --- | --- | --- |
+| Open | Worker at `open_time` (auto-open on), or staff within ±30 min, or an admin any time (forced) | For each active night item below `reorder_par`, stock moves from its main item (adjustment, reason `night-restock: …`) into a `night_pharmacy_stock` row with the main `batch_no`, `expiry_on` and source item. Items whose main item has no batch, no expiry, an expired batch, no stock or is inactive are skipped with a warning; short restocks warn. |
+| Dispense | While the cycle is open and the main pharmacy is closed (or the cycle was forced) | Oldest expiry first across the item's batches, or one chosen batch. Expired batches are never dispensed (`BATCH_EXPIRED`); staff dispose of them (`discard_night_stock`). Visit: one `pharmacy` charge per item. Walk-in: one `pharmacy` income row. |
+| Close | Worker once the next morning's `close_time` has passed (auto-close on), staff within ±30 min or later, or an admin any time (forced) | Each batch with stock left: expired (`expiry_on < today`) → `discard` movement; otherwise → `return` movement on the same main item (reason `night return: …`). `qty_remaining` ends at zero and the cycle's totals are final. |
+
+Main pharmacy keeps one batch per item (`pharmacy_items.batch_no`/`expiry_on`), so a night batch
+comes from that one batch and goes back to the same item; the reason text keeps the night batch
+number for traceability.
+
+**Worker.** `night_pharmacy_service::worker::run` runs every 5 minutes on the Tauri runtime from app
+setup, so it works with the LAN server off. It never opens in the last hour before closing, never
+reopens a night that already ran (an admin's early close stays closed), and notifies pharmacy users
+(admins when there are none) about restock warnings and main stock below night par for tonight.
+The page shows a failed auto-open from 5 minutes after `open_time`, and an overdue close.
+
+**Discrepancy.** Per cycle and item: received − dispensed − discarded (from movements) − returned −
+on hand (from the batch rows). It is zero in normal operation; stock that leaves a batch without a
+movement shows as a gap. It appears in cycle history, Reports → Night pharmacy, and the night
+pharmacy PDF (`generate_night_pharmacy_report`, one day or a month).
+
+**Totals** are valued at the night item's sale price, so restocked = dispensed + returned +
+discarded for a clean cycle. Night timestamps are local time.
 
 ## Adding a domain
 

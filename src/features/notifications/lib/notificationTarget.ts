@@ -12,6 +12,7 @@ const PAGES: Record<string, string> = {
   print_request_rejected: "/print-inbox",
   print_request_pending: "/lab/print-approvals",
   lab_order_new: "/labs",
+  night_pharmacy: "/pharmacy/night",
 };
 
 const visitPayloadSchema = z.object({ visit_id: z.number().int().positive() });

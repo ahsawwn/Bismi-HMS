@@ -33,4 +33,5 @@ pub mod staff;
 pub mod user;
 pub mod visit;
 pub mod roster;
+pub mod night_pharmacy;
 pub mod trolley;

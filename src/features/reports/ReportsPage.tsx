@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
+import { format, startOfMonth } from "date-fns";
 import { FileText } from "lucide-react";
+
+import { DiscrepancyPanel } from "@/features/pharmacy/night/components/DiscrepancyPanel";
 
 import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/ui/card";
@@ -21,6 +24,7 @@ import {
   useGenerateExpenseReport,
   useGenerateInvoiceReport,
   useGenerateMonthlyReport,
+  useGenerateNightReport,
   useGeneratePayslipReport,
   useGeneratePayrollSummaryReport,
   useGenerateShiftReport,
@@ -37,6 +41,11 @@ const tabs = [
   { value: "doctors", title: "Doctor performance", description: "Visits and revenue grouped by doctor over a date range." },
   { value: "expenses", title: "Expenses", description: "Every expense in a date range, grouped by category." },
   { value: "invoice", title: "Invoice", description: "Reprint a completed patient invoice with hospital letterhead." },
+  {
+    value: "night-pharmacy",
+    title: "Night pharmacy",
+    description: "Cycles restocked, dispensed, returned and discarded, with the discrepancy check. Pick one day for a daily summary or a whole month for a monthly one.",
+  },
 ];
 
 export default function ReportsPage() {
@@ -49,6 +58,9 @@ export default function ReportsPage() {
   const doctors = useGenerateDoctorReport();
   const expenses = useGenerateExpenseReport();
   const invoice = useGenerateInvoiceReport();
+  const night = useGenerateNightReport();
+  const monthStart = format(startOfMonth(new Date()), "yyyy-MM-dd");
+  const today = format(new Date(), "yyyy-MM-dd");
 
   return (
     <PageContainer max="full">
@@ -107,6 +119,14 @@ export default function ReportsPage() {
           <ReportCard tab={tabs[8]}>
             <InvoiceReportForm mutation={invoice} />
           </ReportCard>
+        </TabsContent>
+        <TabsContent value="night-pharmacy" className="space-y-4">
+          <ReportCard tab={tabs[9]}>
+            <RangeReportForm mutation={night} label="Generate night pharmacy report" />
+          </ReportCard>
+          <div className="max-w-2xl">
+            <DiscrepancyPanel from={monthStart} to={today} />
+          </div>
         </TabsContent>
       </Tabs>
     </PageContainer>

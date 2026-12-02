@@ -238,7 +238,43 @@ batch + future expiry. Consuming expired batch is blocked. Migration 030 (v34).
 - **Roles:** `TROLLEY_ROLES` = pharmacy or desk capability (admin, reception, pharmacy); seeding the
   12 common items is admin-only. Expiry windows: `trolley.expiry_warning_days` (90) and
   `trolley.expiry_critical_days` (30), Settings → Pharmacy.
-- **Night pharmacy** is still a "coming soon" sidebar row with no tables; the trolley does not depend on it.
+- The trolley does not depend on the night pharmacy, and the night pharmacy never touches trolley stock.
+
+## Night pharmacy
+
+Night pharmacy is a time-based cycle (23:00→08:00), not a shift. Opens automatically from main
+pharmacy, returns at 08:00. Migration 031 (v35).
+
+- **Own tables.** `night_pharmacy_items` (the night list; each row restocks from one
+  `pharmacy_items` row, `reorder_par`/`max_par`, own sale price), `night_pharmacy_cycles` (one per
+  night, `business_date` = the evening it began; one open at a time), `night_pharmacy_stock` (one
+  batch per item per cycle) and `night_pharmacy_movements` (`restock`/`dispense`/`return`/`discard`,
+  qty always positive). Never the `shifts` table. Night stamps are local time, not UTC.
+- **Open** (`open::open_cycle_at`): each active item below par is topped up from its main item
+  through `pharmacy_service::record_movement_in` (adjustment, `night-restock: …`), copying the main
+  item's `batch_no`/`expiry_on`. Main pharmacy keeps one batch per item, so there is no FIFO across
+  main batches. Items without a batch or expiry, expired, inactive or out of stock are skipped with
+  a warning; a short restock warns too. Manual open only 30 min either side of `open_time`, once a
+  night; admins can force (`force_open_night_cycle`).
+- **Close** (`close::close_cycle_at`): every batch with stock goes back to its main item (`return`
+  movement, `night return: …`), except batches with `expiry_on < today`, which are discarded.
+  Nothing unexpired is ever discarded. Manual close 30 min either side of `close_time` or any time
+  after it is due; admins can force.
+- **Dispense** (`dispense::dispense_at`): needs an open cycle (`NO_NIGHT_CYCLE`) and, unless the
+  cycle was forced, the night window (`MAIN_PHARMACY_OPEN`). Oldest expiry first across batches, or
+  one chosen batch; expired batches are skipped or refused (`BATCH_EXPIRED`) and disposed through
+  `discard_night_stock`. A visit gets one `pharmacy` charge per item via `visit_service::add_charge_in`
+  (paid at once with `paid_method: cash`, else on the bill); a walk-in needs a name and gets one
+  `pharmacy` income row (cash/bank/online).
+- **Worker** (`worker::run`, every 5 min) is started from app setup, not the LAN server, so it runs
+  with `server.enabled` off. It closes a cycle once its morning is due, opens tonight's when none ran
+  (not in the last hour before close), never reopens a night that already ran, and notifies pharmacy
+  users (else admins) about restock problems and main stock below night par.
+- **Discrepancy** = received − dispensed − discarded (movements) − returned − on hand (batch rows).
+  Zero for a clean cycle. Shown on `/pharmacy/night/cycles`, Reports → Night pharmacy, and in the PDF.
+- **Roles:** `NIGHT_PHARMACY_ROLES` = pharmacy or desk (admin, reception, pharmacy) for the page,
+  dispensing and normal open/close; item edits `PHARMACY_ROLES`; force open/close and the PDF admin.
+- Settings → Night Pharmacy (`/settings/night-pharmacy`): hours, auto open/close, items, copy from main.
 
 ## Role matrix (6 roles)
 
@@ -340,6 +376,8 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 | Notification → page, nav badges | `features/notifications/lib/notificationTarget.ts`, `app/layouts/useNavBadges.ts`; Flutter `notification_tile.dart` → `notificationRoute` |
 | De-duplicating enqueue (`payload.mergeKey`, 10-min window) | `notification_worker::enqueue_or_merge` |
 | Emergency trolley (items, batches, restock, consume, dispose, activity) | `src-tauri/src/services/trolley_service.rs` (+ `trolley_service/`); SQL `db/repositories/trolley_*_repo.rs`; UI `src/features/pharmacy/trolley/` (`/pharmacy/trolley`, `/pharmacy/trolley/activity`) |
+| Night pharmacy cycle (open, close, dispense, discard, worker, discrepancy, PDF) | `src-tauri/src/services/night_pharmacy_service.rs` (+ `night_pharmacy_service/`: `open.rs`, `close.rs`, `dispense.rs`, `discard.rs`, `schedule.rs`, `worker.rs`, `report.rs`); SQL `db/repositories/night_*_repo.rs` |
+| Night pharmacy UI (`/pharmacy/night`, `/pharmacy/night/cycles`), schedule banner | `src/features/pharmacy/night/`; banner on `PharmacyPage`; items + hours in `settings/components/NightPharmacySettingsTab.tsx` |
 | Trolley settings + seed button, owner status card | `settings/components/TrolleySettingsCard.tsx`; `pharmacy/trolley/components/TrolleyStatusCard.tsx` on `/owner` |
 | Payments ledger (record, reverse, void, summaries) | `src-tauri/src/services/payment_service.rs`; SQL in `db/repositories/payment_repo.rs` |
 | Raast QR payload + PNG | `src-tauri/src/services/raast_qr.rs` |
@@ -442,6 +480,10 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
     auto-merge.** Not even with `allowSharedPhone`. Never create a patient outside
     `patient_service::{create_from_desk, register_in, register_for_lab, import}`;
     `create_or_find` is test-only because it reuses a phone's owner without asking.
+
+24. **Cycle must have open status to dispense — check before every dispense action.** Every night
+    dispense goes through `dispense::dispensing_cycle` (open cycle, and the night window unless the
+    cycle was forced). Do not add a night stock path that skips it.
 
 ## Known limitations
 

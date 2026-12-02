@@ -80,7 +80,7 @@ export const SETTINGS_TABS: SettingsTab[] = [
   tab("pharmacy", "Lab & Pharmacy", "Pharmacy", Pill, "Pharmacy",
     "The main pharmacy item catalog and the emergency trolley.", <PharmacySettingsTab />),
   tab("night-pharmacy", "Lab & Pharmacy", "Night Pharmacy", MoonStar, "Night pharmacy",
-    "Default stock levels for the night pharmacy.", <NightPharmacySettingsTab />),
+    "Night hours, auto open/close and the night item list.", <NightPharmacySettingsTab />),
 
   tab("finance", "Operations", "Finance", HandCoins, "Finance",
     "Raast QR, wallet numbers and payment rules.", <FinanceSettingsTab />),
