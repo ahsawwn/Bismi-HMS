@@ -4,6 +4,7 @@ import { ReportCanvas } from "./canvas";
 import { CATEGORY_GAP, drawBand, drawCategory } from "./category";
 import { parseLabReport, reportFields, type LabReportData } from "./data";
 import { groupTests, trendPoints } from "./group";
+import { drawPriorDates, withoutTrendColumn } from "./trend";
 import { labTrendSvg } from "./trendSvg";
 
 /** Style samples: repeated per category/test, or placed on the last page. */
@@ -86,12 +87,14 @@ export async function expandLabReport(
   font: Font,
 ): Promise<{ template: Template; input: Record<string, string> }> {
   const data = parseLabReport(raw);
-  const canvas = new ReportCanvas(template, font);
-  drawFirstPage(canvas, template, data, raw);
+  const layout = data.show_trend ? template : withoutTrendColumn(template);
+  const canvas = new ReportCanvas(layout, font);
+  drawFirstPage(canvas, layout, data, raw);
   for (const category of groupTests(data.tests)) {
     await drawCategory(canvas, category, data.visit_date);
   }
+  drawPriorDates(canvas, data.prior_dates_note);
   drawTrends(canvas, data);
   drawSignature(canvas, data);
-  return { template: { ...template, schemas: canvas.pages }, input: canvas.input };
+  return { template: { ...layout, schemas: canvas.pages }, input: canvas.input };
 }

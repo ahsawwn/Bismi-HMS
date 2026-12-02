@@ -4,15 +4,17 @@ import type { Patient } from "@/features/patients/schemas/patientSchema";
 import type { PrintPreferences } from "@/features/settings/schemas/settingsSchema";
 import type { Visit } from "@/features/visits/schemas/visitSchema";
 import { EXPECTED_NEGATIVE } from "@/shared/lib/labReport/data";
+import { priorDatesNote, trendText } from "@/shared/lib/labReport/trend";
 import { formatRange } from "../components/result-entry/range-status";
+import type { ReportLabHistory, TestHistory } from "../schemas/labHistorySchema";
 import type { LabOrder, LabOrderItem, LabProfile, LabTest } from "../schemas/labSchema";
 
 export interface LabReportSources {
   order: LabOrder;
   visit: Visit;
   patient: Patient | null;
-  /** Every order of the patient; only earlier completed ones become history. */
-  patientOrders: LabOrder[];
+  /** Earlier results of the same patient per test (`get_lab_history_for_report`). */
+  priorHistory: ReportLabHistory;
   tests: LabTest[];
   profiles: LabProfile[];
   signatory: Pick<PrintPreferences, "pathologistName" | "pathologistPmdc">;
@@ -23,30 +25,28 @@ function orderDate(order: LabOrder): string {
   return (order.completedAt ?? order.orderedAt).slice(0, 10);
 }
 
-function isEarlier(a: LabOrder, b: LabOrder): boolean {
-  const left = a.completedAt ?? a.orderedAt;
-  const right = b.completedAt ?? b.orderedAt;
-  return left === right ? a.id < b.id : left < right;
-}
-
 function ageOf({ patient, visit, order }: LabReportSources): number | null {
   if (!patient?.dateOfBirth) return visit.patientAge ?? patient?.ageYears ?? null;
   return differenceInYears(parseISO(orderDate(order)), parseISO(patient.dateOfBirth));
 }
 
-/** Earlier plain-number results of the same test, oldest first. */
-function historyOf(item: LabOrderItem, { order, patientOrders }: LabReportSources) {
-  return patientOrders
-    .filter((other) => other.status === "completed" && other.id !== order.id)
-    .filter((other) => isEarlier(other, order))
-    .sort((a, b) => (isEarlier(a, b) ? -1 : 1))
-    .flatMap((other) =>
-      other.items
-        .filter((old) => old.labTestId === item.labTestId && !old.refusedAt)
-        .map((old) => ({ date: orderDate(other), raw: old.resultValue?.replace(/,/g, "").trim() })),
-    )
-    .filter(({ raw }) => Boolean(raw) && Number.isFinite(Number(raw)))
-    .map(({ date, raw }) => ({ date, value: Number(raw) }));
+function historyOf(item: LabOrderItem, { priorHistory }: LabReportSources): TestHistory | null {
+  return priorHistory.tests.find((test) => test.labTestId === item.labTestId) ?? null;
+}
+
+/** Numeric points for the sparkline; values like "<0.5" have none. */
+function pointsOf(history: TestHistory | null) {
+  return (history?.priorResults ?? []).flatMap(({ orderDate, numericValue }) =>
+    numericValue === null ? [] : [{ date: orderDate, value: numericValue }],
+  );
+}
+
+function trendOf(item: LabOrderItem, history: TestHistory | null): string | null {
+  if (!history) return null;
+  const priors = history.priorResults.map((prior) => prior.resultValue);
+  const current = item.refusedAt ? null : item.resultValue;
+  const text = trendText(history.resultType === "numeric", priors, current);
+  return text.startsWith("Previous:") ? text : `Trend: ${text}`;
 }
 
 /**
@@ -65,6 +65,7 @@ function testRow(item: LabOrderItem, sources: LabReportSources) {
   const test = sources.tests.find((row) => row.id === item.labTestId);
   const profile = sources.profiles.find((row) => row.id === item.orderedViaProfileId);
   const range = item.referenceRange;
+  const history = historyOf(item, sources);
   return {
     name: item.testName,
     category: test?.category ?? profile?.category ?? null,
@@ -76,13 +77,15 @@ function testRow(item: LabOrderItem, sources: LabReportSources) {
     refMax: range?.maxValue ?? null,
     note: item.resultNotes,
     calculated: item.isCalculated,
-    history: historyOf(item, sources),
+    history: pointsOf(history),
+    trend: trendOf(item, history),
   };
 }
 
 /** The lab_report_a4 template's input (see shared/lib/labReport/data.ts). */
 export function labReportInput(sources: LabReportSources): Record<string, unknown> {
-  const { order, visit, patient, signatory } = sources;
+  const { order, visit, patient, signatory, priorHistory } = sources;
+  const priorDates = priorHistory.tests.flatMap((test) => test.priorResults.map((p) => p.orderDate));
   const gender = patient?.gender ?? visit.patientGender ?? "";
   return {
     patient_name: patient?.name ?? order.patientName ?? visit.patientName,
@@ -95,6 +98,8 @@ export function labReportInput(sources: LabReportSources): Record<string, unknow
     doctor_name: visit.doctorName ?? order.doctorName ?? "",
     pathologist_name: signatory.pathologistName,
     pathologist_pmdc: signatory.pathologistPmdc,
+    show_trend: priorHistory.enabled,
+    prior_dates_note: priorDatesNote(priorDates),
     tests: order.items.map((item) => testRow(item, sources)),
   };
 }

@@ -19,6 +19,8 @@ const testSchema = z.object({
   calculated: z.boolean().default(false),
   /** Earlier results, oldest first. The report adds the current one. */
   history: z.array(z.object({ date: z.string(), value: z.number() })).default([]),
+  /** "Trend: 10.2 → 9.8 → 12.4" or "Previous: Negative", printed under the test. */
+  trend: z.string().nullish(),
 });
 export type LabReportTest = z.infer<typeof testSchema>;
 
@@ -40,6 +42,10 @@ const reportSchema = z.object({
   show_hospital_header: z.preprocess((value) => value === true || value === "true", z.boolean()),
   hospital_name: text,
   hospital_address: text,
+  /** Settings → Lab "Show prior results"; templates saved before it default to on. */
+  show_trend: z.preprocess((value) => value !== false && value !== "false", z.boolean()),
+  /** "Prior results shown from: …", blank without priors. */
+  prior_dates_note: text,
   tests: z.preprocess(fromJson, z.array(testSchema)),
 });
 export type LabReportData = z.infer<typeof reportSchema>;

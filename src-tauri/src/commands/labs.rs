@@ -5,7 +5,7 @@ use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::lab::{
     CreateLabOrder, CreateLabProfile, CreateLabTest, LabOrder, LabOrderItem, LabOrderSummary,
-    LabProfile, LabTest, RecordLabResult, RefuseLabItem, SetLabOrderStatus, SetLabTestPrice,
+    LabProfile, LabTest, RecordLabResult, ReportLabHistory, RefuseLabItem, SetLabOrderStatus, SetLabTestPrice,
     UpdateLabProfile, UpdateLabTest,
 };
 use crate::models::lab_intake::{LabIntakeResult, NewLabIntake};
@@ -106,6 +106,15 @@ pub fn list_patient_lab_orders(
 pub fn get_lab_order(id: i64, state: State<'_, AppState>) -> Result<LabOrder, AppError> {
     let actor = auth::require_any(&state, &auth::LAB_READ_ROLES)?;
     lab_service::get_order_for(&state.db_path, id, &actor)
+}
+
+#[tauri::command]
+pub fn get_lab_history_for_report(
+    lab_order_id: i64,
+    state: State<'_, AppState>,
+) -> Result<ReportLabHistory, AppError> {
+    let actor = auth::require_any(&state, &auth::LAB_READ_ROLES)?;
+    lab_service::get_lab_history_for_report(&state.db_path, lab_order_id, &actor)
 }
 
 #[tauri::command]

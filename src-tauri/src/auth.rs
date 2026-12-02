@@ -95,7 +95,7 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         }
 
         "list_lab_tests" | "list_lab_profiles" | "get_lab_profile" | "list_lab_orders"
-        | "list_visit_lab_orders" | "list_patient_lab_orders" | "get_lab_order" => {
+        | "list_visit_lab_orders" | "list_patient_lab_orders" | "get_lab_order" | "get_lab_history_for_report" => {
             &LAB_READ_ROLES
         }
 
@@ -183,6 +183,10 @@ mod tests {
         );
         assert_eq!(capabilities_for("save_pdf_bytes"), Some(&ALL_ROLES[..]));
         assert_eq!(capabilities_for("create_lab_intake"), Some(&LAB_ROLES[..]));
+        assert_eq!(
+            capabilities_for("get_lab_history_for_report"),
+            Some(&LAB_READ_ROLES[..])
+        );
         assert_eq!(capabilities_for("list_expenses"), Some(&FINANCE_ROLES[..]));
         assert_eq!(capabilities_for("list_invoices"), Some(&FINANCE_ROLES[..]));
         assert_eq!(capabilities_for("list_payroll"), Some(&ADMIN_ONLY[..]));

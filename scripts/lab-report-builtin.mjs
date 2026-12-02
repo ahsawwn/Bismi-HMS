@@ -109,7 +109,11 @@ const tests = [
   ...panel("Biochemistry", null, [["Fasting Blood Sugar", "104", "mg/dL", 70, 100]])
     .map((test) => ({ ...test, note: "Fasting sample" })),
   ...panel("Biochemistry", null, [["Cholesterol, Total", "214", "mg/dL", 125, 200]])
-    .map((test) => ({ ...test, history: [{ date: "2026-08-20", value: 238 }] })),
+    .map((test) => ({
+      ...test,
+      history: [{ date: "2026-05-11", value: 251 }, { date: "2026-08-20", value: 238 }],
+      trend: "Trend: 251 → 238 → 214",
+    })),
 ];
 
 export const labReportTemplate = {
@@ -129,6 +133,7 @@ export const labReportTemplate = {
     patient_name: "Muhammad Abdullah", age: "42", gender: "Male", cnic: "12345-1234567-1",
     visit_date: "2026-12-02", lab_order_short_id: "LAB-1042", doctor_name: "Dr. Ahmed Khan",
     pathologist_name: "", pathologist_pmdc: "", show_hospital_header: "false",
+    prior_dates_note: "Prior results shown from: 11-May-2026, 20-Aug-2026",
     tests: JSON.stringify(tests),
   }],
 };

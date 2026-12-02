@@ -273,3 +273,37 @@ pub struct LabReferenceRange {
     #[serde(default)]
     pub sort_order: i64,
 }
+
+/// One earlier result of a test, for the report's Trend column.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PriorResult {
+    /// `YYYY-MM-DD` the earlier order was completed (hospital time).
+    pub order_date: String,
+    pub result_value: String,
+    pub numeric_value: Option<f64>,
+    /// "LOW", "HIGH" or "Normal" against the range; null without one.
+    pub flag: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TestHistory {
+    pub lab_test_id: i64,
+    /// Blank for a test with no catalogue code.
+    pub test_code: String,
+    pub test_name: String,
+    /// "numeric" or "positive_negative"; text tests never get history.
+    pub result_type: String,
+    /// Oldest first, at most `ReportLabHistory::count`.
+    pub prior_results: Vec<PriorResult>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReportLabHistory {
+    /// Settings → Lab "Show prior results"; when false `tests` is empty.
+    pub enabled: bool,
+    pub count: u8,
+    pub tests: Vec<TestHistory>,
+}
