@@ -146,7 +146,9 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         "list_notifications" | "mark_notification_read" | "notification_unread_count" => {
             &ALL_ROLES
         }
-        "call_staff" | "list_call_targets" => &CONSULT_ROLES,
+        "call_staff" | "call_role" | "list_call_targets" => &CONSULT_ROLES,
+        // The doctor's phone patient lookup (reads follow doctor_scope::read_scope).
+        "lookup_patients" | "get_patient_lookup" => &CONSULT_ROLES,
         _ => return None,
     };
     Some(capabilities)

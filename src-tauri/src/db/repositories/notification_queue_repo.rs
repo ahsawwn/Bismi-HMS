@@ -107,18 +107,19 @@ pub fn mark_read(connection: &Connection, id: i64, user_id: i64) -> Result<bool,
     Ok(changed > 0)
 }
 
-/// Rows of one kind a sender created in the last `seconds` (rate limiting).
-pub fn recent_sent(
+/// Staff calls (normal and urgent) this sender made in the window. A role call
+/// writes one row per recipient under one `callId`, and counts once.
+pub fn recent_calls(
     connection: &Connection,
     sender_user_id: i64,
-    kind: &str,
     seconds: i64,
 ) -> Result<i64, AppError> {
     Ok(connection.query_row(
-        "SELECT COUNT(*) FROM notification_queue \
-         WHERE sender_user_id = ?1 AND kind = ?2 \
-           AND created_at > datetime('now', ?3)",
-        params![sender_user_id, kind, format!("-{seconds} seconds")],
+        "SELECT COUNT(DISTINCT COALESCE(json_extract(payload, '$.callId'), 'row-' || id)) \
+         FROM notification_queue \
+         WHERE sender_user_id = ?1 AND kind IN ('staff_call', 'staff_call_urgent') \
+           AND created_at > datetime('now', ?2)",
+        params![sender_user_id, format!("-{seconds} seconds")],
         |row| row.get(0),
     )?)
 }
@@ -140,7 +141,12 @@ pub fn find_mergeable(
                AND json_extract(payload, '$.mergeKey') = ?3 \
                AND created_at >= datetime('now', ?4) \
              ORDER BY id DESC LIMIT 1",
-            params![user_id, kind, merge_key, format!("-{window_seconds} seconds")],
+            params![
+                user_id,
+                kind,
+                merge_key,
+                format!("-{window_seconds} seconds")
+            ],
             |row| row.get(0),
         )
         .optional()?)

@@ -3,7 +3,10 @@ import 'dart:convert';
 import '../../shared/api/sse.dart';
 
 const staffCallKind = 'staff_call';
+const staffCallUrgentKind = 'staff_call_urgent';
 const _callingSuffix = ' is calling you';
+const _urgentPrefix = 'URGENT: ';
+const _urgentSuffix = ' needs help';
 
 /// One `notification_queue` row. The SSE push carries no payload, so a staff
 /// call reads its caller and message from the title and body.
@@ -20,12 +23,26 @@ class NotificationEvent {
   final String title;
   final String body;
 
-  bool get isStaffCall => kind == staffCallKind;
+  /// Either kind of staff call.
+  bool get isStaffCall => kind == staffCallKind || kind == staffCallUrgentKind;
 
-  /// "Dr Ayesha is calling you" becomes "Dr Ayesha".
-  String get callerName => title.endsWith(_callingSuffix)
-      ? title.substring(0, title.length - _callingSuffix.length)
-      : title;
+  /// Only urgent calls ring full screen; a normal call is a notification.
+  bool get rings => kind == staffCallUrgentKind;
+
+  /// "Dr Ayesha is calling you" and "URGENT: Dr Ayesha needs help" become
+  /// "Dr Ayesha".
+  String get callerName {
+    if (title.endsWith(_callingSuffix)) {
+      return title.substring(0, title.length - _callingSuffix.length);
+    }
+    if (title.startsWith(_urgentPrefix) && title.endsWith(_urgentSuffix)) {
+      return title.substring(
+        _urgentPrefix.length,
+        title.length - _urgentSuffix.length,
+      );
+    }
+    return title;
+  }
 
   /// Null for `ready`, `resync` and anything unreadable.
   static NotificationEvent? fromSse(SseEvent event) {

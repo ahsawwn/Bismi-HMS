@@ -65,6 +65,27 @@ pub struct CallStaffInput {
     pub target_user_id: i64,
     pub message: String,
     pub visit_id: Option<i64>,
+    /// Rings the full-screen call on the target's phone (`staff_call_urgent`).
+    #[serde(default)]
+    pub urgent: bool,
+}
+
+/// Calls every active user of one role (`reception`, `lab`) or everyone
+/// (`all`, the Emergency preset).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CallRoleInput {
+    pub role: String,
+    pub message: String,
+    pub visit_id: Option<i64>,
+    #[serde(default)]
+    pub urgent: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RoleCallSent {
+    pub sent: i64,
 }
 
 /// A colleague a doctor may call: active, and never the caller.

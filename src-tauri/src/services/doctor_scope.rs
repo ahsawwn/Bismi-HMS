@@ -18,6 +18,43 @@ pub fn scope(actor: &SessionUser) -> Option<i64> {
     }
 }
 
+/// `scope` for reading a patient's record (lookup, history, notes,
+/// prescriptions, labs, IVs). With `clinical.doctors_see_all_patients` on, a
+/// linked doctor reads every patient; an unlinked one still sees nothing.
+/// Writes keep using `scope` and `ensure_visit_access`.
+pub fn read_scope(conn: &Connection, actor: &SessionUser) -> Result<Option<i64>, AppError> {
+    match scope(actor) {
+        Some(id)
+            if id > 0 && crate::services::settings_service::doctors_see_all_patients(conn)? =>
+        {
+            Ok(None)
+        }
+        other => Ok(other),
+    }
+}
+
+pub fn ensure_patient_read(
+    conn: &Connection,
+    actor: &SessionUser,
+    patient_id: i64,
+) -> Result<(), AppError> {
+    match read_scope(conn, actor)? {
+        None => Ok(()),
+        Some(_) => ensure_patient_access(conn, actor, patient_id),
+    }
+}
+
+pub fn ensure_visit_read(
+    conn: &Connection,
+    actor: &SessionUser,
+    visit_id: i64,
+) -> Result<(), AppError> {
+    match read_scope(conn, actor)? {
+        None => Ok(()),
+        Some(_) => ensure_visit_access(conn, actor, visit_id),
+    }
+}
+
 fn forbidden(what: &str) -> AppError {
     AppError::Domain {
         code: "FORBIDDEN",

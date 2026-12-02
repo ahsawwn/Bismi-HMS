@@ -60,6 +60,15 @@ pub fn show_prior_results(connection: &Connection) -> Result<bool, AppError> {
         .is_none_or(|value| value.trim().eq_ignore_ascii_case("true")))
 }
 
+/// Whether linked doctors may read every patient's record, not only the
+/// patients they treated (default on). Writes stay scoped either way.
+pub fn doctors_see_all_patients(connection: &Connection) -> Result<bool, AppError> {
+    Ok(
+        settings_repo::get(connection, "clinical.doctors_see_all_patients")?
+            .is_none_or(|value| value.trim().eq_ignore_ascii_case("true")),
+    )
+}
+
 pub fn prefix_from(connection: &Connection) -> Result<String, AppError> {
     let value = settings_repo::get(connection, "invoice.prefix")?
         .unwrap_or_else(|| "BCH".into())

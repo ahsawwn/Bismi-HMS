@@ -202,3 +202,32 @@ pub struct ImportReport {
     pub imported: i64,
     pub issues: Vec<ImportIssue>,
 }
+
+/// One result in the doctor's phone patient lookup.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PatientCard {
+    pub patient: Patient,
+    pub last_visit_at: Option<String>,
+    pub last_diagnosis: Option<String>,
+    /// Only when the last visit was with another doctor.
+    pub last_doctor_name: Option<String>,
+}
+
+/// The lookup page header: the patient and, when today's open visit is with
+/// another doctor, who to call about it.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PatientLookup {
+    pub patient: Patient,
+    pub other_doctor_visit: Option<OtherDoctorVisit>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OtherDoctorVisit {
+    pub visit_id: i64,
+    pub token_label: Option<String>,
+    pub doctor_name: Option<String>,
+    pub doctor_user_id: i64,
+}

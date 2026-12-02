@@ -7,6 +7,7 @@ import {
 
 import { RolesSettings } from "@/features/roles/components/RolesSettings";
 import { DoctorsTable } from "@/features/doctors/components/DoctorsTable";
+import { DoctorAccessCard } from "./components/DoctorAccessCard";
 import { ImportPatientsTab } from "@/features/patients/components/import/ImportPatientsTab";
 import { StaffTable } from "@/features/staff/components/StaffTable";
 import { UsersTable } from "@/features/users/components/UsersTable";
@@ -65,7 +66,8 @@ export const SETTINGS_TABS: SettingsTab[] = [
     "Custom labels and capabilities within fixed safety profiles.", <RolesSettings />),
 
   tab("doctors", "Clinical", "Doctors", Stethoscope, "Doctors",
-    "The doctor catalog and default consultation fees.", <DoctorsTable />),
+    "Patient-record access and the doctor catalog with default fees.",
+    <div className="space-y-4"><DoctorAccessCard /><DoctorsTable /></div>),
   tab("staff", "Clinical", "Staff", UsersRound, "Staff",
     "Employees and monthly salaries — deactivate, never delete.", <StaffTable />),
   tab("iv", "Clinical", "IV Catalog", BadgeCheck, "IV catalog",

@@ -29,6 +29,7 @@ pub mod notification_service;
 pub mod notification_worker;
 pub mod otp_service;
 pub mod owner_service;
+pub mod patient_lookup_service;
 pub mod patient_service;
 pub mod patient_summary_service;
 pub mod payment_service;

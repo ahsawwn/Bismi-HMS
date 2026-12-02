@@ -7,6 +7,8 @@ import '../features/lab/lab_order_screen.dart';
 import '../features/lab/lab_queue_screen.dart';
 import '../features/notifications/notification_center_api.dart';
 import '../features/notifications/notifications_screen.dart';
+import '../features/patients/patient_history_screen.dart';
+import '../features/patients/patients_screen.dart';
 import '../features/print_approvals/print_approvals_api.dart';
 import '../features/print_approvals/print_approvals_screen.dart';
 import '../features/profile/profile_screen.dart';
@@ -38,6 +40,10 @@ final List<RouteBase> shellRoutes = [
     const NavDestination('Queue', Icons.groups_outlined): GoRoute(
       path: '/doctor/queue',
       builder: (_, _) => const DoctorQueueScreen(),
+    ),
+    const NavDestination('Patients', Icons.person_search_outlined): GoRoute(
+      path: '/doctor/patients',
+      builder: (_, _) => const PatientsScreen(),
     ),
     _notifications: GoRoute(
       path: '/doctor/notifications',
@@ -78,6 +84,12 @@ final List<RouteBase> shellRoutes = [
     path: '/doctor/visit/:visitId',
     builder: (_, state) =>
         ConsultScreen(visitId: int.parse(state.pathParameters['visitId']!)),
+  ),
+  GoRoute(
+    path: '/doctor/patient/:patientId',
+    builder: (_, state) => PatientHistoryScreen(
+      patientId: int.parse(state.pathParameters['patientId']!),
+    ),
   ),
   GoRoute(
     path: '/lab/order/:orderId',

@@ -56,7 +56,7 @@ Future<void> setUpNotificationChannels() async {
   );
 }
 
-/// Everything except `staff_call`. Tapping it opens the app.
+/// Everything except `staff_call_urgent`, which rings. Tapping it opens the app.
 Future<void> showGeneralNotification(NotificationEvent event) =>
     _show(event.id, event.title, event.body);
 

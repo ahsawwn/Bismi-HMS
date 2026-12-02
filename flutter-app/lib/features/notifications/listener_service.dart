@@ -113,7 +113,7 @@ class _ListenerService {
 
   Future<void> _deliver(NotificationEvent event) async {
     try {
-      event.isStaffCall
+      event.rings
           ? await _ringer.ring(event)
           : await showGeneralNotification(event);
     } on Exception catch (error) {

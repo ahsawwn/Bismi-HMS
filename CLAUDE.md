@@ -60,7 +60,7 @@ Code: `flutter-app/lib/features/notifications/`.
   session shows a "Signed out" notification and stops it. The SSE event has no `payload`; caller
   and message come from `title`/`body`.
 - **Catch-up.** On every `ready`/`resync` it reads `GET /api/notifications` and delivers unread
-  rows above the last seen id. Missed staff calls ring only if under 2 minutes old.
+  rows above the last seen id. Missed urgent calls ring only if under 2 minutes old.
 - **Push wake.** `push_wake.dart` (`firebase_messaging`). The phone registers its token with
   `POST /api/push/register` on sign-in and resume. For each staff call the server pushes only a
   notification id; the push makes the listener reconnect, and catch-up rings that call. Ringing
@@ -70,7 +70,7 @@ Code: `flutter-app/lib/features/notifications/`.
   and the phone. Without the file push is simply off.
 - **Type `specialUse`, not `dataSync`:** Android 15 forbids starting `dataSync` at boot and stops
   it after 6 hours a day. Boot restart is the plugin's own `BootReceiver`; no custom receiver.
-- **Call UI.** `staff_call.dart` → `flutter_callkit_incoming`: 30s ring (`res/raw/staff_call.ogg`),
+- **Call UI.** Only `staff_call_urgent` rings. `staff_call.dart` → `flutter_callkit_incoming`: 30s ring (`res/raw/staff_call.ogg`),
   Acknowledge → `POST /api/notifications/{id}/read`; Dismiss and timeout leave it unread. The call
   is shown twice on purpose: first the ringing notification, then (with "display over other
   apps") `isFullScreen`, which only opens the screen and never rings by itself.
@@ -109,6 +109,29 @@ remain desktop-only.
   each doctor.
 - Polling goes through `pollWhileVisible` (stops while the app is hidden); SSE refreshes
   notifications at once. Mark-all-read is one POST per row.
+
+## Doctor patient lookup and urgent calls
+
+Doctor has patient lookup tab. Urgent calls ring phones.
+
+- **Patients tab** (`flutter-app/lib/features/patients/`, doctor only): search by CNIC/phone/name
+  (`lookup_patients`, debounced 300ms, results cached 60s); a blank query lists the last 10
+  patients this doctor consulted. The record page (`get_patient_lookup` + `get_patient_history`,
+  `list_patient_prescriptions`, `list_patient_lab_orders`, `list_patient_iv_recordings`) is
+  read-only, shows allergies in red, and shows prescriptions and lab results as in-app sheets:
+  the phone still never downloads a PDF. Server: `services/patient_lookup_service.rs`.
+- **Doctors read every patient** while `clinical.doctors_see_all_patients` is on (default; Settings →
+  Doctors). Reads use `doctor_scope::read_scope`; writes keep `ensure_visit_access`.
+- **Calls.** `call_staff` takes `urgent`; `call_role` sends to `reception`, `lab` or `all` (there is
+  no nurse role). Urgent rows use kind `staff_call_urgent` (title `URGENT: … needs help`): the
+  phone rings CallKit and push wake fires. A plain `staff_call` is now an ordinary notification on
+  the phone, no ring. A role call shares one `payload.callId` and counts once against 3 calls/min.
+  Code: `services/notification_center_service/calls.rs`.
+- **Call sheet** (`features/call_staff/`): FAB on the queue (names the token in consult) and on
+  patient pages ("About patient …"); presets Reception, Lab, Emergency (= `all`, urgent) or one
+  person; the last 5 calls per login are kept in shared preferences for one-tap re-send. The record
+  page adds "Call Dr …" when today's open visit is with another doctor. FABs use `heroTag: null`
+  (tabs stay alive side by side).
 
 ## Architecture
 
@@ -442,6 +465,7 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 | Flutter print approvals | `flutter-app/lib/features/print_approvals/` |
 | Flutter attendance (check-in, End Shift) | `flutter-app/lib/features/attendance/` |
 | Flutter notification center, ringer, listener | `flutter-app/lib/features/notifications/` |
+| Flutter patient lookup, call sheet | `flutter-app/lib/features/patients/`, `flutter-app/lib/features/call_staff/` |
 | Flutter profile | `flutter-app/lib/features/profile/` |
 | Flutter routes and bottom nav per role | `flutter-app/lib/app/shell_routes.dart` |
 | Flutter sign-in / server address | `flutter-app/lib/features/auth/`, `features/connect/` |

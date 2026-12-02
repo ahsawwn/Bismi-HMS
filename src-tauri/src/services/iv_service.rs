@@ -105,9 +105,9 @@ pub fn for_patient(
     actor: &SessionUser,
 ) -> Result<Vec<IvRecording>, AppError> {
     let connection = db::open(db_path)?;
-    doctor_scope::ensure_patient_access(&connection, actor, patient_id)?;
+    doctor_scope::ensure_patient_read(&connection, actor, patient_id)?;
     let mut recordings = iv_repo::find_by_patient(&connection, patient_id)?;
-    if let Some(doctor_id) = doctor_scope::scope(actor) {
+    if let Some(doctor_id) = doctor_scope::read_scope(&connection, actor)? {
         recordings.retain(|recording| recording.doctor_id == doctor_id);
     }
     Ok(recordings)

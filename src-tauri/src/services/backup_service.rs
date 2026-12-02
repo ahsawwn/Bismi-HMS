@@ -219,7 +219,8 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
         | "payment.jazzcash_enabled"
         | "payment.easypaisa_enabled"
         | "payments.require_reference_for_non_cash"
-        | "lab.show_prior_results" => {
+        | "lab.show_prior_results"
+        | "clinical.doctors_see_all_patients" => {
             if trimmed != "true" && trimmed != "false" {
                 return Err(AppError::Validation(format!("{key} must be true or false")));
             }

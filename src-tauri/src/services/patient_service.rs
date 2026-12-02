@@ -99,7 +99,7 @@ pub fn search_for(
 
 pub fn get_for(db_path: &Path, id: i64, actor: &SessionUser) -> Result<Patient, AppError> {
     let patient = get(db_path, id)?;
-    doctor_scope::ensure_patient_access(&db::open(db_path)?, actor, id)?;
+    doctor_scope::ensure_patient_read(&db::open(db_path)?, actor, id)?;
     Ok(patient)
 }
 
@@ -120,8 +120,9 @@ fn own_patients(
     mut patients: Vec<Patient>,
     actor: &SessionUser,
 ) -> Result<Vec<Patient>, AppError> {
-    if let Some(doctor_id) = doctor_scope::scope(actor) {
-        let allowed = doctor_scope::doctor_patient_ids(&db::open(db_path)?, doctor_id)?;
+    let connection = db::open(db_path)?;
+    if let Some(doctor_id) = doctor_scope::read_scope(&connection, actor)? {
+        let allowed = doctor_scope::doctor_patient_ids(&connection, doctor_id)?;
         patients.retain(|patient| allowed.contains(&patient.id));
     }
     Ok(patients)

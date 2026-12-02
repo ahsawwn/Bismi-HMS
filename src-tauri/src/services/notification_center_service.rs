@@ -1,23 +1,14 @@
 use std::path::Path;
 
-use crate::db::{
-    self,
-    repositories::{notification_queue_repo, token_repo, user_repo},
-};
+use crate::db::{self, repositories::notification_queue_repo};
 use crate::errors::AppError;
-use crate::models::notification::{
-    AppNotification, CallStaffInput, CallTarget, NewNotification, NotificationListQuery,
-};
+use crate::models::notification::{AppNotification, NotificationListQuery};
 use crate::models::user::SessionUser;
 
-use super::events::EventBus;
-use super::notification_worker::enqueue_and_broadcast;
+mod calls;
 
-pub const STAFF_CALL_KIND: &str = "staff_call";
-/// A doctor may call staff at most this many times per window.
-const CALL_LIMIT: i64 = 3;
-const CALL_WINDOW_SECONDS: i64 = 60;
-const MAX_MESSAGE_LEN: usize = 200;
+pub use calls::{call_role, call_staff, call_targets};
+
 const DEFAULT_PAGE: i64 = 40;
 
 /// Every user reads only their own notification center.
@@ -41,97 +32,14 @@ pub fn mark_read(db_path: &Path, actor: &SessionUser, id: i64) -> Result<bool, A
     notification_queue_repo::mark_read(&db::open(db_path)?, id, actor.id)
 }
 
-/// Active colleagues a doctor can page, excluding the caller.
-pub fn call_targets(db_path: &Path, actor: &SessionUser) -> Result<Vec<CallTarget>, AppError> {
-    let mut targets: Vec<CallTarget> = user_repo::list(&db::open(db_path)?)?
-        .into_iter()
-        .filter(|user| user.active && user.id != actor.id)
-        .map(|user| CallTarget {
-            id: user.id,
-            full_name: user.full_name,
-            role_label: user.role_label,
-        })
-        .collect();
-    targets.sort_by_key(|target| target.full_name.to_lowercase());
-    Ok(targets)
-}
-
-/// Doctor "Call Staff": one immediate `staff_call` notification to a colleague.
-pub fn call_staff(
-    db_path: &Path,
-    events: &EventBus,
-    actor: &SessionUser,
-    input: CallStaffInput,
-) -> Result<AppNotification, AppError> {
-    let message = input.message.trim();
-    if message.is_empty() {
-        return Err(AppError::Validation("Message is required".into()));
-    }
-    if message.chars().count() > MAX_MESSAGE_LEN {
-        return Err(AppError::Validation(format!(
-            "Message must be at most {MAX_MESSAGE_LEN} characters"
-        )));
-    }
-    if input.target_user_id == actor.id {
-        return Err(AppError::Validation("You cannot call yourself".into()));
-    }
-
-    let connection = db::open(db_path)?;
-    let target = user_repo::find_by_id(&connection, input.target_user_id)?
-        .filter(|user| user.active)
-        .ok_or_else(|| AppError::NotFound("Staff member not found or inactive".into()))?;
-
-    let recent = notification_queue_repo::recent_sent(
-        &connection,
-        actor.id,
-        STAFF_CALL_KIND,
-        CALL_WINDOW_SECONDS,
-    )?;
-    if recent >= CALL_LIMIT {
-        return Err(AppError::Domain {
-            code: "RATE_LIMITED",
-            message: "You can call staff 3 times per minute. Please wait a moment.".into(),
-        });
-    }
-
-    let visit_token = match input.visit_id {
-        Some(visit_id) => {
-            token_repo::find_by_visit(&connection, visit_id)?.map(|token| token.token_label)
-        }
-        None => None,
-    };
-    drop(connection);
-
-    let title = format!("{} is calling you", actor.full_name);
-    let body = match &visit_token {
-        Some(token) => format!("{message} (token {token})"),
-        None => message.to_owned(),
-    };
-    enqueue_and_broadcast(
-        db_path,
-        events,
-        NewNotification {
-            user_id: target.id,
-            sender_user_id: Some(actor.id),
-            kind: STAFF_CALL_KIND.into(),
-            title,
-            body,
-            payload: serde_json::json!({
-                "fromUserName": actor.full_name,
-                "visitToken": visit_token,
-                "message": message,
-            }),
-            scheduled_for: None,
-        },
-    )
-}
-
 #[cfg(test)]
 mod tests {
+    use super::calls::STAFF_CALL_KIND;
     use super::*;
+    use crate::models::notification::{CallStaffInput, NewNotification};
     use crate::models::user::Role;
-    use crate::services::events::AppEvent;
-    use crate::services::notification_worker::deliver_due;
+    use crate::services::events::{AppEvent, EventBus};
+    use crate::services::notification_worker::{deliver_due, enqueue_and_broadcast};
 
     fn setup() -> std::path::PathBuf {
         let unique = std::time::SystemTime::now()
@@ -158,6 +66,7 @@ mod tests {
             target_user_id: target,
             message: message.into(),
             visit_id: None,
+            urgent: false,
         }
     }
 

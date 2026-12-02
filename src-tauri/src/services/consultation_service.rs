@@ -24,7 +24,7 @@ pub fn get_for(
     visit_id: i64,
     actor: &SessionUser,
 ) -> Result<Option<Consultation>, AppError> {
-    doctor_scope::ensure_visit_access(&db::open(db_path)?, actor, visit_id)?;
+    doctor_scope::ensure_visit_read(&db::open(db_path)?, actor, visit_id)?;
     get(db_path, visit_id)
 }
 
