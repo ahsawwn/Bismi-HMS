@@ -80,3 +80,13 @@ pub fn generate_payroll_summary_report(
     auth::require_any(&state, &auth::ADMIN_ONLY)?;
     report_service::payroll_summary_report(&state.db_path, &month).map(path_string)
 }
+
+/// Shift History (A4): shifts, worked hours, pauses and lateness per staff member.
+#[tauri::command]
+pub fn generate_shift_history_report(
+    input: crate::models::shift::ShiftWorkQuery,
+    state: State<'_, AppState>,
+) -> Result<String, AppError> {
+    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    report_service::shift_history_report(&state.db_path, input, &actor).map(path_string)
+}

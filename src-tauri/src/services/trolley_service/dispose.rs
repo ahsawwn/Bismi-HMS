@@ -23,6 +23,7 @@ pub fn dispose_expired(
         .ok_or_else(|| AppError::Validation("notes are required for a disposal".into()))?;
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction()?;
+    crate::services::shift_service::require_active_session_named(&transaction, actor.name)?;
     let batch = load_batch(&transaction, input.trolley_stock_id)?;
     if !batch.expired {
         return Err(domain(

@@ -18,6 +18,7 @@ pub fn list(db_path: &Path) -> Result<Vec<Expense>, AppError> {
 pub fn create(db_path: &Path, input: CreateExpense, actor: &str) -> Result<Expense, AppError> {
     validate(&input)?;
     let mut connection = db::open(db_path)?;
+    crate::services::shift_service::require_active_session_named(&connection, actor)?;
     if let Some(shift_id) = input.shift_id {
         if shift_id <= 0 {
             return Err(AppError::Validation("shiftId must be positive".into()));
@@ -138,6 +139,7 @@ mod tests {
     fn create_list_delete_round_trip() {
         let path = test_db_path();
         db::run_migrations(&path).expect("migrations to run");
+        crate::services::shift_service::open_for_test(&path, "accountant");
 
         let created = create(&path, sample_input(), "accountant").expect("expense to be created");
         assert_eq!(created.amount_paise, 12_550);

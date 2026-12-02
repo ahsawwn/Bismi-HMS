@@ -113,7 +113,7 @@ Every authorized call re-reads the user and its role permissions, then checks bo
 | Area / commands | Capability |
 | --- | --- |
 | Settings, audit log, backup/restore, daily-record finalize/reopen/notes, doctor/staff/user CRUD, lab test create/update, delete shift, `list_attendance` (date range), shift-type CRUD, delete visit/charge/expense/income, `delete_roster_entry`, role definitions, all payroll commands and generated reports | `admin` |
-| Create/update patient, `check_patient_identity`, `get_patient_open_visit`, `generate_patient_summary`, create visit, set visit status, add charges, open shift, close shift (non-admins must pass a shift-close OTP), `attendance_roster`, `create_shift_close_otp`, `list_roster`, `get_week_roster`, `save_roster_entry`, `bulk_assign_roster`, issue token, `print_packet`, `list_print_inbox`, `poll_print_request`, `mark_printed`, `generate_print_request_pdf`, `save_print_request_pdf`, `print_print_request_pdf`, ward/bed CRUD, admit/discharge/transfer | `desk` |
+| Create/update patient, `check_patient_identity`, `get_patient_open_visit`, `generate_patient_summary`, create visit, set visit status, add charges, `attendance_roster`, `create_shift_close_otp`, `list_roster`, `get_week_roster`, `save_roster_entry`, `bulk_assign_roster`, issue token, `print_packet`, `list_print_inbox`, `poll_print_request`, `mark_printed`, `generate_print_request_pdf`, `save_print_request_pdf`, `print_print_request_pdf`, ward/bed CRUD, admit/discharge/transfer | `desk` |
 | Daily-record reads, dashboard, create expenses/incomes, invoices/receipts, global search, shift reads, payment reads (`get_charge_state`, `list_charge_payments`, `list_visit_payments`, `list_payments`, `get_payments_summary`, `get_shift_close_summary`) | `finance` |
 | `record_payment`, `reverse_payment`, `void_visit_charge`, `get_payment_preferences`, `generate_raast_qr` | `desk` |
 | Patient/visit reads, `get_consultation`, `get_print_readiness`, IPD reads | `clinical_read` |
@@ -131,6 +131,8 @@ Every authorized call re-reads the user and its role permissions, then checks bo
 | `set_doctor_duty` | `duty` |
 | Doctor notifications | `doctor_read` |
 | `request_print` | `print_request` |
+| `open_shift`, `pause_shift`, `resume_shift`, `close_shift` (non-admins must pass a shift-close OTP; only their own shift) | `desk`, `pharmacy` or `finance` (`SHIFT_ROLES`) |
+| `get_shift_state` (owner, admin or finance), `list_shift_work` (admins all, others their own) | `authenticated` |
 | `list_doctors`, `change_password`, `list_shift_definitions`, `check_in`, `check_out` (needs OTP), `get_my_attendance`, `get_my_roster`, `get_today_roster`, notification center reads | `authenticated` |
 
 Consequences worth stating plainly: **doctor and lab profiles can never receive `finance`, `desk` or `admin`**, even if a client sends those flags. `list_expenses` and `create_visit` return `FORBIDDEN` for those profiles, and clinical DTOs omit invoice numbers, totals and charges entirely. Frontend paths combine the fixed profile with live capabilities: `/queue` needs desk, `/doctor/queue` needs queue, and `/settings` needs admin.
@@ -153,7 +155,7 @@ Phone keys keep digits only, so `0300-1234567` and `03001234567` match. CNIC key
 
 ## Queue and waiting-room display
 
-`issue_token` allocates the next number for the business date inside a transaction; numbers are never reused after cancel or skip. It also assigns the doctor to the visit and writes a `token_issued` handoff notification to that doctor's feed. A doctor must be active **and** explicitly on duty (migration `012_doctor_duty_notifications.sql`); the open shift's business date must match the requested date, and the visit must belong to that shift. `call_next_token` atomically takes the oldest `waiting` token for a doctor. `set_token_status` enforces both the role gate and the state machine, writing a conditional `UPDATE` so two clerks cannot both win the same transition.
+`issue_token` allocates the next number for the business date inside a transaction; numbers are never reused after cancel or skip. It also assigns the doctor to the visit and writes a `token_issued` handoff notification to that doctor's feed. A doctor must be active **and** explicitly on duty (migration `012_doctor_duty_notifications.sql`); the visit's shift must still be open and its business date must match the requested date. `call_next_token` atomically takes the oldest `waiting` token for a doctor. `set_token_status` enforces both the role gate and the state machine, writing a conditional `UPDATE` so two clerks cannot both win the same transition.
 
 The public screen lives at `/queue-display` and can be opened as a second Tauri window (`queue-display` label) or a browser tab. It uses `get_queue_display` (`/api/queue/display` over HTTP), which is deliberately outside bearer auth and the generic dispatcher. TanStack Query polls it every 5 seconds in the background. Names default to first name only; `queue.show_full_name = true` switches to full names. The payload contains token, first/full name, doctor, and status only.
 
@@ -261,7 +263,7 @@ Never edit an applied migration. Add the next numbered file, append it to `MIGRA
 `payments` is an append-only ledger: one charge, many rows. `services/payment_service.rs` holds the rules, `payment_repo.rs` the SQL. There is no delete, and the only update marks a row as reversed; triggers in `027_payments.sql` refuse anything else.
 
 - **Charge state.** `paid = SUM(amount_paise)` of the charge's rows, `balance = amount − paid`; status is voided, paid (balance ≤ 0), partial or unpaid. `visit_repo` computes it on every read. A free charge is paid and has no rows.
-- **Recording** needs an open shift, a charge that is not voided, a visit that is not cancelled, `0 < amount ≤ balance`, and a reference for every method but cash while `payments.require_reference_for_non_cash` is on. It runs in an immediate transaction, so two desks cannot both collect one balance. It is allowed after the invoice is issued or the visit's shift is closed.
+- **Recording** needs the actor's running shift session (the row goes to that shift), a charge that is not voided, a visit that is not cancelled, `0 < amount ≤ balance`, and a reference for every method but cash while `payments.require_reference_for_non_cash` is on. It runs in an immediate transaction, so two desks cannot both collect one balance. It is allowed after the invoice is issued or the visit's shift is closed.
 - **Reversal.** The original gets `reversed_at`/`reversed_reason` and a second row with the negative amount and `reversal_of_payment_id` is added in the shift open now (once only, unique index). Because the negative row does the arithmetic, **sums never filter on `reversed_at`**: doing so would count a reversed payment as −amount instead of 0, and would change the day it was received.
 - **Dates.** A row belongs to `payments.shift_id`, and the day book uses that shift's `business_date`. `received_at` is UTC and is for display only; `date(received_at)` puts everything before 05:00 in Pakistan on the previous day. Since an open shift is required, a closed or finalized day never changes.
 - **Voiding** (`void_visit_charge`, open bills only). With money on the charge the caller must choose `same_method`, `different_method` (with `refundMethod`) or `keep`; otherwise `REFUND_CHOICE_REQUIRED`. Refunds are reversals. Kept money still counts as income and can be reversed later from `/payments`.
@@ -277,6 +279,67 @@ Never edit an applied migration. Add the next numbered file, append it to `MIGRA
 4. The patient scans and pays. Reception ticks "I confirmed the patient's phone shows payment success", enters the TX ID and records the payment. Nothing is contacted or marked automatically.
 
 The payload has **not** been checked with a bank. Test it with the hospital's bank app before enabling; the merchant account tag is the constant `MERCHANT_ACCOUNT_TAG`. JazzCash and Easypaisa show the number from settings and use the same confirmation.
+
+## Shift lifecycle
+
+Migration `032_shift_sessions.sql` (version 36) made shifts per user. A **shift** is one user's
+working period with its own cash drawer; a **session** (`shift_sessions`) is one unbroken stretch
+of work inside it. Pause ends the running session, resume starts the next one, close ends the
+last. Code: `services/shift_service.rs` (+ `shift_service/`: `open.rs`, `pause.rs`, `close.rs`,
+`gate.rs`, `late.rs`, `state.rs`, `worker.rs`); SQL in `db/repositories/shift_repo.rs` and
+`shift_session_repo.rs`.
+
+```
+                open_shift (no OTP)                     pause_shift (no OTP)
+  no shift ───────────────────────────▶  open  ──────────────────────────────▶  paused
+     ▲        new shift row + session 1   │  ▲     running session ends 'paused'     │
+     │        late_minutes from roster    │  └────────────────────────────────────────┘
+     │                                    │         resume_shift (no OTP): new session
+     │                                    │
+     │      close_shift: OTP for the owner, none for an admin (forced when not theirs)
+     │      running session ends 'closed'; total_worked_minutes = Σ session minutes
+     └──────────────────────────────── closed ◀──── open | paused
+                                       abandoned ◀── auto_close_stale_shifts (> 12 h, no OTP)
+```
+
+- **Who works in shifts.** `SHIFT_ROLES` = desk, pharmacy or finance capability (admin, reception,
+  pharmacy, accountant). Doctors and lab never open one; their shell follows the newest open
+  shift in the hospital (`get_current_shift` → `shift_service::context_for`).
+- **One at a time per user, many per day.** `idx_one_open_shift_per_user` (open or paused) and
+  `idx_one_running_session_per_user`. There was never a one-shift-per-date index; the old
+  hospital-wide `idx_one_open_shift` is dropped. Two users' shifts on one date are independent.
+- **Status** is derived, never stored: `closed_at` set → `closed` (or `abandoned` when
+  `close_reason = 'auto'`); `paused_at` set → `paused`; else `open`.
+- **Action gate.** `shift_service::require_active_session(user_id)` (and `_named(username)`) returns
+  the running session or `SHIFT_PAUSED` / `NO_ACTIVE_SHIFT` ("Open or resume a shift before
+  performing this action."). Called by: create visit (`visit_service::create_as`, which also forces
+  the actor's shift id), reception visit + token, add charge, record/reverse payment and void
+  refunds (`payment_service::open_shift` posts to the actor's shift), expenses, incomes, pharmacy
+  movements, trolley restock/consume/dispose, night dispense/discard. Payroll is admin-only and
+  admins are its exception. Reads never call it. The night worker and trolley restock call
+  `pharmacy_service::record_movement_in` directly, which is not gated.
+- **Late opening.** At open, `duty_rosters.start_time` for the user's `staff_id` on the shift's
+  business date is compared with local now: `late_minutes = max(0, now − start)`, 0 with no roster
+  or a day off. Stored with `scheduled_start_time`.
+- **Working hours.** Σ session durations: `shifts.total_worked_minutes` at close,
+  `v_user_working_hours` per user per business date across shifts (running sessions count to
+  now). Shifts closed before version 36 have no sessions; their total is open → close.
+- **Auto-close.** `shift_service::worker::run` (app setup, every 5 min, first tick at startup)
+  closes shifts opened more than 12 hours ago: session ended `auto`, `closed_by = 'system'`,
+  counted cash NULL, audit `shift.auto_close`.
+- **Admin override.** Force pause / resume / close any shift from `/attendance` → Shifts; audit
+  `shift.force_pause`, `shift.force_resume`, `shift.force_close` under the admin. A force-paused
+  owner sees "Shift paused by {admin}".
+- **Upgrade.** Open shifts at migration time get `user_id` from `opened_by` and a first running
+  session. A shift whose `opened_by` matches no user has no owner: nobody can work in it, and an
+  admin or the sweep closes it.
+- **Day book unchanged.** It sums payments by `payments.shift_id → business_date`; sessions are
+  never read for money.
+- **UI.** `MainLayout`: a shift holder with no shift sees `OpenShiftGate`; a paused one sees
+  `PausedShiftBanner` app-wide (reads work; writes are refused by the server with the message
+  above). `ShiftBar`: "{type} shift · worked HH:MM · Pause | Close". `/attendance` → Shifts
+  (`list_shift_work`; admins all, others their own) and Reports → Shift history
+  (`generate_shift_history_report`, admin).
 
 ### Shift close reconciliation
 

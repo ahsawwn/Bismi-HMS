@@ -4,7 +4,9 @@ use chrono::{Local, NaiveDate};
 
 use crate::db::{
     self,
-    repositories::{daily_record_repo, expense_repo, income_repo, pharmacy_repo, shift_repo},
+    repositories::{
+        daily_record_repo, expense_repo, income_repo, pharmacy_repo, shift_repo, shift_session_repo,
+    },
 };
 use crate::errors::AppError;
 use crate::models::expense::CreateExpense;
@@ -12,7 +14,7 @@ use crate::models::income::CreateIncome;
 use crate::models::pharmacy::{
     CreatePharmacyItem, CreatePharmacyMovement, PharmacyItem, PharmacyMovement, UpdatePharmacyItem,
 };
-use crate::services::{audit_service, visit_service};
+use crate::services::{audit_service, shift_service, visit_service};
 
 const KINDS: [&str; 4] = ["purchase", "sale", "adjustment", "return"];
 
@@ -75,6 +77,9 @@ pub fn record_movement(
 ) -> Result<PharmacyMovement, AppError> {
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction()?;
+    // Staff stock moves need a running session; the trolley and night worker
+    // call record_movement_in directly under their own checks.
+    shift_service::require_active_session_named(&transaction, actor)?;
     let movement = record_movement_in(&transaction, input, actor)?;
     transaction.commit()?;
     Ok(movement)
@@ -125,10 +130,19 @@ pub fn record_movement_in(
     if !item.active {
         return Err(AppError::Validation(format!("{} is inactive", item.name)));
     }
-    let business_date = shift_repo::open_business_date(connection)?
-        .unwrap_or_else(|| Local::now().format("%Y-%m-%d").to_string());
+    // The actor's own shift when they have one (staff); the newest open shift's
+    // date otherwise (the night worker), else today.
+    let own_shift = match shift_session_repo::user_id_for(connection, actor)? {
+        Some(user_id) => shift_repo::open_for_user(connection, user_id)?,
+        None => None,
+    };
+    let business_date = match &own_shift {
+        Some(shift) => shift.business_date.clone(),
+        None => shift_repo::open_business_date(connection)?
+            .unwrap_or_else(|| Local::now().format("%Y-%m-%d").to_string()),
+    };
     daily_record_repo::assert_not_finalized(connection, &business_date)?;
-    let active_shift_id = shift_repo::active(connection)?.map(|shift| shift.id);
+    let active_shift_id = own_shift.map(|shift| shift.id);
     let total_paise = input.qty_change.unsigned_abs() as i64 * input.unit_price_paise;
 
     pharmacy_repo::adjust_stock(connection, input.item_id, input.qty_change)?;
@@ -298,7 +312,7 @@ mod tests {
             OpenShift {
                 shift_type: "morning".into(),
                 business_date: "2026-11-26".into(),
-                opened_by: None,
+                opened_by: Some("pharmacist".into()),
                 opening_cash_paise: 0,
             },
         )
@@ -376,6 +390,7 @@ mod tests {
     fn sale_cannot_oversell_and_adjustment_posts_no_finance_row() {
         let path = test_db_path();
         db::run_migrations(&path).expect("migrations");
+        crate::services::shift_service::open_for_test(&path, "pharmacist");
         let item = create_item(&path, item_input()).expect("item");
         let error = record_movement(
             &path,

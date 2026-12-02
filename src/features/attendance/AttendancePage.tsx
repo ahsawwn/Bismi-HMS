@@ -11,6 +11,7 @@ import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { AttendanceHistory } from "./components/AttendanceHistory";
 import { attendanceColumns } from "./components/attendanceColumns";
 import { OtpCodeDialog } from "./components/OtpCodeDialog";
+import { ShiftWorkSection } from "./components/ShiftWorkSection";
 import { useAttendanceRoster, useCreateShiftCloseOtp } from "./hooks/useAttendance";
 import type { RosterRow, ShiftCloseOtp } from "./schemas/attendanceSchema";
 
@@ -87,6 +88,9 @@ export default function AttendancePage() {
           facetedFilters={[STATUS_FILTER]}
         />
       )}
+      <div className="mt-8">
+        <ShiftWorkSection isAdmin={isAdmin} />
+      </div>
       {isAdmin && (
         <div className="mt-8">
           <AttendanceHistory />

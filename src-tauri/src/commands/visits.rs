@@ -26,8 +26,8 @@ pub fn get_visit(id: i64, state: State<'_, AppState>) -> Result<VisitDetailRespo
 
 #[tauri::command]
 pub fn create_visit(input: CreateVisit, state: State<'_, AppState>) -> Result<Visit, AppError> {
-    auth::require_any(&state, &auth::DESK_ROLES)?;
-    visit_service::create(&state.db_path, input)
+    let actor = auth::require_any(&state, &auth::DESK_ROLES)?;
+    visit_service::create_as(&state.db_path, input, &actor.username)
 }
 
 #[tauri::command]

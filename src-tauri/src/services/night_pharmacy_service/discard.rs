@@ -28,6 +28,7 @@ pub fn discard_expired(
     let today = day(at);
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction()?;
+    crate::services::shift_service::require_active_session_named(&transaction, actor.name)?;
     let cycle = require_open(&transaction)?;
     let batch = night_stock_repo::find(&transaction, &today, input.night_stock_id)?
         .filter(|b| b.cycle_id == cycle.id)

@@ -67,7 +67,7 @@ pub fn summary(db_path: &Path) -> Result<DashboardSummary, AppError> {
             })
             .collect();
 
-    let active_shift = shift_repo::active(&transaction)?;
+    let active_shift = shift_repo::any_open(&transaction)?;
     let recent_visits = dashboard_repo::recent_visits(&transaction, 5)?;
     let open_visits = dashboard_repo::open_visit_count(&transaction)?;
 

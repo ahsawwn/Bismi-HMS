@@ -38,7 +38,7 @@ pub fn create(
     }
 
     let mut connection = db::open(db_path)?;
-    let shift = shift_repo::active(&connection)?.ok_or_else(|| AppError::Domain {
+    let shift = shift_repo::any_open(&connection)?.ok_or_else(|| AppError::Domain {
         code: "SHIFT_CLOSED",
         message: "Open a shift before registering a lab patient".into(),
     })?;

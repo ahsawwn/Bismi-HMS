@@ -148,9 +148,19 @@ fn dropping_the_ledger_restores_the_legacy_totals() {
     let connection = db::open(&path).expect("open");
     connection
         .execute_batch(
-            // Versions 35 (night pharmacy), 34 (emergency trolley) and 32 (patient registration)
-            // sit on top and go first.
-            "DROP TABLE night_pharmacy_movements; DROP TABLE night_pharmacy_stock; \
+            // Versions 36 (shift sessions), 35 (night pharmacy), 34 (emergency trolley)
+            // and 32 (patient registration) sit on top and go first.
+            "DROP VIEW v_user_working_hours; DROP TABLE shift_sessions; \
+             DROP INDEX idx_one_open_shift_per_user; DROP INDEX idx_shifts_user_date; \
+             ALTER TABLE shifts DROP COLUMN user_id; ALTER TABLE shifts DROP COLUMN pause_reason; \
+             ALTER TABLE shifts DROP COLUMN paused_at; ALTER TABLE shifts DROP COLUMN paused_by; \
+             ALTER TABLE shifts DROP COLUMN scheduled_start_time; \
+             ALTER TABLE shifts DROP COLUMN late_minutes; \
+             ALTER TABLE shifts DROP COLUMN total_worked_minutes; \
+             ALTER TABLE shifts DROP COLUMN close_reason; \
+             ALTER TABLE attendance DROP COLUMN shift_session_id; \
+             CREATE UNIQUE INDEX idx_one_open_shift ON shifts((1)) WHERE closed_at IS NULL; \
+             DROP TABLE night_pharmacy_movements; DROP TABLE night_pharmacy_stock; \
              DROP TABLE night_pharmacy_cycles; DROP TABLE night_pharmacy_items; \
              DROP TABLE trolley_restocks; DROP TABLE trolley_consumption; DROP TABLE trolley_stock;              DROP TABLE trolley_items; DROP TABLE patient_views; ALTER TABLE patients DROP COLUMN imported_at;              DROP TABLE payments; PRAGMA user_version = 30;",
         )

@@ -2,6 +2,7 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use super::*;
+use crate::models::shift::OpenShift;
 use crate::models::patient::CreatePatient;
 use crate::models::visit::CreateVisit;
 use crate::services::patient_service;

@@ -623,6 +623,9 @@ pub fn call(
             ok(report_service::doctor_performance_report(db, parse(&args)?))
         }
         "generate_expense_report" => ok(report_service::expense_report(db, parse(&args)?)),
+        "generate_shift_history_report" => {
+            ok(report_service::shift_history_report(db, parse(&args)?, user))
+        }
         "generate_day_book_report" => ok(report_service::day_book_report(
             db,
             &arg_string(&args, "date")?,
@@ -639,8 +642,12 @@ pub fn call(
             &arg_string(&args, "query")?,
             user,
         )),
-        "get_current_shift" => ok(shift_service::context(db)),
-        "get_active_shift" => ok(shift_service::active(db)),
+        "get_current_shift" => ok(shift_service::context_for(db, user)),
+        "get_active_shift" => ok(shift_service::active_for(db, user)),
+        "pause_shift" => ok(shift_service::pause_shift(db, parse(&args)?, user)),
+        "resume_shift" => ok(shift_service::resume_shift(db, parse(&args)?, user)),
+        "get_shift_state" => ok(shift_service::get_shift_state(db, arg_i64(&args, "shiftId")?, user)),
+        "list_shift_work" => ok(shift_service::list_work(db, parse(&args)?, user)),
         "open_shift" => {
             let mut input: OpenShift = parse(&args)?;
             input.opened_by = Some(user.username.clone());
@@ -732,7 +739,7 @@ pub fn call(
             user,
         )),
         "get_visit" => ok(visit_service::get_for(db, arg_i64(&args, "id")?, user)),
-        "create_visit" => ok(visit_service::create(db, parse(&args)?)),
+        "create_visit" => ok(visit_service::create_as(db, parse(&args)?, &user.username)),
         "set_visit_status" => ok(visit_service::set_status(
             db,
             arg_i64(&args, "id")?,

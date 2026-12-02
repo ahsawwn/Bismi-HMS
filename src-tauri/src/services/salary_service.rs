@@ -17,6 +17,8 @@ pub fn list(db_path: &Path, month: &str) -> Result<Vec<SalaryPayment>, AppError>
     salary_payment_repo::by_month(&db::open(db_path)?, month)
 }
 
+/// No running-session check: payroll is admin-only (ADMIN_ONLY), and admins
+/// are the one exception to `shift_service::require_active_session` here.
 pub fn create(
     db_path: &Path,
     input: CreateSalaryPayment,

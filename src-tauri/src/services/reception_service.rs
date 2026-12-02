@@ -8,14 +8,14 @@ use rusqlite::{Connection, TransactionBehavior};
 
 use crate::db::{
     self,
-    repositories::{patient_search_repo, shift_repo},
+    repositories::patient_search_repo,
 };
 use crate::errors::AppError;
 use crate::models::queue::IssueToken;
 use crate::models::reception::{NewReceptionVisit, ReceptionVisitResult};
 use crate::models::user::{Role, SessionUser};
 use crate::models::visit::CreateVisit;
-use crate::services::{audit_service, patient_service, queue_service, visit_service};
+use crate::services::{audit_service, patient_service, queue_service, shift_service, visit_service};
 
 pub fn create(
     db_path: &Path,
@@ -31,10 +31,8 @@ pub fn create(
 
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
-    let shift = shift_repo::active(&transaction)?.ok_or_else(|| AppError::Domain {
-        code: "SHIFT_CLOSED",
-        message: "Open a shift before registering a visit".into(),
-    })?;
+    // The visit joins the desk user's own running shift.
+    let shift = shift_service::require_active_shift_named(&transaction, &actor.username)?;
     let patient_id = match (input.patient_id, input.new_patient) {
         (Some(id), None) => id,
         (None, Some(new)) => patient_service::register_in(&transaction, actor, new)?.id,

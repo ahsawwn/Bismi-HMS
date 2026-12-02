@@ -16,6 +16,7 @@ pub fn create(db_path: &Path, input: CreateIncome, actor: &str) -> Result<Income
     validate(&input)?;
     let mut connection = db::open(db_path)?;
     daily_record_repo::assert_not_finalized(&connection, &input.received_on)?;
+    crate::services::shift_service::require_active_session_named(&connection, actor)?;
     let transaction = connection.transaction()?;
     let income = income_repo::create(&transaction, &input)?;
     audit_service::record_in(
@@ -126,6 +127,7 @@ mod tests {
     fn create_list_delete_round_trip() {
         let path = test_db_path();
         db::run_migrations(&path).expect("migrations");
+        crate::services::shift_service::open_for_test(&path, "accountant");
         let created = create(&path, sample(), "accountant").expect("create");
         assert_eq!(created.amount_paise, 25_000);
         assert_eq!(created.payment_method, "cash");
