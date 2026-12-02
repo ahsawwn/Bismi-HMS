@@ -13,6 +13,7 @@ import {
   Layers3,
   LayoutDashboard,
   ListOrdered,
+  Moon,
   Pill,
   Printer,
   Receipt,
@@ -157,7 +158,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   {
     label: "Pharmacy",
     icon: Pill,
-    // Reception sees only the trolley: `rolesForPath` hides the other rows.
+    // Reception sees the trolley and the night pharmacy: `rolesForPath` hides the other rows.
     roles: ["admin", "reception", "pharmacy"],
     items: [
       { to: "/pharmacy", label: "Main Pharmacy", shortLabel: "Pharmacy", icon: Pill },
@@ -172,8 +173,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         to: "/pharmacy/night",
         label: "Night Pharmacy",
         shortLabel: "Night",
-        icon: Pill,
-        comingSoon: true,
+        icon: Moon,
+        detailPaths: ["/pharmacy/night"],
       },
     ],
   },

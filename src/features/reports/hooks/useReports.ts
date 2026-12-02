@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { generateInvoicePdf } from "@/features/invoices/api/invoiceApi";
+import { generateNightReport } from "@/features/pharmacy/night/api/nightApi";
 import { renderPdf, type PdfData } from "@/shared/lib/pdf";
 import {
   generateDailyReport,
@@ -117,3 +118,7 @@ export function usePrintVisitPacket() {
 }
 
 export type { DateRangeInput };
+
+export function useGenerateNightReport() {
+  return useRustReportMutation<DateRangeInput>("Night pharmacy report", generateNightReport);
+}

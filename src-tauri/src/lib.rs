@@ -80,6 +80,9 @@ use crate::commands::pharmacy::{
     create_pharmacy_item, list_pharmacy_items, list_pharmacy_movements, pharmacy_low_stock_count,
     record_pharmacy_movement, update_pharmacy_item,
 };
+use crate::commands::night_pharmacy::{
+    night_pharmacy_status, list_night_stock, list_night_items, list_night_candidates, create_night_item, update_night_item, import_night_items, open_night_cycle, close_night_cycle, force_open_night_cycle, force_close_night_cycle, dispense_night, discard_night_stock, list_night_cycles, get_night_cycle, night_pharmacy_discrepancies, generate_night_pharmacy_report,
+};
 use crate::commands::trolley::{
     list_trolley_items, get_trolley_item, create_trolley_item, update_trolley_item, deactivate_trolley_item, restock_trolley, consume_from_trolley, dispose_trolley_stock, trolley_low_stock, trolley_expiring_soon, trolley_status, trolley_activity, list_trolley_sources, list_trolley_visit_options, seed_trolley_items,
 };
@@ -154,6 +157,11 @@ pub fn run() {
                 events: services::events::EventBus::new(),
             };
             server::spawn(state.clone())?;
+            // Opens and closes the night pharmacy cycle on schedule, LAN server or not.
+            tauri::async_runtime::spawn(services::night_pharmacy_service::worker::run(
+                state.db_path.clone(),
+                state.events.clone(),
+            ));
             app.manage(state);
             Ok(())
         })
@@ -265,6 +273,23 @@ pub fn run() {
             list_trolley_sources,
             list_trolley_visit_options,
             seed_trolley_items,
+            night_pharmacy_status,
+            list_night_stock,
+            list_night_items,
+            list_night_candidates,
+            create_night_item,
+            update_night_item,
+            import_night_items,
+            open_night_cycle,
+            close_night_cycle,
+            force_open_night_cycle,
+            force_close_night_cycle,
+            dispense_night,
+            discard_night_stock,
+            list_night_cycles,
+            get_night_cycle,
+            night_pharmacy_discrepancies,
+            generate_night_pharmacy_report,
             list_lab_tests,
             create_lab_test,
             update_lab_test,

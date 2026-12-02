@@ -97,9 +97,20 @@ export const ivCatalogFormSchema = z.object({
 });
 export type IvCatalogFormValues = z.infer<typeof ivCatalogFormSchema>;
 
-export const nightPharmacySchema = z.object({
-  defaults: z.string().trim().max(2000),
-});
+const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Use HH:MM (24-hour)");
+
+/** Night pharmacy hours. The night must cross midnight (open after close). */
+export const nightPharmacySchema = z
+  .object({
+    openTime: clockTime,
+    closeTime: clockTime,
+    autoOpen: z.boolean(),
+    autoClose: z.boolean(),
+  })
+  .refine((value) => value.openTime > value.closeTime, {
+    path: ["openTime"],
+    message: "Opening must be later in the day than closing (e.g. 23:00 → 08:00)",
+  });
 export type NightPharmacyFormValues = z.infer<typeof nightPharmacySchema>;
 
 export const auditLogSchema = z.object({

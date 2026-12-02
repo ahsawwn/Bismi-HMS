@@ -4,6 +4,7 @@ import { Pill } from "lucide-react";
 import { useAuthStatus } from "@/features/auth/hooks/useAuth";
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
+import { NightScheduleBanner } from "@/features/pharmacy/night/components/NightScheduleBanner";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import {
@@ -41,6 +42,7 @@ export default function PharmacyPage() {
         title="Pharmacy"
         description="Stock, purchases and sales. Purchases post expenses and sales post income."
       />
+      <NightScheduleBanner />
       <div className="grid gap-4 sm:grid-cols-3">
         <Card>
           <CardContent className="pt-6">

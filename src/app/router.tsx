@@ -35,6 +35,8 @@ const PaymentsPage = lazyWithRetry(() => import("@/features/payments/PaymentsPag
 const PayrollPage = lazyWithRetry(() => import("@/features/payroll/PayrollPage"));
 const PharmacyPage = lazyWithRetry(() => import("@/features/pharmacy/PharmacyPage"));
 const TrolleyPage = lazyWithRetry(() => import("@/features/pharmacy/trolley/TrolleyPage"));
+const NightPharmacyPage = lazyWithRetry(() => import("@/features/pharmacy/night/NightPharmacyPage"));
+const NightCyclesPage = lazyWithRetry(() => import("@/features/pharmacy/night/NightCyclesPage"));
 const TrolleyActivityPage = lazyWithRetry(
   () => import("@/features/pharmacy/trolley/TrolleyActivityPage"),
 );
@@ -110,6 +112,8 @@ export const router = createBrowserRouter([
               { path: "pharmacy", element: <PharmacyPage /> },
               { path: "pharmacy/trolley", element: <TrolleyPage /> },
               { path: "pharmacy/trolley/activity", element: <TrolleyActivityPage /> },
+              { path: "pharmacy/night", element: <NightPharmacyPage /> },
+              { path: "pharmacy/night/cycles", element: <NightCyclesPage /> },
               { path: "invoices", element: <InvoicesPage /> },
               { path: "payments", element: <PaymentsPage /> },
               { path: "dashboard", element: <DashboardPage /> },

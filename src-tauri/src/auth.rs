@@ -19,6 +19,8 @@ pub const LAB_READ_ROLES: [Capability; 1] = [Capability::LabRead];
 pub const PHARMACY_ROLES: [Capability; 1] = [Capability::Pharmacy];
 /// Emergency trolley: pharmacy staff and the front desk (reception, admin).
 pub const TROLLEY_ROLES: [Capability; 2] = [Capability::Pharmacy, Capability::Desk];
+/// Night pharmacy: pharmacy staff and the front desk, who cover the night.
+pub const NIGHT_PHARMACY_ROLES: [Capability; 2] = [Capability::Pharmacy, Capability::Desk];
 pub const DUTY_ROLES: [Capability; 1] = [Capability::Duty];
 pub const DOCTOR_READ_ROLES: [Capability; 1] = [Capability::DoctorRead];
 pub const PRINT_REQUEST_ROLES: [Capability; 1] = [Capability::PrintRequest];
@@ -49,7 +51,10 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "reset_pdf_template" | "set_pdf_engine" | "list_pdf_engines"
         // Deletes are admin-only; reception sets a day to "off" instead.
         | "delete_roster_entry"
-        | "seed_trolley_items" => &ADMIN_ONLY,
+        | "seed_trolley_items"
+        // Night pharmacy escape hatches and its PDF.
+        | "force_open_night_cycle" | "force_close_night_cycle"
+        | "generate_night_pharmacy_report" => &ADMIN_ONLY,
 
         "create_patient" | "update_patient" | "check_patient_identity"
         | "get_patient_open_visit" | "generate_patient_summary" | "create_visit" | "set_visit_status"
@@ -112,6 +117,14 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "consume_from_trolley" | "dispose_trolley_stock" | "trolley_low_stock"
         | "trolley_expiring_soon" | "trolley_status" | "trolley_activity"
         | "list_trolley_sources" | "list_trolley_visit_options" => &TROLLEY_ROLES,
+
+        "night_pharmacy_status" | "list_night_stock" | "list_night_items"
+        | "open_night_cycle" | "close_night_cycle" | "dispense_night" | "discard_night_stock"
+        | "list_night_cycles" | "get_night_cycle" | "night_pharmacy_discrepancies" => {
+            &NIGHT_PHARMACY_ROLES
+        }
+        "list_night_candidates" | "create_night_item" | "update_night_item"
+        | "import_night_items" => &PHARMACY_ROLES,
 
         "save_consultation" => &CONSULT_ROLES,
         "print_packet" | "issue_token" | "create_reception_visit" => &DESK_ROLES,
@@ -198,6 +211,9 @@ mod tests {
         );
         assert_eq!(capabilities_for("restock_trolley"), Some(&TROLLEY_ROLES[..]));
         assert_eq!(capabilities_for("seed_trolley_items"), Some(&ADMIN_ONLY[..]));
+        assert_eq!(capabilities_for("dispense_night"), Some(&NIGHT_PHARMACY_ROLES[..]));
+        assert_eq!(capabilities_for("force_close_night_cycle"), Some(&ADMIN_ONLY[..]));
+        assert_eq!(capabilities_for("update_night_item"), Some(&PHARMACY_ROLES[..]));
         assert_eq!(capabilities_for("list_expenses"), Some(&FINANCE_ROLES[..]));
         assert_eq!(capabilities_for("list_invoices"), Some(&FINANCE_ROLES[..]));
         assert_eq!(capabilities_for("list_payroll"), Some(&ADMIN_ONLY[..]));

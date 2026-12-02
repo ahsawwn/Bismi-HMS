@@ -19,7 +19,7 @@ use crate::services::{
     dashboard_service, doctor_service, expense_service, income_service, invoice_service,
     ipd_service, iv_service, lab_intake_service, lab_service, notification_center_service,
     notification_service, otp_service,
-    owner_service, patient_service, patient_summary_service, payment_service, pdf_save_service, pdf_template_service, pharmacy_service, trolley_service,
+    owner_service, patient_service, patient_summary_service, payment_service, pdf_save_service, pdf_template_service, pharmacy_service, trolley_service, night_pharmacy_service as night,
     prescription_service, print_request_service, queue_service, raast_qr, reception_service,
     report_service,
     roster_service,
@@ -506,6 +506,33 @@ pub fn call(
         "list_trolley_visit_options" => ok(trolley_service::list_visit_options(db)),
         "seed_trolley_items" => ok(trolley_service::seed_common_items(db, &user.username)),
 
+        // Night pharmacy cycle (23:00 -> 08:00).
+        "night_pharmacy_status" => ok(night::status(db)),
+        "list_night_stock" => ok(night::stock(db)),
+        "list_night_items" => ok(night::list_items(db)),
+        "list_night_candidates" => ok(night::list_candidates(db)),
+        "create_night_item" => ok(night::create_item(db, parse(&args)?, &user.username)),
+        "update_night_item" => ok(night::update_item(db, arg_i64(&args, "id")?, parse(&args)?, &user.username)),
+        "import_night_items" => ok(night::import_items(
+            db,
+            serde_json::from_value(arg(&args, "pharmacyItemIds")?)?,
+            &user.username,
+        )),
+        "open_night_cycle" => ok(night::open_cycle(db, night_actor(user), false, arg_optional_string(&args, "notes")?)),
+        "close_night_cycle" => ok(night::close_cycle(db, night_actor(user), false, arg_optional_string(&args, "notes")?)),
+        "force_open_night_cycle" => ok(night::open_cycle(db, night_actor(user), true, arg_optional_string(&args, "notes")?)),
+        "force_close_night_cycle" => ok(night::close_cycle(db, night_actor(user), true, arg_optional_string(&args, "notes")?)),
+        "dispense_night" => ok(night::dispense(db, parse(&args)?, night_actor(user))),
+        "discard_night_stock" => ok(night::discard_expired(db, parse(&args)?, night_actor(user))),
+        "list_night_cycles" => ok(night::list_cycles(db, &arg_string(&args, "from")?, &arg_string(&args, "to")?)),
+        "get_night_cycle" => ok(night::cycle_detail(db, arg_i64(&args, "id")?)),
+        "night_pharmacy_discrepancies" => ok(night::discrepancies(
+            db,
+            &arg_string(&args, "from")?,
+            &arg_string(&args, "to")?,
+        )),
+        "generate_night_pharmacy_report" => ok(night::night_pharmacy_report(db, parse(&args)?)),
+
         // Prescriptions.
         "list_prescriptions" => ok(prescription_service::list_for_visit_for(
             db,
@@ -770,6 +797,10 @@ pub fn call(
 
 fn trolley_actor(user: &SessionUser) -> trolley_service::Actor<'_> {
     trolley_service::Actor { id: Some(user.id), name: &user.username }
+}
+
+fn night_actor(user: &SessionUser) -> night::Actor<'_> {
+    night::Actor { id: Some(user.id), name: &user.username }
 }
 
 fn ok<T: Serialize>(result: Result<T, AppError>) -> Result<Value, ApiError> {
