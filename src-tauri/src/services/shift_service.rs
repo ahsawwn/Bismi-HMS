@@ -29,7 +29,9 @@ pub mod worker;
 pub use close::{auto_close_stale_shifts, close};
 #[cfg(test)]
 pub use open::open_for_test;
+#[cfg(test)]
 pub use open::open;
+pub use open::open_for_signed_in;
 #[cfg(test)]
 pub use open::open_at;
 // The id form is for callers holding a SessionUser; current callers only know usernames.

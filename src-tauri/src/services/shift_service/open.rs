@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-use chrono::{Local, NaiveDateTime};
+use chrono::{Duration, Local, NaiveDate, NaiveDateTime};
 
 use crate::db::{
     self,
@@ -18,9 +18,35 @@ use super::{late, validate_date, validate_money};
 use super::tests;
 
 /// Opens a new shift for `input.opened_by` with its first session. Refused
-/// while that user still has an open or paused shift.
+/// while that user still has an open or paused shift. Test-only: the desk
+/// goes through `open_for_signed_in`, which also checks the business date.
+#[cfg(test)]
 pub fn open(db_path: &Path, input: OpenShift) -> Result<Shift, AppError> {
     open_at(db_path, input, Local::now().naive_local())
+}
+
+/// The desk entry point. A shift's business date decides which day book its
+/// money lands in, so staff may only open today's, or yesterday's for a night
+/// shift opened after midnight. Never a future day, never an older one.
+pub fn open_for_signed_in(db_path: &Path, input: OpenShift) -> Result<Shift, AppError> {
+    let now = Local::now().naive_local();
+    check_business_date(&input.business_date, now.date())?;
+    open_at(db_path, input, now)
+}
+
+fn check_business_date(business_date: &str, today: NaiveDate) -> Result<(), AppError> {
+    validate_date(business_date)?;
+    let date = NaiveDate::parse_from_str(business_date, "%Y-%m-%d")
+        .map_err(|_| AppError::Validation("business date must be YYYY-MM-DD".into()))?;
+    if date > today || date < today - Duration::days(1) {
+        return Err(AppError::Domain {
+            code: "SHIFT_DATE_OUT_OF_RANGE",
+            message: format!(
+                "A shift can only be opened for today ({today}) or, for a night shift, yesterday"
+            ),
+        });
+    }
+    Ok(())
 }
 
 pub fn open_at(db_path: &Path, input: OpenShift, now: NaiveDateTime) -> Result<Shift, AppError> {
@@ -87,4 +113,20 @@ pub fn open_for_test(db_path: &Path, username: &str) -> Shift {
         },
     )
     .expect("test shift")
+}
+
+#[cfg(test)]
+mod date_tests {
+    use super::check_business_date;
+    use chrono::NaiveDate;
+
+    #[test]
+    fn only_today_or_yesterday_can_be_opened() {
+        let today = NaiveDate::from_ymd_opt(2026, 12, 6).unwrap();
+        assert!(check_business_date("2026-12-06", today).is_ok());
+        assert!(check_business_date("2026-12-05", today).is_ok());
+        for date in ["2026-12-07", "2026-12-04", "2026-11-01", "2030-01-01"] {
+            assert_eq!(check_business_date(date, today).unwrap_err().code(), "SHIFT_DATE_OUT_OF_RANGE", "{date}");
+        }
+    }
 }

@@ -124,3 +124,14 @@ fn packet_table_prints_prior_results_and_their_dates() {
     );
     std::fs::remove_file(&path).ok();
 }
+
+#[test]
+fn numeric_results_outside_the_range_are_flagged() {
+    let range: LabReferenceRange =
+        serde_json::from_value(serde_json::json!({ "minValue": 13.0, "maxValue": 17.0 })).expect("range");
+    assert_eq!(flag_of(Some(&range), "12.4"), Some("LOW"));
+    assert_eq!(flag_of(Some(&range), "18"), Some("HIGH"));
+    assert_eq!(flag_of(Some(&range), "15"), None);
+    assert_eq!(flag_of(Some(&range), "Positive"), None);
+    assert_eq!(flag_of(None, "12.4"), None);
+}
