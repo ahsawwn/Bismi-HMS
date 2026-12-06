@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../shared/api/api_exception.dart';
 import '../../shared/widgets/app_messages.dart';
 import '../auth/auth_controller.dart';
 import '../auth/auth_state.dart';
@@ -14,6 +13,8 @@ import 'consult_form.dart';
 import 'draft_store.dart';
 import 'order_attempt.dart';
 import 'section_card.dart';
+import '../../shared/widgets/error_card.dart';
+import '../../shared/widgets/skeleton.dart';
 
 class ConsultEditor extends ConsumerStatefulWidget {
   const ConsultEditor({
@@ -90,15 +91,10 @@ class _ConsultEditorState extends ConsumerState<ConsultEditor> {
     listenable: _consult,
     builder: (context, _) {
       if (_consult.loadError case final error?) {
-        return Center(
-          child: TextButton(
-            onPressed: _consult.load,
-            child: Text('${errorText(error)} Tap to retry.'),
-          ),
-        );
+        return ErrorView(error, onRetry: _consult.load);
       }
       if (!_consult.loaded) {
-        return const Center(child: CircularProgressIndicator());
+        return const SkeletonList(count: 4);
       }
       return Column(
         children: [

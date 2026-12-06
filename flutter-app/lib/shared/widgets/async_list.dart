@@ -1,8 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../api/api_exception.dart';
 import 'empty_state.dart';
+import 'error_card.dart';
+import 'skeleton.dart';
 
 /// A pull-to-refresh list of cards. While refreshing, or after a failed
 /// refresh, the last loaded rows stay on screen.
@@ -31,7 +32,7 @@ class AsyncList<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!value.hasValue && !value.hasError) {
-      return const Center(child: CircularProgressIndicator());
+      return const SkeletonList();
     }
     final rows = value.hasValue ? items(value.value as T) : const <Widget>[];
     return RefreshIndicator(
@@ -40,7 +41,12 @@ class AsyncList<T> extends StatelessWidget {
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           if (value.hasError && value.hasValue)
-            SliverToBoxAdapter(child: _ErrorText(value.error!)),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              sliver: SliverToBoxAdapter(
+                child: ErrorCard(value.error!, onRetry: _refresh),
+              ),
+            ),
           if (rows.isEmpty)
             SliverFillRemaining(
               hasScrollBody: false,
@@ -49,9 +55,12 @@ class AsyncList<T> extends StatelessWidget {
                       icon: Icons.inbox_outlined,
                       message: empty(value.value as T),
                     )
-                  : EmptyState(
-                      icon: Icons.error_outline,
-                      message: errorText(value.error!),
+                  : Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Align(
+                        alignment: Alignment.topCenter,
+                        child: ErrorCard(value.error!, onRetry: _refresh),
+                      ),
                     ),
             )
           else
@@ -67,19 +76,4 @@ class AsyncList<T> extends StatelessWidget {
       ),
     );
   }
-}
-
-class _ErrorText extends StatelessWidget {
-  const _ErrorText(this.error);
-
-  final Object error;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-    child: Text(
-      errorText(error),
-      style: TextStyle(color: Theme.of(context).colorScheme.error),
-    ),
-  );
 }

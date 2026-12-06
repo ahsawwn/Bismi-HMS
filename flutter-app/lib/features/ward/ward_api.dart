@@ -4,6 +4,7 @@ import '../../app/providers.dart';
 import '../../shared/api/api_client.dart';
 import '../../shared/api/polling.dart';
 import '../consult/consult_draft.dart';
+import 'vitals_rules.dart';
 
 /// The ward nurse's endpoints. The server scopes every call to the nurse's
 /// assigned ward and never returns a price.
@@ -144,3 +145,17 @@ void refreshAdmission(WidgetRef ref, int admissionId) {
     ..invalidate(wardBedsProvider)
     ..invalidate(wardAdmissionsProvider);
 }
+
+/// Patients in the current ward whose vitals are overdue (over 4 h or never):
+/// the badge on the nurse's Patients tab.
+final needsVitalsCountProvider = Provider.autoDispose<int>((ref) {
+  final wardId = ref.watch(currentWardIdProvider);
+  if (wardId == null) return 0;
+  final rows =
+      ref.watch(wardAdmissionsProvider(wardId)).value ?? const <Json>[];
+  return rows
+      .where(
+        (row) => vitalsDue(row['lastVitalsAt'] as String?) == VitalsDue.overdue,
+      )
+      .length;
+});

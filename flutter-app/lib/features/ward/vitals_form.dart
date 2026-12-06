@@ -1,10 +1,10 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../shared/theme/app_theme.dart';
 import '../../shared/widgets/app_messages.dart';
+import '../../shared/widgets/sticky_action_bar.dart';
 import '../consult/consult_draft.dart';
+import 'vital_input.dart';
 import 'vitals_rules.dart';
 import 'ward_api.dart';
 
@@ -13,7 +13,12 @@ Future<void> showVitalsForm(BuildContext context, int admissionId) =>
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (_) => VitalsForm(admissionId: admissionId),
+      showDragHandle: false,
+      // Full height: a complex form gets the whole screen.
+      builder: (_) => FractionallySizedBox(
+        heightFactor: 1,
+        child: VitalsForm(admissionId: admissionId),
+      ),
     );
 
 /// Every field optional, at least one reading required. Unusual values only
@@ -55,11 +60,16 @@ class _VitalsFormState extends ConsumerState<VitalsForm> {
         return setState(() => _error = '${field.label}: enter a number');
       }
       if (field.isImpossible(value)) {
-        return setState(() => _error = '${field.label} must be ${field.min}–${field.max} ${field.unit}');
+        return setState(
+          () => _error =
+              '${field.label} must be ${field.min}–${field.max} ${field.unit}',
+        );
       }
       if (value != null) values[field.key] = value;
     }
-    if (values.isEmpty) return setState(() => _error = 'Enter at least one reading');
+    if (values.isEmpty) {
+      return setState(() => _error = 'Enter at least one reading');
+    }
     if (values.containsKey('bpSystolic') != values.containsKey('bpDiastolic')) {
       return setState(() => _error = 'Enter both systolic and diastolic BP');
     }
@@ -82,60 +92,79 @@ class _VitalsFormState extends ConsumerState<VitalsForm> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // The whole sheet sits above the keyboard, so the save bar stays visible.
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.all(16),
+      child: Column(
         children: [
-          Text('Record vitals', style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 12,
-            runSpacing: 4,
-            children: [
-              for (final field in vitalFields)
-                SizedBox(width: 160, child: _field(field)),
-            ],
-          ),
-          TextField(
-            controller: _notes,
-            maxLength: 500,
-            maxLines: 2,
-            decoration: const InputDecoration(labelText: 'Notes (optional)'),
-          ),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Text(_error!, style: TextStyle(color: scheme.error)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 4, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Record vitals',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Close',
+                  onPressed: _saving ? null : () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close),
+                ),
+              ],
             ),
-          FilledButton.icon(
-            onPressed: _saving ? null : _save,
-            icon: _saving
-                ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                : const Icon(Icons.save_outlined),
-            label: const Text('Save vitals'),
+          ),
+          Expanded(
+            child: ListView(
+              // Room below the last field so it can scroll clear of the bar.
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
+              children: [
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 4,
+                  children: [
+                    for (final field in vitalFields)
+                      SizedBox(
+                        width: 160,
+                        child: VitalInput(
+                          field: field,
+                          controller: _fields[field.key]!,
+                          value: _value(field),
+                          onChanged: () => setState(() {}),
+                        ),
+                      ),
+                  ],
+                ),
+                TextField(
+                  controller: _notes,
+                  maxLength: 500,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'Notes (optional)',
+                  ),
+                ),
+                if (_error != null)
+                  Text(
+                    _error!,
+                    style: TextStyle(color: scheme.error, fontSize: 12),
+                  ),
+              ],
+            ),
+          ),
+          StickyActionBar(
+            child: FilledButton.icon(
+              onPressed: _saving ? null : _save,
+              icon: _saving
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.save_outlined),
+              label: const Text('Save vitals'),
+            ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _field(VitalField field) {
-    final value = _value(field);
-    final warn = field.isAbnormal(value) && !field.isImpossible(value);
-    return TextField(
-      controller: _fields[field.key],
-      onChanged: (_) => setState(() {}),
-      keyboardType: TextInputType.numberWithOptions(decimal: field.decimal),
-      inputFormatters: [
-        FilteringTextInputFormatter.allow(RegExp(field.decimal ? r'[0-9.]' : r'[0-9]')),
-      ],
-      decoration: InputDecoration(
-        labelText: field.label,
-        suffixText: field.unit,
-        helperText: warn ? 'Outside ${field.low}–${field.high}' : ' ',
-        helperStyle: warn ? const TextStyle(color: warningColor, fontWeight: FontWeight.w600) : null,
       ),
     );
   }

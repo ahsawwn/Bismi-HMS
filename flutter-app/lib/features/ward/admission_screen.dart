@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../shared/api/api_exception.dart';
 import '../call_staff/call_context.dart';
 import '../call_staff/call_fab.dart';
 import 'notes_tab.dart';
@@ -10,6 +9,8 @@ import 'overview_tab.dart';
 import 'vitals_form.dart';
 import 'vitals_tab.dart';
 import 'ward_api.dart';
+import '../../shared/widgets/error_card.dart';
+import '../../shared/widgets/skeleton.dart';
 
 /// One admitted patient, nurse view: Vitals (default), Orders, Notes, Overview.
 class AdmissionScreen extends ConsumerWidget {
@@ -27,7 +28,9 @@ class AdmissionScreen extends ConsumerWidget {
       child: Scaffold(
         appBar: AppBar(
           title: Text(
-            data == null ? 'Patient' : '${data['patientName']} · ${data['bedNumber']}',
+            data == null
+                ? 'Patient'
+                : '${data['patientName']} · ${data['bedNumber']}',
           ),
           bottom: const TabBar(
             tabs: [
@@ -50,13 +53,11 @@ class AdmissionScreen extends ConsumerWidget {
               OverviewTab(value),
             ],
           ),
-          AsyncValue(:final error?) => Center(
-            child: TextButton(
-              onPressed: () => ref.invalidate(admissionDetailProvider(admissionId)),
-              child: Text('${errorText(error)} Tap to retry.'),
-            ),
+          AsyncValue(:final error?) => ErrorView(
+            error,
+            onRetry: () => ref.invalidate(admissionDetailProvider(admissionId)),
           ),
-          _ => const Center(child: CircularProgressIndicator()),
+          _ => const SkeletonList(count: 4),
         },
       ),
     );

@@ -27,7 +27,9 @@ class OverviewTab extends ConsumerWidget {
         ListTile(
           leading: const Icon(Icons.bed_outlined),
           title: Text('${detail['wardName']} · bed ${detail['bedNumber']}'),
-          subtitle: Text('Admitted ${dateClockText(detail['admittedOn'] as String)}'),
+          subtitle: Text(
+            'Admitted ${dateClockText(detail['admittedOn'] as String)}',
+          ),
         ),
         ListTile(
           leading: const Icon(Icons.medical_services_outlined),
@@ -52,17 +54,32 @@ class OverviewTab extends ConsumerWidget {
             ),
             onPressed: doctorUserId == null || detail['status'] != 'admitted'
                 ? null
-                : () => _callDoctor(context, ref, doctorUserId, doctor ?? 'doctor'),
+                : () => _callDoctor(
+                    context,
+                    ref,
+                    doctorUserId,
+                    doctor ?? 'doctor',
+                  ),
             icon: const Icon(Icons.phone_in_talk),
-            label: Text(doctorUserId == null ? 'Doctor has no login' : 'Call Doctor (urgent)'),
+            label: Text(
+              doctorUserId == null
+                  ? 'Doctor has no login'
+                  : 'Call Doctor (urgent)',
+            ),
           ),
         ),
       ],
     );
   }
 
-  Future<void> _callDoctor(BuildContext context, WidgetRef ref, int userId, String doctor) async {
-    final message = 'Bed ${detail['bedNumber']} · ${detail['patientName']}: please come to the ward';
+  Future<void> _callDoctor(
+    BuildContext context,
+    WidgetRef ref,
+    int userId,
+    String doctor,
+  ) async {
+    final message =
+        'Bed ${detail['bedNumber']} · ${detail['patientName']}: please come to the ward';
     final yes = await confirm(
       context,
       title: 'Call Dr $doctor?',
@@ -71,7 +88,9 @@ class OverviewTab extends ConsumerWidget {
     );
     if (!yes) return;
     try {
-      await ref.read(wardApiProvider).callDoctor(userId, message, detail['visitId'] as int?);
+      await ref
+          .read(wardApiProvider)
+          .callDoctor(userId, message, detail['visitId'] as int?);
       showMessage('Calling Dr $doctor');
     } catch (error) {
       showFailure(error);

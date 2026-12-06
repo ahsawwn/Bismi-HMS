@@ -273,7 +273,7 @@ void main() {
       await tester.pump();
       await tap(find.text('Log out'));
       expect(alerts.calls, ['start']);
-      await tap(find.widgetWithText(TextButton, 'Log out'));
+      await tap(find.widgetWithText(FilledButton, 'Log out').last);
       expect(alerts.calls, ['start', 'stop']);
       await stop(tester, container);
     });

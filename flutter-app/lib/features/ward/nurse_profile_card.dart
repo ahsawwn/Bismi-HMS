@@ -14,10 +14,16 @@ class NurseProfileCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final wards = ref.watch(nurseWardsProvider);
     final wardId = ref.watch(currentWardIdProvider);
-    final ward = (wards.value ?? const <Json>[]).where((w) => w['id'] == wardId).firstOrNull;
-    final admissions = wardId == null ? null : ref.watch(wardAdmissionsProvider(wardId)).value;
+    final ward = (wards.value ?? const <Json>[])
+        .where((w) => w['id'] == wardId)
+        .firstOrNull;
+    final admissions = wardId == null
+        ? null
+        : ref.watch(wardAdmissionsProvider(wardId)).value;
     final pending = admissions
-        ?.where((row) => vitalsDue(row['lastVitalsAt'] as String?) != VitalsDue.ok)
+        ?.where(
+          (row) => vitalsDue(row['lastVitalsAt'] as String?) != VitalsDue.ok,
+        )
         .length;
     return Card(
       child: Column(
@@ -33,7 +39,10 @@ class NurseProfileCard extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.groups_outlined),
             title: const Text('My patients'),
-            trailing: Text('${admissions?.length ?? '–'}', style: Theme.of(context).textTheme.titleMedium),
+            trailing: Text(
+              '${admissions?.length ?? '–'}',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
           ),
           ListTile(
             leading: const Icon(Icons.monitor_heart_outlined),
@@ -42,7 +51,9 @@ class NurseProfileCard extends ConsumerWidget {
             trailing: Text(
               '${pending ?? '–'}',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: (pending ?? 0) > 0 ? Theme.of(context).colorScheme.error : null,
+                color: (pending ?? 0) > 0
+                    ? Theme.of(context).colorScheme.error
+                    : null,
               ),
             ),
           ),

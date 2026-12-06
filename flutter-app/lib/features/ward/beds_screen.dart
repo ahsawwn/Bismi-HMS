@@ -2,12 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../shared/api/api_exception.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../consult/consult_draft.dart';
 import 'vitals_badge.dart';
 import 'ward_api.dart';
 import 'ward_picker.dart';
+import '../../shared/widgets/error_card.dart';
+import '../../shared/widgets/skeleton.dart';
 
 /// The ward's beds as a grid: empty, occupied (tap → patient) or maintenance.
 class BedsScreen extends ConsumerWidget {
@@ -33,7 +34,10 @@ class BedsScreen extends ConsumerWidget {
             child: switch (beds) {
               AsyncValue(:final value?) when value.isEmpty => ListView(
                 children: const [
-                  EmptyState(icon: Icons.bed_outlined, message: 'No beds in this ward yet.'),
+                  EmptyState(
+                    icon: Icons.bed_outlined,
+                    message: 'No beds in this ward yet.',
+                  ),
                 ],
               ),
               AsyncValue(:final value?) => GridView.builder(
@@ -48,10 +52,11 @@ class BedsScreen extends ConsumerWidget {
                 itemCount: value.length,
                 itemBuilder: (_, index) => _BedCard(value[index]),
               ),
-              AsyncValue(:final error?) => ListView(
-                children: [EmptyState(icon: Icons.error_outline, message: errorText(error))],
+              AsyncValue(:final error?) => ErrorView(
+                error,
+                onRetry: () => ref.invalidate(wardBedsProvider(wardId)),
               ),
-              _ => const Center(child: CircularProgressIndicator()),
+              _ => const SkeletonList(count: 4),
             },
           ),
         ),
@@ -76,7 +81,9 @@ class _BedCard extends StatelessWidget {
       color: occupied ? scheme.primaryContainer : null,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: occupied ? () => context.push('/nurse/admission/$admissionId') : null,
+        onTap: occupied
+            ? () => context.push('/nurse/admission/$admissionId')
+            : null,
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
@@ -88,7 +95,9 @@ class _BedCard extends StatelessWidget {
                   Icon(
                     maintenance ? Icons.build_outlined : Icons.bed_outlined,
                     size: 18,
-                    color: occupied ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+                    color: occupied
+                        ? scheme.onPrimaryContainer
+                        : scheme.onSurfaceVariant,
                   ),
                   const SizedBox(width: 6),
                   Text(
@@ -102,7 +111,10 @@ class _BedCard extends StatelessWidget {
                   bed['patientName'] as String? ?? '',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: scheme.onPrimaryContainer, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    color: scheme.onPrimaryContainer,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const Spacer(),
                 VitalsBadge(bed['lastVitalsAt'] as String?, compact: true),

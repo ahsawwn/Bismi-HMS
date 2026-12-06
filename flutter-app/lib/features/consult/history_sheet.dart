@@ -1,10 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../shared/api/api_exception.dart';
 import 'consult_api.dart';
 import 'consult_draft.dart';
 import 'history_visit.dart';
+import '../../shared/widgets/empty_state.dart';
+import '../../shared/widgets/error_card.dart';
+import '../../shared/widgets/skeleton.dart';
 
 typedef PastVisit = ({
   int visitId,
@@ -79,14 +81,16 @@ class _History extends ConsumerWidget {
         const SizedBox(height: 8),
         Expanded(
           child: switch (history.value) {
-            null when history.hasError => Center(
-              child: TextButton(
-                onPressed: () => ref.invalidate(historyProvider(patient)),
-                child: Text('${errorText(history.error!)} Tap to retry.'),
-              ),
+            null when history.hasError => ErrorView(
+              history.error!,
+              onRetry: () => ref.invalidate(historyProvider(patient)),
             ),
-            null => const Center(child: CircularProgressIndicator()),
-            [] => const Center(child: Text('No earlier visits with you.')),
+            null => const SkeletonList(count: 3, padding: EdgeInsets.zero),
+            [] => const EmptyState(
+              icon: Icons.history,
+              title: 'No earlier visits',
+              message: 'This patient has no earlier visits with you.',
+            ),
             final visits => ListView(
               children: [for (final visit in visits) HistoryVisit(visit)],
             ),

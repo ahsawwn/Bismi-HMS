@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'compact_dialog.dart';
+
 const minReasonLength = 5;
 
 /// Asks for a reason of at least [minReasonLength] characters; null on cancel.
@@ -40,8 +42,8 @@ class _ReasonDialogState extends State<_ReasonDialog> {
   @override
   Widget build(BuildContext context) {
     final reason = _text.text.trim();
-    return AlertDialog(
-      title: Text(widget.title),
+    return CompactDialog(
+      title: widget.title,
       content: TextField(
         controller: _text,
         autofocus: true,
@@ -56,18 +58,12 @@ class _ReasonDialogState extends State<_ReasonDialog> {
         ),
         onChanged: (_) => setState(() {}),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        TextButton(
-          onPressed: reason.length < minReasonLength
-              ? null
-              : () => Navigator.pop(context, reason),
-          child: Text(widget.action),
-        ),
-      ],
+      primary: FilledButton(
+        onPressed: reason.length < minReasonLength
+            ? null
+            : () => Navigator.pop(context, reason),
+        child: Text(widget.action),
+      ),
     );
   }
 }

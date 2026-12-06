@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'compact_dialog.dart';
+
 Future<bool> confirm(
   BuildContext context, {
   required String title,
@@ -8,19 +10,13 @@ Future<bool> confirm(
 }) async {
   final yes = await showDialog<bool>(
     context: context,
-    builder: (context) => AlertDialog(
-      title: Text(title),
+    builder: (context) => CompactDialog(
+      title: title,
       content: Text(message),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(action),
-        ),
-      ],
+      primary: FilledButton(
+        onPressed: () => Navigator.pop(context, true),
+        child: Text(action),
+      ),
     ),
   );
   return yes ?? false;

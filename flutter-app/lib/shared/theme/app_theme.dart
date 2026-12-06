@@ -1,11 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'theme_components.dart';
+
 const radiusCard = 8.0;
 const radiusInput = 6.0;
 const radiusSmall = 4.0;
 
 /// Amber for "due soon" states (vitals 2-4 h old, borderline readings).
 const warningColor = Color(0xFFB45309);
+
+/// Green for "online" and other healthy states.
+const successColor = Color(0xFF15803D);
 
 /// sRGB values of the oklch tokens in `src/styles/globals.css`.
 class AppColors {
@@ -76,39 +81,4 @@ class AppColors {
       );
 }
 
-ThemeData buildTheme(AppColors colors) {
-  final button = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(radiusInput),
-  );
-  return ThemeData(
-    colorScheme: colors.scheme,
-    scaffoldBackgroundColor: colors.background,
-    cardTheme: CardThemeData(
-      color: colors.card,
-      elevation: 0,
-      margin: EdgeInsets.zero,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(radiusCard),
-        side: BorderSide(color: colors.border),
-      ),
-    ),
-    inputDecorationTheme: InputDecorationThemeData(
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(radiusInput),
-      ),
-    ),
-    filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(
-        shape: button,
-        minimumSize: const Size.fromHeight(48),
-      ),
-    ),
-    outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(
-        shape: button,
-        minimumSize: const Size.fromHeight(48),
-      ),
-    ),
-  );
-}
+ThemeData buildTheme(AppColors colors) => buildComponentTheme(colors);

@@ -134,10 +134,10 @@ void main() {
       await show(tester, const LabOrderScreen(orderId: 5));
       await tester.tap(find.text('Refuse'));
       await settle(tester);
-      final action = find.widgetWithText(TextButton, 'Refuse').last;
+      final action = find.widgetWithText(FilledButton, 'Refuse').last;
       await tester.enterText(find.byType(TextField).last, 'no  ');
       await tester.pump();
-      expect(tester.widget<TextButton>(action).onPressed, isNull);
+      expect(tester.widget<FilledButton>(action).onPressed, isNull);
       await tester.enterText(find.byType(TextField).last, 'Declined');
       await tester.pump();
       order([
@@ -242,7 +242,7 @@ void main() {
     await settle(tester);
     await tester.enterText(find.byType(TextField), 'Recheck results');
     await tester.pump();
-    await tester.tap(find.widgetWithText(TextButton, 'Reject'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Reject'));
     await settle(tester);
     expect(sent('/reject_print_request').single.data, {
       'id': 3,

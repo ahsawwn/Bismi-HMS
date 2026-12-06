@@ -58,7 +58,11 @@ class _VitalsCard extends StatelessWidget {
                 for (final reading in readingsOf(row))
                   Chip(
                     visualDensity: VisualDensity.compact,
-                    side: BorderSide(color: reading.abnormal ? scheme.error : scheme.outlineVariant),
+                    side: BorderSide(
+                      color: reading.abnormal
+                          ? scheme.error
+                          : scheme.outlineVariant,
+                    ),
                     label: Text(
                       '${reading.label} ${reading.value}',
                       style: TextStyle(
@@ -69,7 +73,8 @@ class _VitalsCard extends StatelessWidget {
                   ),
               ],
             ),
-            if (notes != null) Text(notes, style: TextStyle(color: scheme.onSurfaceVariant)),
+            if (notes != null)
+              Text(notes, style: TextStyle(color: scheme.onSurfaceVariant)),
           ],
         ),
       ),

@@ -1,13 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../shared/api/api_exception.dart';
 import '../call_staff/call_context.dart';
 import '../call_staff/call_fab.dart';
 import '../consult/consult_draft.dart';
 import 'history_tabs.dart';
 import 'patient_header.dart';
 import 'patients_api.dart';
+import '../../shared/widgets/error_card.dart';
+import '../../shared/widgets/skeleton.dart';
 
 /// One patient's record for a doctor. Read-only: nothing here edits.
 class PatientHistoryScreen extends ConsumerWidget {
@@ -43,13 +44,11 @@ class PatientHistoryScreen extends ConsumerWidget {
                 otherDoctor: data!['otherDoctorVisit'] as Json?,
               ),
         body: switch (patient) {
-          null when lookup.hasError => Center(
-            child: TextButton(
-              onPressed: () => ref.invalidate(patientLookupProvider(patientId)),
-              child: Text('${errorText(lookup.error!)} Tap to retry.'),
-            ),
+          null when lookup.hasError => ErrorView(
+            lookup.error!,
+            onRetry: () => ref.invalidate(patientLookupProvider(patientId)),
           ),
-          null => const Center(child: CircularProgressIndicator()),
+          null => const SkeletonList(count: 4),
           final patient => Column(
             children: [
               PatientHeader(patient),

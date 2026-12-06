@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../shared/time.dart';
 import '../../shared/widgets/app_messages.dart';
 import '../../shared/widgets/async_list.dart';
+import '../../shared/widgets/sticky_action_bar.dart';
 import '../consult/consult_draft.dart';
 import 'ward_api.dart';
 
@@ -20,7 +21,8 @@ class NotesTab extends ConsumerWidget {
       Expanded(
         child: AsyncList<List<Json>>(
           value: ref.watch(admissionNotesProvider(admissionId)),
-          onRefresh: () => ref.refresh(admissionNotesProvider(admissionId).future),
+          onRefresh: () =>
+              ref.refresh(admissionNotesProvider(admissionId).future),
           empty: (_) => 'No nursing notes yet.',
           items: (rows) => [for (final row in rows) _NoteCard(row)],
         ),
@@ -45,7 +47,12 @@ class NotesTab extends ConsumerWidget {
   );
 
   Future<void> _addNote(BuildContext context, WidgetRef ref) async {
-    final text = await showDialog<String>(context: context, builder: (_) => const _NoteDialog());
+    final text = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => const _NoteSheet(),
+    );
     if (text == null) return;
     try {
       await ref.read(wardApiProvider).addNote(admissionId, text);
@@ -84,14 +91,14 @@ class _NoteCard extends StatelessWidget {
   }
 }
 
-class _NoteDialog extends StatefulWidget {
-  const _NoteDialog();
+class _NoteSheet extends StatefulWidget {
+  const _NoteSheet();
 
   @override
-  State<_NoteDialog> createState() => _NoteDialogState();
+  State<_NoteSheet> createState() => _NoteSheetState();
 }
 
-class _NoteDialogState extends State<_NoteDialog> {
+class _NoteSheetState extends State<_NoteSheet> {
   final _text = TextEditingController();
 
   @override
@@ -101,29 +108,55 @@ class _NoteDialogState extends State<_NoteDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Add nursing note'),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        TextField(
-          controller: _text,
-          autofocus: true,
-          minLines: 3,
-          maxLines: 8,
-          maxLength: 2000,
-          onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(hintText: 'Observation, care given, handover detail…'),
-        ),
-        const Text('Notes cannot be edited or deleted after saving.'),
-      ],
-    ),
-    actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-      FilledButton(
-        onPressed: _text.text.trim().isEmpty ? null : () => Navigator.pop(context, _text.text.trim()),
-        child: const Text('Save note'),
+  Widget build(BuildContext context) {
+    final text = _text.text.trim();
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              children: [
+                Text(
+                  'Add nursing note',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _text,
+                  autofocus: true,
+                  minLines: 3,
+                  maxLines: 8,
+                  maxLength: 2000,
+                  onChanged: (_) => setState(() {}),
+                  decoration: const InputDecoration(
+                    hintText: 'Observation, care given, handover detail…',
+                  ),
+                ),
+                Text(
+                  'Notes cannot be edited or deleted after saving.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          StickyActionBar(
+            child: FilledButton(
+              onPressed: text.isEmpty
+                  ? null
+                  : () => Navigator.pop(context, text),
+              child: const Text('Save note'),
+            ),
+          ),
+        ],
       ),
-    ],
-  );
+    );
+  }
 }
