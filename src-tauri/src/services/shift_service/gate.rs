@@ -1,5 +1,9 @@
 //! The one check every money- or stock-moving action makes: the actor must be
 //! working in a running session. Reads never call this.
+//!
+//! Admins browse without a shift. When an admin with no shift of their own
+//! moves money, it posts to the running session of the hospital's cashier
+//! (`cashier_session`); with nobody on duty it is refused like anyone else.
 
 use rusqlite::Connection;
 
@@ -7,11 +11,14 @@ use crate::db::repositories::{shift_repo, shift_session_repo};
 use crate::errors::AppError;
 use crate::models::shift::{Shift, ShiftSession};
 
-fn paused() -> AppError {
-    AppError::Domain {
-        code: "SHIFT_PAUSED",
-        message: "Your shift is paused. Resume your shift before performing this action.".into(),
-    }
+fn paused(shift: &Shift) -> AppError {
+    let message = match shift.paused_by.as_deref() {
+        Some(admin) => format!(
+            "Your shift was paused by admin {admin}. Resume your shift before performing this action."
+        ),
+        None => "Your shift is paused. Resume your shift before performing this action.".into(),
+    };
+    AppError::Domain { code: "SHIFT_PAUSED", message }
 }
 
 fn no_shift() -> AppError {
@@ -21,15 +28,21 @@ fn no_shift() -> AppError {
     }
 }
 
-/// The user's running session, or `SHIFT_PAUSED` / `NO_ACTIVE_SHIFT`.
+/// The user's running session, or `SHIFT_PAUSED` / `NO_ACTIVE_SHIFT`. An
+/// admin without a shift of their own gets the cashier's running session.
 pub fn require_active_session(connection: &Connection, user_id: i64) -> Result<ShiftSession, AppError> {
     if let Some(session) = shift_session_repo::running_for_user(connection, user_id)? {
         return Ok(session);
     }
-    match shift_repo::open_for_user(connection, user_id)? {
-        Some(_) => Err(paused()),
-        None => Err(no_shift()),
+    if let Some(shift) = shift_repo::open_for_user(connection, user_id)? {
+        return Err(paused(&shift));
     }
+    if shift_session_repo::is_admin(connection, user_id)? {
+        if let Some(session) = shift_session_repo::cashier_session(connection)? {
+            return Ok(session);
+        }
+    }
+    Err(no_shift())
 }
 
 /// For services that only know the actor's username.

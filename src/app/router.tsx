@@ -12,6 +12,7 @@ import RouteError from "./RouteError";
 
 const ConnectPage = lazyWithRetry(() => import("@/features/connect/ConnectPage"));
 const AttendancePage = lazyWithRetry(() => import("@/features/attendance/AttendancePage"));
+const ShiftsPage = lazyWithRetry(() => import("@/features/shifts/ShiftsPage"));
 const RosterPage = lazyWithRetry(() => import("@/features/roster/RosterPage"));
 const MyRosterPage = lazyWithRetry(() => import("@/features/roster/MyRosterPage"));
 const ChangePasswordPage = lazyWithRetry(() => import("@/features/auth/ChangePasswordPage"));
@@ -105,6 +106,7 @@ export const router = createBrowserRouter([
               { path: "lab/print-approvals", element: <PrintApprovalsPage /> },
               { path: "print-inbox", element: <PrintInboxPage /> },
               { path: "attendance", element: <AttendancePage /> },
+              { path: "shifts", element: <ShiftsPage /> },
               { path: "roster", element: <RosterPage /> },
               { path: "my-roster", element: <MyRosterPage /> },
               { path: "owner", element: <OwnerPage /> },

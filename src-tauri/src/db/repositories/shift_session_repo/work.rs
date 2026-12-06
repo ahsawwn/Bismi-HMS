@@ -16,7 +16,7 @@ pub fn work_rows(
     user_id: Option<i64>,
 ) -> Result<Vec<ShiftWorkRow>, AppError> {
     let sql = format!(
-        "SELECT s.id, s.user_id, u.username, u.full_name, s.shift_type, s.business_date, \
+        "SELECT s.id, s.user_id, u.username, u.display_name, s.shift_type, s.business_date, \
            s.opened_at, s.closed_at, \
            CASE WHEN s.closed_at IS NOT NULL THEN \
              CASE WHEN s.close_reason = 'auto' THEN 'abandoned' ELSE 'closed' END \
@@ -29,7 +29,7 @@ pub fn work_rows(
            (SELECT COUNT(*) FROM shift_sessions WHERE shift_id = s.id AND ended_reason = 'paused') \
          FROM shifts s LEFT JOIN users u ON u.id = s.user_id \
          WHERE s.business_date BETWEEN ?1 AND ?2 AND (?3 IS NULL OR s.user_id = ?3) \
-         ORDER BY s.business_date DESC, u.full_name, s.opened_at"
+         ORDER BY s.business_date DESC, u.display_name, s.opened_at"
     );
     let mut statement = connection.prepare(&sql)?;
     let rows = statement.query_map(params![from, to, user_id], |row| {

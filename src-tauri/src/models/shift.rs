@@ -167,3 +167,69 @@ pub struct UpdateShiftDefinition {
     pub active: bool,
     pub sort_order: i64,
 }
+
+/// One open or paused shift on the admin oversight page. Money-free.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ActiveShiftRow {
+    pub shift_id: i64,
+    pub user_id: Option<i64>,
+    pub username: Option<String>,
+    pub full_name: Option<String>,
+    pub role: Option<String>,
+    pub shift_type: String,
+    pub business_date: String,
+    pub opened_at: String,
+    /// open | paused
+    pub status: String,
+    pub paused_at: Option<String>,
+    pub pause_reason: Option<String>,
+    pub paused_by: Option<String>,
+    /// Up to now, including the running session.
+    pub worked_minutes: i64,
+    /// Start of the running session (UTC), for a live clock; None while paused.
+    pub running_since: Option<String>,
+    pub late_minutes: i64,
+    pub session_count: i64,
+}
+
+/// A shift-history row for admins: the work row plus role and cash variance.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShiftHistoryRow {
+    #[serde(flatten)]
+    pub work: ShiftWorkRow,
+    pub role: Option<String>,
+    /// Counted minus expected cash at close; None while open or when not counted.
+    pub variance_paise: Option<i64>,
+}
+
+/// Whose drawer the caller's money goes to. Money-free.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CashierShift {
+    pub shift_id: i64,
+    pub user_id: i64,
+    pub username: String,
+    pub full_name: Option<String>,
+    pub opened_at: String,
+    /// True when it is the caller's own shift.
+    pub own: bool,
+}
+
+/// Admin force pause / resume / close: the reason goes into the audit log.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ForceShiftAction {
+    pub shift_id: i64,
+    pub admin_reason: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ShiftRangeQuery {
+    pub from_date: String,
+    pub to_date: String,
+    #[serde(default)]
+    pub user_id: Option<i64>,
+}

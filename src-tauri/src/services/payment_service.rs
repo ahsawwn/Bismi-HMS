@@ -161,6 +161,8 @@ pub fn void_charge(
     let reason = require_reason(&input.reason)?;
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    // Voiding moves money off the books, so it needs a running session too.
+    shift_service::require_active_session_named(&transaction, actor)?;
     let charge = require_charge(&transaction, charge_id)?;
     if charge.voided_at.is_some() {
         return Err(domain("CHARGE_VOIDED", "This charge was already voided"));

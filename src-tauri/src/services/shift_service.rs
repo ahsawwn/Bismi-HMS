@@ -21,6 +21,7 @@ mod close;
 mod gate;
 mod late;
 mod open;
+mod oversight;
 mod pause;
 mod state;
 pub mod worker;
@@ -35,6 +36,10 @@ pub use open::open_at;
 #[allow(unused_imports)]
 pub use gate::require_active_session;
 pub use gate::{require_active_session_named, require_active_shift_named};
+pub use oversight::{
+    cashier_for, force_close_shift, force_pause_shift, force_resume_shift, list_active_shifts,
+    list_shifts_range,
+};
 pub use pause::{pause_shift, resume_shift};
 #[cfg(test)]
 pub use state::active;
@@ -44,6 +49,8 @@ pub use state::{get_active_shift_for_user, get_shift_state, list_work};
 mod delete_tests;
 #[cfg(test)]
 mod gate_tests;
+#[cfg(test)]
+mod oversight_tests;
 #[cfg(test)]
 mod tests;
 

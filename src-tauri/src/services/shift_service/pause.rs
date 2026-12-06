@@ -81,6 +81,16 @@ pub fn pause_shift(db_path: &Path, input: PauseShift, actor: &SessionUser) -> Re
 
 /// Starts a new session in the same shift for its owner.
 pub fn resume_shift(db_path: &Path, input: ResumeShift, actor: &SessionUser) -> Result<Shift, AppError> {
+    resume_with(db_path, input, actor, None)
+}
+
+/// `note` (an admin's reason) is appended to the audit entry.
+pub(super) fn resume_with(
+    db_path: &Path,
+    input: ResumeShift,
+    actor: &SessionUser,
+    note: Option<&str>,
+) -> Result<Shift, AppError> {
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction()?;
     let shift = require_shift(&transaction, input.shift_id)?;
@@ -103,10 +113,11 @@ pub fn resume_shift(db_path: &Path, input: ResumeShift, actor: &SessionUser) -> 
         "shift",
         Some(&shift.id.to_string()),
         &format!(
-            "Resumed {} shift of {} (paused since {})",
+            "Resumed {} shift of {} (paused since {}){}",
             shift.shift_type,
             shift.opened_by.as_deref().unwrap_or("unknown"),
-            shift.paused_at.as_deref().unwrap_or("?")
+            shift.paused_at.as_deref().unwrap_or("?"),
+            note.map(|n| format!(": {n}")).unwrap_or_default()
         ),
         Some(&actor.username),
     )?;

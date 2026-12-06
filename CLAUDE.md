@@ -345,6 +345,17 @@ on active session. Migration 032 (v36). Details and diagram: `docs/architecture.
   date). **Late** = minutes after the roster's `start_time` at open, never negative, 0 without one.
 - **Money follows the actor's shift:** visits (`create_as`), payments and reversals post to the
   shift of the actor's running session. The day book still reads payments only.
+- **Admin browses without shift; money actions require a shift owned by some cashier.** Only admins
+  skip `OpenShiftGate` (amber `AdminNoShiftBanner` instead). Reads never needed a shift. In
+  `gate::require_active_session`, an admin with no shift of their own gets the cashier's running
+  session (`shift_session_repo::cashier_session`: reception first, newest), so their payments,
+  stock moves, voids and salary payments post there; nobody running ⇒ `NO_ACTIVE_SHIFT`. The SPA
+  asks once per cashier shift before an admin payment (`CashierConfirm.tsx`); `get_cashier_shift`
+  also feeds the "Cashier: …" card on `/queue`. A force-paused owner sees "paused by admin …".
+- **`/shifts` (admin):** active shifts with live worked time, force pause/resume/close (reason
+  required, audited, no OTP; force close takes the last session's count or none), history with
+  role, variance, filters and CSV. Code: `shift_service/oversight.rs`,
+  `shift_session_repo/oversight.rs`, `src/features/shifts/ShiftsPage.tsx`.
 
 ## Role matrix (6 roles)
 
@@ -353,7 +364,7 @@ is in `src/features/auth/lib/roles.ts`. Never change role definitions casually.
 
 | Role | Sees / can do | Lands on |
 | --- | --- | --- |
-| admin | Everything: settings, users, audit, backup, shift close (no OTP)/delete, all deletions/corrections | `/` |
+| admin | Everything: settings, users, audit, backup, shift oversight + close (no OTP)/delete, all deletions/corrections; browses without a shift | `/` |
 | reception | Front desk (queue, visits, patients), open shift, close shift with an OTP, attendance board + OTP issuing, add charges, IPD admit, emergency trolley, finance reads. No deletes. | `/queue` |
 | doctor | Clinical only: doctor desk (own tokens), visits/patients read, consultations, prescriptions, lab orders, IPD read. **No money.** | `/doctor/queue` |
 | lab | Lab orders/results/refusals, test catalog, and lab-led patient intake with a billing handoff to reception. **No money.** | `/labs` |
@@ -435,6 +446,7 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 | Shift sessions (`shift_sessions`, `v_user_working_hours`; migration `032_shift_sessions.sql`) | SQL `db/repositories/shift_session_repo.rs` (+ `/work.rs`), `shift_repo.rs` (+ `/lifecycle.rs`) |
 | Shift open / pause / resume / close / auto-close / gate | `src-tauri/src/services/shift_service.rs` + `shift_service/` (`open.rs`, `pause.rs`, `close.rs`, `gate.rs`, `late.rs`, `state.rs`, `worker.rs`) |
 | ShiftBar, pause dialog, resume button | `src/features/shifts/components/` |
+| Admin shift oversight (`/shifts`, force actions, cashier fallback) | `services/shift_service/oversight.rs`, `gate.rs`; UI `src/features/shifts/ShiftsPage.tsx` + `components/oversight/` |
 | Attendance shifts table, admin force actions, shift history PDF | `features/attendance/components/ShiftWorkSection.tsx`, `AdminShiftActions.tsx`; Rust `report_service/shift_history.rs` |
 | Theme tokens / utilities | `src/styles/globals.css` |
 | LAN override | Settings → Server & LAN (`LanAddressCard.tsx`; backend `services/lan_guard.rs`) |
