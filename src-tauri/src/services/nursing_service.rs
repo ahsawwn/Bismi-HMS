@@ -17,7 +17,7 @@ mod scope;
 mod vitals;
 
 pub use orders::{admission_orders, list_active_iv_orders, update_iv_status};
-pub use scope::{ward_scope, WardScope};
+pub use scope::{ensure_admission, ward_scope, WardScope};
 
 const DEFAULT_VITALS_LIMIT: i64 = 20;
 const MAX_VITALS_LIMIT: i64 = 200;

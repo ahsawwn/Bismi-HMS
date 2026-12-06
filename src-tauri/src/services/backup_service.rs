@@ -118,6 +118,13 @@ pub fn restore(
 }
 
 /// Validate the small, well-known settings keys exposed in the UI.
+fn int_range(key: &str, value: &str, min: i64, max: i64) -> Result<(), AppError> {
+    match value.parse::<i64>() {
+        Ok(number) if (min..=max).contains(&number) => Ok(()),
+        _ => Err(AppError::Validation(format!("{key} must be a whole number {min}-{max}"))),
+    }
+}
+
 pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
     let trimmed = value.trim();
     match key {
@@ -220,6 +227,9 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
         | "payment.easypaisa_enabled"
         | "payments.require_reference_for_non_cash"
         | "lab.show_prior_results"
+        | "bloodbank.enabled"
+        | "bloodbank.require_second_verification"
+        | "bloodbank.require_reaction_review"
         | "clinical.doctors_see_all_patients" => {
             if trimmed != "true" && trimmed != "false" {
                 return Err(AppError::Validation(format!("{key} must be true or false")));
@@ -308,6 +318,8 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
                 ));
             }
         }
+        "bloodbank.expiry_warning_days" => int_range(key, trimmed, 1, 90)?,
+        "bloodbank.low_stock_threshold" => int_range(key, trimmed, 0, 100)?,
         _ => return Err(AppError::Validation(format!("unknown setting key: {key}"))),
     }
     Ok(())

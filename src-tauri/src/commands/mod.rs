@@ -2,6 +2,7 @@ pub mod attendance;
 pub mod audit;
 pub mod auth;
 pub mod backup;
+pub mod bloodbank;
 pub mod consultations;
 pub mod daily_records;
 pub mod dashboard;

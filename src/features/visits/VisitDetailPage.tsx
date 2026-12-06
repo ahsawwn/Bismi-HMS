@@ -8,6 +8,7 @@ import { canAccess, DESK_ROLES } from "@/features/auth/lib/roles";
 import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { IvOrdersCard } from "@/features/iv/components/IvOrdersCard";
 import { VisitNursingCard } from "@/features/nursing/components/VisitNursingCard";
+import { VisitBloodCard } from "@/features/bloodbank/components/VisitBloodCard";
 import { PrintIvSlipButton } from "@/features/iv/components/PrintIvSlipButton";
 import { useVisitIvRecordings } from "@/features/iv/hooks/useIv";
 import { LabsCard } from "@/features/labs/components/LabsCard";
@@ -237,6 +238,8 @@ export default function VisitDetailPage() {
       )}
 
       <VisitNursingCard visitId={visitId} />
+
+      <VisitBloodCard visitId={visitId} open={detail.status !== "cancelled"} />
 
       {canViewBilling && (
         <Card>

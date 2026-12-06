@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import {
-  BadgeCheck, Banknote, BedDouble, Building2, Database, FileUp, FlaskConical, Globe2, HandCoins, History, Info,
+  BadgeCheck, Banknote, BedDouble, Building2, Database, Droplet, FileUp, FlaskConical, Globe2, HandCoins, History, Info,
   Layers3, LayoutTemplate, MonitorDown, MoonStar, Pill, Printer, ShieldCheck, Stethoscope,
   TestTubes, UserRound, UsersRound, type LucideIcon,
 } from "lucide-react";
@@ -13,6 +13,7 @@ import { StaffTable } from "@/features/staff/components/StaffTable";
 import { UsersTable } from "@/features/users/components/UsersTable";
 import { AboutSettingsTab } from "./components/AboutSettingsTab";
 import { AuditLogTable } from "./components/AuditLogTable";
+import { BloodBankSettingsTab } from "./components/BloodBankSettingsTab";
 import { BackupPanel } from "./components/BackupPanel";
 import { ExternalLabsSettingsTab } from "./components/ExternalLabsSettingsTab";
 import { FinanceSettingsTab } from "./components/FinanceSettingsTab";
@@ -83,6 +84,9 @@ export const SETTINGS_TABS: SettingsTab[] = [
     "The main pharmacy item catalog and the emergency trolley.", <PharmacySettingsTab />),
   tab("night-pharmacy", "Lab & Pharmacy", "Night Pharmacy", MoonStar, "Night pharmacy",
     "Night hours, auto open/close and the night item list.", <NightPharmacySettingsTab />),
+
+  tab("blood-bank", "Lab & Pharmacy", "Blood Bank", Droplet, "Blood bank",
+    "Second verification, reaction review, expiry warning and low-stock threshold.", <BloodBankSettingsTab />),
 
   tab("finance", "Operations", "Finance", HandCoins, "Finance",
     "Raast QR, wallet numbers and payment rules.", <FinanceSettingsTab />),

@@ -1,0 +1,270 @@
+//! Blood bank paper: Cross Match Report (A4), Blood Issue Slip (80mm, PDF and
+//! ESC/POS for the token-slip printer) and Transfusion Record (A4). No prices.
+
+use std::path::{Path, PathBuf};
+
+use chrono::{Local, NaiveDateTime, TimeZone, Utc};
+use rusqlite::Connection;
+
+use super::{compat, requests};
+use crate::db::{
+    self,
+    repositories::{cross_match_repo, patient_repo, settings_repo},
+};
+use crate::errors::AppError;
+use crate::models::bloodbank::{BloodRequest, CrossMatch, TransfusionVitals};
+use crate::models::patient::Patient;
+use crate::reports::pdf::PdfReport;
+use crate::services::report_service;
+use crate::services::reports::escpos_writer::EscPos;
+use crate::services::reports::pdf::pdf_thermal::{receipt_path, ThermalDoc, FONT_BODY, FONT_SMALL, THERMAL_WIDTH_MM};
+use crate::services::reports::thermal_style::ThermalStyle;
+
+pub const ISSUE_WARNING: &str = "Administer within 4 hours of issue. Do not refrigerate after issue.";
+
+/// SQLite UTC stamp → local "06 Dec 2026 10:30 AM".
+fn local(stamp: Option<&str>) -> String {
+    stamp
+        .and_then(|value| NaiveDateTime::parse_from_str(value, "%Y-%m-%d %H:%M:%S").ok())
+        .map(|utc| Utc.from_utc_datetime(&utc).with_timezone(&Local).format("%d %b %Y %I:%M %p").to_string())
+        .unwrap_or_else(|| "—".into())
+}
+
+fn text(value: Option<&str>) -> String {
+    value.filter(|value| !value.trim().is_empty()).unwrap_or("—").to_owned()
+}
+
+fn patient(connection: &Connection, request: &BloodRequest) -> Result<Option<Patient>, AppError> {
+    match request.patient_id {
+        Some(id) => patient_repo::find_by_id(connection, id),
+        None => Ok(None),
+    }
+}
+
+fn vitals_line(vitals: Option<&TransfusionVitals>) -> String {
+    let Some(vitals) = vitals else { return "—".into() };
+    [
+        vitals.temp.map(|value| format!("Temp {value:.1} °C")),
+        vitals.bp.clone().map(|value| format!("BP {value}")),
+        vitals.pulse.map(|value| format!("Pulse {value}/min")),
+        vitals.spo2.map(|value| format!("SpO2 {value}%")),
+    ]
+    .into_iter()
+    .flatten()
+    .collect::<Vec<_>>()
+    .join("   ")
+}
+
+fn patient_block(pdf: &mut PdfReport, request: &BloodRequest, patient: Option<&Patient>) {
+    pdf.section("Patient");
+    pdf.key_value_wrapped("Name", &request.patient_name);
+    let age = patient.and_then(|p| p.age_years).map(|age| format!("{age} years"));
+    pdf.key_value(
+        "Age / Sex",
+        &format!("{} / {}", text(age.as_deref()), text(patient.and_then(|p| p.gender.as_deref()))),
+    );
+    pdf.key_value("Blood group", &text(request.patient_blood_group.as_deref()));
+    pdf.key_value("CNIC", &text(patient.and_then(|p| p.cnic.as_deref())));
+}
+
+fn request_block(pdf: &mut PdfReport, request: &BloodRequest) {
+    pdf.section("Request");
+    pdf.key_value("Request", &format!("#{} · {} unit(s) {}", request.id, request.units_requested, compat::component_label(&request.component)));
+    pdf.key_value("Urgency", &request.urgency);
+    pdf.key_value_wrapped("Indication", &text(request.indication.as_deref()));
+    pdf.key_value("Requested by", &format!("{} · {}", request.requested_by_name, local(Some(&request.requested_at))));
+}
+
+fn signatures(pdf: &mut PdfReport, first: &str, second: &str) {
+    pdf.blank(10.0);
+    pdf.paragraph(&format!("{first}: ______________________     {second}: ______________________"));
+    pdf.paragraph("Date / time: ______________________");
+}
+
+fn build_crossmatch(db_path: &Path, request_id: i64) -> Result<PdfReport, AppError> {
+    let connection = db::open(db_path)?;
+    let request = requests::find(&connection, request_id)?;
+    let cross_matches = cross_match_repo::for_request(&connection, request_id)?;
+    let mut pdf = report_service::branded(db_path, &format!("Cross match report - request {request_id}"), "Cross Match Report")?;
+    patient_block(&mut pdf, &request, patient(&connection, &request)?.as_ref());
+    request_block(&mut pdf, &request);
+    pdf.section("Cross match");
+    let rows: Vec<Vec<String>> = cross_matches
+        .iter()
+        .map(|row| {
+            vec![
+                row.bag_number.clone(),
+                row.unit_blood_group.clone(),
+                row.expiry_on.clone(),
+                row.method.clone().unwrap_or_default(),
+                if row.released_at.is_some() { format!("{} (released)", row.compatibility) } else { row.compatibility.to_uppercase() },
+                format!("{}\n{}", row.cross_matched_by_name, local(Some(&row.cross_matched_at))),
+                match &row.verified_by_name {
+                    Some(name) => format!("{name}\n{}", local(row.verified_at.as_deref())),
+                    None => "Not verified".into(),
+                },
+            ]
+        })
+        .collect();
+    pdf.table(&["Bag #", "Group", "Expiry", "Method", "Result", "Cross-matched by", "Verified by"], &rows,
+        &[22.0, 12.0, 18.0, 18.0, 22.0, 30.0, 30.0]);
+    signatures(&mut pdf, "Lab technician", "Senior verifier");
+    Ok(pdf)
+}
+
+pub fn crossmatch_report(db_path: &Path, request_id: i64) -> Result<PathBuf, AppError> {
+    report_service::finish_in(build_crossmatch(db_path, request_id)?, "crossmatch_report", None)
+}
+
+pub fn crossmatch_report_bytes(db_path: &Path, request_id: i64) -> Result<Vec<u8>, AppError> {
+    build_crossmatch(db_path, request_id)?.into_bytes()
+}
+
+// ===== Issue slip (80mm) =====
+
+struct Slip {
+    hospital: String,
+    request: BloodRequest,
+    ward_bed: Option<String>,
+    units: Vec<CrossMatch>,
+    issued_by: String,
+}
+
+fn slip(db_path: &Path, request_id: i64) -> Result<Slip, AppError> {
+    let connection = db::open(db_path)?;
+    let request = requests::find(&connection, request_id)?;
+    let units: Vec<CrossMatch> = cross_match_repo::for_request(&connection, request_id)?
+        .into_iter()
+        .filter(|row| row.released_at.is_none() && matches!(row.unit_status.as_str(), "issued" | "transfused"))
+        .collect();
+    if units.is_empty() {
+        return Err(super::domain("NOTHING_ISSUED", "No unit has been issued on this request"));
+    }
+    let issued_by = cross_match_repo::last_issuer(&connection, request_id)?
+        .map(|(name, stamp)| format!("{name} · {}", local(Some(&stamp))))
+        .unwrap_or_default();
+    let hospital = settings_repo::get(&connection, "hospital.name")?.filter(|name| !name.trim().is_empty())
+        .unwrap_or_else(|| "Bismi Complex Hospital".into());
+    Ok(Slip { hospital, ward_bed: cross_match_repo::visit_ward_bed(&connection, request.visit_id)?, request, units, issued_by })
+}
+
+fn slip_lines(slip: &Slip) -> Vec<String> {
+    let mut lines = vec![format!("Patient: {}", slip.request.patient_name)];
+    lines.push(format!(
+        "Token: {}   Group: {}",
+        text(slip.request.token_label.as_deref()),
+        text(slip.request.patient_blood_group.as_deref())
+    ));
+    lines.push(format!("Ward/bed: {}", text(slip.ward_bed.as_deref())));
+    lines
+}
+
+fn unit_line(unit: &CrossMatch) -> String {
+    format!("Bag {} · {} {} · exp {}", unit.bag_number, unit.unit_blood_group, compat::component_label(&unit.component), unit.expiry_on)
+}
+
+fn build_slip(slip: &Slip) -> ThermalDoc {
+    let mut doc = ThermalDoc::new(THERMAL_WIDTH_MM);
+    doc.draw_centered(&slip.hospital, FONT_SMALL, false);
+    doc.draw_centered("BLOOD ISSUE SLIP", 10.0, true);
+    doc.draw_dashed_divider();
+    for line in slip_lines(slip) {
+        doc.draw_paragraph(&line, FONT_BODY);
+    }
+    doc.draw_dashed_divider();
+    for unit in &slip.units {
+        doc.draw_bold_paragraph(&unit_line(unit), 9.0);
+    }
+    doc.draw_dashed_divider();
+    doc.draw_paragraph(&format!("Issued by: {}", slip.issued_by), FONT_BODY);
+    doc.draw_bold_paragraph(ISSUE_WARNING, FONT_BODY);
+    doc.draw_dashed_divider();
+    doc
+}
+
+pub fn issue_slip_pdf(db_path: &Path, request_id: i64) -> Result<PathBuf, AppError> {
+    let path = receipt_path(db_path, "blood_issue", request_id)?;
+    build_slip(&slip(db_path, request_id)?).save(&path)?;
+    Ok(path)
+}
+
+pub fn issue_slip_bytes(db_path: &Path, request_id: i64) -> Result<Vec<u8>, AppError> {
+    build_slip(&slip(db_path, request_id)?).into_bytes()
+}
+
+pub fn issue_slip_escpos(db_path: &Path, request_id: i64) -> Result<Vec<u8>, AppError> {
+    let slip = slip(db_path, request_id)?;
+    let style = ThermalStyle::from_connection(&db::open(db_path)?)?;
+    let mut out = EscPos::styled(style);
+    out.align(1);
+    out.fitted_line(&slip.hospital);
+    out.bold(true);
+    out.line("BLOOD ISSUE SLIP");
+    out.bold(false);
+    out.align(0);
+    out.rule('-');
+    for line in slip_lines(&slip) {
+        out.paragraph(&line);
+    }
+    out.rule('-');
+    out.bold(true);
+    for unit in &slip.units {
+        out.paragraph(&unit_line(unit));
+    }
+    out.bold(false);
+    out.rule('-');
+    out.paragraph(&format!("Issued by: {}", slip.issued_by));
+    out.bold(true);
+    out.paragraph(ISSUE_WARNING);
+    out.bold(false);
+    out.rule('-');
+    Ok(out.finish())
+}
+
+// ===== Transfusion record (A4) =====
+
+fn build_transfusion(db_path: &Path, transfusion_id: i64) -> Result<PdfReport, AppError> {
+    let connection = db::open(db_path)?;
+    let transfusion = cross_match_repo::find_transfusion(&connection, transfusion_id)?
+        .ok_or_else(|| AppError::NotFound(format!("transfusion {transfusion_id}")))?;
+    let request = requests::find(&connection, transfusion.blood_request_id)?;
+    let mut pdf = report_service::branded(db_path, &format!("Transfusion record {transfusion_id}"), "Transfusion Record")?;
+    patient_block(&mut pdf, &request, patient(&connection, &request)?.as_ref());
+    pdf.section("Unit");
+    pdf.key_value("Request", &format!("#{} · {} ({})", request.id, compat::component_label(&request.component), request.urgency));
+    pdf.key_value("Bag", &format!("{} · {} {}", transfusion.bag_number, transfusion.blood_group, compat::component_label(&transfusion.component)));
+    pdf.section("Transfusion");
+    pdf.key_value("Started", &format!("{} · {}", local(Some(&transfusion.started_at)), transfusion.started_by_name));
+    pdf.key_value_wrapped("Pre-vitals", &vitals_line(transfusion.pre_vitals.as_ref()));
+    pdf.key_value("Ended", &match transfusion.ended_at.as_deref() {
+        Some(stamp) => format!("{} · {}", local(Some(stamp)), transfusion.ended_by_name.clone().unwrap_or_default()),
+        None => "In progress".into(),
+    });
+    pdf.key_value_wrapped("Post-vitals", &vitals_line(transfusion.post_vitals.as_ref()));
+    pdf.key_value("Reaction", transfusion.reaction.as_deref().unwrap_or("None"));
+    if let Some(details) = transfusion.reaction_details.as_deref() {
+        pdf.key_value_wrapped("Reaction details", details);
+    }
+    if let Some(notes) = transfusion.notes.as_deref() {
+        pdf.key_value_wrapped("Notes", notes);
+    }
+    signatures(&mut pdf, "Nurse", "Doctor");
+    Ok(pdf)
+}
+
+pub fn transfusion_record(db_path: &Path, transfusion_id: i64) -> Result<PathBuf, AppError> {
+    report_service::finish_in(build_transfusion(db_path, transfusion_id)?, "transfusion_record", None)
+}
+
+pub fn transfusion_record_bytes(db_path: &Path, transfusion_id: i64) -> Result<Vec<u8>, AppError> {
+    build_transfusion(db_path, transfusion_id)?.into_bytes()
+}
+
+/// Desktop host: ESC/POS straight to the token-slip thermal printer.
+pub fn print_issue_slip(db_path: &Path, request_id: i64, actor: &crate::models::user::SessionUser) -> Result<(), AppError> {
+    let bytes = issue_slip_escpos(db_path, request_id)?;
+    let printer = crate::services::settings_service::thermal_printer_name(db_path)?;
+    crate::services::raw_print::print_to(&bytes, printer.as_deref())?;
+    crate::services::audit_service::record(db_path, "print.blood_issue_slip", "blood_request",
+        Some(&request_id.to_string()), &format!("Printed blood issue slip for request {request_id}"), Some(&actor.username))
+}

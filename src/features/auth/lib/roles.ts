@@ -21,6 +21,8 @@ export const PHARMACY_ROLES: readonly Role[] = ["admin", "pharmacy"];
 export const TROLLEY_ROLES: readonly Role[] = ["admin", "reception", "pharmacy"];
 /** Night pharmacy: backend NIGHT_PHARMACY_ROLES (pharmacy or desk capability). */
 export const NIGHT_PHARMACY_ROLES: readonly Role[] = ["admin", "reception", "pharmacy"];
+/** Blood bank page: backend BLOODBANK_ROLES (lab or desk capability). */
+export const BLOODBANK_ROLES: readonly Role[] = ["admin", "reception", "lab"];
 /** Roles that work in their own shifts: backend SHIFT_ROLES (desk, pharmacy, finance). */
 export const SHIFT_ROLES: readonly Role[] = ["admin", "reception", "pharmacy", "accountant"];
 export const QUEUE_ROLES: readonly Role[] = ["admin", "reception"];
@@ -45,6 +47,7 @@ const LAB_ADMIN_PATHS = [
 const DESK_PATHS = ["/print-inbox", "/attendance", "/roster"];
 const IPD_PATHS = ["/ipd"];
 const TROLLEY_PATHS = ["/pharmacy/trolley"];
+const BLOODBANK_PATHS = ["/blood-bank"];
 const NIGHT_PHARMACY_PATHS = ["/pharmacy/night"];
 const PHARMACY_PATHS = ["/pharmacy"];
 const QUEUE_PATHS = ["/queue"];
@@ -77,6 +80,7 @@ export function rolesForPath(pathname: string): readonly Role[] {
   if (matches(path, DESK_PATHS)) return DESK_ROLES;
   if (matches(path, IPD_PATHS)) return CLINICAL_READ_ROLES;
   if (matches(path, TROLLEY_PATHS)) return TROLLEY_ROLES;
+  if (matches(path, BLOODBANK_PATHS)) return BLOODBANK_ROLES;
   if (matches(path, NIGHT_PHARMACY_PATHS)) return NIGHT_PHARMACY_ROLES;
   if (matches(path, PHARMACY_PATHS)) return PHARMACY_ROLES;
   if (matches(path, QUEUE_PATHS)) return QUEUE_ROLES;
@@ -98,7 +102,7 @@ export function capabilityForPath(pathname: string): Capability | undefined {
   if (matches(path, LAB_PATHS)) return "lab_read";
   if (matches(path, DESK_PATHS)) return "desk";
   // Pharmacy or desk capability; the backend checks which one per command.
-  if (matches(path, NIGHT_PHARMACY_PATHS)) return undefined;
+  if (matches(path, NIGHT_PHARMACY_PATHS) || matches(path, BLOODBANK_PATHS)) return undefined;
   if (matches(path, PHARMACY_PATHS)) return "pharmacy";
   if (matches(path, QUEUE_PATHS) || matches(path, DOCTOR_QUEUE_PATHS)) return "queue";
   return undefined;

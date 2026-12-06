@@ -2,6 +2,7 @@ pub mod attendance_service;
 pub mod audit_service;
 pub mod auth_service;
 pub mod backup_service;
+pub mod bloodbank_service;
 pub mod consultation_service;
 pub mod daily_record_service;
 pub mod dashboard_service;

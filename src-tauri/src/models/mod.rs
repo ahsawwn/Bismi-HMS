@@ -1,6 +1,7 @@
 pub mod attendance;
 pub mod audit_log;
 pub mod backup;
+pub mod bloodbank;
 pub mod consultation;
 pub mod daily_record;
 pub mod dashboard;

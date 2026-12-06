@@ -13,6 +13,8 @@ const PAGES: Record<string, string> = {
   print_request_pending: "/lab/print-approvals",
   lab_order_new: "/labs",
   night_pharmacy: "/pharmacy/night",
+  blood_request: "/blood-bank/requests",
+  transfusion_reaction: "/blood-bank/reactions",
 };
 
 const visitPayloadSchema = z.object({ visit_id: z.number().int().positive() });
