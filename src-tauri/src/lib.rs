@@ -68,6 +68,7 @@ use crate::commands::patients::{
 };
 use crate::commands::patient_billing::{
     collect_bulk_payments, generate_patient_statement_pdf, get_patient_billing_summary,
+    get_patient_statement_data,
     list_outstanding_patients, list_patient_charges, list_patient_payments,
 };
 use crate::commands::payments::{
@@ -426,6 +427,7 @@ pub fn run() {
             list_patient_payments,
             list_outstanding_patients,
             generate_patient_statement_pdf,
+            get_patient_statement_data,
             reverse_payment,
             void_visit_charge,
             get_charge_state,

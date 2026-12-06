@@ -27,6 +27,31 @@ const font = {
 // Vite compiles the app's own lab report layout, so this is what staff will get.
 const vite = await createServer({ server: { middlewareMode: true, hmr: false }, appType: "custom", logLevel: "error" });
 const { expandLabReport } = await vite.ssrLoadModule("/src/shared/lib/labReport/expand.ts");
+const { expandStatement } = await vite.ssrLoadModule("/src/shared/lib/statement/expand.ts");
+
+/** A statement long enough to run onto further pages, with a reversal. */
+function longStatementSample(sample) {
+  const visits = Array.from({ length: 14 }, (_, v) => {
+    const charges = Array.from({ length: 3 }, (_, c) => ({
+      description: c === 0 ? "Consultation" : `Lab test ${v + 1}.${c}`,
+      amountPaise: 50000, paidPaise: c === 0 ? 50000 : 0, balancePaise: c === 0 ? 0 : 50000,
+    }));
+    return {
+      visitId: 3000 + v, label: `INV-202611${String(v + 1).padStart(2, "0")}-001`,
+      businessDate: `2026-11-${String(v + 1).padStart(2, "0")}`, doctorName: "Dr. Ahmed Khan", charges,
+      amountPaise: 150000, paidPaise: 50000, balancePaise: 100000,
+    };
+  });
+  const payments = visits.map((visit) => ({
+    businessDate: visit.businessDate, method: "Cash", chargeDescription: "Consultation",
+    reference: null, amountPaise: 50000, reversal: false,
+  }));
+  payments.push({ ...payments[0], amountPaise: -50000, reversal: true, method: "Cash" });
+  payments.push({ ...payments[0], method: "Card", reference: "APPR-9" });
+  return {
+    ...sample, visits, payments, totalBilledPaise: 2100000, totalPaidPaise: 700000, outstandingPaise: 1400000,
+  };
+}
 
 /** A second lab sample that has to run onto further pages. */
 function longLabSample(sample) {
@@ -64,6 +89,13 @@ try {
     const kind = file.replace(/\.json$/, "");
     const template = JSON.parse(readFileSync(join(source, file), "utf8"));
     const [sample] = template.sampledata;
+    if (kind === "patient_statement_a4") {
+      for (const [name, data] of [[kind, sample], [`${kind}-long`, longStatementSample(sample)]]) {
+        const ready = await expandStatement(template, data, font);
+        await write(name, ready.template, ready.input);
+      }
+      continue;
+    }
     if (kind !== "lab_report_a4") {
       await write(kind, template, sample);
       continue;

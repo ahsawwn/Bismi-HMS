@@ -93,3 +93,58 @@ pub struct StatementRange {
     pub from_date: String,
     pub to_date: String,
 }
+
+/// Everything the statement prints, shared by the Rust builder and the pdfme
+/// template (`get_patient_statement_data`).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StatementData {
+    pub hospital_name: String,
+    pub patient_id: i64,
+    pub patient_name: String,
+    pub cnic: Option<String>,
+    pub phone: Option<String>,
+    pub from_date: String,
+    pub to_date: String,
+    pub total_billed_paise: i64,
+    pub total_paid_paise: i64,
+    pub outstanding_paise: i64,
+    pub visits: Vec<StatementVisit>,
+    pub payments: Vec<StatementPayment>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StatementVisit {
+    pub visit_id: i64,
+    /// Invoice number, or "Visit #12" before one is issued.
+    pub label: String,
+    pub business_date: String,
+    pub doctor_name: Option<String>,
+    pub charges: Vec<StatementCharge>,
+    pub amount_paise: i64,
+    pub paid_paise: i64,
+    pub balance_paise: i64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StatementCharge {
+    pub description: String,
+    pub amount_paise: i64,
+    pub paid_paise: i64,
+    pub balance_paise: i64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StatementPayment {
+    pub business_date: String,
+    /// Display label, e.g. "Card".
+    pub method: String,
+    pub charge_description: String,
+    pub reference: Option<String>,
+    /// Negative for a reversal.
+    pub amount_paise: i64,
+    pub reversal: bool,
+}

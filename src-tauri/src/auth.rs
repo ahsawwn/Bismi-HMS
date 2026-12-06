@@ -79,6 +79,7 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "list_visit_payments" | "list_payments" | "get_payments_summary"
         | "get_patient_billing_summary" | "list_patient_charges" | "list_patient_payments"
         | "list_outstanding_patients" | "generate_patient_statement_pdf"
+        | "get_patient_statement_data"
         | "get_shift_close_summary" => &FINANCE_ROLES,
         // Non-admins need a reception-issued OTP to close; enforced in shift_service.
         "open_shift" | "close_shift" | "pause_shift" | "resume_shift" | "get_cashier_shift" => &SHIFT_ROLES,

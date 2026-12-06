@@ -4,7 +4,7 @@ import { textHeight } from "../labReport/measure";
 
 type Overrides = { x?: number; y?: number; width?: number; height?: number };
 
-/** Pages of placed elements, each cloned from a designer style sample. */
+/** Pages of placed elements, each cloned from a designer style sample (prescription, statement). */
 export class RxCanvas {
   readonly pages: Schema[][] = [[]];
   readonly input: Record<string, string> = {};
@@ -33,7 +33,7 @@ export class RxCanvas {
 
   style(name: string): Schema {
     const style = this.styles.get(name);
-    if (!style) throw new Error(`The prescription template has no "${name}" element`);
+    if (!style) throw new Error(`The template has no "${name}" element`);
     return style;
   }
 

@@ -17,7 +17,7 @@ fn lists_eleven_builtin_templates() {
     let path = test_db_path();
     db::run_migrations(&path).expect("migrations");
     let templates = list(&path).expect("list");
-    assert_eq!(templates.len(), 12);
+    assert_eq!(templates.len(), 13);
     assert!(templates.iter().all(|item| item.is_builtin));
     assert!(templates
         .iter()
@@ -30,7 +30,7 @@ fn only_the_lab_report_ships_on_pdfme_and_others_flip_explicitly() {
     let path = test_db_path();
     db::run_migrations(&path).expect("migrations");
     let engines = list_engines(&path).expect("engines");
-    assert_eq!(engines.len(), 12);
+    assert_eq!(engines.len(), 13);
     for (kind, engine) in &engines {
         let expected = if kind == "lab_report_a4" {
             ENGINE_PDFME

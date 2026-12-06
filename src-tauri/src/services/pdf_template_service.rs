@@ -11,7 +11,7 @@ use crate::services::audit_service;
 mod pdf_template_tests;
 
 /// (kind, display name, paper width mm, paper height mm).
-const KINDS: [(&str, &str, f64, f64); 12] = [
+const KINDS: [(&str, &str, f64, f64); 13] = [
     ("token_80mm", "Token slip 80mm", 80.0, 200.0),
     ("invoice_80mm", "Invoice 80mm", 80.0, 260.0),
     ("invoice_a4", "Invoice A4", 210.0, 297.0),
@@ -24,6 +24,7 @@ const KINDS: [(&str, &str, f64, f64); 12] = [
     ("payroll_summary_a4", "Payroll summary A4", 210.0, 297.0),
     ("external_lab_a4", "External lab A4", 210.0, 297.0),
     ("iv_order_80mm", "IV pharmacy slip 80mm", 80.0, 100.0),
+    ("patient_statement_a4", "Patient statement A4", 210.0, 297.0),
 ];
 
 pub const ENGINE_PDFME: &str = "pdfme";
@@ -118,6 +119,7 @@ fn builtin_json(kind: &str) -> Option<&'static str> {
         "payroll_summary_a4" => include_str!("../pdf_builtins/payroll_summary_a4.json"),
         "external_lab_a4" => include_str!("../pdf_builtins/external_lab_a4.json"),
         "iv_order_80mm" => include_str!("../pdf_builtins/iv_order_80mm.json"),
+        "patient_statement_a4" => include_str!("../pdf_builtins/patient_statement_a4.json"),
         _ => return None,
     })
 }

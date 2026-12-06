@@ -211,10 +211,16 @@ Patient billing page: /patients/:id/billing, bulk pay, split payments FIFO, prin
   charge first (business date, then id); a split spanning two charges becomes two ledger rows.
   Every row goes through `payment_service::record_in`, so shift, reference and overpayment rules
   are the same as single collection. `CollectPaymentDialog` is unchanged and still used for one charge.
-- **Statement** (`generate_patient_statement_pdf`, browsers `GET /api/patient-statement/{id}?from=&to=`):
-  Rust `printpdf` (default engine); no hospital header unless `statement.show_hospital_header` is
-  `true`; footer "Statement generated … · Page X of Y" (`PdfReport::page_footers`). There is no pdfme
-  `patient_statement_a4` template yet.
+- **Statement.** Both engines read `get_patient_statement_data` (`statement_data.rs`: standing charges
+  whose visit date is in the range, grouped by visit, plus every ledger row on them). Kind
+  `patient_statement_a4` ships on `printpdf` (no engine row = printpdf, so no migration):
+  `generate_patient_statement_pdf`, browsers `GET /api/patient-statement/{id}?from=&to=`; header only
+  with setting `statement.show_hospital_header = true`; footer via `PdfReport::page_footers`. Flipped
+  to pdfme it uses the style-sample template from `scripts/statement-builtin.mjs`, laid out by
+  `src/shared/lib/statement/` (reuses the prescription `RxCanvas`): visit band repeated with
+  "(continued)" across pages, table headers repeated, reversal note, net balance, page X of Y. Its
+  header toggle is the `showHospitalHeader` element (`false`). `verify-pdf-templates.mjs` renders a
+  short and a 3-page sample.
 
 ## Payments
 
@@ -489,7 +495,7 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 | Trolley settings + seed button, owner status card | `settings/components/TrolleySettingsCard.tsx`; `pharmacy/trolley/components/TrolleyStatusCard.tsx` on `/owner` |
 | Payments ledger (record, reverse, void, summaries) | `src-tauri/src/services/payment_service.rs`; SQL in `db/repositories/payment_repo.rs` |
 | Raast QR payload + PNG | `src-tauri/src/services/raast_qr.rs` |
-| Patient billing page, bulk/split collect, statement | `src/features/patient-billing/`; `src-tauri/src/services/patient_billing_service.rs` (+ `collect.rs`, `statement.rs`); SQL `db/repositories/patient_billing_repo.rs` |
+| Patient billing page, bulk/split collect, statement | `src/features/patient-billing/`; `src-tauri/src/services/patient_billing_service.rs` (+ `collect.rs`, `statement.rs`, `statement_data.rs`); SQL `db/repositories/patient_billing_repo.rs`; pdfme layout `src/shared/lib/statement/`, template `scripts/statement-builtin.mjs` |
 | Collect / void / history UI, `/payments` page | `visits/components/CollectPaymentDialog.tsx`; `src/features/payments/` |
 | Finance settings (Raast, wallets, reference rule) | `src/features/settings/components/FinanceSettingsTab.tsx` |
 | Offline strip (NETWORK_ERROR → banner, auto-retry 10s) | `shared/lib/queryClient.ts` + `connectivity.ts`; UI `features/connect/components/OfflineBanner.tsx` mounted in `app/AppShell.tsx` |

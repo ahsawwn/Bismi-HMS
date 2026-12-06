@@ -823,6 +823,10 @@ pub fn call(
             arg_optional_string(&args, "since")?,
         )),
         // Browsers download it from `/patient-statement` instead.
+        "get_patient_statement_data" => {
+            let range: crate::models::patient_billing::StatementRange = parse(&args)?;
+            ok(patient_billing_service::statement_data(db, &range))
+        }
         "generate_patient_statement_pdf" => {
             ok(patient_billing_service::statement_pdf(db, parse(&args)?))
         }

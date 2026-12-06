@@ -19,11 +19,13 @@ use crate::models::payment::PaymentRow;
 
 mod collect;
 mod statement;
+mod statement_data;
 #[cfg(test)]
 mod tests;
 
 pub use collect::collect_bulk_payments;
 pub use statement::{statement_bytes, statement_pdf};
+pub use statement_data::statement_data;
 
 pub fn get_summary(db_path: &Path, patient_id: i64) -> Result<PatientBillingSummary, AppError> {
     let connection = db::open(db_path)?;

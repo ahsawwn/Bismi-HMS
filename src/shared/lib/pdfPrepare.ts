@@ -34,12 +34,23 @@ export function isPrescriptionTemplate(template: Template): boolean {
     .every((name) => names.has(name));
 }
 
+/** Statement templates carry visit/charge/payment row samples. */
+export function isStatementTemplate(template: Template): boolean {
+  const names = new Set(template.schemas.flat().map((schema) => schema.name));
+  return ["visitBand", "chargeCellDescription", "payCellAmount", "netValue", "rowBand", "continuedLabel"]
+    .every((name) => names.has(name));
+}
+
 /** The template, input and fonts pdfme should draw, shared by PDFs and the preview. */
 export async function preparePdf(
   template: Template,
   data: PdfData,
 ): Promise<{ template: Template; input: Record<string, string | number>; font: Font }> {
   const font = await loadPdfFonts();
+  if (isStatementTemplate(template)) {
+    const { expandStatement } = await import("./statement/expand");
+    return { ...(await expandStatement(template, data, font)), font };
+  }
   if (isPrescriptionTemplate(template)) {
     const { expandPrescription } = await import("./prescription/expand");
     return { ...(await expandPrescription(template, data, font)), font };
