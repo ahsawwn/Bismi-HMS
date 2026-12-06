@@ -2,8 +2,9 @@ import { openPath } from "@tauri-apps/plugin-opener";
 import { z } from "zod";
 
 import { apiCall, apiDownload } from "@/shared/lib/api";
-import { openPdfBlob } from "@/shared/lib/pdf";
+import { openPdfBlob, openPdfBytes } from "@/shared/lib/pdf";
 import { getServerUrl } from "@/shared/lib/serverConfig";
+import { generateStatement } from "@/shared/lib/statement/print";
 import { isTauri } from "@/shared/lib/tauri";
 import {
   billingChargeSchema, billingSummarySchema, bulkCollectResultSchema, bulkCollectSchema,
@@ -34,8 +35,17 @@ export function collectBulkPayments(input: BulkCollectInput) {
   );
 }
 
-/** The desktop opens the generated file; browsers download the same statement. */
+/**
+ * pdfme draws the statement once `patient_statement_a4` is flipped in
+ * Settings → Templates. Until then the desktop opens the Rust file and
+ * browsers download the same statement.
+ */
 export async function printPatientStatement(patientId: number, fromDate: string, toDate: string) {
+  const bytes = await generateStatement(patientId, fromDate, toDate);
+  if (bytes) {
+    await openPdfBytes(bytes, `patient-${patientId}-statement.pdf`);
+    return;
+  }
   if (isTauri() && (await getServerUrl()) === null) {
     const input = { patientId, fromDate, toDate };
     const path = await apiCall("POST", "/generate_patient_statement_pdf", { input }, z.string().min(1));

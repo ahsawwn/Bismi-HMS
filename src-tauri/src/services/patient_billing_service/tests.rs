@@ -187,3 +187,17 @@ fn bulk_needs_the_actors_running_shift() {
     let result = ledger.bulk_as("desk2", &[(ledger.charges[0], 100)], &[("cash", 100)]);
     assert_eq!(result.err().map(|e| e.code()), Some("NO_ACTIVE_SHIFT"));
 }
+
+#[test]
+fn statement_data_groups_charges_by_visit_with_their_payments() {
+    let ledger = Ledger::new();
+    let range = StatementRange { patient_id: 1, from_date: "2026-11-01".into(), to_date: "2026-11-30".into() };
+    let data = statement_data(&ledger.path, &range).expect("data");
+    assert_eq!((data.total_billed_paise, data.outstanding_paise), (150_000, 100_000));
+    assert_eq!(data.visits.len(), 3);
+    assert_eq!(data.visits[1].balance_paise, 50_000);
+    assert_eq!(data.payments.len(), 2);
+    assert_eq!(data.payments[0].method, "Cash");
+    let outside = StatementRange { from_date: "2026-12-01".into(), to_date: "2026-12-31".into(), ..range };
+    assert!(statement_data(&ledger.path, &outside).expect("empty").visits.is_empty());
+}

@@ -7,7 +7,7 @@ use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::patient_billing::{
     BillingCharge, BulkCollect, BulkCollectResult, ChargeFilter, OutstandingPatient,
-    PatientBillingSummary, StatementRange,
+    PatientBillingSummary, StatementData, StatementRange,
 };
 use crate::models::payment::PaymentRow;
 use crate::services::patient_billing_service;
@@ -65,4 +65,13 @@ pub fn generate_patient_statement_pdf(
 ) -> Result<PathBuf, AppError> {
     auth::require_any(&state, &auth::FINANCE_ROLES)?;
     patient_billing_service::statement_pdf(&state.db_path, input)
+}
+
+#[tauri::command]
+pub fn get_patient_statement_data(
+    input: StatementRange,
+    state: State<'_, AppState>,
+) -> Result<StatementData, AppError> {
+    auth::require_any(&state, &auth::FINANCE_ROLES)?;
+    patient_billing_service::statement_data(&state.db_path, &input)
 }

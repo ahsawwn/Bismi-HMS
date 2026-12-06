@@ -1,0 +1,995 @@
+{
+  "basePdf": {
+    "width": 210,
+    "height": 297,
+    "padding": [
+      15,
+      15,
+      15,
+      15
+    ]
+  },
+  "schemas": [
+    [
+      {
+        "name": "showHospitalHeader",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 5
+        },
+        "width": 60,
+        "height": 4,
+        "fontSize": 6,
+        "fontName": "SourceSans",
+        "content": "false",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "headerName",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 15
+        },
+        "width": 180,
+        "height": 7,
+        "fontSize": 14,
+        "fontName": "SourceSansSemibold",
+        "content": "Bismi Complex Hospital",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "readOnly": true
+      },
+      {
+        "name": "headerTagline",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 22.5
+        },
+        "width": 180,
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSans",
+        "content": "Patient statement",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "headerRule",
+        "type": "line",
+        "position": {
+          "x": 15,
+          "y": 28.5
+        },
+        "width": 180,
+        "height": 0.176,
+        "color": "#6B7280",
+        "readOnly": true,
+        "content": ""
+      },
+      {
+        "name": "statementTitle",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 31
+        },
+        "width": 90,
+        "height": 7,
+        "fontSize": 13,
+        "fontName": "SourceSansSemibold",
+        "content": "PATIENT STATEMENT",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.5,
+        "fontColor": "#111827",
+        "readOnly": true
+      },
+      {
+        "name": "statementMeta",
+        "type": "text",
+        "position": {
+          "x": 95,
+          "y": 31
+        },
+        "width": 100,
+        "height": 9,
+        "fontSize": 8,
+        "fontName": "SourceSans",
+        "content": "Period: 01-Sep-2026 to 30-Nov-2026\nPatient #1042",
+        "alignment": "right",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280"
+      },
+      {
+        "name": "patientNameLabel",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 42
+        },
+        "width": 20,
+        "height": 4.5,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "Name",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "patientName",
+        "type": "text",
+        "position": {
+          "x": 36,
+          "y": 42
+        },
+        "width": 70,
+        "height": 4.5,
+        "fontSize": 9,
+        "fontName": "SourceSans",
+        "content": "Muhammad Abdullah",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "dynamicFontSize": {
+          "min": 6,
+          "max": 9,
+          "fit": "horizontal"
+        }
+      },
+      {
+        "name": "patientCnicLabel",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 47
+        },
+        "width": 20,
+        "height": 4.5,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "CNIC",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "patientCnic",
+        "type": "text",
+        "position": {
+          "x": 36,
+          "y": 47
+        },
+        "width": 70,
+        "height": 4.5,
+        "fontSize": 9,
+        "fontName": "SourceSans",
+        "content": "12345-1234567-1",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "dynamicFontSize": {
+          "min": 6,
+          "max": 9,
+          "fit": "horizontal"
+        }
+      },
+      {
+        "name": "patientPhoneLabel",
+        "type": "text",
+        "position": {
+          "x": 110,
+          "y": 42
+        },
+        "width": 20,
+        "height": 4.5,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "Phone",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "patientPhone",
+        "type": "text",
+        "position": {
+          "x": 131,
+          "y": 42
+        },
+        "width": 70,
+        "height": 4.5,
+        "fontSize": 9,
+        "fontName": "SourceSans",
+        "content": "0300-1234567",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "dynamicFontSize": {
+          "min": 6,
+          "max": 9,
+          "fit": "horizontal"
+        }
+      },
+      {
+        "name": "dashedRule",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 55
+        },
+        "width": 180,
+        "height": 3,
+        "fontSize": 7,
+        "fontName": "SourceSans",
+        "content": "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#9CA3AF",
+        "readOnly": true
+      },
+      {
+        "name": "summaryBox",
+        "type": "rectangle",
+        "position": {
+          "x": 15,
+          "y": 62
+        },
+        "width": 180,
+        "height": 18,
+        "borderWidth": 0,
+        "borderColor": "",
+        "color": "#F3F4F6",
+        "radius": 1.5,
+        "readOnly": true,
+        "content": ""
+      },
+      {
+        "name": "summaryBilledLabel",
+        "type": "text",
+        "position": {
+          "x": 19,
+          "y": 65
+        },
+        "width": 52,
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "TOTAL BILLED",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "summaryBilled",
+        "type": "text",
+        "position": {
+          "x": 19,
+          "y": 70
+        },
+        "width": 52,
+        "height": 7,
+        "fontSize": 13,
+        "fontName": "SourceSansSemibold",
+        "content": "Rs 1,500.00",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "summaryPaidLabel",
+        "type": "text",
+        "position": {
+          "x": 79,
+          "y": 65
+        },
+        "width": 52,
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "TOTAL PAID",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "summaryPaid",
+        "type": "text",
+        "position": {
+          "x": 79,
+          "y": 70
+        },
+        "width": 52,
+        "height": 7,
+        "fontSize": 13,
+        "fontName": "SourceSansSemibold",
+        "content": "Rs 500.00",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "summaryOutstandingLabel",
+        "type": "text",
+        "position": {
+          "x": 139,
+          "y": 65
+        },
+        "width": 52,
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "OUTSTANDING",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "summaryOutstanding",
+        "type": "text",
+        "position": {
+          "x": 139,
+          "y": 70
+        },
+        "width": 52,
+        "height": 7,
+        "fontSize": 13,
+        "fontName": "SourceSansSemibold",
+        "content": "Rs 1,000.00",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827"
+      },
+      {
+        "name": "sectionLabel",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 88
+        },
+        "width": 180,
+        "height": 5,
+        "fontSize": 9,
+        "fontName": "SourceSansSemibold",
+        "content": "CHARGES",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "chargeHeadDescription",
+        "type": "text",
+        "position": {
+          "x": 16,
+          "y": 100
+        },
+        "width": 103,
+        "height": 4.5,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "DESCRIPTION",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "chargeCellDescription",
+        "type": "text",
+        "position": {
+          "x": 16,
+          "y": 114.2
+        },
+        "width": 103,
+        "height": 4.5,
+        "fontSize": 9.5,
+        "fontName": "SourceSans",
+        "content": "Consultation",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "readOnly": true
+      },
+      {
+        "name": "chargeHeadAmount",
+        "type": "text",
+        "position": {
+          "x": 121,
+          "y": 100
+        },
+        "width": 23,
+        "height": 4.5,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "AMOUNT",
+        "alignment": "right",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "chargeCellAmount",
+        "type": "text",
+        "position": {
+          "x": 121,
+          "y": 114.2
+        },
+        "width": 23,
+        "height": 4.5,
+        "fontSize": 9.5,
+        "fontName": "SourceSans",
+        "content": "Rs 500.00",
+        "alignment": "right",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "readOnly": true
+      },
+      {
+        "name": "chargeHeadPaid",
+        "type": "text",
+        "position": {
+          "x": 146,
+          "y": 100
+        },
+        "width": 23,
+        "height": 4.5,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "PAID",
+        "alignment": "right",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "chargeCellPaid",
+        "type": "text",
+        "position": {
+          "x": 146,
+          "y": 114.2
+        },
+        "width": 23,
+        "height": 4.5,
+        "fontSize": 9.5,
+        "fontName": "SourceSans",
+        "content": "Rs 0.00",
+        "alignment": "right",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "readOnly": true
+      },
+      {
+        "name": "chargeHeadBalance",
+        "type": "text",
+        "position": {
+          "x": 171,
+          "y": 100
+        },
+        "width": 23,
+        "height": 4.5,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "BALANCE",
+        "alignment": "right",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "chargeCellBalance",
+        "type": "text",
+        "position": {
+          "x": 171,
+          "y": 114.2
+        },
+        "width": 23,
+        "height": 4.5,
+        "fontSize": 9.5,
+        "fontName": "SourceSansSemibold",
+        "content": "Rs 500.00",
+        "alignment": "right",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "readOnly": true
+      },
+      {
+        "name": "chargeHeadRule",
+        "type": "line",
+        "position": {
+          "x": 15,
+          "y": 105
+        },
+        "width": 180,
+        "height": 0.176,
+        "color": "#374151",
+        "readOnly": true,
+        "content": ""
+      },
+      {
+        "name": "visitBand",
+        "type": "rectangle",
+        "position": {
+          "x": 15,
+          "y": 106
+        },
+        "width": 180,
+        "height": 6.5,
+        "borderWidth": 0,
+        "borderColor": "",
+        "color": "#E5E7EB",
+        "radius": 0,
+        "readOnly": true,
+        "content": ""
+      },
+      {
+        "name": "visitText",
+        "type": "text",
+        "position": {
+          "x": 16,
+          "y": 107
+        },
+        "width": 130,
+        "height": 4.5,
+        "fontSize": 9,
+        "fontName": "SourceSansSemibold",
+        "content": "INV-20261202-004 · 02-Dec-2026 · Dr. Ahmed Khan",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "readOnly": true
+      },
+      {
+        "name": "visitBalance",
+        "type": "text",
+        "position": {
+          "x": 145,
+          "y": 107
+        },
+        "width": 49,
+        "height": 4.5,
+        "fontSize": 9,
+        "fontName": "SourceSansSemibold",
+        "content": "Due Rs 500.00",
+        "alignment": "right",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "readOnly": true
+      },
+      {
+        "name": "rowBand",
+        "type": "rectangle",
+        "position": {
+          "x": 15,
+          "y": 113
+        },
+        "width": 180,
+        "height": 6.5,
+        "borderWidth": 0,
+        "borderColor": "",
+        "color": "#F9FAFB",
+        "radius": 0,
+        "readOnly": true,
+        "content": ""
+      },
+      {
+        "name": "emptyText",
+        "type": "text",
+        "position": {
+          "x": 16,
+          "y": 125
+        },
+        "width": 178,
+        "height": 5,
+        "fontSize": 9.5,
+        "fontName": "SourceSansItalic",
+        "content": "No charges in this period.",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "payHeadDate",
+        "type": "text",
+        "position": {
+          "x": 16,
+          "y": 150
+        },
+        "width": 23,
+        "height": 4.5,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "DATE",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "payCellDate",
+        "type": "text",
+        "position": {
+          "x": 16,
+          "y": 157.2
+        },
+        "width": 23,
+        "height": 4.5,
+        "fontSize": 9,
+        "fontName": "SourceSans",
+        "content": "02-Dec-2026",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "readOnly": true
+      },
+      {
+        "name": "payHeadMethod",
+        "type": "text",
+        "position": {
+          "x": 41,
+          "y": 150
+        },
+        "width": 28,
+        "height": 4.5,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "METHOD",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "payCellMethod",
+        "type": "text",
+        "position": {
+          "x": 41,
+          "y": 157.2
+        },
+        "width": 28,
+        "height": 4.5,
+        "fontSize": 9,
+        "fontName": "SourceSans",
+        "content": "Card",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "readOnly": true
+      },
+      {
+        "name": "payHeadCharge",
+        "type": "text",
+        "position": {
+          "x": 71,
+          "y": 150
+        },
+        "width": 58,
+        "height": 4.5,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "CHARGE",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "payCellCharge",
+        "type": "text",
+        "position": {
+          "x": 71,
+          "y": 157.2
+        },
+        "width": 58,
+        "height": 4.5,
+        "fontSize": 9,
+        "fontName": "SourceSans",
+        "content": "CBC profile",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "readOnly": true
+      },
+      {
+        "name": "payHeadReference",
+        "type": "text",
+        "position": {
+          "x": 131,
+          "y": 150
+        },
+        "width": 38,
+        "height": 4.5,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "REFERENCE",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "payCellReference",
+        "type": "text",
+        "position": {
+          "x": 131,
+          "y": 157.2
+        },
+        "width": 38,
+        "height": 4.5,
+        "fontSize": 9,
+        "fontName": "SourceSans",
+        "content": "APPR-221",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "payHeadAmount",
+        "type": "text",
+        "position": {
+          "x": 171,
+          "y": 150
+        },
+        "width": 23,
+        "height": 4.5,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "AMOUNT",
+        "alignment": "right",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "payCellAmount",
+        "type": "text",
+        "position": {
+          "x": 171,
+          "y": 157.2
+        },
+        "width": 23,
+        "height": 4.5,
+        "fontSize": 9,
+        "fontName": "SourceSans",
+        "content": "Rs 300.00",
+        "alignment": "right",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "readOnly": true
+      },
+      {
+        "name": "payHeadRule",
+        "type": "line",
+        "position": {
+          "x": 15,
+          "y": 155
+        },
+        "width": 180,
+        "height": 0.176,
+        "color": "#374151",
+        "readOnly": true,
+        "content": ""
+      },
+      {
+        "name": "reversalNote",
+        "type": "text",
+        "position": {
+          "x": 16,
+          "y": 162
+        },
+        "width": 120,
+        "height": 3.5,
+        "fontSize": 7.5,
+        "fontName": "SourceSansItalic",
+        "content": "Reversal of an earlier payment",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#B91C1C",
+        "readOnly": true
+      },
+      {
+        "name": "netRule",
+        "type": "line",
+        "position": {
+          "x": 15,
+          "y": 180
+        },
+        "width": 180,
+        "height": 0.176,
+        "color": "#111827",
+        "readOnly": true,
+        "content": ""
+      },
+      {
+        "name": "netLabel",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 182
+        },
+        "width": 110,
+        "height": 7,
+        "fontSize": 12,
+        "fontName": "SourceSansSemibold",
+        "content": "Net balance due",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "readOnly": true
+      },
+      {
+        "name": "netValue",
+        "type": "text",
+        "position": {
+          "x": 125,
+          "y": 182
+        },
+        "width": 70,
+        "height": 7,
+        "fontSize": 12,
+        "fontName": "SourceSansSemibold",
+        "content": "Rs 1,000.00",
+        "alignment": "right",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "readOnly": true
+      },
+      {
+        "name": "continuedLabel",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 15
+        },
+        "width": 120,
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSans",
+        "content": "Continued from page 1",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "pageFooter",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 286
+        },
+        "width": 180,
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSans",
+        "content": "Statement generated 02-Dec-2026 10:30 · Page 1 of 1",
+        "alignment": "center",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      }
+    ]
+  ],
+  "sampledata": [
+    {
+      "hospitalName": "Bismi Complex Hospital",
+      "patientId": 1042,
+      "patientName": "Muhammad Abdullah",
+      "cnic": "12345-1234567-1",
+      "phone": "0300-1234567",
+      "fromDate": "2026-09-01",
+      "toDate": "2026-11-30",
+      "totalBilledPaise": 150000,
+      "totalPaidPaise": 50000,
+      "outstandingPaise": 100000,
+      "visits": "[{\"visitId\":2201,\"label\":\"Visit #2201\",\"businessDate\":\"2026-10-04\",\"doctorName\":\"Dr. Ahmed Khan\",\"charges\":[{\"description\":\"Consultation\",\"amountPaise\":50000,\"paidPaise\":0,\"balancePaise\":50000}],\"amountPaise\":50000,\"paidPaise\":0,\"balancePaise\":50000},{\"visitId\":2290,\"label\":\"INV-20261102-007\",\"businessDate\":\"2026-11-02\",\"doctorName\":\"Dr. Sana Iqbal\",\"charges\":[{\"description\":\"Consultation\",\"amountPaise\":50000,\"paidPaise\":30000,\"balancePaise\":20000},{\"description\":\"CBC profile\",\"amountPaise\":30000,\"paidPaise\":0,\"balancePaise\":30000}],\"amountPaise\":80000,\"paidPaise\":30000,\"balancePaise\":50000},{\"visitId\":2344,\"label\":\"INV-20261121-003\",\"businessDate\":\"2026-11-21\",\"doctorName\":null,\"charges\":[{\"description\":\"Dressing\",\"amountPaise\":20000,\"paidPaise\":20000,\"balancePaise\":0}],\"amountPaise\":20000,\"paidPaise\":20000,\"balancePaise\":0}]",
+      "payments": "[{\"businessDate\":\"2026-11-02\",\"method\":\"Cash\",\"chargeDescription\":\"Consultation\",\"reference\":null,\"amountPaise\":30000,\"reversal\":false},{\"businessDate\":\"2026-11-21\",\"method\":\"Card\",\"chargeDescription\":\"Dressing\",\"reference\":\"APPR-221\",\"amountPaise\":20000,\"reversal\":false}]"
+    }
+  ]
+}

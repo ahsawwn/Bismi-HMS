@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { ivSlipTemplate } from "./iv-slip-builtin.mjs";
 import { labReportTemplate } from "./lab-report-builtin.mjs";
 import { prescriptionTemplate } from "./prescription-builtin.mjs";
+import { statementTemplate } from "./statement-builtin.mjs";
 
 const out = join(process.cwd(), "src-tauri/src/pdf_builtins");
 mkdirSync(out, { recursive: true });
@@ -234,6 +235,8 @@ const templates = {
   }),
 
   iv_order_80mm: ivSlipTemplate,
+
+  patient_statement_a4: statementTemplate,
 
   external_lab_a4: template(210, 297, [
     bold("hospitalName", 15, 15, 120, 9, 14),
