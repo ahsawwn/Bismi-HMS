@@ -1114,6 +1114,9 @@ mod tests {
             "reception",
         )
         .expect("paid charge");
+        // A waiting token blocks invoicing (VISIT_IN_QUEUE); a skipped one
+        // can still be cancelled, which is the path this test guards.
+        skip(&db_path, &reception, token.id).expect("skip");
         let invoiced = visit_service::set_status(
             &db_path,
             visit_id,
@@ -1123,6 +1126,14 @@ mod tests {
             Some("cashier"),
         )
         .expect("invoice");
+        // Back to waiting, as rows invoiced before the guard can be.
+        token_repo::set_status(
+            &db::open(&db_path).expect("open"),
+            token.id,
+            TokenStatus::Skipped,
+            TokenStatus::Waiting,
+        )
+        .expect("unskip");
 
         let error = cancel(
             &db_path,

@@ -138,6 +138,7 @@ pub fn set_status(
     }
 
     let transaction = connection.transaction()?;
+    require_out_of_queue(&transaction, id)?;
     let day = visit_repo::business_date(&transaction, id)?
         .ok_or_else(|| AppError::InvariantViolated("visit has no business date".into()))?;
     let prefix = settings_service::prefix_from(&transaction)?;
@@ -370,6 +371,29 @@ pub(crate) fn assert_invoice_free(connection: &Connection, visit_id: i64) -> Res
     }
 }
 
+/// An invoiced visit can never be reopened, so it must not be invoiced while
+/// its patient still waits for (or is with) the doctor: the doctor's lab and
+/// IV orders would then be refused with no way back.
+fn require_out_of_queue(connection: &rusqlite::Connection, visit_id: i64) -> Result<(), AppError> {
+    use crate::db::repositories::token_repo;
+    use crate::models::queue::TokenStatus;
+    let Some(token) = token_repo::find_by_visit(connection, visit_id)? else {
+        return Ok(());
+    };
+    if matches!(token.status, TokenStatus::Waiting | TokenStatus::InConsult) {
+        return Err(AppError::Domain {
+            code: "VISIT_IN_QUEUE",
+            message: format!(
+                "{} is still {} for {}. Let the doctor finish, or cancel the token, before completing the visit.",
+                token.token_label,
+                if token.status == TokenStatus::Waiting { "waiting" } else { "in consultation" },
+                token.doctor_name
+            ),
+        });
+    }
+    Ok(())
+}
+
 fn require_mutable(connection: &rusqlite::Connection, visit_id: i64) -> Result<(), AppError> {
     if visit_repo::shift_closed(connection, visit_id)?.unwrap_or(false) {
         return Err(AppError::Domain {
@@ -529,6 +553,60 @@ mod tests {
         assert_eq!(remaining, 0);
         drop(connection);
         std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn a_visit_still_in_the_queue_cannot_be_invoiced() {
+        use crate::db::repositories::token_repo;
+        use crate::models::queue::{IssueToken, TokenStatus};
+        let path = test_db_path();
+        db::run_migrations(&path).expect("migrations");
+        let shift = crate::services::shift_service::open(
+            &path,
+            crate::models::shift::OpenShift {
+                shift_type: "morning".into(),
+                business_date: "2026-11-26".into(),
+                opened_by: None,
+                opening_cash_paise: 0,
+            },
+        )
+        .expect("shift");
+        let connection = db::open(&path).expect("open");
+        let doctor = doctor_repo::create(
+            &connection,
+            &CreateDoctor { name: "Dr. Rao".into(), specialty: None, default_fee_paise: 0 },
+        )
+        .expect("doctor");
+        let visit = create(
+            &path,
+            CreateVisit {
+                shift_id: shift.id,
+                patient_id: new_patient(&path, "Queued patient"),
+                doctor_id: Some(doctor.id),
+                notes: None,
+            },
+        )
+        .expect("visit");
+        let token = token_repo::issue(
+            &connection,
+            &IssueToken { visit_id: visit.id, doctor_id: doctor.id, business_date: "2026-11-26".into() },
+            1,
+        )
+        .expect("token");
+        let complete = || {
+            set_status(&path, visit.id, SetVisitStatus { status: "completed".into() }, Some("cashier"))
+        };
+
+        match complete().expect_err("waiting token") {
+            AppError::Domain { code, .. } => assert_eq!(code, "VISIT_IN_QUEUE"),
+            other => panic!("unexpected error: {other:?}"),
+        }
+        token_repo::set_status(&connection, token.id, TokenStatus::Waiting, TokenStatus::InConsult)
+            .expect("call");
+        assert!(complete().is_err(), "in consultation");
+        token_repo::set_status(&connection, token.id, TokenStatus::InConsult, TokenStatus::Done)
+            .expect("done");
+        assert!(complete().expect("done token").invoice_number.is_some());
     }
 
     #[test]
