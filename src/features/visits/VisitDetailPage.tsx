@@ -1,6 +1,6 @@
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { format } from "date-fns";
-import { ArrowLeft, Check, CircleSlash, Printer, Receipt, RotateCcw, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, CircleSlash, Printer, Receipt, RotateCcw, Trash2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
@@ -167,6 +167,13 @@ export default function VisitDetailPage() {
                 </Button>
               ))}
             </>
+          )}
+          {canViewBilling && detail.patientId !== null && (
+            <Button size="sm" variant="link" asChild>
+              <Link to={`/patients/${detail.patientId}/billing`}>
+                <Wallet /> View full billing
+              </Link>
+            </Button>
           )}
           {canDelete && (
             <AlertDialog>

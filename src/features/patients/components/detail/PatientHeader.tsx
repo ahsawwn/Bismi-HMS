@@ -1,22 +1,28 @@
 import { useState } from "react";
-import { AlertTriangle, Pencil, Phone, Printer } from "lucide-react";
+import { AlertTriangle, Pencil, Phone, Printer, Wallet } from "lucide-react";
 import { toast } from "sonner";
 
+import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { hasCapability } from "@/features/auth/lib/permissions";
+import { useBillingSummary } from "@/features/patient-billing/hooks/usePatientBilling";
 import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { NewVisitDialog } from "@/features/visits/components/NewVisitDialog";
 import { Alert, AlertTitle, AlertDescription } from "@/shared/components/ui/alert";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { CopyText } from "@/shared/components/ui/copy-text";
+import { formatMoney } from "@/shared/lib/utils";
 import { printPatientSummary } from "../../api/patientApi";
 import type { Patient } from "../../schemas/patientSchema";
 import { EditPatientDialog } from "../EditPatientDialog";
 
 /** Who this is, always in view above the tabs, with the desk's actions. */
-export function PatientHeader({ patient }: { patient: Patient }) {
+export function PatientHeader({ patient, onOpenBilling }: { patient: Patient; onOpenBilling: () => void }) {
   const { user } = useAuth();
   const isDesk = hasCapability(user, "desk");
+  const { canViewBilling } = usePermissions();
+  const billing = useBillingSummary(patient.id, canViewBilling);
+  const owed = billing.data?.outstandingPaise ?? 0;
   const [editing, setEditing] = useState(false);
   const [printing, setPrinting] = useState(false);
 
@@ -61,15 +67,29 @@ export function PatientHeader({ patient }: { patient: Patient }) {
             {patient.bloodGroup && <Badge variant="outline">{patient.bloodGroup}</Badge>}
           </div>
         </div>
-        {isDesk && (
+        {(isDesk || canViewBilling) && (
           <div className="flex flex-wrap gap-2">
-            <NewVisitDialog patient={patient} />
-            <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
-              <Pencil /> Edit Patient
-            </Button>
-            <Button size="sm" variant="outline" loading={printing} onClick={() => void print()}>
-              <Printer /> Print Summary
-            </Button>
+            {canViewBilling && (
+              <Button size="sm" variant="outline" onClick={onOpenBilling}>
+                <Wallet /> Billing
+                {owed > 0 && (
+                  <Badge variant="destructive" className="tabular" aria-label={`Outstanding ${formatMoney(owed)}`}>
+                    {formatMoney(owed)}
+                  </Badge>
+                )}
+              </Button>
+            )}
+            {isDesk && (
+              <>
+                <NewVisitDialog patient={patient} />
+                <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
+                  <Pencil /> Edit Patient
+                </Button>
+                <Button size="sm" variant="outline" loading={printing} onClick={() => void print()}>
+                  <Printer /> Print Summary
+                </Button>
+              </>
+            )}
           </div>
         )}
       </div>

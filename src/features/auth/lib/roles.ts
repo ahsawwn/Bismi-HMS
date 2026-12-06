@@ -69,6 +69,8 @@ export function rolesForPath(pathname: string): readonly Role[] {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (matches(path, ADMIN_PATHS)) return ADMIN_ONLY;
   if (matches(path, FINANCE_PATHS)) return FINANCE_ROLES;
+  // A patient's billing tab carries money: finance roles only.
+  if (/^\/patients\/\d+\/billing$/.test(path)) return FINANCE_ROLES;
   if (matches(path, CLINICAL_PATHS)) return CLINICAL_READ_ROLES;
   if (matches(path, LAB_ADMIN_PATHS)) return LAB_ROLES;
   if (matches(path, LAB_PATHS)) return LAB_READ_ROLES;

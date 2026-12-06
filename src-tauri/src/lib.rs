@@ -66,6 +66,10 @@ use crate::commands::patients::{
     get_patient_history, get_patient_open_visit, import_patients, list_patients,
     list_recent_patients, search_patients, update_patient,
 };
+use crate::commands::patient_billing::{
+    collect_bulk_payments, generate_patient_statement_pdf, get_patient_billing_summary,
+    list_outstanding_patients, list_patient_charges, list_patient_payments,
+};
 use crate::commands::payments::{
     generate_raast_qr, get_charge_state, get_payment_preferences, get_payments_summary,
     get_shift_close_summary, list_charge_payments, list_payments, list_visit_payments,
@@ -416,6 +420,12 @@ pub fn run() {
             add_visit_charge,
             delete_visit_charge,
             record_payment,
+            collect_bulk_payments,
+            get_patient_billing_summary,
+            list_patient_charges,
+            list_patient_payments,
+            list_outstanding_patients,
+            generate_patient_statement_pdf,
             reverse_payment,
             void_visit_charge,
             get_charge_state,

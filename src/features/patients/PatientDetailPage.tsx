@@ -1,13 +1,12 @@
-import { useState } from "react";
 import { Users } from "lucide-react";
-import { useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { PageContainer } from "@/shared/components/layout/PageContainer";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
-import { BillingTab } from "./components/detail/BillingTab";
+import { PatientBillingTab } from "@/features/patient-billing/components/PatientBillingTab";
 import { IvTab } from "./components/detail/IvTab";
 import { LabsTab } from "./components/detail/LabsTab";
 import { NotesTab } from "./components/detail/NotesTab";
@@ -24,11 +23,18 @@ export default function PatientDetailPage() {
   return <PatientDetail key={id} patientId={Number(id)} />;
 }
 
+const TABS = ["overview", "visits", "billing", "prescriptions", "labs", "iv", "notes"];
+
 function PatientDetail({ patientId }: { patientId: number }) {
   const { canViewBilling } = usePermissions();
   const patient = usePatient(patientId);
   const history = usePatientHistory(patientId);
-  const [tab, setTab] = useState("overview");
+  const navigate = useNavigate();
+  const { tab: param } = useParams();
+  // The tab lives in the URL, so /patients/:id/billing can be linked to.
+  const tab = param && TABS.includes(param) && (param !== "billing" || canViewBilling) ? param : "overview";
+  const setTab = (next: string) =>
+    void navigate(next === "overview" ? `/patients/${patientId}` : `/patients/${patientId}/${next}`, { replace: true });
 
   if (patient.isPending || history.isPending) {
     return (
@@ -51,13 +57,13 @@ function PatientDetail({ patientId }: { patientId: number }) {
   const fileName = `patient-${patientId}`;
   return (
     <PageContainer max="wide">
-      <PatientHeader patient={patient.data} />
+      <PatientHeader patient={patient.data} onOpenBilling={() => setTab("billing")} />
       <PatientStats history={history.data} />
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="flex h-auto flex-wrap gap-1">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="visits">Visits</TabsTrigger>
-          {canViewBilling && <TabsTrigger value="billing">Invoices & Payments</TabsTrigger>}
+          {canViewBilling && <TabsTrigger value="billing">Billing</TabsTrigger>}
           <TabsTrigger value="prescriptions">Prescriptions</TabsTrigger>
           <TabsTrigger value="labs">Labs</TabsTrigger>
           <TabsTrigger value="iv">IV Orders</TabsTrigger>
@@ -71,7 +77,7 @@ function PatientDetail({ patientId }: { patientId: number }) {
         </TabsContent>
         {canViewBilling && (
           <TabsContent value="billing">
-            <BillingTab history={history.data} fileName={fileName} />
+            <PatientBillingTab patientId={patientId} />
           </TabsContent>
         )}
         <TabsContent value="prescriptions">

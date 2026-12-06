@@ -107,6 +107,7 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/events", get(sse::events))
         .route("/print-packet/{visit_id}", get(print_packet_download))
         .route("/patient-summary/{id}", get(patient_summary_download))
+        .route("/patient-statement/{id}", get(patient_statement_download))
         .route("/print-request/{id}/pdf", get(print_request_download))
         .route("/thermal/token/{visit_id}", get(token_slip_download))
         .route("/thermal/invoice/{visit_id}", get(invoice_receipt_download))
@@ -255,6 +256,23 @@ async fn patient_summary_download(
     session_service::authorize(&state.db_path, &token, &auth::DESK_ROLES)?;
     let bytes = patient_summary_service::bytes(&state.db_path, id)?;
     pdf_response(bytes, &format!("patient-{id}-summary.pdf"))
+}
+
+async fn patient_statement_download(
+    State(state): State<AppState>,
+    Path(id): Path<i64>,
+    Query(query): Query<HashMap<String, String>>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    let token = bearer(&headers)?.to_owned();
+    session_service::authorize(&state.db_path, &token, &auth::FINANCE_ROLES)?;
+    let range = crate::models::patient_billing::StatementRange {
+        patient_id: id,
+        from_date: query.get("from").cloned().unwrap_or_default(),
+        to_date: query.get("to").cloned().unwrap_or_default(),
+    };
+    let bytes = crate::services::patient_billing_service::statement_bytes(&state.db_path, range)?;
+    pdf_response(bytes, &format!("patient-{id}-statement.pdf"))
 }
 
 /// The reception print inbox downloads one released job by request id.

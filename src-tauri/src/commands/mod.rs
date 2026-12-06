@@ -15,6 +15,7 @@ pub mod labs;
 pub mod notifications;
 pub mod owner;
 pub mod patients;
+pub mod patient_billing;
 pub mod payments;
 pub mod payroll;
 pub mod pdf;

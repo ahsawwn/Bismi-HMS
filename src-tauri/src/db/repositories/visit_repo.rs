@@ -38,7 +38,7 @@ fn map_summary(row: &Row<'_>) -> rusqlite::Result<Visit> {
 
 /// The two ledger columns read every payment row: a reversal is a negative row,
 /// so the plain sum is the money still held for the charge.
-const CHARGE_COLUMNS: &str =
+pub(crate) const CHARGE_COLUMNS: &str =
     "c.id, c.visit_id, c.category, c.description, c.amount_paise, c.created_at, \
      c.voided_at, c.voided_reason, \
      (SELECT COALESCE(SUM(p.amount_paise), 0) FROM payments p WHERE p.charge_id = c.id), \
@@ -46,7 +46,7 @@ const CHARGE_COLUMNS: &str =
         WHERE p.charge_id = c.id GROUP BY p.method \
         HAVING SUM(p.amount_paise) > 0 ORDER BY MIN(p.id)))";
 
-fn map_charge(row: &Row<'_>) -> rusqlite::Result<VisitCharge> {
+pub(crate) fn map_charge(row: &Row<'_>) -> rusqlite::Result<VisitCharge> {
     let amount_paise: i64 = row.get(4)?;
     let voided_at: Option<String> = row.get(6)?;
     let paid_paise: i64 = row.get(8)?;

@@ -1128,7 +1128,7 @@ fn month_bounds(month: &str) -> Result<(String, String), AppError> {
     ))
 }
 
-fn output_path(report_type: &str) -> Result<PathBuf, AppError> {
+pub(crate) fn output_path(report_type: &str) -> Result<PathBuf, AppError> {
     let directory = db::database_path()?
         .parent()
         .unwrap_or_else(|| Path::new("."))
