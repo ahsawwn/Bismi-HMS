@@ -667,7 +667,9 @@ pub fn refuse_item(
     let visit_id = lab_repo::visit_id_for(&connection, order_id)?
         .ok_or_else(|| AppError::NotFound(format!("lab order {order_id}")))?;
     visit_service::assert_not_cancelled_on(&connection, visit_id)?;
-    visit_service::assert_day_mutable(&connection, visit_id)?;
+    // A refusal is clinical and allowed like a result; only voiding an unpaid
+    // charge is money, and that still needs an unfrozen visit and day.
+    let mut frozen = visit_service::assert_day_mutable(&connection, visit_id).err();
     let item = lab_repo::find_item(&connection, item_id)?
         .ok_or_else(|| AppError::NotFound(format!("lab order item {item_id}")))?;
     if item.refused_at.is_some() {
@@ -701,6 +703,9 @@ pub fn refuse_item(
                 paid_charge_retained = true;
             }
             Some(charge) => {
+                if let Some(error) = frozen.take() {
+                    return Err(error);
+                }
                 if !visit_repo::void_charge(&transaction, charge_id, &input.reason)? {
                     return Err(AppError::Domain {
                         code: "CHARGE_ALREADY_CHANGED",
@@ -1255,6 +1260,64 @@ mod tests {
             .expect("void count");
         assert_eq!(voided, 0);
         drop(connection);
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn a_profile_test_on_an_invoiced_visit_can_still_be_refused() {
+        let path = test_db_path();
+        let visit_id = seed_visit(&path);
+        let test = |name: &str| {
+            create_test(
+                &path,
+                CreateLabTest { name: name.into(), price_paise: 10_000, ..Default::default() },
+            )
+            .expect("test")
+            .id
+        };
+        let test_ids = vec![test("Hb"), test("Platelets")];
+        let profile = create_profile_for(
+            &path,
+            CreateLabProfile {
+                name: "Blood panel".into(),
+                description: None,
+                category: None,
+                sample_type: None,
+                test_ids,
+                code: None,
+                price_paise: 40_000,
+            },
+            &actor(Role::Admin),
+        )
+        .expect("profile");
+        let order = create_order(
+            &path,
+            CreateLabOrder { visit_id, test_ids: Vec::new(), profile_ids: vec![profile.id], notes: None },
+        )
+        .expect("order");
+        visit_service::set_status(
+            &path,
+            visit_id,
+            crate::models::visit::SetVisitStatus { status: "completed".into() },
+            Some("cashier"),
+        )
+        .expect("invoice");
+
+        let item = refuse_item(
+            &path,
+            order.items[1].id,
+            RefuseLabItem { reason: "Sample clotted".into() },
+            "lab-tech",
+        )
+        .expect("a refusal that moves no money is allowed");
+        assert_eq!(item.refused_reason.as_deref(), Some("Sample clotted"));
+        let voided: i64 = db::open(&path)
+            .expect("connection")
+            .query_row("SELECT COUNT(*) FROM visit_charges WHERE voided_at IS NOT NULL", [], |row| {
+                row.get(0)
+            })
+            .expect("void count");
+        assert_eq!(voided, 0);
         std::fs::remove_file(path).ok();
     }
 

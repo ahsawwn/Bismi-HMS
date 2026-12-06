@@ -514,9 +514,11 @@ pub fn charge_id_for_item(connection: &Connection, item_id: i64) -> Result<Optio
         .query_row(
             "SELECT charge_id FROM lab_order_items WHERE id = ?1",
             params![item_id],
-            |row| row.get(0),
+            // Profile tests share one charge, so their own charge_id is NULL.
+            |row| row.get::<_, Option<i64>>(0),
         )
-        .optional()?)
+        .optional()?
+        .flatten())
 }
 
 pub fn order_id_for_item(connection: &Connection, item_id: i64) -> Result<Option<i64>, AppError> {

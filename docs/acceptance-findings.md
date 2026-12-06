@@ -24,6 +24,18 @@ No phone was used: everything was tested through the same HTTP API the phone use
 | F-11 | P2 | 2.4 | Default prescription print | Letterhead-ready, doctor signature + PMDC | Default engine is the Rust builder: prints hospital header (letterhead is pre-printed), invoice-style "Prepared/Checked/Approved by" lines, no signature/PMDC, no generic names. The premium `prescription_a4` template exists but is off until flipped in Settings → Templates | Open — **go-live step**: compare and flip `prescription_a4` to pdfme |
 | F-12 | P3 | 2.8 | Doctor lookup, blank query | Patients this doctor consulted | Lists patients merely queued for the doctor (Walk-in, Fatima); `lastDoctorName` is null | Open |
 | F-13 | P3 | 2.3 | Consult stamps | One time base | `completedAt` is local time, `createdAt` UTC in the same record (known, documented for lab) | Note |
+| F-14 | **P1** | 3.5 | Refuse a test ordered through a profile (CBC, LFT…) | Refusal saved | `lab_repo::charge_id_for_item` read the NULL `charge_id` of profile tests as an integer → database error on **every** profile-test refusal, on any visit | **Fixed** — `Option<i64>` read; test `a_profile_test_on_an_invoiced_visit_can_still_be_refused` failed with `InvalidColumnType(charge_id, Null)` before the fix. Live re-test: PLT refused "Sample clotted" |
+| F-15 | P2 | 3.5 | Refuse a test after reception issued the invoice | Refusal saved (results are) | Refused with `INVOICE_ALREADY_ISSUED` even when no money would move; lab left a blank test, reception never told "ready" | **Fixed** — freeze applies only when an unpaid charge must be voided; the two finance tests (standalone unpaid test on invoiced visit / finalized day still refused) pass unchanged. Live: refusal saved, no charge voided, reception got "Lab report ready" |
+| F-16 | P2 | 3.4 | Child reference ranges | Paediatric ranges for an 8-year-old | Catalogue has only adult male/female ranges; Ali Raza (8) would be flagged against Hb 13–17 | Open — **go-live config**: lab adds age-banded ranges in the test catalogue |
+| F-17 | P2 | 3.9 | Lab results in the visit packet (Rust builder) | LOW/HIGH flags | Rust lab table prints no flags (Hb 12.4 vs 13–17, PLT 480,000, WBC 12,500 unflagged), shows header, no pathologist. Reception's individual report (pdfme, the hospital's setting) is correct | Open — known limitation of the packet; do not hand the packet out as the lab report |
+| F-18 | P2 | 3.6 | Complete a lab order with blank tests | Refused or warned | Server completes an order with no results at all (phone re-reads first; the API does not check) | Open |
+| F-19 | P2 | 5.8 | User management audit | Create / reset / deactivate audited | No audit rows for any account change | **Fixed** — `user_service/audit.rs` (`user.create/update/deactivate/password_reset`) + test. Live: "Reset the password of lab1 (lab)" by admin_test |
+| F-20 | P2 | 5.11 | Shift close report times | Local time | Opened/Closed printed in UTC (12:23 for a 17:23 open) | **Fixed** — same `local_stamp`. Live: 17:23 / 20:10 |
+| F-21 | P2 | 5.11 | Money on a token-cancelled visit | Refund prompt or visible balance | Cancelling the token cancels the visit; a Rs 100 part-payment stays in the ledger and day book but the patient's billing page shows billed 0 / paid 0, and nothing prompts a refund | Open — workaround: reverse the payment from /payments when the patient should get it back |
+| F-22 | P3 | 5.4 | Expense recorded by an admin without a shift | Linked to the drawer it was paid from | Saved with `shiftId: null`, so no drawer's expected cash includes it | Open |
+| F-23 | P3 | 5.1 | Admin banner wording | Matches behaviour | Banner says money actions are disabled, but with a cashier running they post to the cashier's shift (by design) | Open |
+| F-24 | P3 | 5.11 | Shift close report summary | — | "Revenue Rs 0" next to Rs 700 cash collected (revenue counts only visits created on that shift) | Open |
+| F-25 | P3 | 3.5 | Refused test inside a profile | — | Bundle price stays; reception decides any refund | Note (by design) |
 
 ## Scenario results (Phase 0–1)
 
@@ -56,12 +68,43 @@ No phone was used: everything was tested through the same HTTP API the phone use
 - Extra: lab result entry still works after the visit is invoiced; HGB used the male range 13–17: PASS
 - Day book after Phases 1–2: opening 1,500 (two shifts) + income 3,500 = closing 5,000; by method cash 2,100 / card 1,100 / Raast 300, matches every payment by hand: PASS
 
+## Scenario results (Session 2 — Phases 3–5)
+
+- 3.1 lab queue: patient, doctor, token, no prices: PASS. 3.2 new order → `lab_order_new` to lab: PASS (phone banner not observed)
+- 3.3 HGB 10.2 / RBC 4.0 / HCT 30 → MCV 75.0, MCH 25.5, MCHC 34.0 exactly; hand-editing a calculated test refused: PASS
+- 3.4 male Hb 13–17, female Fatima 12–15: PASS; child: F-16
+- 3.5 refusal needs a reason: PASS after F-14/F-15
+- 3.6 reception notified once every test has a result or refusal: PASS (F-18)
+- 3.7 / 3.8 print request → lab notified; no PDF before approval; approve → printable; reject needs ≥5-char reason, shown to reception in status and notification: PASS
+- 3.9 pdfme lab report: 55 mm blank top, no header, LOW blue / HIGH red, "(calc)", refused shown as "Refused: Sample clotted", Page 1 of 1: PASS. Pathologist name/PMDC empty (not set in the real DB either) — go-live config
+- 3.10 trend: only same patient, completed, refused excluded; "Previous: 10.2" etc.: PASS
+- 3.11 external lab routing: **missing — out of scope** (no external dispatch on the server)
+- 4.1 nurse sees only Ward A; A1 occupied: PASS. 4.2 vitals saved, impossible values and empty form refused, last-vitals updates: PASS (colours are phone UI)
+- 4.3 IV ordered → running → completed; skipping, cancelling, editing refused; desktop sees status: PASS
+- 4.4 notes append-only (even direct SQL UPDATE/DELETE refused by triggers): PASS
+- 4.5 Call Doctor → `staff_call_urgent` to the admitting doctor: PASS (ring not verified)
+- 4.6 every Ward B read/write and a Ward B IV refused (`This ward is not assigned to you`): PASS — no cross-ward leak
+- 4.7 34 money/patient-wide commands + 6 download routes refused for nurse; same sweep for doctor and lab: no money anywhere: PASS
+- 5.1 admin: amber banner, reads work; admin payment posts to the running cashier's shift (by design), refused with `NO_ACTIVE_SHIFT` when no cashier runs: PASS (F-23)
+- 5.2 /shifts: active list, late 23 min, variance −50: PASS
+- 5.3 force close: reason required, no OTP, expected cash 2,600 correct, audited `shift.force_close`: PASS
+- 1.16 (finished here) OTP close: wrong/used code refused, variance −50 stored: PASS
+- 5.4 day book: 1,500 + 3,700 = 5,200 → finalize → payments and new shifts refused on the finalized day → reopen (reason required) → late expense 300 → 4,900 → re-finalize refused while a shift is open, then finalized; reopen reason and times kept: PASS
+- 5.5 backup: file created, integrity ok, all rows: PASS. 5.6 restore: later patient gone, safety backup holds it, audited: PASS
+- 5.7 audit: shift, force close, invoice, day finalize/reopen, backup, restore, templates present: PASS after F-19
+- 5.8 duplicate doctor link refused; reset kills sessions + old password; deactivate blocks login; self-deactivate refused: PASS after F-19
+- 5.9 name change shows on A4, receipt, token; reverts; reception refused; blank refused: PASS
+- 5.10 template save → printed change → reset to built-in, audited; reception refused: PASS (API; designer canvas not opened)
+- 5.11 day book, shift close (after F-20), doctor performance — all figures checked by hand: PASS (F-24)
+
 ## Proof renders (Session 1)
 
 Token slip (fixed), 80mm receipt and A4 invoice with split payment, prescription with 3 medicines
 (Rust engine), day book. Still owed: lab report with LOW/HIGH flags (Phase 3).
 
+Session 2 added: lab report with LOW/HIGH flags and trends (`lab-report-flags.png`), lab report with
+a refused test, shift close report, doctor performance.
+
 ## Not yet run
 
-Phase 1 UI-only checks (Raast confirm checkbox, admin no-shift banner); Phases 3–8.
-Physical print not verified. No real phone tested.
+Phase 1 UI-only check (Raast confirm checkbox); Phases 6–8. Physical print not verified. No real phone tested.
