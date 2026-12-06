@@ -347,8 +347,13 @@ fn measured_width_mm(text: &str, size: f32) -> f32 {
     units as f32 / 1000.0 * size * POINT_TO_MM
 }
 
+/// A right-aligned value is placed at `edge - width` and re-checked against
+/// `edge - x`, which float rounding can make a hair smaller than `width`.
+/// Without this slack the last character of a CNIC or phone became ".".
+const FIT_TOLERANCE_MM: f32 = 0.05;
+
 fn truncate_to_width(text: &str, size: f32, max_width_mm: f32) -> String {
-    if measured_width_mm(text, size) <= max_width_mm {
+    if measured_width_mm(text, size) <= max_width_mm + FIT_TOLERANCE_MM {
         return text.to_owned();
     }
     let mut value = String::new();
@@ -419,6 +424,23 @@ mod tests {
         for (x, _, size, value) in &lines {
             assert!(*x >= THERMAL_MARGIN_MM);
             assert!(*x + measured_width_mm(value, *size) <= THERMAL_WIDTH_MM - THERMAL_MARGIN_MM);
+        }
+    }
+
+    #[test]
+    fn right_aligned_values_that_fit_are_never_cut() {
+        for value in ["42101-1234567-1", "0300-1234567", "06 Dec 2026", "Rs 1,234.56"] {
+            let mut doc = ThermalDoc::new(50.0);
+            doc.draw_row("CNIC", value, FONT_SMALL, false);
+            let printed: Vec<String> = doc
+                .ops
+                .iter()
+                .filter_map(|op| match op {
+                    Op::Text { value, .. } => Some(value.clone()),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(printed[1], value);
         }
     }
 
