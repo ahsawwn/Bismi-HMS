@@ -4,8 +4,9 @@ use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::shift::{
-    CloseShift, CreateShiftDefinition, OpenShift, PauseShift, ResumeShift, Shift, ShiftContext,
-    ShiftDefinition, ShiftState, ShiftWorkQuery, ShiftWorkRow, UpdateShiftDefinition,
+    ActiveShiftRow, CashierShift, CloseShift, CreateShiftDefinition, ForceShiftAction, OpenShift,
+    PauseShift, ResumeShift, Shift, ShiftContext, ShiftDefinition, ShiftHistoryRow,
+    ShiftRangeQuery, ShiftState, ShiftWorkQuery, ShiftWorkRow, UpdateShiftDefinition,
 };
 use crate::services::{session_service, shift_definition_service, shift_service};
 
@@ -112,4 +113,44 @@ pub fn delete_shift(id: i64, state: State<'_, AppState>) -> Result<bool, AppErro
 pub fn delete_shift_definition(id: i64, state: State<'_, AppState>) -> Result<bool, AppError> {
     let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
     shift_definition_service::delete(&state.db_path, id, &actor.username)
+}
+
+/// Whose drawer the caller's money goes to (own shift, or the cashier's for an admin).
+#[tauri::command]
+pub fn get_cashier_shift(state: State<'_, AppState>) -> Result<Option<CashierShift>, AppError> {
+    let actor = auth::require_any(&state, &auth::SHIFT_ROLES)?;
+    shift_service::cashier_for(&state.db_path, &actor)
+}
+
+#[tauri::command]
+pub fn list_active_shifts(state: State<'_, AppState>) -> Result<Vec<ActiveShiftRow>, AppError> {
+    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    shift_service::list_active_shifts(&state.db_path, &actor)
+}
+
+#[tauri::command]
+pub fn list_shifts_range(
+    input: ShiftRangeQuery,
+    state: State<'_, AppState>,
+) -> Result<Vec<ShiftHistoryRow>, AppError> {
+    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    shift_service::list_shifts_range(&state.db_path, input, &actor)
+}
+
+#[tauri::command]
+pub fn force_pause_shift(input: ForceShiftAction, state: State<'_, AppState>) -> Result<Shift, AppError> {
+    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    shift_service::force_pause_shift(&state.db_path, input, &actor)
+}
+
+#[tauri::command]
+pub fn force_resume_shift(input: ForceShiftAction, state: State<'_, AppState>) -> Result<Shift, AppError> {
+    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    shift_service::force_resume_shift(&state.db_path, input, &actor)
+}
+
+#[tauri::command]
+pub fn force_close_shift(input: ForceShiftAction, state: State<'_, AppState>) -> Result<Shift, AppError> {
+    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    shift_service::force_close_shift(&state.db_path, input, &actor)
 }

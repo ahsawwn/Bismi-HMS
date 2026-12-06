@@ -6,6 +6,7 @@ import {
   Building2,
   CalendarClock,
   CalendarDays,
+  Clock4,
   ClipboardList,
   FlaskConical,
   Gauge,
@@ -203,6 +204,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     roles: ["admin"],
     items: [
       { to: "/owner", label: "Owner Dashboard", shortLabel: "Owner", icon: LayoutDashboard },
+      { to: "/shifts", label: "Shifts", shortLabel: "Shifts", icon: Clock4 },
       {
         to: "/settings",
         label: "Settings",

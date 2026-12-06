@@ -46,14 +46,7 @@ fn close_inner(
     if !own && !is_admin {
         return Err(domain("FORBIDDEN", "You can only close your own shift"));
     }
-    let open_visits = shift_repo::open_visit_ids(&transaction, shift.id)?;
-    if !open_visits.is_empty() {
-        let ids = open_visits.iter().map(i64::to_string).collect::<Vec<_>>().join(", ");
-        return Err(AppError::Domain {
-            code: "SHIFT_HAS_OPEN_VISITS",
-            message: format!("Complete or cancel these visits before closing the shift: {ids}"),
-        });
-    }
+    assert_no_open_visits(&transaction, shift.id)?;
     let otp_id = match (is_admin, input.otp_code.as_deref()) {
         (false, Some(code)) => Some(otp_service::consume_in(&transaction, actor.id, code)?),
         _ => None,
@@ -91,6 +84,19 @@ fn close_inner(
     )?;
     transaction.commit()?;
     Ok(shift)
+}
+
+/// Open visits post to this shift, so it cannot close under them.
+pub(super) fn assert_no_open_visits(connection: &rusqlite::Connection, shift_id: i64) -> Result<(), AppError> {
+    let open_visits = shift_repo::open_visit_ids(connection, shift_id)?;
+    if open_visits.is_empty() {
+        return Ok(());
+    }
+    let ids = open_visits.iter().map(i64::to_string).collect::<Vec<_>>().join(", ");
+    Err(AppError::Domain {
+        code: "SHIFT_HAS_OPEN_VISITS",
+        message: format!("Complete or cancel these visits before closing the shift: {ids}"),
+    })
 }
 
 /// Server-initiated, so no OTP: closes every shift opened more than

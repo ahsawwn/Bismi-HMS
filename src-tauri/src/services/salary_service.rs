@@ -17,8 +17,8 @@ pub fn list(db_path: &Path, month: &str) -> Result<Vec<SalaryPayment>, AppError>
     salary_payment_repo::by_month(&db::open(db_path)?, month)
 }
 
-/// No running-session check: payroll is admin-only (ADMIN_ONLY), and admins
-/// are the one exception to `shift_service::require_active_session` here.
+/// Payroll is admin-only (ADMIN_ONLY). Money leaves the hospital, so a shift
+/// must be running somewhere: the admin's own or the cashier's.
 pub fn create(
     db_path: &Path,
     input: CreateSalaryPayment,
@@ -27,6 +27,7 @@ pub fn create(
     validate(&input)?;
     let mut connection = db::open(db_path)?;
 
+    crate::services::shift_service::require_active_session_named(&connection, actor)?;
     let staff = staff_repo::find_by_id(&connection, input.staff_id)?
         .ok_or_else(|| AppError::NotFound(format!("staff {} does not exist", input.staff_id)))?;
     if !staff.active {
@@ -178,6 +179,10 @@ mod tests {
         )
         .expect("create staff");
 
+        // Paying salary needs a running shift somewhere.
+        let blocked = create(&path, sample(staff.id), "accountant").expect_err("no shift");
+        assert_eq!(blocked.code(), "NO_ACTIVE_SHIFT");
+        crate::services::shift_service::open_for_test(&path, "accountant");
         let payment = create(&path, sample(staff.id), "accountant").expect("first payment");
         assert_eq!(payment.staff_name, "Ayesha");
         assert_eq!(list(&path, "2026-11").expect("list").len(), 1);

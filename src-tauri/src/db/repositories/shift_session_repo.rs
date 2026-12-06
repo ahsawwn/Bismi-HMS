@@ -3,7 +3,9 @@ use rusqlite::{params, Connection, OptionalExtension, Row};
 use crate::errors::AppError;
 use crate::models::shift::ShiftSession;
 
+mod oversight;
 mod work;
+pub use oversight::*;
 pub use work::*;
 
 const COLUMNS: &str = "id, shift_id, user_id, started_at, ended_at, ended_reason, \

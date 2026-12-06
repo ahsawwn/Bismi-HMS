@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import { useAuth } from "@/features/auth/providers/AuthProvider";
+import { CashierCard } from "@/features/shifts/components/CashierCard";
 import { NewVisitDialog } from "@/features/visits/components/NewVisitDialog";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
@@ -45,6 +46,8 @@ export default function QueuePage() {
           </div>
         }
       />
+
+      <CashierCard />
 
       <Card>
         <CardContent className="space-y-4 pt-5">

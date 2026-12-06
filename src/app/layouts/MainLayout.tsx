@@ -5,6 +5,7 @@ import { Clock4, RefreshCw } from "lucide-react";
 import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { canAccess, SHIFT_ROLES } from "@/features/auth/lib/roles";
 import { ChangeServerLink } from "@/features/connect/components/ChangeServerLink";
+import { AdminNoShiftBanner } from "@/features/shifts/components/AdminNoShiftBanner";
 import { OpenShiftGate, OpenShiftGateSkeleton } from "@/features/shifts/components/OpenShiftGate";
 import { PausedShiftBanner } from "@/features/shifts/components/PausedShiftBanner";
 import { ShiftBar } from "@/features/shifts/components/ShiftBar";
@@ -35,9 +36,11 @@ export function MainLayout() {
   }
 
   // Shift holders (desk, pharmacy, finance) work in their own shifts: no shift
-  // of theirs means the gate, whoever else is on duty. Clinical roles follow
-  // the hospital's open shift and only wait when nobody has one.
-  if (!shift.data) {
+  // of theirs means the gate, whoever else is on duty. Admins alone browse
+  // without one (amber banner; the server still gates money). Clinical roles
+  // follow the hospital's open shift and only wait when nobody has one.
+  const adminBrowsing = !shift.data && user?.role === "admin";
+  if (!shift.data && !adminBrowsing) {
     if (canAccess(user?.role, SHIFT_ROLES)) return <OpenShiftGate />;
     return (
       <div className="flex min-h-dvh items-center justify-center bg-muted/40 p-6">
@@ -72,10 +75,16 @@ export function MainLayout() {
       >
         <MobileHeader />
         <div className="p-4 md:p-6 2xl:p-8">
-          {shift.data.own && shift.data.status === "paused" && (
-            <PausedShiftBanner shift={shift.data} />
+          {shift.data ? (
+            <>
+              {shift.data.own && shift.data.status === "paused" && (
+                <PausedShiftBanner shift={shift.data} />
+              )}
+              <ShiftBar shift={shift.data} />
+            </>
+          ) : (
+            <AdminNoShiftBanner />
           )}
-          <ShiftBar shift={shift.data} />
           <Suspense fallback={<RouteSkeleton />}>
             <Outlet />
           </Suspense>

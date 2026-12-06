@@ -5,6 +5,7 @@ import { PaymentInstructions } from "@/features/payments/components/PaymentInstr
 import { usePaymentPreferences, useRecordPayment } from "@/features/payments/hooks/usePayments";
 import { useDebounced } from "@/features/payments/hooks/useDebounced";
 import { referencePlaceholder } from "@/features/payments/lib/methods";
+import { useCashierConfirm } from "@/features/shifts/components/CashierConfirm";
 import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import {
@@ -27,6 +28,7 @@ export function CollectPaymentDialog({
 }) {
   const preferences = usePaymentPreferences();
   const record = useRecordPayment();
+  const cashier = useCashierConfirm();
   const requireReference = preferences.data?.requireReferenceForNonCash ?? true;
   const { form, method, amountRupees, needsConfirm, confirmed, setMethod, setConfirmed } =
     useCollectForm(charge.balancePaise, requireReference);
@@ -36,7 +38,7 @@ export function CollectPaymentDialog({
   // The QR follows the amount once typing pauses.
   const qrPaise = useDebounced(paiseFromRupees(amountRupees), 400);
 
-  const onSubmit = form.handleSubmit((values) =>
+  const onSubmit = form.handleSubmit((values) => cashier.guard(() =>
     record.mutate(
       {
         chargeId: charge.id,
@@ -57,7 +59,7 @@ export function CollectPaymentDialog({
         onError: (error) => toast.error(error.message),
       },
     ),
-  );
+  ));
 
   return (
     <Dialog open onOpenChange={(open) => !open && guard.requestClose()}>
@@ -126,6 +128,7 @@ export function CollectPaymentDialog({
           </DialogFooter>
         </form>
         {guard.confirm}
+        {cashier.dialog}
       </DialogContent>
     </Dialog>
   );

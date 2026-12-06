@@ -674,6 +674,12 @@ pub fn call(
         "resume_shift" => ok(shift_service::resume_shift(db, parse(&args)?, user)),
         "get_shift_state" => ok(shift_service::get_shift_state(db, arg_i64(&args, "shiftId")?, user)),
         "list_shift_work" => ok(shift_service::list_work(db, parse(&args)?, user)),
+        "get_cashier_shift" => ok(shift_service::cashier_for(db, user)),
+        "list_active_shifts" => ok(shift_service::list_active_shifts(db, user)),
+        "list_shifts_range" => ok(shift_service::list_shifts_range(db, parse(&args)?, user)),
+        "force_pause_shift" => ok(shift_service::force_pause_shift(db, parse(&args)?, user)),
+        "force_resume_shift" => ok(shift_service::force_resume_shift(db, parse(&args)?, user)),
+        "force_close_shift" => ok(shift_service::force_close_shift(db, parse(&args)?, user)),
         "open_shift" => {
             let mut input: OpenShift = parse(&args)?;
             input.opened_by = Some(user.username.clone());
