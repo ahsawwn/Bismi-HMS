@@ -1,3 +1,5 @@
+mod audit;
+
 use std::path::Path;
 
 use crate::db::{
@@ -32,7 +34,9 @@ pub fn create(db_path: &Path, actor_id: i64, mut input: CreateUser) -> Result<Us
     input.doctor_id = normalize_doctor_link(&connection, role.profile, input.doctor_id, 0)?;
     ensure_nurse_ward(&connection, role.profile, input.staff_id)?;
     let hash = hash_password(&input.password)?;
-    user_repo::create(&connection, &input, &hash)
+    let user = user_repo::create(&connection, &input, &hash)?;
+    audit::record(&connection, actor_id, "user.create", &user, "Created")?;
+    Ok(user)
 }
 
 pub fn update(
@@ -62,6 +66,7 @@ pub fn update(
     }
     let updated = user_repo::update(&connection, id, &input)?;
     session_service::invalidate_user(db_path, id)?;
+    audit::record(&connection, actor_id, "user.update", &updated, "Updated")?;
     Ok(updated)
 }
 
@@ -90,6 +95,7 @@ pub fn deactivate(db_path: &Path, actor_id: i64, id: i64) -> Result<User, AppErr
         },
     )?;
     session_service::invalidate_user(db_path, id)?;
+    audit::record(&connection, actor_id, "user.deactivate", &updated, "Deactivated")?;
     Ok(updated)
 }
 
@@ -103,12 +109,12 @@ pub fn reset_password(
     require_id(id)?;
     validate_password(&password)?;
     let connection = db::open(db_path)?;
-    if user_repo::find_by_id(&connection, id)?.is_none() {
-        return Err(AppError::NotFound(format!("user {id}")));
-    }
+    let user = user_repo::find_by_id(&connection, id)?
+        .ok_or_else(|| AppError::NotFound(format!("user {id}")))?;
     let hash = hash_password(&password)?;
     session_service::invalidate_user(db_path, id)?;
-    user_repo::set_password(&connection, id, &hash, false)
+    user_repo::set_password(&connection, id, &hash, false)?;
+    audit::record(&connection, actor_id, "user.password_reset", &user, "Reset the password of")
 }
 
 fn ensure_admin_remains(

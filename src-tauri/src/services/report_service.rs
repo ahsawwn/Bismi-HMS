@@ -120,11 +120,11 @@ fn shift_report_in(
             shift.id, shift.shift_type, shift.business_date
         ),
     );
-    pdf.key_value("Opened at", &shift.opened_at);
+    pdf.key_value("Opened at", &local_stamp(&shift.opened_at));
     pdf.key_value("Opened by", shift.opened_by.as_deref().unwrap_or("—"));
     pdf.key_value(
         "Closed at",
-        shift.closed_at.as_deref().unwrap_or("still open"),
+        &shift.closed_at.as_deref().map(local_stamp).unwrap_or_else(|| "still open".into()),
     );
     pdf.key_value("Closed by", shift.closed_by.as_deref().unwrap_or("—"));
 
