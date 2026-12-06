@@ -1,13 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../shared/api/api_exception.dart';
 import '../../shared/time.dart';
 import '../../shared/widgets/app_messages.dart';
 import '../../shared/widgets/confirm.dart';
 import '../../shared/widgets/status_badge.dart';
 import '../consult/consult_draft.dart';
 import 'ward_api.dart';
+import '../../shared/widgets/error_card.dart';
+import '../../shared/widgets/skeleton.dart';
 
 /// Doctor's orders, read-only, plus IV confirmation (ordered → running → completed).
 class OrdersTab extends ConsumerWidget {
@@ -33,10 +34,11 @@ class OrdersTab extends ConsumerWidget {
             ..._labs(value),
           ],
         ),
-        AsyncValue(:final error?) => ListView(
-          children: [Padding(padding: const EdgeInsets.all(24), child: Text(errorText(error)))],
+        AsyncValue(:final error?) => ErrorView(
+          error,
+          onRetry: () => ref.invalidate(admissionOrdersProvider(admissionId)),
         ),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const SkeletonList(count: 3),
       },
     );
   }
@@ -44,12 +46,17 @@ class OrdersTab extends ConsumerWidget {
   List<Widget> _ivCards(Json value, WidgetRef ref) {
     final ivs = (value['ivOrders'] as List).cast<Json>();
     if (ivs.isEmpty) return const [_None('No IV orders.')];
-    return [for (final iv in ivs) _IvCard(iv, admissionId: admissionId, active: active)];
+    return [
+      for (final iv in ivs)
+        _IvCard(iv, admissionId: admissionId, active: active),
+    ];
   }
 
   List<Widget> _prescriptions(Json value) {
     final list = (value['prescriptions'] as List).cast<Json>();
-    if (list.isEmpty) return const [_None('No prescription on this admission.')];
+    if (list.isEmpty) {
+      return const [_None('No prescription on this admission.')];
+    }
     return [
       for (final rx in list)
         Card(
@@ -59,12 +66,14 @@ class OrdersTab extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 2,
               children: [
-                if (blankToNull(rx['diagnosis']) case final dx?) Text('Diagnosis: $dx'),
+                if (blankToNull(rx['diagnosis']) case final dx?)
+                  Text('Diagnosis: $dx'),
                 for (final item in (rx['items'] as List).cast<Json>())
                   Text(
                     '• ${[item['medicineName'], ?blankToNull(item['dosage']), ?blankToNull(item['frequency']), if (item['durationDays'] case final int d) '$d days'].join(' · ')}',
                   ),
-                if (blankToNull(rx['advice']) case final advice?) Text('Advice: $advice'),
+                if (blankToNull(rx['advice']) case final advice?)
+                  Text('Advice: $advice'),
               ],
             ),
           ),
@@ -81,7 +90,9 @@ class OrdersTab extends ConsumerWidget {
           child: ListTile(
             leading: const Icon(Icons.science_outlined),
             title: Text((lab['tests'] as List).join(', ')),
-            subtitle: Text('${lab['status'] == 'in_progress' ? 'In progress' : 'Ordered'} · ${dateClockText(lab['orderedAt'] as String)}'),
+            subtitle: Text(
+              '${lab['status'] == 'in_progress' ? 'In progress' : 'Ordered'} · ${dateClockText(lab['orderedAt'] as String)}',
+            ),
           ),
         ),
     ];
@@ -103,13 +114,22 @@ class _IvCardState extends ConsumerState<_IvCard> {
   bool _busy = false;
 
   Future<void> _move(String status, String title) async {
-    if (!await confirm(context, title: title, message: widget.iv['medicineName'] as String, action: title)) {
+    if (!await confirm(
+      context,
+      title: title,
+      message: widget.iv['medicineName'] as String,
+      action: title,
+    )) {
       return;
     }
     setState(() => _busy = true);
     try {
-      await ref.read(wardApiProvider).setIvStatus(widget.iv['id'] as int, status);
-      showMessage(status == 'running' ? 'IV marked running' : 'IV marked complete');
+      await ref
+          .read(wardApiProvider)
+          .setIvStatus(widget.iv['id'] as int, status);
+      showMessage(
+        status == 'running' ? 'IV marked running' : 'IV marked complete',
+      );
     } catch (error) {
       showFailure(error);
     } finally {
@@ -123,7 +143,10 @@ class _IvCardState extends ConsumerState<_IvCard> {
     final scheme = Theme.of(context).colorScheme;
     final iv = widget.iv;
     final status = iv['status'] as String;
-    final rate = [?blankToNull(iv['dosage']), ?blankToNull(iv['frequency'])].join(' · ');
+    final rate = [
+      ?blankToNull(iv['dosage']),
+      ?blankToNull(iv['frequency']),
+    ].join(' · ');
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -134,25 +157,37 @@ class _IvCardState extends ConsumerState<_IvCard> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(child: Text(iv['medicineName'] as String, style: Theme.of(context).textTheme.titleSmall)),
-                StatusBadge(
-                  switch (status) { 'running' => 'Running', 'completed' => 'Completed', _ => 'Ordered' },
-                  color: status == 'running' ? scheme.primary : null,
+                Expanded(
+                  child: Text(
+                    iv['medicineName'] as String,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
                 ),
+                StatusBadge(switch (status) {
+                  'running' => 'Running',
+                  'completed' => 'Completed',
+                  _ => 'Ordered',
+                }, color: status == 'running' ? scheme.primary : null),
               ],
             ),
             if (rate.isNotEmpty) Text('Rate: $rate'),
-            Text('Dr ${iv['doctorName']} · ${dateClockText(iv['createdAt'] as String)}',
-                style: TextStyle(color: scheme.onSurfaceVariant)),
+            Text(
+              'Dr ${iv['doctorName']} · ${dateClockText(iv['createdAt'] as String)}',
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
             if (widget.active && status == 'ordered')
               FilledButton.icon(
-                onPressed: _busy ? null : () => _move('running', 'Confirm running'),
+                onPressed: _busy
+                    ? null
+                    : () => _move('running', 'Confirm running'),
                 icon: const Icon(Icons.play_arrow),
                 label: const Text('Confirm Running'),
               ),
             if (widget.active && status == 'running')
               OutlinedButton.icon(
-                onPressed: _busy ? null : () => _move('completed', 'Mark complete'),
+                onPressed: _busy
+                    ? null
+                    : () => _move('completed', 'Mark complete'),
                 icon: const Icon(Icons.check),
                 label: const Text('Mark Complete'),
               ),
@@ -183,6 +218,9 @@ class _None extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 8),
-    child: Text(text, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+    child: Text(
+      text,
+      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+    ),
   );
 }

@@ -5,6 +5,7 @@ import '../../shared/api/api_exception.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../consult/consult_draft.dart';
 import 'ward_api.dart';
+import '../../shared/widgets/skeleton.dart';
 
 /// Ward selector. A nurse has one assigned ward, so it is shown but disabled.
 class WardPicker extends ConsumerWidget {
@@ -24,12 +25,17 @@ class WardPicker extends ConsumerWidget {
         ),
         items: [
           for (final ward in wards)
-            DropdownMenuItem(value: ward['id'] as int, child: Text(ward['name'] as String)),
+            DropdownMenuItem(
+              value: ward['id'] as int,
+              child: Text(ward['name'] as String),
+            ),
         ],
         onChanged: wards.length < 2
             ? null
             : (id) {
-                if (id != null) ref.read(selectedWardProvider.notifier).pick(id);
+                if (id != null) {
+                  ref.read(selectedWardProvider.notifier).pick(id);
+                }
               },
       ),
     );
@@ -48,7 +54,10 @@ class WardGate extends StatelessWidget {
     AsyncValue(:final error?) => Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        EmptyState(icon: Icons.no_meeting_room_outlined, message: errorText(error)),
+        EmptyState(
+          icon: Icons.no_meeting_room_outlined,
+          message: errorText(error),
+        ),
         TextButton(onPressed: onRetry, child: const Text('Retry')),
       ],
     ),
@@ -56,6 +65,6 @@ class WardGate extends StatelessWidget {
       icon: Icons.no_meeting_room_outlined,
       message: 'No active ward is assigned to you. Ask the admin.',
     ),
-    _ => const Center(child: CircularProgressIndicator()),
+    _ => const SkeletonList(count: 3),
   };
 }

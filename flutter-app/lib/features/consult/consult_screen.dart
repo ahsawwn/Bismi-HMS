@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../shared/api/api_exception.dart';
 import '../../shared/models/visit_token.dart';
 import '../queue/call_next.dart';
 import '../queue/queue_api.dart';
@@ -10,6 +9,8 @@ import 'consult_editor.dart';
 import 'history_sheet.dart';
 import 'patient_block.dart';
 import 'section_card.dart';
+import '../../shared/widgets/error_card.dart';
+import '../../shared/widgets/skeleton.dart';
 
 /// A waiting patient is previewed; once called in, the consult opens.
 class ConsultScreen extends ConsumerStatefulWidget {
@@ -58,14 +59,12 @@ class _ConsultScreenState extends ConsumerState<ConsultScreen> {
           visitId: widget.visitId,
           tokenLabel: token.tokenLabel,
         ),
-        null when group == null && queue.hasError => Center(
-          child: TextButton(
-            onPressed: () => ref.invalidate(doctorQueueProvider),
-            child: Text('${errorText(queue.error!)} Tap to retry.'),
-          ),
+        null when group == null && queue.hasError => ErrorView(
+          queue.error!,
+          onRetry: () => ref.invalidate(doctorQueueProvider),
         ),
-        null when group == null && queue.isLoading => const Center(
-          child: CircularProgressIndicator(),
+        null when group == null && queue.isLoading => const SkeletonList(
+          count: 3,
         ),
         null => _preview(group, waiting),
       },

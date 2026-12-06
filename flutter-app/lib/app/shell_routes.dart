@@ -15,6 +15,7 @@ import '../features/profile/profile_screen.dart';
 import '../features/queue/doctor_queue_screen.dart';
 import '../features/ward/admission_screen.dart';
 import '../features/ward/beds_screen.dart';
+import '../features/ward/ward_api.dart';
 import '../features/ward/ward_patients_screen.dart';
 import '../shared/widgets/main_scaffold.dart';
 
@@ -88,7 +89,11 @@ final List<RouteBase> shellRoutes = [
       path: '/nurse/beds',
       builder: (_, _) => const BedsScreen(),
     ),
-    const NavDestination('Patients', Icons.groups_outlined): GoRoute(
+    NavDestination(
+      'Patients',
+      Icons.groups_outlined,
+      badge: needsVitalsCountProvider,
+    ): GoRoute(
       path: '/nurse/patients',
       builder: (_, _) => const WardPatientsScreen(),
     ),

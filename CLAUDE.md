@@ -35,6 +35,15 @@ cd flutter-app && flutter run         # dev, on a connected phone
 cd flutter-app && flutter test        # tests (and `flutter analyze`)
 ```
 
+Both apps share visual language: teal primary, 8/6/4 radius, Source Sans on PDFs only,
+Inter/Roboto on screens. Flutter colours are the sRGB of the `globals.css` oklch tokens
+(`shared/theme/app_theme.dart`); component themes in `theme_components.dart` keep Material 3 on
+but drop its tint, scrolled-under shift and sparkle ripple. Shared pieces: `AsyncList` (skeleton →
+rows/empty/`ErrorCard` + Retry), `SkeletonList`, `EmptyState` (icon, title, message, action),
+`CompactDialog` (320dp, stacked actions; `confirm`/`askReason` use it), `StickyActionBar` (forms;
+scroll content pads 80 at the bottom), top bar `ConnectionDot` (green/amber/red) + `ProfileAvatar`.
+The nurse Patients tab badge counts overdue vitals (`needsVitalsCountProvider`).
+
 ## Flutter doctor workflow
 
 Flutter doctor workflow complete — mirrors React DoctorQueuePage + consult.

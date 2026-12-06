@@ -1,27 +1,56 @@
 import 'package:material_ui/material_ui.dart';
 
+/// Icon, optional heading, message and an optional call to action.
 class EmptyState extends StatelessWidget {
-  const EmptyState({super.key, required this.icon, required this.message});
+  const EmptyState({
+    super.key,
+    required this.icon,
+    required this.message,
+    this.title,
+    this.action,
+  });
 
   final IconData icon;
   final String message;
+  final String? title;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 40, color: muted),
-            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHighest,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 28, color: muted),
+            ),
+            const SizedBox(height: 16),
+            if (title case final title?) ...[
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium,
+              ),
+              const SizedBox(height: 4),
+            ],
             Text(
               message,
               textAlign: TextAlign.center,
-              style: TextStyle(color: muted),
+              style: TextStyle(color: muted, fontSize: 13),
             ),
+            if (action case final action?) ...[
+              const SizedBox(height: 16),
+              action,
+            ],
           ],
         ),
       ),

@@ -7,6 +7,7 @@ import '../../features/attendance/check_in_button.dart';
 import '../../features/notifications/notification_center_api.dart';
 import '../../features/notifications/permission_banner.dart';
 import 'connection_banner.dart';
+import 'top_bar.dart';
 
 class NavDestination {
   const NavDestination(this.label, this.icon, {this.badge});
@@ -28,18 +29,24 @@ class MainScaffold extends ConsumerWidget {
   final StatefulNavigationShell shell;
   final List<NavDestination> destinations;
 
-  void _openNotifications() => shell.goBranch(
-    destinations.indexWhere((item) => item.badge == unreadBadgeProvider),
-  );
+  void _openTab(bool Function(NavDestination) test) {
+    final index = destinations.indexWhere(test);
+    if (index >= 0) shell.goBranch(index);
+  }
+
+  void _openNotifications() =>
+      _openTab((item) => item.badge == unreadBadgeProvider);
+
+  void _openProfile() => _openTab((item) => item.label == 'Profile');
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
     appBar: AppBar(
+      // Top-level tabs never show a back arrow; detail pages have their own bar.
+      automaticallyImplyLeading: false,
       title: const Text(hospitalName, overflow: TextOverflow.ellipsis),
-      titleTextStyle: Theme.of(context).textTheme.titleMedium,
       actions: [
         const CheckInButton(),
-        const SizedBox(width: 8),
         const ConnectionDot(),
         IconButton(
           tooltip: 'Notifications',
@@ -49,6 +56,8 @@ class MainScaffold extends ConsumerWidget {
             child: const Icon(Icons.notifications_outlined),
           ),
         ),
+        ProfileAvatar(onTap: _openProfile),
+        const SizedBox(width: 4),
       ],
     ),
     body: SafeArea(

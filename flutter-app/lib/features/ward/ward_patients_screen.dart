@@ -57,7 +57,8 @@ class WardPatientsScreen extends ConsumerWidget {
             onRefresh: () => ref.refresh(wardAdmissionsProvider(wardId).future),
             empty: (_) => 'No patients admitted in this ward.',
             items: (rows) => [
-              for (final row in byDue ? sortByVitalsDue(rows) : rows) _PatientTile(row),
+              for (final row in byDue ? sortByVitalsDue(rows) : rows)
+                _PatientTile(row),
             ],
           ),
         ),

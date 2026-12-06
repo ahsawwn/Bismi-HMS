@@ -35,22 +35,3 @@ class ConnectionBanner extends ConsumerWidget {
     );
   }
 }
-
-/// The dot in the top bar.
-class ConnectionDot extends ConsumerWidget {
-  const ConnectionDot({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = Theme.of(context).colorScheme;
-    final (color, label) = switch (ref.watch(connectionStatusProvider)) {
-      ConnectionStatus.online => (scheme.primary, 'Connected'),
-      ConnectionStatus.offline => (scheme.error, 'Server unreachable'),
-      ConnectionStatus.unknown => (scheme.onSurfaceVariant, 'Connecting'),
-    };
-    return Tooltip(
-      message: label,
-      child: Icon(Icons.circle, size: 12, color: color, semanticLabel: label),
-    );
-  }
-}
