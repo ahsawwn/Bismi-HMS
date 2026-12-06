@@ -42,6 +42,8 @@ pub struct PdfReport {
     top: f32,
     bottom: f32,
     y: Mm,
+    /// Every page with its content layer, for footers written at the end.
+    pages: Vec<(PdfPageIndex, PdfLayerIndex)>,
     #[cfg(test)]
     rendered_text: Vec<String>,
 }
@@ -79,6 +81,7 @@ impl PdfReport {
             top,
             bottom,
             y: Mm(top),
+            pages: vec![(page, layer)],
             #[cfg(test)]
             rendered_text: Vec::new(),
         })
@@ -243,6 +246,18 @@ impl PdfReport {
         self.y.0 -= 4.0;
     }
 
+    /// "{label} · Page 2 of 3" in the bottom margin of every page. Call last.
+    pub fn page_footers(&mut self, label: &str) {
+        let total = self.pages.len();
+        for (index, (page, layer)) in self.pages.clone().into_iter().enumerate() {
+            let text = format!("{label} · Page {} of {total}", index + 1);
+            let layer = self.document.get_page(page).get_layer(layer);
+            layer.use_text(&text, 7.0, Mm(self.margin), Mm(self.bottom - 10.0), &self.font);
+            #[cfg(test)]
+            self.rendered_text.push(text);
+        }
+    }
+
     pub fn blank(&mut self, mm: f32) {
         self.y.0 -= mm.max(0.0);
     }
@@ -345,6 +360,7 @@ impl PdfReport {
                     .add_page(Mm(self.page_width), Mm(self.page_height), "Content");
             self.page = page;
             self.layer = layer;
+            self.pages.push((page, layer));
             self.y.0 = self.top;
         }
     }

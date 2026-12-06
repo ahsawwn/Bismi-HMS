@@ -6,13 +6,13 @@ use crate::models::payment::{MethodTotals, Payment, PaymentFilter, PaymentRow, R
 // There is no delete, and the only update marks a row as reversed. Triggers in
 // 027_payments.sql enforce the same.
 
-const COLUMNS: &str = "p.id, p.charge_id, p.shift_id, s.business_date, p.amount_paise, p.method, \
+pub(crate) const COLUMNS: &str = "p.id, p.charge_id, p.shift_id, s.business_date, p.amount_paise, p.method, \
      p.reference, p.received_at, p.received_by, u.display_name, p.notes, \
      p.reversal_of_payment_id, p.reversed_at, p.reversed_reason";
-const JOINS: &str = "FROM payments p JOIN shifts s ON s.id = p.shift_id \
+pub(crate) const JOINS: &str = "FROM payments p JOIN shifts s ON s.id = p.shift_id \
      LEFT JOIN users u ON u.id = p.received_by";
 
-fn map_row(row: &Row<'_>) -> rusqlite::Result<Payment> {
+pub(crate) fn map_row(row: &Row<'_>) -> rusqlite::Result<Payment> {
     Ok(Payment {
         id: row.get(0)?,
         charge_id: row.get(1)?,

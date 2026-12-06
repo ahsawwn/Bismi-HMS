@@ -61,7 +61,7 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
 
         "create_patient" | "update_patient" | "check_patient_identity"
         | "get_patient_open_visit" | "generate_patient_summary" | "create_visit" | "set_visit_status"
-        | "add_visit_charge" | "record_payment" | "reverse_payment" | "void_visit_charge"
+        | "add_visit_charge" | "record_payment" | "collect_bulk_payments" | "reverse_payment" | "void_visit_charge"
         | "get_payment_preferences" | "generate_raast_qr" | "create_ward" | "update_ward"
         | "create_bed" | "update_bed" | "admit_patient" | "discharge_patient"
         | "transfer_patient" | "get_print_preferences" | "list_pending_iv_recordings"
@@ -77,6 +77,8 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "print_invoice_receipt" | "print_invoice_document" | "global_search"
         | "get_active_shift" | "list_shifts" | "get_charge_state" | "list_charge_payments"
         | "list_visit_payments" | "list_payments" | "get_payments_summary"
+        | "get_patient_billing_summary" | "list_patient_charges" | "list_patient_payments"
+        | "list_outstanding_patients" | "generate_patient_statement_pdf"
         | "get_shift_close_summary" => &FINANCE_ROLES,
         // Non-admins need a reception-issued OTP to close; enforced in shift_service.
         "open_shift" | "close_shift" | "pause_shift" | "resume_shift" | "get_cashier_shift" => &SHIFT_ROLES,

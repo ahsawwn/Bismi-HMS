@@ -195,6 +195,27 @@ docs/architecture.md   detailed rules + full role/command matrix
 - Deletes are admin-only; reception may create/edit its own desk records but never delete
 - Never call `invoke()` directly from a component — always through `shared/lib/api.ts`
 
+## Patient billing
+
+Patient billing page: /patients/:id/billing, bulk pay, split payments FIFO, printable statement.
+
+- **Route.** `patients/:id/:tab?` — every patient tab is in the URL; `billing` is finance roles only
+  (`rolesForPath`, tab hidden without `canViewBilling`). Header "Billing" button shows the outstanding
+  badge; VisitDetail links "View full billing"; `/queue` has the "Outstanding today" card.
+- **Reads** (`FINANCE_ROLES`, no shift): `get_patient_billing_summary`, `list_patient_charges`
+  (status `all|unpaid|partial|paid` — "unpaid" includes part-paid — dates on the visit's business
+  date, `includeVoided`), `list_patient_payments`, `list_outstanding_patients(since)`. A charge on a
+  cancelled visit is reported as `voided`. Billed/paid/outstanding exclude voided charges.
+- **`collect_bulk_payments`** (`DESK_ROLES`): one Immediate transaction; split total must equal the
+  charge total (`BULK_TOTAL_MISMATCH`), each charge at most its balance. Splits are spread oldest
+  charge first (business date, then id); a split spanning two charges becomes two ledger rows.
+  Every row goes through `payment_service::record_in`, so shift, reference and overpayment rules
+  are the same as single collection. `CollectPaymentDialog` is unchanged and still used for one charge.
+- **Statement** (`generate_patient_statement_pdf`, browsers `GET /api/patient-statement/{id}?from=&to=`):
+  Rust `printpdf` (default engine); no hospital header unless `statement.show_hospital_header` is
+  `true`; footer "Statement generated … · Page X of Y" (`PdfReport::page_footers`). There is no pdfme
+  `patient_statement_a4` template yet.
+
 ## Payments
 
 Append-only ledger (`payments`, migration 027). Details in `docs/architecture.md` → Payments.
@@ -468,6 +489,7 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 | Trolley settings + seed button, owner status card | `settings/components/TrolleySettingsCard.tsx`; `pharmacy/trolley/components/TrolleyStatusCard.tsx` on `/owner` |
 | Payments ledger (record, reverse, void, summaries) | `src-tauri/src/services/payment_service.rs`; SQL in `db/repositories/payment_repo.rs` |
 | Raast QR payload + PNG | `src-tauri/src/services/raast_qr.rs` |
+| Patient billing page, bulk/split collect, statement | `src/features/patient-billing/`; `src-tauri/src/services/patient_billing_service.rs` (+ `collect.rs`, `statement.rs`); SQL `db/repositories/patient_billing_repo.rs` |
 | Collect / void / history UI, `/payments` page | `visits/components/CollectPaymentDialog.tsx`; `src/features/payments/` |
 | Finance settings (Raast, wallets, reference rule) | `src/features/settings/components/FinanceSettingsTab.tsx` |
 | Offline strip (NETWORK_ERROR → banner, auto-retry 10s) | `shared/lib/queryClient.ts` + `connectivity.ts`; UI `features/connect/components/OfflineBanner.tsx` mounted in `app/AppShell.tsx` |

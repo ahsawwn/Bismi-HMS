@@ -19,7 +19,7 @@ use crate::services::{
     dashboard_service, doctor_service, expense_service, income_service, invoice_service,
     ipd_service, iv_service, lab_intake_service, lab_service, notification_center_service,
     notification_service, otp_service,
-    owner_service, patient_lookup_service, patient_service, patient_summary_service, payment_service, pdf_save_service, pdf_template_service, pharmacy_service, trolley_service, night_pharmacy_service as night,
+    owner_service, patient_lookup_service, patient_service, patient_summary_service, patient_billing_service, payment_service, pdf_save_service, pdf_template_service, pharmacy_service, trolley_service, night_pharmacy_service as night,
     prescription_service, print_request_service, queue_service, raast_qr, reception_service,
     report_service,
     roster_service,
@@ -800,6 +800,32 @@ pub fn call(
             &user.username,
         )),
         "get_charge_state" => ok(payment_service::get_charge_state(db, arg_i64(&args, "id")?)),
+        "collect_bulk_payments" => ok(patient_billing_service::collect_bulk_payments(
+            db,
+            parse(&args)?,
+            &user.username,
+        )),
+        "get_patient_billing_summary" => ok(patient_billing_service::get_summary(
+            db,
+            arg_i64(&args, "patient_id")?,
+        )),
+        "list_patient_charges" => ok(patient_billing_service::list_charges(
+            db,
+            arg_i64(&args, "patient_id")?,
+            parse(&args)?,
+        )),
+        "list_patient_payments" => ok(patient_billing_service::list_payments(
+            db,
+            arg_i64(&args, "patient_id")?,
+        )),
+        "list_outstanding_patients" => ok(patient_billing_service::list_outstanding_patients(
+            db,
+            arg_optional_string(&args, "since")?,
+        )),
+        // Browsers download it from `/patient-statement` instead.
+        "generate_patient_statement_pdf" => {
+            ok(patient_billing_service::statement_pdf(db, parse(&args)?))
+        }
         "list_charge_payments" => ok(payment_service::payments_for_charge_history(
             db,
             arg_i64(&args, "id")?,

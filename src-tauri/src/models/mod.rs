@@ -14,6 +14,7 @@ pub mod lab_intake;
 pub mod notification;
 pub mod owner;
 pub mod patient;
+pub mod patient_billing;
 pub mod payment;
 pub mod pdf_template;
 pub mod pharmacy;

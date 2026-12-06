@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import { useAuth } from "@/features/auth/providers/AuthProvider";
+import { OutstandingPatientsCard } from "@/features/patient-billing/components/OutstandingPatientsCard";
 import { CashierCard } from "@/features/shifts/components/CashierCard";
 import { NewVisitDialog } from "@/features/visits/components/NewVisitDialog";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
@@ -48,6 +49,7 @@ export default function QueuePage() {
       />
 
       <CashierCard />
+      <OutstandingPatientsCard businessDate={businessDate} />
 
       <Card>
         <CardContent className="space-y-4 pt-5">

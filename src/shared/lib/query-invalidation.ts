@@ -9,6 +9,9 @@ const FINANCIAL_VIEW_QUERY_KEYS = [
   ["visits"],
   ["invoices"],
   ["payments"],
+  ["patient-billing"],
+  // Patient history carries billed/paid/outstanding totals.
+  ["patients"],
   ["income"],
   ["expenses"],
   ["payroll"],

@@ -98,7 +98,7 @@ export const router = createBrowserRouter([
             children: [
               { index: true, element: <VisitsPage /> },
               { path: "patients", element: <PatientsPage /> },
-              { path: "patients/:id", element: <PatientDetailPage /> },
+              { path: "patients/:id/:tab?", element: <PatientDetailPage /> },
               { path: "labs", element: <LabsPage /> },
               { path: "labs/intake", element: <LabIntakePage /> },
               { path: "labs/tests", element: <LabTestsPage /> },

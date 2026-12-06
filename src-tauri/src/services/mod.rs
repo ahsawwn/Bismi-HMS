@@ -32,6 +32,7 @@ pub mod owner_service;
 pub mod patient_lookup_service;
 pub mod patient_service;
 pub mod patient_summary_service;
+pub mod patient_billing_service;
 pub mod payment_service;
 pub mod pdf_open_service;
 pub mod pdf_save_service;
