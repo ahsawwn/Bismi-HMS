@@ -12,6 +12,7 @@ import {
   setupAdminFormSchema,
   type SetupAdminFormValues,
 } from "./schemas/authSchema";
+import { FormMessage } from "@/shared/components/ui/form";
 
 export default function SetupPage() {
   const auth = useAuthStatus();
@@ -63,28 +64,28 @@ export default function SetupPage() {
           <Label htmlFor="setup-username">Username</Label>
           <Input id="setup-username" autoComplete="username" autoFocus {...register("username")} />
           {formState.errors.username && (
-            <p role="alert" className="mt-1.5 text-sm text-destructive">{formState.errors.username.message}</p>
+            <FormMessage>{formState.errors.username.message}</FormMessage>
           )}
         </div>
         <div className="space-y-2">
           <Label htmlFor="setup-name">Full name</Label>
           <Input id="setup-name" autoComplete="name" {...register("fullName")} />
           {formState.errors.fullName && (
-            <p role="alert" className="mt-1.5 text-sm text-destructive">{formState.errors.fullName.message}</p>
+            <FormMessage>{formState.errors.fullName.message}</FormMessage>
           )}
         </div>
         <div className="space-y-2">
           <Label htmlFor="setup-password">Password (min. 8 characters)</Label>
           <Input id="setup-password" type="password" autoComplete="new-password" {...register("password")} />
           {formState.errors.password && (
-            <p role="alert" className="mt-1.5 text-sm text-destructive">{formState.errors.password.message}</p>
+            <FormMessage>{formState.errors.password.message}</FormMessage>
           )}
         </div>
         <div className="space-y-2">
           <Label htmlFor="setup-confirm">Confirm password</Label>
           <Input id="setup-confirm" type="password" autoComplete="new-password" {...register("confirmPassword")} />
           {formState.errors.confirmPassword && (
-            <p role="alert" className="mt-1.5 text-sm text-destructive">{formState.errors.confirmPassword.message}</p>
+            <FormMessage>{formState.errors.confirmPassword.message}</FormMessage>
           )}
         </div>
         <Button type="submit" className="w-full" loading={setup.isPending}>

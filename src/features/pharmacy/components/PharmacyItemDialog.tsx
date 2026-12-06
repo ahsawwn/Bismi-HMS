@@ -8,6 +8,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -15,6 +16,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/shared/components/ui/dialog";
+import { FormErrorBanner } from "@/shared/components/ui/form";
+import { useDirtyGuard } from "@/shared/hooks/useDirtyGuard";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { ControlledMoneyInput } from "@/shared/components/ui/money-input";
@@ -119,105 +122,113 @@ export function PharmacyItemDialog({
     }
   });
 
+  const guard = useDirtyGuard(form, () => handleOpenChange(false));
+
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      {controlledOpen === undefined && (
-        <DialogTrigger asChild>
-          <Button size="sm">
-            <Plus /> New item
-          </Button>
-        </DialogTrigger>
-      )}
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{item ? "Edit pharmacy item" : "Add pharmacy item"}</DialogTitle>
-          <DialogDescription>
-            Opening stock sets the starting quantity. Later changes use stock movements.
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={onSubmit} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="pharm-name">Name</Label>
-              <Input id="pharm-name" {...form.register("name")} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="pharm-unit">Unit</Label>
-              <Input id="pharm-unit" {...form.register("unit")} />
-            </div>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="pharm-form">Form</Label>
-              <Input id="pharm-form" placeholder="Tablet, syrup…" {...form.register("form", { setValueAs: emptyToNull })} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="pharm-strength">Strength</Label>
-              <Input id="pharm-strength" placeholder="500 mg" {...form.register("strength", { setValueAs: emptyToNull })} />
-            </div>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label>Purchase price</Label>
-              <Controller
-                control={form.control}
-                name="purchasePricePaise"
-                render={({ field }) => <ControlledMoneyInput value={field.value} onChange={field.onChange} />}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Sale price</Label>
-              <Controller
-                control={form.control}
-                name="salePricePaise"
-                render={({ field }) => <ControlledMoneyInput value={field.value} onChange={field.onChange} />}
-              />
-            </div>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="pharm-stock">{item ? "Current stock" : "Opening stock"}</Label>
-              <Input
-                id="pharm-stock"
-                type="number"
-                min={0}
-                {...form.register("openingStock", { setValueAs: numberValue })}
-                disabled={Boolean(item)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="pharm-reorder">Reorder level</Label>
-              <Input id="pharm-reorder" type="number" min={0} {...form.register("reorderLevel", { setValueAs: numberValue })} />
-            </div>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="pharm-batch">Batch number</Label>
-              <Input id="pharm-batch" {...form.register("batchNo", { setValueAs: emptyToNull })} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="pharm-expiry">Expiry date</Label>
-              <ControlledDatePicker id="pharm-expiry" control={form.control} name="expiryOn" yearDropdown clearable />
-            </div>
-          </div>
-          {item && (
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="pharm-active"
-                checked={form.watch("active")}
-                onCheckedChange={(checked) => form.setValue("active", checked === true)}
-              />
-              <Label htmlFor="pharm-active">Available for sales</Label>
-            </div>
-          )}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
-            <Button type="submit" loading={create.isPending || update.isPending}>
-              {create.isPending || update.isPending ? "Saving…" : "Save item"}
+    <>
+      <Dialog open={open} onOpenChange={(next) => (next ? handleOpenChange(true) : guard.requestClose())}>
+        {controlledOpen === undefined && (
+          <DialogTrigger asChild>
+            <Button size="sm">
+              <Plus /> New item
             </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+          </DialogTrigger>
+        )}
+        <DialogContent {...guard.contentProps}>
+          <DialogHeader>
+            <DialogTitle>{item ? "Edit pharmacy item" : "Add pharmacy item"}</DialogTitle>
+            <DialogDescription>
+              Opening stock sets the starting quantity. Later changes use stock movements.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={onSubmit}>
+            <DialogBody>
+              <FormErrorBanner mutation={[create, update]} />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="pharm-name">Name</Label>
+                  <Input id="pharm-name" {...form.register("name")} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="pharm-unit">Unit</Label>
+                  <Input id="pharm-unit" {...form.register("unit")} />
+                </div>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="pharm-form">Form</Label>
+                  <Input id="pharm-form" placeholder="Tablet, syrup…" {...form.register("form", { setValueAs: emptyToNull })} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="pharm-strength">Strength</Label>
+                  <Input id="pharm-strength" placeholder="500 mg" {...form.register("strength", { setValueAs: emptyToNull })} />
+                </div>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label>Purchase price</Label>
+                  <Controller
+                    control={form.control}
+                    name="purchasePricePaise"
+                    render={({ field }) => <ControlledMoneyInput value={field.value} onChange={field.onChange} />}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Sale price</Label>
+                  <Controller
+                    control={form.control}
+                    name="salePricePaise"
+                    render={({ field }) => <ControlledMoneyInput value={field.value} onChange={field.onChange} />}
+                  />
+                </div>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="pharm-stock">{item ? "Current stock" : "Opening stock"}</Label>
+                  <Input
+                    id="pharm-stock"
+                    type="number"
+                    min={0}
+                    {...form.register("openingStock", { setValueAs: numberValue })}
+                    disabled={Boolean(item)}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="pharm-reorder">Reorder level</Label>
+                  <Input id="pharm-reorder" type="number" min={0} {...form.register("reorderLevel", { setValueAs: numberValue })} />
+                </div>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="pharm-batch">Batch number</Label>
+                  <Input id="pharm-batch" {...form.register("batchNo", { setValueAs: emptyToNull })} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="pharm-expiry">Expiry date</Label>
+                  <ControlledDatePicker id="pharm-expiry" control={form.control} name="expiryOn" yearDropdown clearable />
+                </div>
+              </div>
+              {item && (
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id="pharm-active"
+                    checked={form.watch("active")}
+                    onCheckedChange={(checked) => form.setValue("active", checked === true)}
+                  />
+                  <Label htmlFor="pharm-active">Available for sales</Label>
+                </div>
+              )}
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={guard.requestClose}>Cancel</Button>
+              <Button type="submit" loading={create.isPending || update.isPending}>
+                {create.isPending || update.isPending ? "Saving…" : "Save item"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+      {guard.confirm}
+    </>
   );
 }

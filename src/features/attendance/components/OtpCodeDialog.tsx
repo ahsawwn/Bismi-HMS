@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -34,31 +35,33 @@ export function OtpCodeDialog({ otp, staffName, onOpenChange }: OtpCodeDialogPro
 
   return (
     <Dialog open={otp !== null} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
+      <DialogContent size="confirm">
         <DialogHeader>
           <DialogTitle>Shift-close code</DialogTitle>
           <DialogDescription>
             For {staffName}. Works once, and only for them.
           </DialogDescription>
         </DialogHeader>
-        {otp && (
-          <div className="flex flex-col items-center gap-2 py-2">
-            <output
-              aria-label={`Code ${otp.code.split("").join(" ")}`}
-              className="tabular select-all rounded-lg border bg-muted px-5 py-3 font-mono text-4xl font-semibold tracking-[0.3em]"
-            >
-              {otp.code}
-            </output>
-            <p className="text-sm text-muted-foreground">
-              Expires at <span className="tabular">{formatClock(otp.expiresAt)}</span>
-            </p>
-          </div>
-        )}
+        <DialogBody>
+          {otp && (
+            <div className="flex flex-col items-center gap-2 py-2">
+              <output
+                aria-label={`Code ${otp.code.split("").join(" ")}`}
+                className="tabular select-all rounded-lg border bg-muted px-5 py-3 font-mono text-4xl font-semibold tracking-[0.3em]"
+              >
+                {otp.code}
+              </output>
+              <p className="text-sm text-muted-foreground">
+                Expires at <span className="tabular">{formatClock(otp.expiresAt)}</span>
+              </p>
+            </div>
+          )}
+        </DialogBody>
         <DialogFooter>
-          <Button variant="outline" className="h-11" onClick={() => void copy()}>
+          <Button variant="outline" className="pointer-coarse:h-11" onClick={() => void copy()}>
             <Copy aria-hidden="true" /> Copy code
           </Button>
-          <Button className="h-11" onClick={() => onOpenChange(false)}>
+          <Button className="pointer-coarse:h-11" onClick={() => onOpenChange(false)}>
             Done
           </Button>
         </DialogFooter>

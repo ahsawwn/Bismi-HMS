@@ -8,6 +8,7 @@ import {
 import type { PrintingFormValues, SettingsMap } from "../schemas/settingsSchema";
 import { SettingToggle } from "./SettingToggle";
 import { ThermalReceiptPreview } from "./ThermalReceiptPreview";
+import { FormMessage } from "@/shared/components/ui/form";
 
 interface Props {
   form: UseFormReturn<PrintingFormValues>;
@@ -82,9 +83,9 @@ export function ThermalReceiptSettings({ form, settings }: Props) {
             {...form.register("thermalLineGapDots", { valueAsNumber: true })}
           />
           {form.formState.errors.thermalLineGapDots && (
-            <p className="mt-1.5 text-sm text-destructive">
+            <FormMessage>
               {form.formState.errors.thermalLineGapDots.message}
-            </p>
+            </FormMessage>
           )}
           <p className="text-xs text-muted-foreground">0 is tight; 4 gives a small readable gap.</p>
         </div>
@@ -92,9 +93,9 @@ export function ThermalReceiptSettings({ form, settings }: Props) {
           <Label htmlFor="thermal-footer">80mm receipt footer</Label>
           <Input id="thermal-footer" {...form.register("thermalFooterMessage")} />
           {form.formState.errors.thermalFooterMessage && (
-            <p className="mt-1.5 text-sm text-destructive">
+            <FormMessage>
               {form.formState.errors.thermalFooterMessage.message}
-            </p>
+            </FormMessage>
           )}
         </div>
       </div>

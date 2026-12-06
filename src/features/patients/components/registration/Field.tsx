@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { Label } from "@/shared/components/ui/label";
+import { FormLabel, FormMessage } from "@/shared/components/ui/form";
 import { cn } from "@/shared/lib/utils";
 
 /** Label above, error below. */
@@ -21,16 +21,11 @@ export function Field({
 }) {
   return (
     <div className={cn("flex min-w-0 flex-col gap-1.5", className)}>
-      <Label htmlFor={htmlFor}>
+      <FormLabel htmlFor={htmlFor} required={required}>
         {label}
-        {required && <span className="text-destructive">*</span>}
-      </Label>
+      </FormLabel>
       {children}
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      <FormMessage className="mt-0" message={error} />
     </div>
   );
 }

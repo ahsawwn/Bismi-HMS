@@ -8,7 +8,8 @@ import { toast } from "sonner";
 import { useStaff } from "@/features/staff/hooks/useStaff";
 import type { Staff } from "@/features/staff/schemas/staffSchema";
 import { Button } from "@/shared/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/components/ui/dialog";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/components/ui/dialog";
+import { useDirtyGuard } from "@/shared/hooks/useDirtyGuard";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { MoneyInput, moneyInputOptions } from "@/shared/components/ui/money-input";
@@ -21,10 +22,8 @@ import {
   PAYMENT_METHODS,
   type CreateSalaryPaymentInput,
 } from "../schemas/payrollSchema";
+import { FieldError, FormErrorBanner } from "@/shared/components/ui/form";
 
-function FieldError({ message }: { message?: string }) {
-  return message ? <p role="alert" className="mt-1.5 text-sm text-destructive">{message}</p> : null;
-}
 
 const emptyToNull = (value: unknown) => (value === "" || value === null || value === undefined ? null : String(value));
 
@@ -71,90 +70,98 @@ export function AddPaymentDialog({ month }: { month: string }) {
     form.setValue("amountPaise", member.monthlySalaryPaise, { shouldValidate: true });
   }
 
+  const guard = useDirtyGuard(form, () => handleOpenChange(false));
+
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
-        <Button size="sm"><Plus /> Record payment</Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Record salary payment</DialogTitle>
-          <DialogDescription>
-            Payroll for {formatMonth(month)}. One payment per staff member per month.
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={onSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="payment-staff">Staff member</Label>
-            <Controller
-              control={form.control}
-              name="staffId"
-              render={({ field }) => (
-                <Select
-                  value={field.value ? String(field.value) : ""}
-                  onValueChange={(value) => {
-                    const member = activeStaff.find((item) => item.id === Number(value));
-                    if (member) selectStaff(member);
-                  }}
-                >
-                  <SelectTrigger id="payment-staff"><SelectValue placeholder="Select staff" /></SelectTrigger>
-                  <SelectContent>
-                    {activeStaff.map((member) => (
-                      <SelectItem key={member.id} value={String(member.id)}>
-                        {member.name} · {member.role}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-            <FieldError message={form.formState.errors.staffId?.message} />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="payment-amount">Amount (PKR)</Label>
-              <MoneyInput id="payment-amount" {...form.register("amountPaise", moneyInputOptions())} />
-              <FieldError message={form.formState.errors.amountPaise?.message} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="payment-date">Paid on</Label>
-              <ControlledDatePicker id="payment-date" control={form.control} name="paidOn" empty="" />
-              <FieldError message={form.formState.errors.paidOn?.message} />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="payment-method">Payment method</Label>
-            <Controller
-              control={form.control}
-              name="paymentMethod"
-              render={({ field }) => (
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger id="payment-method"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {PAYMENT_METHODS.map((method) => (
-                      <SelectItem key={method} value={method}>
-                        {method.charAt(0).toUpperCase() + method.slice(1)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-            <FieldError message={form.formState.errors.paymentMethod?.message} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="payment-notes">Notes (optional)</Label>
-            <Input id="payment-notes" {...form.register("notes", { setValueAs: emptyToNull })} />
-            <FieldError message={form.formState.errors.notes?.message} />
-          </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
-            <Button type="submit" loading={createPayment.isPending}>
-              {createPayment.isPending ? "Saving…" : "Record payment"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <>
+      <Dialog open={open} onOpenChange={(next) => (next ? handleOpenChange(true) : guard.requestClose())}>
+        <DialogTrigger asChild>
+          <Button size="sm"><Plus /> Record payment</Button>
+        </DialogTrigger>
+        <DialogContent {...guard.contentProps}>
+          <DialogHeader>
+            <DialogTitle>Record salary payment</DialogTitle>
+            <DialogDescription>
+              Payroll for {formatMonth(month)}. One payment per staff member per month.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={onSubmit}>
+            <DialogBody>
+              <FormErrorBanner mutation={createPayment} />
+              <div className="space-y-2">
+                <Label htmlFor="payment-staff">Staff member</Label>
+                <Controller
+                  control={form.control}
+                  name="staffId"
+                  render={({ field }) => (
+                    <Select
+                      value={field.value ? String(field.value) : ""}
+                      onValueChange={(value) => {
+                        const member = activeStaff.find((item) => item.id === Number(value));
+                        if (member) selectStaff(member);
+                      }}
+                    >
+                      <SelectTrigger id="payment-staff"><SelectValue placeholder="Select staff" /></SelectTrigger>
+                      <SelectContent>
+                        {activeStaff.map((member) => (
+                          <SelectItem key={member.id} value={String(member.id)}>
+                            {member.name} · {member.role}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <FieldError message={form.formState.errors.staffId?.message} />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="payment-amount">Amount (PKR)</Label>
+                  <MoneyInput id="payment-amount" {...form.register("amountPaise", moneyInputOptions())} />
+                  <FieldError message={form.formState.errors.amountPaise?.message} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="payment-date">Paid on</Label>
+                  <ControlledDatePicker id="payment-date" control={form.control} name="paidOn" empty="" />
+                  <FieldError message={form.formState.errors.paidOn?.message} />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="payment-method">Payment method</Label>
+                <Controller
+                  control={form.control}
+                  name="paymentMethod"
+                  render={({ field }) => (
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <SelectTrigger id="payment-method"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {PAYMENT_METHODS.map((method) => (
+                          <SelectItem key={method} value={method}>
+                            {method.charAt(0).toUpperCase() + method.slice(1)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <FieldError message={form.formState.errors.paymentMethod?.message} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="payment-notes">Notes (optional)</Label>
+                <Input id="payment-notes" {...form.register("notes", { setValueAs: emptyToNull })} />
+                <FieldError message={form.formState.errors.notes?.message} />
+              </div>
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={guard.requestClose}>Cancel</Button>
+              <Button type="submit" loading={createPayment.isPending}>
+                {createPayment.isPending ? "Saving…" : "Record payment"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+      {guard.confirm}
+    </>
   );
 }

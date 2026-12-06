@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -18,6 +19,7 @@ import { useGuardedClose } from "@/shared/hooks/useGuardedClose";
 import { useCallStaff } from "../hooks/useNotificationCenter";
 import { callStaffFormSchema, type CallStaffFormInput } from "../schemas/notificationCenterSchema";
 import { CallTargetSelect } from "./CallTargetSelect";
+import { FormMessage, FormErrorBanner } from "@/shared/components/ui/form";
 
 const QUICK_MESSAGES = ["Come to room 3", "Patient ready for labs", "Need help with IV"];
 
@@ -64,66 +66,69 @@ export function CallStaffDialog({ open, onOpenChange, visitId }: CallStaffDialog
   return (
     <>
       <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : guard.requestClose())}>
-        <DialogContent className="sm:max-w-md" {...guard.contentProps}>
-          <form onSubmit={onSubmit} className="flex flex-col gap-4">
+        <DialogContent size="sm" {...guard.contentProps}>
+          <form onSubmit={onSubmit}>
             <DialogHeader>
               <DialogTitle>Call staff</DialogTitle>
               <DialogDescription>They get an instant notification on their screen.</DialogDescription>
             </DialogHeader>
-            <Controller
-              control={form.control}
-              name="targetUserId"
-              render={({ field, fieldState }) => (
-                <CallTargetSelect
-                  enabled={open}
-                  value={field.value}
-                  onChange={field.onChange}
-                  error={fieldState.error?.message}
-                />
-              )}
-            />
-            <div className="flex flex-col gap-1.5">
-              <Label>Message</Label>
-              <div className="flex flex-wrap gap-2">
-                {QUICK_MESSAGES.map((text) => (
+            <DialogBody>
+              <FormErrorBanner mutation={callStaff} />
+              <Controller
+                control={form.control}
+                name="targetUserId"
+                render={({ field, fieldState }) => (
+                  <CallTargetSelect
+                    enabled={open}
+                    value={field.value}
+                    onChange={field.onChange}
+                    error={fieldState.error?.message}
+                  />
+                )}
+              />
+              <div className="flex flex-col gap-1.5">
+                <Label>Message</Label>
+                <div className="flex flex-wrap gap-2">
+                  {QUICK_MESSAGES.map((text) => (
+                    <Button
+                      key={text}
+                      type="button"
+                      size="sm"
+                      variant={!custom && message === text ? "default" : "outline"}
+                      onClick={() => pickQuick(text)}
+                    >
+                      {text}
+                    </Button>
+                  ))}
                   <Button
-                    key={text}
                     type="button"
                     size="sm"
-                    variant={!custom && message === text ? "default" : "outline"}
-                    onClick={() => pickQuick(text)}
+                    variant={custom ? "default" : "outline"}
+                    onClick={() => pickQuick(null)}
                   >
-                    {text}
+                    Custom…
                   </Button>
-                ))}
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={custom ? "default" : "outline"}
-                  onClick={() => pickQuick(null)}
-                >
-                  Custom…
-                </Button>
+                </div>
+                {custom && (
+                  <Textarea
+                    aria-label="Custom message"
+                    rows={3}
+                    maxLength={200}
+                    autoFocus
+                    placeholder="Type a short message"
+                    {...form.register("message")}
+                  />
+                )}
+                {form.formState.errors.message && (
+                  <FormMessage>{form.formState.errors.message.message}</FormMessage>
+                )}
               </div>
-              {custom && (
-                <Textarea
-                  aria-label="Custom message"
-                  rows={3}
-                  maxLength={200}
-                  autoFocus
-                  placeholder="Type a short message"
-                  {...form.register("message")}
-                />
-              )}
-              {form.formState.errors.message && (
-                <p className="mt-1.5 text-sm text-destructive">{form.formState.errors.message.message}</p>
-              )}
-            </div>
+            </DialogBody>
             <DialogFooter>
-              <Button type="button" variant="outline" className="h-11" onClick={guard.requestClose}>
+              <Button type="button" variant="outline" className="pointer-coarse:h-11" onClick={guard.requestClose}>
                 Cancel
               </Button>
-              <Button type="submit" className="h-11" loading={callStaff.isPending}>
+              <Button type="submit" className="pointer-coarse:h-11" loading={callStaff.isPending}>
                 {callStaff.isPending ? "Sending…" : "Send"}
               </Button>
             </DialogFooter>

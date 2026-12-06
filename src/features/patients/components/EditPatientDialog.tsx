@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { hasCapability } from "@/features/auth/lib/permissions";
 import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { Button } from "@/shared/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
+import { FormErrorBanner } from "@/shared/components/ui/form";
 import { useGuardedClose } from "@/shared/hooks/useGuardedClose";
 import { useIdentityGuard } from "../hooks/useIdentityGuard";
 import { useUpdatePatient } from "../hooks/usePatients";
@@ -72,7 +73,7 @@ export function EditPatientDialog({
   return (
     <>
       <Dialog open onOpenChange={(next) => !next && close.requestClose()}>
-        <DialogContent size="form" {...close.contentProps}>
+        <DialogContent {...close.contentProps}>
           <DialogHeader>
             <DialogTitle>Edit patient</DialogTitle>
             <DialogDescription>
@@ -80,15 +81,18 @@ export function EditPatientDialog({
             </DialogDescription>
           </DialogHeader>
           <FormProvider {...form}>
-            <form onSubmit={onSubmit} className="space-y-4" noValidate>
-              <EditCnicFields
-                patient={patient}
-                editable={changingCnic}
-                onChange={isAdmin ? () => setChangingCnic(true) : undefined}
-              />
-              <PersonFields isNew={false} />
-              <MedicalFields />
-              <IdentityNotice guard={guard} />
+            <form onSubmit={onSubmit} noValidate>
+              <DialogBody>
+                <FormErrorBanner mutation={updatePatient} />
+                <EditCnicFields
+                  patient={patient}
+                  editable={changingCnic}
+                  onChange={isAdmin ? () => setChangingCnic(true) : undefined}
+                />
+                <PersonFields isNew={false} />
+                <MedicalFields />
+                <IdentityNotice guard={guard} />
+              </DialogBody>
               <DialogFooter>
                 <Button type="button" variant="outline" onClick={close.requestClose}>
                   Cancel

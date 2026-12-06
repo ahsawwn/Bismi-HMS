@@ -104,7 +104,7 @@ export function BackupPanel() {
           <AlertDialogFooter>
             <AlertDialogCancel disabled={restore.isPending}>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="bg-destructive text-white hover:bg-destructive/90"
+              variant="destructive"
               disabled={restore.isPending}
               onClick={(event) => {
                 event.preventDefault();

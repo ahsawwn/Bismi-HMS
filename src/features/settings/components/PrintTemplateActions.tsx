@@ -62,6 +62,7 @@ export function PrintTemplateActions({ template }: { template: PdfTemplate }) {
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
+              variant="destructive"
               disabled={reset.isPending}
               onClick={() =>
                 reset.mutate(template.kind, {

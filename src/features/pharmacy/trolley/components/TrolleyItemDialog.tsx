@@ -7,12 +7,14 @@ import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/shared/components/ui/dialog";
+import { FormErrorBanner } from "@/shared/components/ui/form";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
@@ -78,55 +80,58 @@ export function TrolleyItemDialog({
             <DialogTitle>{item ? "Edit trolley item" : "Add trolley item"}</DialogTitle>
             <DialogDescription>Stock is added by restocking from the main pharmacy, never typed in.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={onSubmit} className="space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="grid gap-1.5">
-                <Label htmlFor="trolley-name">Name</Label>
-                <Input id="trolley-name" {...form.register("name")} />
-                <FieldError message={errors.name?.message} />
-              </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor="trolley-generic">Generic name</Label>
-                <Input id="trolley-generic" {...form.register("genericName", { setValueAs: blankToNull })} />
-              </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor="trolley-form">Form</Label>
-                <Controller control={form.control} name="form" render={({ field }) => (
-                  <Select value={field.value ?? "none"} onValueChange={(v) => field.onChange(v === "none" ? null : v)}>
-                    <SelectTrigger id="trolley-form" className="w-full"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="none">Not set</SelectItem>
-                      {TROLLEY_FORMS.map((f) => <SelectItem key={f} value={f} className="capitalize">{f}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                )} />
-              </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor="trolley-strength">Strength</Label>
-                <Input id="trolley-strength" placeholder="1 mg/mL" {...form.register("strength", { setValueAs: blankToNull })} />
-              </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor="trolley-unit">Unit</Label>
-                <Input id="trolley-unit" placeholder="ampoule" {...form.register("unit")} />
-                <FieldError message={errors.unit?.message} />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
+          <form onSubmit={onSubmit}>
+            <DialogBody>
+              <FormErrorBanner mutation={save} />
+              <div className="grid gap-4 sm:grid-cols-2">
                 <div className="grid gap-1.5">
-                  <Label htmlFor="trolley-min">Minimum</Label>
-                  <Input id="trolley-min" type="number" min={0} className="tabular" {...form.register("minQty", { setValueAs: toNumber })} />
+                  <Label htmlFor="trolley-name">Name</Label>
+                  <Input id="trolley-name" {...form.register("name")} />
+                  <FieldError message={errors.name?.message} />
                 </div>
                 <div className="grid gap-1.5">
-                  <Label htmlFor="trolley-max">Par level</Label>
-                  <Input id="trolley-max" type="number" min={1} className="tabular" {...form.register("maxQty", { setValueAs: toNumber })} />
+                  <Label htmlFor="trolley-generic">Generic name</Label>
+                  <Input id="trolley-generic" {...form.register("genericName", { setValueAs: blankToNull })} />
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="trolley-form">Form</Label>
+                  <Controller control={form.control} name="form" render={({ field }) => (
+                    <Select value={field.value ?? "none"} onValueChange={(v) => field.onChange(v === "none" ? null : v)}>
+                      <SelectTrigger id="trolley-form" className="w-full"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="none">Not set</SelectItem>
+                        {TROLLEY_FORMS.map((f) => <SelectItem key={f} value={f} className="capitalize">{f}</SelectItem>)}
+                      </SelectContent>
+                    </Select>
+                  )} />
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="trolley-strength">Strength</Label>
+                  <Input id="trolley-strength" placeholder="1 mg/mL" {...form.register("strength", { setValueAs: blankToNull })} />
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="trolley-unit">Unit</Label>
+                  <Input id="trolley-unit" placeholder="ampoule" {...form.register("unit")} />
+                  <FieldError message={errors.unit?.message} />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="trolley-min">Minimum</Label>
+                    <Input id="trolley-min" type="number" min={0} className="tabular" {...form.register("minQty", { setValueAs: toNumber })} />
+                  </div>
+                  <div className="grid gap-1.5">
+                    <Label htmlFor="trolley-max">Par level</Label>
+                    <Input id="trolley-max" type="number" min={1} className="tabular" {...form.register("maxQty", { setValueAs: toNumber })} />
+                  </div>
                 </div>
               </div>
-            </div>
-            <FieldError message={errors.minQty?.message ?? errors.maxQty?.message} />
-            <div className="flex items-center gap-2">
-              <Checkbox id="trolley-active" checked={form.watch("active")}
-                onCheckedChange={(checked) => form.setValue("active", checked === true, { shouldDirty: true })} />
-              <Label htmlFor="trolley-active">Kept on the trolley</Label>
-            </div>
+              <FieldError message={errors.minQty?.message ?? errors.maxQty?.message} />
+              <div className="flex items-center gap-2">
+                <Checkbox id="trolley-active" checked={form.watch("active")}
+                  onCheckedChange={(checked) => form.setValue("active", checked === true, { shouldDirty: true })} />
+                <Label htmlFor="trolley-active">Kept on the trolley</Label>
+              </div>
+            </DialogBody>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={guard.requestClose}>Cancel</Button>
               <Button type="submit" loading={save.isPending}>Save item</Button>

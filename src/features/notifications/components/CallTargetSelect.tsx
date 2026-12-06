@@ -7,6 +7,7 @@ import {
   SelectValue,
 } from "@/shared/components/ui/select";
 import { useCallTargets } from "../hooks/useNotificationCenter";
+import { FormMessage } from "@/shared/components/ui/form";
 
 interface CallTargetSelectProps {
   enabled: boolean;
@@ -37,8 +38,8 @@ export function CallTargetSelect({ enabled, value, onChange, error }: CallTarget
           ))}
         </SelectContent>
       </Select>
-      {targets.isError && <p className="mt-1.5 text-sm text-destructive">{targets.error.message}</p>}
-      {error && <p className="mt-1.5 text-sm text-destructive">{error}</p>}
+      {targets.isError && <FormMessage>{targets.error.message}</FormMessage>}
+      {error && <FormMessage>{error}</FormMessage>}
     </div>
   );
 }

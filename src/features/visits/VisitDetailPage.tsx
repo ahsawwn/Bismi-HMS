@@ -186,6 +186,7 @@ export default function VisitDetailPage() {
                 <AlertDialogFooter>
                   <AlertDialogCancel>Cancel</AlertDialogCancel>
                   <AlertDialogAction
+                    variant="destructive"
                     onClick={() =>
                       deleteVisit.mutate(visitId, {
                         onSuccess: () => {

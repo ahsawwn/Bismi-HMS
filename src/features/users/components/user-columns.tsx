@@ -46,6 +46,7 @@ function UserRowActions({ user, onEdit, onReset }: RowActionsProps) {
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
               <AlertDialogAction
+                variant="destructive"
                 disabled={deactivate.isPending}
                 onClick={() =>
                   deactivate.mutate(user.id, {

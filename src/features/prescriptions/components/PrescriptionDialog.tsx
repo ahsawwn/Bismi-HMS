@@ -9,8 +9,9 @@ import type { Consultation } from "@/features/consultations/schemas/consultation
 import { useDoctors } from "@/features/doctors/hooks/useDoctors";
 import { Button } from "@/shared/components/ui/button";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
+  Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/shared/components/ui/dialog";
+import { FormErrorBanner } from "@/shared/components/ui/form";
 import { Label } from "@/shared/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import { useGuardedClose } from "@/shared/hooks/useGuardedClose";
@@ -96,45 +97,48 @@ export function PrescriptionDialog({
             </Button>
           </DialogTrigger>
         )}
-        <DialogContent size="form" className="scroll-pb-36 sm:scroll-pb-20" {...guard.contentProps}>
-          <DialogHeader className="px-6 sm:px-0">
+        <DialogContent {...guard.contentProps}>
+          <DialogHeader>
             <DialogTitle>
               {prescription ? "Edit prescription" : "New prescription"}
               {patientName ? ` · ${patientName}` : ""}
             </DialogTitle>
             <DialogDescription>Medicines given during this visit.</DialogDescription>
           </DialogHeader>
-          <form onSubmit={onSubmit} className="space-y-4">
-            <fieldset className="space-y-4" disabled={saving}>
-              {showDoctorPicker && (
-                <div className="flex flex-col gap-1.5">
-                  <Label>Doctor (optional)</Label>
-                  <Controller
-                    control={form.control}
-                    name="doctorId"
-                    render={({ field }) => (
-                      <Select
-                        value={field.value === null ? "none" : String(field.value)}
-                        onValueChange={(value) => field.onChange(value === "none" ? null : Number(value))}
-                      >
-                        <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="none">Not specified</SelectItem>
-                          {(doctors.data ?? []).filter((d) => d.active).map((d) => (
-                            <SelectItem key={d.id} value={String(d.id)}>{d.name}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                </div>
-              )}
-              <PrescriptionNotesFields form={form} consultation={consultNotes} loading={consultation.isPending && consultation.fetchStatus !== "idle"} />
-              <PrescriptionItemsFields form={form} />
-            </fieldset>
-            <DialogFooter className="pb-[max(1rem,env(safe-area-inset-bottom))]">
-              <Button type="button" variant="outline" className="h-11 sm:h-9 sm:pointer-coarse:h-11" onClick={guard.requestClose} disabled={saving}>Cancel</Button>
-              <Button type="submit" className="h-11 sm:h-9 sm:pointer-coarse:h-11" loading={saving}>{saving ? "Saving…" : "Save prescription"}</Button>
+          <form onSubmit={onSubmit}>
+            <DialogBody>
+              <FormErrorBanner mutation={[create, update]} />
+              <fieldset className="space-y-4" disabled={saving}>
+                {showDoctorPicker && (
+                  <div className="flex flex-col gap-1.5">
+                    <Label>Doctor (optional)</Label>
+                    <Controller
+                      control={form.control}
+                      name="doctorId"
+                      render={({ field }) => (
+                        <Select
+                          value={field.value === null ? "none" : String(field.value)}
+                          onValueChange={(value) => field.onChange(value === "none" ? null : Number(value))}
+                        >
+                          <SelectTrigger><SelectValue placeholder="Select" /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="none">Not specified</SelectItem>
+                            {(doctors.data ?? []).filter((d) => d.active).map((d) => (
+                              <SelectItem key={d.id} value={String(d.id)}>{d.name}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
+                  </div>
+                )}
+                <PrescriptionNotesFields form={form} consultation={consultNotes} loading={consultation.isPending && consultation.fetchStatus !== "idle"} />
+                <PrescriptionItemsFields form={form} />
+              </fieldset>
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" variant="outline" className="pointer-coarse:h-11" onClick={guard.requestClose} disabled={saving}>Cancel</Button>
+              <Button type="submit" className="pointer-coarse:h-11" loading={saving}>{saving ? "Saving…" : "Save prescription"}</Button>
             </DialogFooter>
           </form>
         </DialogContent>

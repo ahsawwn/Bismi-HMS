@@ -1,5 +1,6 @@
 import { Label } from "@/shared/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
+import { FormMessage } from "@/shared/components/ui/form";
 
 interface LinkedSelectProps {
   label: string;
@@ -36,7 +37,7 @@ export function LinkedSelect({
           ))}
         </SelectContent>
       </Select>
-      {error && <p role="alert" className="mt-1.5 text-sm text-destructive">{error}</p>}
+      {error && <FormMessage>{error}</FormMessage>}
     </div>
   );
 }

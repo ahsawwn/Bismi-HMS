@@ -10,6 +10,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -17,6 +18,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/shared/components/ui/dialog";
+import { FormErrorBanner } from "@/shared/components/ui/form";
+import { useDirtyGuard } from "@/shared/hooks/useDirtyGuard";
 import { Label } from "@/shared/components/ui/label";
 import { useCreateLabProfile, useLabTests, useUpdateLabProfile } from "../hooks/useLabs";
 import { emptyProfileForm, formToProfilePayload, profileToForm } from "../lib/lab-profile-form";
@@ -88,59 +91,67 @@ export function LabProfileDialog({
 
   const saving = create.isPending || update.isPending;
 
+  const guard = useDirtyGuard(form, () => handleOpenChange(false));
+
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      {controlledOpen === undefined && (
-        <DialogTrigger asChild>
-          <Button size="sm" variant={profile ? "ghost" : "default"}>
-            {profile ? "Edit" : <><Layers3 /> New profile</>}
-          </Button>
-        </DialogTrigger>
-      )}
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle>{profile ? "Edit lab profile" : "Add lab profile"}</DialogTitle>
-          <DialogDescription>
-            A profile bundles several tests so they can be ordered together.
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={onSubmit} className="space-y-5">
-          <ProfileBasicFields form={form} />
-          <ProfileTestPicker
-            tests={tests}
-            selectedIds={testIds}
-            onChange={(ids) => form.setValue("testIds", ids, { shouldValidate: form.formState.isSubmitted })}
-            showPrices={canViewBilling}
-            error={Boolean(form.formState.errors.testIds)}
-          />
-          {canViewBilling && (
-            <ProfilePricing
-              testsSumPaise={testsSumPaise}
-              pricePaise={form.watch("pricePaise")}
-              onPriceChange={(paise) => form.setValue("pricePaise", paise)}
-              canSetPrice={canSetPrice}
-            />
-          )}
-          {profile && (
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="profile-active"
-                checked={form.watch("active")}
-                onCheckedChange={(checked) => form.setValue("active", checked === true)}
+    <>
+      <Dialog open={open} onOpenChange={(next) => (next ? handleOpenChange(true) : guard.requestClose())}>
+        {controlledOpen === undefined && (
+          <DialogTrigger asChild>
+            <Button size="sm" variant={profile ? "ghost" : "default"}>
+              {profile ? "Edit" : <><Layers3 /> New profile</>}
+            </Button>
+          </DialogTrigger>
+        )}
+        <DialogContent {...guard.contentProps}>
+          <DialogHeader>
+            <DialogTitle>{profile ? "Edit lab profile" : "Add lab profile"}</DialogTitle>
+            <DialogDescription>
+              A profile bundles several tests so they can be ordered together.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={onSubmit}>
+            <DialogBody className="space-y-5">
+              <FormErrorBanner mutation={[create, update]} />
+              <ProfileBasicFields form={form} />
+              <ProfileTestPicker
+                tests={tests}
+                selectedIds={testIds}
+                onChange={(ids) => form.setValue("testIds", ids, { shouldValidate: form.formState.isSubmitted })}
+                showPrices={canViewBilling}
+                error={Boolean(form.formState.errors.testIds)}
               />
-              <Label htmlFor="profile-active">Available for new orders</Label>
-            </div>
-          )}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" loading={saving}>
-              {saving ? "Saving…" : "Save profile"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+              {canViewBilling && (
+                <ProfilePricing
+                  testsSumPaise={testsSumPaise}
+                  pricePaise={form.watch("pricePaise")}
+                  onPriceChange={(paise) => form.setValue("pricePaise", paise)}
+                  canSetPrice={canSetPrice}
+                />
+              )}
+              {profile && (
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id="profile-active"
+                    checked={form.watch("active")}
+                    onCheckedChange={(checked) => form.setValue("active", checked === true)}
+                  />
+                  <Label htmlFor="profile-active">Available for new orders</Label>
+                </div>
+              )}
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={guard.requestClose}>
+                Cancel
+              </Button>
+              <Button type="submit" loading={saving}>
+                {saving ? "Saving…" : "Save profile"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+      {guard.confirm}
+    </>
   );
 }

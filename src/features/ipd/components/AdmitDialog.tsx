@@ -11,6 +11,7 @@ import { useVisits } from "@/features/visits/hooks/useVisits";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -18,6 +19,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/shared/components/ui/dialog";
+import { FormErrorBanner } from "@/shared/components/ui/form";
+import { useDirtyGuard } from "@/shared/hooks/useDirtyGuard";
 import { Label } from "@/shared/components/ui/label";
 import {
   Select,
@@ -71,111 +74,119 @@ export function AdmitDialog({ beds }: { beds: Bed[] }) {
     });
   });
 
+  const guard = useDirtyGuard(form, () => handleOpenChange(false));
+
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
-        <Button size="sm" disabled={availableBeds.length === 0}><Plus /> Admit patient</Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Admit patient</DialogTitle>
-          <DialogDescription>
-            Assign an available bed. The bed's daily rate is fixed on the stay unless overridden.
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={onSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label>Patient</Label>
-            <PatientPicker
-              value={patient}
-              onChange={(next) => {
-                setPatient(next);
-                form.setValue("patientId", next?.id ?? 0);
-                form.setValue("visitId", null);
-              }}
-            />
-            <FieldError message={form.formState.errors.patientId?.message} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="admit-bed">Bed</Label>
-            <Controller
-              control={form.control}
-              name="bedId"
-              render={({ field }) => (
-                <Select value={field.value ? String(field.value) : ""} onValueChange={(value) => field.onChange(Number(value))}>
-                  <SelectTrigger id="admit-bed"><SelectValue placeholder="Select bed" /></SelectTrigger>
-                  <SelectContent>
-                    {availableBeds.map((bed) => (
-                      <SelectItem key={bed.id} value={String(bed.id)}>
-                        {bed.wardName} · {bed.bedNumber}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-            <FieldError message={form.formState.errors.bedId?.message} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="admit-doctor">Admitting doctor (optional)</Label>
-            <Controller
-              control={form.control}
-              name="doctorId"
-              render={({ field }) => (
-                <Select
-                  value={field.value === null ? NONE : String(field.value)}
-                  onValueChange={(value) => field.onChange(value === NONE ? null : Number(value))}
-                >
-                  <SelectTrigger id="admit-doctor"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE}>None</SelectItem>
-                    {doctors.data
-                      ?.filter((doctor) => doctor.active)
-                      .map((doctor) => (
-                        <SelectItem key={doctor.id} value={String(doctor.id)}>{doctor.name}</SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="admit-visit">Linked visit (optional)</Label>
-            <Controller
-              control={form.control}
-              name="visitId"
-              render={({ field }) => (
-                <Select
-                  value={field.value === null ? NONE : String(field.value)}
-                  onValueChange={(value) => field.onChange(value === NONE ? null : Number(value))}
-                >
-                  <SelectTrigger id="admit-visit"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={NONE}>None</SelectItem>
-                    {visits.data
-                      ?.filter((visit) => visit.patientId === patient?.id)
-                      .map((visit) => (
-                        <SelectItem key={visit.id} value={String(visit.id)}>
-                          Visit #{visit.id} · {new Date(visit.createdAt).toLocaleDateString()}
-                        </SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
-              )}
-            />
-          </div>
-          <NullableTextarea
-            id="admit-notes"
-            control={form.control}
-            name="notes"
-            label="Admission notes (optional)"
-          />
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
-            <Button type="submit" loading={admit.isPending}>{admit.isPending ? "Admitting…" : "Admit"}</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <>
+      <Dialog open={open} onOpenChange={(next) => (next ? handleOpenChange(true) : guard.requestClose())}>
+        <DialogTrigger asChild>
+          <Button size="sm" disabled={availableBeds.length === 0}><Plus /> Admit patient</Button>
+        </DialogTrigger>
+        <DialogContent {...guard.contentProps}>
+          <DialogHeader>
+            <DialogTitle>Admit patient</DialogTitle>
+            <DialogDescription>
+              Assign an available bed. The bed's daily rate is fixed on the stay unless overridden.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={onSubmit}>
+            <DialogBody>
+              <FormErrorBanner mutation={admit} />
+              <div className="space-y-2">
+                <Label>Patient</Label>
+                <PatientPicker
+                  value={patient}
+                  onChange={(next) => {
+                    setPatient(next);
+                    form.setValue("patientId", next?.id ?? 0);
+                    form.setValue("visitId", null);
+                  }}
+                />
+                <FieldError message={form.formState.errors.patientId?.message} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="admit-bed">Bed</Label>
+                <Controller
+                  control={form.control}
+                  name="bedId"
+                  render={({ field }) => (
+                    <Select value={field.value ? String(field.value) : ""} onValueChange={(value) => field.onChange(Number(value))}>
+                      <SelectTrigger id="admit-bed"><SelectValue placeholder="Select bed" /></SelectTrigger>
+                      <SelectContent>
+                        {availableBeds.map((bed) => (
+                          <SelectItem key={bed.id} value={String(bed.id)}>
+                            {bed.wardName} · {bed.bedNumber}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <FieldError message={form.formState.errors.bedId?.message} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="admit-doctor">Admitting doctor (optional)</Label>
+                <Controller
+                  control={form.control}
+                  name="doctorId"
+                  render={({ field }) => (
+                    <Select
+                      value={field.value === null ? NONE : String(field.value)}
+                      onValueChange={(value) => field.onChange(value === NONE ? null : Number(value))}
+                    >
+                      <SelectTrigger id="admit-doctor"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={NONE}>None</SelectItem>
+                        {doctors.data
+                          ?.filter((doctor) => doctor.active)
+                          .map((doctor) => (
+                            <SelectItem key={doctor.id} value={String(doctor.id)}>{doctor.name}</SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="admit-visit">Linked visit (optional)</Label>
+                <Controller
+                  control={form.control}
+                  name="visitId"
+                  render={({ field }) => (
+                    <Select
+                      value={field.value === null ? NONE : String(field.value)}
+                      onValueChange={(value) => field.onChange(value === NONE ? null : Number(value))}
+                    >
+                      <SelectTrigger id="admit-visit"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={NONE}>None</SelectItem>
+                        {visits.data
+                          ?.filter((visit) => visit.patientId === patient?.id)
+                          .map((visit) => (
+                            <SelectItem key={visit.id} value={String(visit.id)}>
+                              Visit #{visit.id} · {new Date(visit.createdAt).toLocaleDateString()}
+                            </SelectItem>
+                          ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </div>
+              <NullableTextarea
+                id="admit-notes"
+                control={form.control}
+                name="notes"
+                label="Admission notes (optional)"
+              />
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={guard.requestClose}>Cancel</Button>
+              <Button type="submit" loading={admit.isPending}>{admit.isPending ? "Admitting…" : "Admit"}</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+      {guard.confirm}
+    </>
   );
 }

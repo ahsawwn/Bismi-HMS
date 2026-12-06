@@ -3,7 +3,8 @@ import { toast } from "sonner";
 
 import { Button } from "@/shared/components/ui/button";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog, DialogBody,
+  DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/shared/components/ui/dialog";
 import { formatDisplayDate } from "@/shared/components/ui/date-picker";
 import { Label } from "@/shared/components/ui/label";
@@ -31,17 +32,19 @@ export function DisposeBatchDialog({ batch, onClose }: { batch: NightBatch; onCl
 
   return (
     <Dialog open onOpenChange={(next) => !next && !discard.isPending && onClose()}>
-      <DialogContent>
+      <DialogContent size="confirm">
         <DialogHeader>
           <DialogTitle>Dispose expired {batch.itemName}</DialogTitle>
           <DialogDescription className="tabular">
             Batch {batch.batchNo} expired {formatDisplayDate(batch.expiryOn)} · {batch.qtyRemaining} left
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-1.5">
-          <Label htmlFor="dispose-notes">Reason</Label>
-          <Textarea id="dispose-notes" rows={2} maxLength={300} value={notes} onChange={(e) => setNotes(e.target.value)} />
-        </div>
+        <DialogBody>
+          <div className="grid gap-1.5">
+            <Label htmlFor="dispose-notes">Reason</Label>
+            <Textarea id="dispose-notes" rows={2} maxLength={300} value={notes} onChange={(e) => setNotes(e.target.value)} />
+          </div>
+        </DialogBody>
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={discard.isPending}>Cancel</Button>
           <Button variant="destructive" loading={discard.isPending} disabled={!notes.trim()} onClick={submit}>

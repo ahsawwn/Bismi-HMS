@@ -4,6 +4,7 @@ import { Label } from "@/shared/components/ui/label";
 import { Textarea } from "@/shared/components/ui/textarea";
 import type { SaveConsultationInput } from "../schemas/consultationSchema";
 import { FollowUpField } from "./FollowUpField";
+import { FormMessage } from "@/shared/components/ui/form";
 
 const emptyToNull = (value: unknown) =>
   value === "" || value === null || value === undefined ? null : String(value);
@@ -34,9 +35,9 @@ export function ConsultationFields({
             {...form.register(field.name, { setValueAs: emptyToNull })}
           />
           {form.formState.errors[field.name] && (
-            <p className="mt-1.5 text-sm text-destructive">
+            <FormMessage>
               {form.formState.errors[field.name]?.message}
-            </p>
+            </FormMessage>
           )}
         </div>
       ))}

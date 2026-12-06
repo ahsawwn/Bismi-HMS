@@ -9,7 +9,7 @@ import { useCashierConfirm } from "@/features/shifts/components/CashierConfirm";
 import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/shared/components/ui/dialog";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
@@ -18,6 +18,7 @@ import { useGuardedClose } from "@/shared/hooks/useGuardedClose";
 import { formatMoney } from "@/shared/lib/utils";
 import { useCollectForm } from "../hooks/useCollectForm";
 import type { VisitCharge } from "../schemas/visitSchema";
+import { FieldError, FormErrorBanner } from "@/shared/components/ui/form";
 
 /** Takes one full or part payment against a charge. */
 export function CollectPaymentDialog({
@@ -63,63 +64,66 @@ export function CollectPaymentDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && guard.requestClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto" {...guard.contentProps}>
+      <DialogContent size="sm" {...guard.contentProps}>
         <DialogHeader>
           <DialogTitle>Collect payment</DialogTitle>
           <DialogDescription>{charge.description}</DialogDescription>
         </DialogHeader>
-        <dl className="grid grid-cols-3 gap-2 rounded-md border p-3 text-sm">
-          <Figure label="Total" paise={charge.amountPaise} />
-          <Figure label="Already paid" paise={charge.paidPaise} />
-          <Figure label="Balance" paise={charge.balancePaise} />
-        </dl>
-        <form onSubmit={onSubmit} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="grid content-start gap-1.5">
-              <Label htmlFor="pay-amount">Amount (PKR)</Label>
-              <MoneyInput id="pay-amount" {...register("amountRupees")} />
-              <FieldError message={errors.amountRupees?.message} />
+        <form onSubmit={onSubmit}>
+          <DialogBody>
+            <FormErrorBanner mutation={record} />
+            <dl className="grid grid-cols-3 gap-2 rounded-md border p-3 text-sm">
+              <Figure label="Total" paise={charge.amountPaise} />
+              <Figure label="Already paid" paise={charge.paidPaise} />
+              <Figure label="Balance" paise={charge.balancePaise} />
+            </dl>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid content-start gap-1.5">
+                <Label htmlFor="pay-amount">Amount (PKR)</Label>
+                <MoneyInput id="pay-amount" {...register("amountRupees")} />
+                <FieldError message={errors.amountRupees?.message} />
+              </div>
+              <div className="grid content-start gap-1.5">
+                <Label htmlFor="pay-method">Method</Label>
+                <MethodSelect id="pay-method" value={method} onChange={setMethod} />
+              </div>
             </div>
-            <div className="grid content-start gap-1.5">
-              <Label htmlFor="pay-method">Method</Label>
-              <MethodSelect id="pay-method" value={method} onChange={setMethod} />
-            </div>
-          </div>
-          {preferences.data && (
-            <PaymentInstructions
-              method={method}
-              amountPaise={Number.isFinite(qrPaise) ? qrPaise : 0}
-              reference={`V${charge.visitId}-C${charge.id}`}
-              preferences={preferences.data}
-            />
-          )}
-          {method !== "cash" && (
+            {preferences.data && (
+              <PaymentInstructions
+                method={method}
+                amountPaise={Number.isFinite(qrPaise) ? qrPaise : 0}
+                reference={`V${charge.visitId}-C${charge.id}`}
+                preferences={preferences.data}
+              />
+            )}
+            {method !== "cash" && (
+              <div className="grid gap-1.5">
+                <Label htmlFor="pay-reference">
+                  Reference{requireReference ? "" : " (optional)"}
+                </Label>
+                <Input
+                  id="pay-reference"
+                  maxLength={100}
+                  placeholder={referencePlaceholder(method)}
+                  {...register("reference")}
+                />
+                <FieldError message={errors.reference?.message} />
+              </div>
+            )}
             <div className="grid gap-1.5">
-              <Label htmlFor="pay-reference">
-                Reference{requireReference ? "" : " (optional)"}
-              </Label>
-              <Input
-                id="pay-reference"
-                maxLength={100}
-                placeholder={referencePlaceholder(method)}
-                {...register("reference")}
-              />
-              <FieldError message={errors.reference?.message} />
+              <Label htmlFor="pay-notes">Notes (optional)</Label>
+              <Input id="pay-notes" maxLength={300} {...register("notes")} />
             </div>
-          )}
-          <div className="grid gap-1.5">
-            <Label htmlFor="pay-notes">Notes (optional)</Label>
-            <Input id="pay-notes" maxLength={300} {...register("notes")} />
-          </div>
-          {needsConfirm && (
-            <Label className="flex items-center gap-2 font-normal">
-              <Checkbox
-                checked={confirmed}
-                onCheckedChange={(checked) => setConfirmed(checked === true)}
-              />
-              I confirmed the patient&rsquo;s phone shows payment success
-            </Label>
-          )}
+            {needsConfirm && (
+              <Label className="flex items-center gap-2 font-normal">
+                <Checkbox
+                  checked={confirmed}
+                  onCheckedChange={(checked) => setConfirmed(checked === true)}
+                />
+                I confirmed the patient&rsquo;s phone shows payment success
+              </Label>
+            )}
+          </DialogBody>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={guard.requestClose}>Cancel</Button>
             <Button type="submit" disabled={needsConfirm && !confirmed} loading={record.isPending}>
@@ -141,9 +145,4 @@ function Figure({ label, paise }: { label: string; paise: number }) {
       <dd className="font-medium tabular">{formatMoney(paise)}</dd>
     </div>
   );
-}
-
-function FieldError({ message }: { message?: string }) {
-  if (!message) return null;
-  return <p role="alert" className="text-sm text-destructive">{message}</p>;
 }

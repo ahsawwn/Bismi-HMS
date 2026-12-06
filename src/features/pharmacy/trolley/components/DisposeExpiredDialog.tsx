@@ -4,8 +4,10 @@ import { toast } from "sonner";
 
 import { Button } from "@/shared/components/ui/button";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog, DialogBody,
+  DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/shared/components/ui/dialog";
+import { FormErrorBanner } from "@/shared/components/ui/form";
 import { formatDisplayDate } from "@/shared/components/ui/date-picker";
 import { Label } from "@/shared/components/ui/label";
 import { Textarea } from "@/shared/components/ui/textarea";
@@ -39,7 +41,7 @@ export function DisposeExpiredDialog({
   return (
     <>
       <Dialog open onOpenChange={(next) => !next && guard.requestClose()}>
-        <DialogContent {...guard.contentProps}>
+        <DialogContent size="confirm" {...guard.contentProps}>
           <DialogHeader>
             <DialogTitle>Dispose expired {batch.itemName}</DialogTitle>
             <DialogDescription className="tabular">
@@ -47,13 +49,16 @@ export function DisposeExpiredDialog({
               removed from the trolley. This cannot be undone.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={onSubmit} className="space-y-4">
-            <div className="grid gap-1.5">
-              <Label htmlFor="dispose-notes">Notes</Label>
-              <Textarea id="dispose-notes" rows={3} placeholder="How it was disposed, witnessed by…"
-                {...form.register("notes")} />
-              <FieldError message={form.formState.errors.notes?.message} />
-            </div>
+          <form onSubmit={onSubmit}>
+            <DialogBody>
+              <FormErrorBanner mutation={dispose} />
+              <div className="grid gap-1.5">
+                <Label htmlFor="dispose-notes">Notes</Label>
+                <Textarea id="dispose-notes" rows={3} placeholder="How it was disposed, witnessed by…"
+                  {...form.register("notes")} />
+                <FieldError message={form.formState.errors.notes?.message} />
+              </div>
+            </DialogBody>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={guard.requestClose}>Cancel</Button>
               <Button type="submit" variant="destructive" loading={dispose.isPending}>Dispose batch</Button>

@@ -38,6 +38,7 @@ export function NotesTab({ patient }: { patient: Patient }) {
       <Textarea
         id="patient-page-notes"
         rows={8}
+        className="min-h-48 max-h-96"
         maxLength={1000}
         value={notes}
         placeholder="Anything worth knowing at the next visit."

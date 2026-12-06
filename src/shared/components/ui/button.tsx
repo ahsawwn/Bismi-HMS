@@ -51,10 +51,13 @@ export type ButtonProps = Omit<React.ComponentProps<"button">, "size" | "aria-la
     asChild?: boolean
     /** Shows a spinner and disables the button while an action is pending. */
     loading?: boolean
+    /** Alias of `loading`. */
+    isLoading?: boolean
   } & ButtonSizeProps
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant = "default", size = "default", asChild = false, loading = false, disabled, children, ...props }, ref) => {
+  ({ className, variant = "default", size = "default", asChild = false, loading: loadingProp = false, isLoading = false, disabled, children, ...props }, ref) => {
+    const loading = loadingProp || isLoading
     const Comp = asChild ? Slot.Root : "button"
 
     return (

@@ -34,7 +34,7 @@ export function PatientSearch({
           autoComplete="off"
           aria-label="Search patients by CNIC, phone or name"
           placeholder="Search by CNIC, phone, or name…"
-          className="h-11 pr-20 pl-9 text-base"
+          className="pr-20 pl-9 pointer-coarse:h-11 pointer-coarse:text-base"
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={(event) => {
             if (event.key !== "Enter") return;

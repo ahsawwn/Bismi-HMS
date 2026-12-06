@@ -41,6 +41,7 @@ function PaymentRowActions({ payment }: { payment: SalaryPayment }) {
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
+            variant="destructive"
             disabled={deletePayment.isPending}
             onClick={() =>
               deletePayment.mutate(payment.id, {

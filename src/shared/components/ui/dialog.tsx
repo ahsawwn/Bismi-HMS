@@ -5,7 +5,13 @@ import { cn } from "@/shared/lib/utils"
 import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
-import { Button } from "@/shared/components/ui/button"
+import {
+  DialogBody,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/components/ui/dialog-sections"
 
 function Dialog({
   ...props
@@ -40,7 +46,7 @@ const DialogOverlay = React.forwardRef<
       ref={ref}
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 z-50 bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0",
+        "fixed inset-0 z-50 bg-black/50 data-[state=open]:animate-dialog-fade-in data-[state=closed]:animate-dialog-fade-out motion-reduce:animate-none",
         className
       )}
       {...props}
@@ -49,7 +55,10 @@ const DialogOverlay = React.forwardRef<
 })
 DialogOverlay.displayName = "DialogOverlay"
 
-/** Width tiers: confirm / small form / form / complex / wizard. Never under 500px at 2xl. */
+/**
+ * Width tiers. No size ⇒ `form` (max-w-2xl).
+ * confirm 448px · sm 512px (small forms) · form 672px · complex 896px · wizard 1152px.
+ */
 const DIALOG_SIZES = {
   confirm: "sm:max-w-md",
   sm: "sm:max-w-lg",
@@ -58,33 +67,62 @@ const DIALOG_SIZES = {
   wizard: "sm:max-w-6xl",
 } as const
 
+export type DialogSize = keyof typeof DIALOG_SIZES
+
+type DialogContentProps = React.ComponentProps<typeof DialogPrimitive.Content> & {
+  showCloseButton?: boolean
+  size?: DialogSize
+  /** Blocks Esc, outside clicks and ✕ — set while a submit is in flight. */
+  preventClose?: boolean
+}
+
+/**
+ * Header / Body / Footer column. Only `DialogBody` scrolls; header and footer
+ * stay put. A direct `<form>` child is laid out as the same column, so
+ * `<form><DialogBody/><DialogFooter/></form>` works. Outside clicks never
+ * close a dialog that holds a form — only confirmations close that way.
+ */
 function DialogContent({
   className,
   children,
   showCloseButton = true,
-  size,
+  size = "form",
+  preventClose = false,
+  onEscapeKeyDown,
+  onInteractOutside,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content> & {
-  showCloseButton?: boolean
-  size?: keyof typeof DIALOG_SIZES
-}) {
+}: DialogContentProps) {
+  const contentRef = React.useRef<HTMLDivElement>(null)
+
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
       <DialogPrimitive.Content
+        ref={contentRef}
         data-slot="dialog-content"
         className={cn(
-          "fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto overscroll-contain rounded-lg border bg-background p-6 shadow-lg duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:max-w-xl 2xl:min-w-[500px]",
-          size && DIALOG_SIZES[size],
+          "fixed top-[50%] left-[50%] z-50 flex max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col overflow-hidden rounded-lg border bg-background shadow-lg outline-none",
+          "data-[state=open]:animate-dialog-in data-[state=closed]:animate-dialog-fade-out motion-reduce:animate-none",
+          "[&>form]:flex [&>form]:min-h-0 [&>form]:flex-1 [&>form]:flex-col",
+          DIALOG_SIZES[size],
           className
         )}
+        onEscapeKeyDown={(event) => {
+          if (preventClose) event.preventDefault()
+          onEscapeKeyDown?.(event)
+        }}
+        onInteractOutside={(event) => {
+          if (preventClose || contentRef.current?.querySelector("form")) event.preventDefault()
+          onInteractOutside?.(event)
+        }}
         {...props}
       >
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            className="absolute top-2 right-2 flex size-11 items-center justify-center rounded-xs sm:top-4 sm:right-4 sm:size-auto sm:pointer-coarse:top-2 sm:pointer-coarse:right-2 sm:pointer-coarse:size-11 opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            disabled={preventClose}
+            className="absolute top-3 right-3 flex size-8 items-center justify-center rounded-md text-muted-foreground opacity-70 ring-offset-background transition-opacity hover:bg-accent hover:opacity-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none pointer-coarse:size-11 pointer-coarse:top-1.5 pointer-coarse:right-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <XIcon />
             <span className="sr-only">Close</span>
@@ -95,71 +133,9 @@ function DialogContent({
   )
 }
 
-function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="dialog-header"
-      className={cn("flex flex-col gap-2 text-center sm:text-left", className)}
-      {...props}
-    />
-  )
-}
-
-function DialogFooter({
-  className,
-  showCloseButton = false,
-  children,
-  ...props
-}: React.ComponentProps<"div"> & {
-  showCloseButton?: boolean
-}) {
-  return (
-    <div
-      data-slot="dialog-footer"
-      className={cn(
-        "sticky -bottom-6 z-10 -mx-6 -mb-6 flex flex-col-reverse gap-2 border-t bg-background/95 px-6 py-4 backdrop-blur sm:flex-row sm:justify-end",
-        className
-      )}
-      {...props}
-    >
-      {children}
-      {showCloseButton && (
-        <DialogPrimitive.Close asChild>
-          <Button variant="outline">Close</Button>
-        </DialogPrimitive.Close>
-      )}
-    </div>
-  )
-}
-
-function DialogTitle({
-  className,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Title>) {
-  return (
-    <DialogPrimitive.Title
-      data-slot="dialog-title"
-      className={cn("text-lg leading-none font-semibold", className)}
-      {...props}
-    />
-  )
-}
-
-function DialogDescription({
-  className,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Description>) {
-  return (
-    <DialogPrimitive.Description
-      data-slot="dialog-description"
-      className={cn("text-sm text-muted-foreground", className)}
-      {...props}
-    />
-  )
-}
-
 export {
   Dialog,
+  DialogBody,
   DialogClose,
   DialogContent,
   DialogDescription,

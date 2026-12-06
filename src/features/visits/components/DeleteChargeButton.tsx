@@ -30,6 +30,7 @@ export function DeleteChargeButton({ charge }: { charge: VisitCharge }) {
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
+            variant="destructive"
             onClick={() =>
               deleteCharge.mutate(charge.id, {
                 onSuccess: () => toast.success("Charge deleted"),

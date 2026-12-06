@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Label } from "@/shared/components/ui/label";
+import { FormMessage } from "@/shared/components/ui/form";
 
 export function SettingsField({
   id,
@@ -21,9 +22,9 @@ export function SettingsField({
       {children}
       {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       {error && (
-        <p role="alert" className="mt-1.5 text-sm text-destructive">
+        <FormMessage>
           {error}
-        </p>
+        </FormMessage>
       )}
     </div>
   );

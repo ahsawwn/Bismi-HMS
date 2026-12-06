@@ -3,7 +3,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 
 import { Button } from "@/shared/components/ui/button";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
+import { FormErrorBanner } from "@/shared/components/ui/form";
+import { useDirtyGuard } from "@/shared/hooks/useDirtyGuard";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { ControlledMoneyInput } from "@/shared/components/ui/money-input";
@@ -42,68 +44,76 @@ export function EditDoctorDialog({ doctor, onOpenChange }: { doctor: Doctor; onO
     )
   );
 
+  const guard = useDirtyGuard(form, onOpenChange);
+
   return (
-    <Dialog open onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Edit doctor</DialogTitle>
-          <DialogDescription>Changes apply to future charges, not past visits.</DialogDescription>
-        </DialogHeader>
-        <form onSubmit={onSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="edit-doctor-name">Name</Label>
-            <Input id="edit-doctor-name" {...register("name")} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="edit-doctor-specialty">Specialty</Label>
-            <Input id="edit-doctor-specialty" {...register("specialty")} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="edit-doctor-pmdc">PMDC number</Label>
-            <Input
-              id="edit-doctor-pmdc"
-              placeholder="Printed under the signature on prescriptions"
-              {...register("pmdcNumber", { setValueAs: (value: string | null) => value?.trim() || null })}
-            />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="edit-doctor-fee">Default fee (PKR)</Label>
-              <Controller
-                control={form.control}
-                name="defaultFeePaise"
-                render={({ field }) => (
-                  <ControlledMoneyInput
-                    id="edit-doctor-fee"
-                    value={field.value}
-                    onChange={field.onChange}
+    <>
+      <Dialog open onOpenChange={(next) => !next && guard.requestClose()}>
+        <DialogContent size="sm" {...guard.contentProps}>
+          <DialogHeader>
+            <DialogTitle>Edit doctor</DialogTitle>
+            <DialogDescription>Changes apply to future charges, not past visits.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={onSubmit}>
+            <DialogBody>
+              <FormErrorBanner mutation={updateDoctor} />
+              <div className="space-y-2">
+                <Label htmlFor="edit-doctor-name">Name</Label>
+                <Input id="edit-doctor-name" {...register("name")} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-doctor-specialty">Specialty</Label>
+                <Input id="edit-doctor-specialty" {...register("specialty")} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-doctor-pmdc">PMDC number</Label>
+                <Input
+                  id="edit-doctor-pmdc"
+                  placeholder="Printed under the signature on prescriptions"
+                  {...register("pmdcNumber", { setValueAs: (value: string | null) => value?.trim() || null })}
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="edit-doctor-fee">Default fee (PKR)</Label>
+                  <Controller
+                    control={form.control}
+                    name="defaultFeePaise"
+                    render={({ field }) => (
+                      <ControlledMoneyInput
+                        id="edit-doctor-fee"
+                        value={field.value}
+                        onChange={field.onChange}
+                      />
+                    )}
                   />
-                )}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>Status</Label>
-              <Controller
-                control={form.control}
-                name="active"
-                render={({ field }) => (
-                  <Select value={String(field.value)} onValueChange={(value) => field.onChange(value === "true")}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="true">Active</SelectItem>
-                      <SelectItem value="false">Inactive</SelectItem>
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <DialogClose asChild><Button type="button" variant="outline">Cancel</Button></DialogClose>
-            <Button type="submit" loading={updateDoctor.isPending}>Save changes</Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+                </div>
+                <div className="space-y-2">
+                  <Label>Status</Label>
+                  <Controller
+                    control={form.control}
+                    name="active"
+                    render={({ field }) => (
+                      <Select value={String(field.value)} onValueChange={(value) => field.onChange(value === "true")}>
+                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="true">Active</SelectItem>
+                          <SelectItem value="false">Inactive</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                </div>
+              </div>
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={guard.requestClose}>Cancel</Button>
+              <Button type="submit" loading={updateDoctor.isPending}>Save changes</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+      {guard.confirm}
+    </>
   );
 }

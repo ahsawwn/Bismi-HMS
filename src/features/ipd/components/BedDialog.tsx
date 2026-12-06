@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -14,6 +15,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/shared/components/ui/dialog";
+import { FormErrorBanner } from "@/shared/components/ui/form";
+import { useDirtyGuard } from "@/shared/hooks/useDirtyGuard";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { MoneyInput, moneyInputOptions } from "@/shared/components/ui/money-input";
@@ -95,94 +98,102 @@ export function BedDialog({ bed, wards, open, onOpenChange }: {
     }
   });
 
+  const guard = useDirtyGuard(form, () => {
+    setOpen(false);
+    form.reset(defaults);
+  });
+
   return (
-    <Dialog
-      open={isOpen}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (!next) form.reset(defaults);
-      }}
-    >
-      {!bed && (
-        <DialogTrigger asChild>
-          <Button size="sm" disabled={activeWards.length === 0}><Plus /> Add bed</Button>
-        </DialogTrigger>
-      )}
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{bed ? "Edit bed" : "Add bed"}</DialogTitle>
-          <DialogDescription>
-            {bed ? "Change the ward, rate or maintenance state." : "Add a bed to an active ward."}
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={onSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="bed-ward">Ward</Label>
-            <Controller
-              control={form.control}
-              name="wardId"
-              render={({ field }) => (
-                <Select value={field.value ? String(field.value) : ""} onValueChange={(value) => field.onChange(Number(value))}>
-                  <SelectTrigger id="bed-ward"><SelectValue placeholder="Select ward" /></SelectTrigger>
-                  <SelectContent>
-                    {activeWards.map((ward) => (
-                      <SelectItem key={ward.id} value={String(ward.id)}>{ward.name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+    <>
+      <Dialog
+        open={isOpen}
+        onOpenChange={(next) => (next ? setOpen(true) : guard.requestClose())}
+      >
+        {!bed && (
+          <DialogTrigger asChild>
+            <Button size="sm" disabled={activeWards.length === 0}><Plus /> Add bed</Button>
+          </DialogTrigger>
+        )}
+        <DialogContent size="sm" {...guard.contentProps}>
+          <DialogHeader>
+            <DialogTitle>{bed ? "Edit bed" : "Add bed"}</DialogTitle>
+            <DialogDescription>
+              {bed ? "Change the ward, rate or maintenance state." : "Add a bed to an active ward."}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={onSubmit}>
+            <DialogBody>
+              <FormErrorBanner mutation={[create, update]} />
+              <div className="space-y-2">
+                <Label htmlFor="bed-ward">Ward</Label>
+                <Controller
+                  control={form.control}
+                  name="wardId"
+                  render={({ field }) => (
+                    <Select value={field.value ? String(field.value) : ""} onValueChange={(value) => field.onChange(Number(value))}>
+                      <SelectTrigger id="bed-ward"><SelectValue placeholder="Select ward" /></SelectTrigger>
+                      <SelectContent>
+                        {activeWards.map((ward) => (
+                          <SelectItem key={ward.id} value={String(ward.id)}>{ward.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="bed-number">Bed number</Label>
+                <Input id="bed-number" placeholder="G-12" {...form.register("bedNumber")} />
+                <FieldError message={form.formState.errors.bedNumber?.message} />
+              </div>
+              {bed && (
+                <div className="space-y-2">
+                  <Label htmlFor="bed-status">Status</Label>
+                  <Controller
+                    control={form.control}
+                    name="status"
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={(value) => field.onChange(value as BedStatus)}
+                        disabled={bed?.status === "occupied"}
+                      >
+                        <SelectTrigger id="bed-status"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {EDITABLE_STATUSES.map((status) => (
+                            <SelectItem key={status} value={status}>{status}</SelectItem>
+                          ))}
+                          {bed.status === "occupied" && (
+                            <SelectItem value="occupied">occupied</SelectItem>
+                          )}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                </div>
               )}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="bed-number">Bed number</Label>
-            <Input id="bed-number" placeholder="G-12" {...form.register("bedNumber")} />
-            <FieldError message={form.formState.errors.bedNumber?.message} />
-          </div>
-          {bed && (
-            <div className="space-y-2">
-              <Label htmlFor="bed-status">Status</Label>
-              <Controller
+              <div className="space-y-2">
+                <Label htmlFor="bed-rate">Daily rate (PKR)</Label>
+                <MoneyInput id="bed-rate" {...form.register("dailyRatePaise", moneyInputOptions())} />
+                <FieldError message={form.formState.errors.dailyRatePaise?.message} />
+              </div>
+              <NullableTextarea
+                id="bed-notes"
                 control={form.control}
-                name="status"
-                render={({ field }) => (
-                  <Select
-                    value={field.value}
-                    onValueChange={(value) => field.onChange(value as BedStatus)}
-                    disabled={bed?.status === "occupied"}
-                  >
-                    <SelectTrigger id="bed-status"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {EDITABLE_STATUSES.map((status) => (
-                        <SelectItem key={status} value={status}>{status}</SelectItem>
-                      ))}
-                      {bed.status === "occupied" && (
-                        <SelectItem value="occupied">occupied</SelectItem>
-                      )}
-                    </SelectContent>
-                  </Select>
-                )}
+                name="notes"
+                label="Notes (optional)"
               />
-            </div>
-          )}
-          <div className="space-y-2">
-            <Label htmlFor="bed-rate">Daily rate (PKR)</Label>
-            <MoneyInput id="bed-rate" {...form.register("dailyRatePaise", moneyInputOptions())} />
-            <FieldError message={form.formState.errors.dailyRatePaise?.message} />
-          </div>
-          <NullableTextarea
-            id="bed-notes"
-            control={form.control}
-            name="notes"
-            label="Notes (optional)"
-          />
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button type="submit" loading={create.isPending || update.isPending}>
-              {bed ? "Save bed" : "Add bed"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={guard.requestClose}>Cancel</Button>
+              <Button type="submit" loading={create.isPending || update.isPending}>
+                {bed ? "Save bed" : "Add bed"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+      {guard.confirm}
+    </>
   );
 }

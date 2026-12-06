@@ -4,7 +4,7 @@ import { Clock4, TriangleAlert } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
 import {
-  Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle,
+  Dialog, DialogBody, DialogContent, DialogDescription, DialogHeader, DialogTitle,
 } from "@/shared/components/ui/dialog";
 import { useCashierShift } from "../hooks/useShiftOversight";
 import { OpenShiftForm } from "./OpenShiftForm";
@@ -47,12 +47,14 @@ export function AdminNoShiftBanner() {
         <Clock4 /> Open Shift
       </Button>
       <Dialog open={opening} onOpenChange={setOpening}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent size="sm">
           <DialogHeader>
             <DialogTitle>Open a shift</DialogTitle>
             <DialogDescription>Your payments and expenses will post to your own shift.</DialogDescription>
           </DialogHeader>
-          {opening && <OpenShiftForm onOpened={() => setOpening(false)} />}
+          <DialogBody>
+            {opening && <OpenShiftForm onOpened={() => setOpening(false)} />}
+          </DialogBody>
         </DialogContent>
       </Dialog>
     </div>

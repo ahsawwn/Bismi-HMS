@@ -6,6 +6,7 @@ import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { emptyItem, emptyToNull, numberOrNull } from "../lib/prescriptionForm";
 import type { CreatePrescriptionInput } from "../schemas/prescriptionSchema";
+import { FormMessage } from "@/shared/components/ui/form";
 
 export function PrescriptionItemsFields({ form }: { form: UseFormReturn<CreatePrescriptionInput> }) {
   const { fields, append, remove } = useFieldArray({ control: form.control, name: "items" });
@@ -53,9 +54,9 @@ export function PrescriptionItemsFields({ form }: { form: UseFormReturn<CreatePr
                   {...form.register(`items.${index}.medicineName`)}
                 />
                 {errors?.[index]?.medicineName && (
-                  <p role="alert" className="mt-1.5 text-sm text-destructive">
+                  <FormMessage>
                     {errors[index]?.medicineName?.message}
-                  </p>
+                  </FormMessage>
                 )}
               </div>
               <Input

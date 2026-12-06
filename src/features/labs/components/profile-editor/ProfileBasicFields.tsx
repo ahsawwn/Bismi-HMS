@@ -5,6 +5,7 @@ import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Textarea } from "@/shared/components/ui/textarea";
 import type { UpdateLabProfileInput } from "../../schemas/labSchema";
+import { FormMessage } from "@/shared/components/ui/form";
 
 const emptyToNull = (value: unknown) =>
   typeof value === "string" && value.trim() === "" ? null : value;
@@ -14,7 +15,7 @@ function Field({ id, label, error, children }: { id: string; label: string; erro
     <div className="grid gap-1.5">
       <Label htmlFor={id}>{label}</Label>
       {children}
-      {error && <p className="mt-1.5 text-sm text-destructive">{error}</p>}
+      {error && <FormMessage>{error}</FormMessage>}
     </div>
   );
 }
