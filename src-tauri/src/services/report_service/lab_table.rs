@@ -4,7 +4,7 @@ use rusqlite::Connection;
 
 use crate::db::repositories::lab_repo;
 use crate::errors::AppError;
-use crate::models::lab::{LabOrder, LabOrderItem};
+use crate::models::lab::{LabOrder, LabOrderItem, LabReferenceRange};
 use crate::models::lab::{ReportLabHistory, TestHistory};
 use crate::reports::pdf::PdfReport;
 use crate::services::{lab_history, lab_results};
@@ -23,7 +23,13 @@ pub(super) fn write_lab_table(
     for item in &order.items {
         let result = match &item.refused_reason {
             Some(reason) => format!("REFUSED: {reason}"),
-            None => item.result_value.clone().unwrap_or_else(|| "—".into()),
+            None => match item.result_value.as_deref() {
+                Some(value) => match flag_of(item.reference_range.as_ref(), value) {
+                    Some(flag) => format!("{value} {flag}"),
+                    None => value.to_owned(),
+                },
+                None => "—".into(),
+            },
         };
         let mut row = vec![
             item.test_name.clone(),
@@ -68,6 +74,20 @@ pub(super) fn write_lab_table(
         pdf.note(&note);
     }
     Ok(())
+}
+
+/// LOW/HIGH for a numeric result outside the order's resolved range, as the
+/// pdfme report prints it; nothing for normal, text or range-less results.
+pub(super) fn flag_of(range: Option<&LabReferenceRange>, value: &str) -> Option<&'static str> {
+    let value: f64 = value.trim().parse().ok()?;
+    let range = range?;
+    if range.min_value.is_some_and(|min| value < min) {
+        Some("LOW")
+    } else if range.max_value.is_some_and(|max| value > max) {
+        Some("HIGH")
+    } else {
+        None
+    }
 }
 
 /// Same wording as `trendText` in the SPA's `labReport/trend.ts`: two or more

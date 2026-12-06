@@ -27,15 +27,18 @@ No phone was used: everything was tested through the same HTTP API the phone use
 | F-14 | **P1** | 3.5 | Refuse a test ordered through a profile (CBC, LFT…) | Refusal saved | `lab_repo::charge_id_for_item` read the NULL `charge_id` of profile tests as an integer → database error on **every** profile-test refusal, on any visit | **Fixed** — `Option<i64>` read; test `a_profile_test_on_an_invoiced_visit_can_still_be_refused` failed with `InvalidColumnType(charge_id, Null)` before the fix. Live re-test: PLT refused "Sample clotted" |
 | F-15 | P2 | 3.5 | Refuse a test after reception issued the invoice | Refusal saved (results are) | Refused with `INVOICE_ALREADY_ISSUED` even when no money would move; lab left a blank test, reception never told "ready" | **Fixed** — freeze applies only when an unpaid charge must be voided; the two finance tests (standalone unpaid test on invoiced visit / finalized day still refused) pass unchanged. Live: refusal saved, no charge voided, reception got "Lab report ready" |
 | F-16 | P2 | 3.4 | Child reference ranges | Paediatric ranges for an 8-year-old | Catalogue has only adult male/female ranges; Ali Raza (8) would be flagged against Hb 13–17 | Open — **go-live config**: lab adds age-banded ranges in the test catalogue |
-| F-17 | P2 | 3.9 | Lab results in the visit packet (Rust builder) | LOW/HIGH flags | Rust lab table prints no flags (Hb 12.4 vs 13–17, PLT 480,000, WBC 12,500 unflagged), shows header, no pathologist. Reception's individual report (pdfme, the hospital's setting) is correct | Open — known limitation of the packet; do not hand the packet out as the lab report |
+| F-17 | P2 | 3.9 | Lab results in the visit packet (Rust builder) | LOW/HIGH flags | Rust lab table prints no flags (Hb 12.4 vs 13–17, PLT 480,000, WBC 12,500 unflagged), shows header, no pathologist. Reception's individual report (pdfme, the hospital's setting) is correct | **Fixed** (Phase 7) — `lab_table::flag_of` appends LOW/HIGH to the result + test. Live: packet prints `12.4 LOW`, `480000 HIGH`, `12500 HIGH`. Header/pathologist unchanged (packet layout is a known limitation) |
 | F-18 | P2 | 3.6 | Complete a lab order with blank tests | Refused or warned | Server completes an order with no results at all (phone re-reads first; the API does not check) | Open |
 | F-19 | P2 | 5.8 | User management audit | Create / reset / deactivate audited | No audit rows for any account change | **Fixed** — `user_service/audit.rs` (`user.create/update/deactivate/password_reset`) + test. Live: "Reset the password of lab1 (lab)" by admin_test |
 | F-20 | P2 | 5.11 | Shift close report times | Local time | Opened/Closed printed in UTC (12:23 for a 17:23 open) | **Fixed** — same `local_stamp`. Live: 17:23 / 20:10 |
 | F-21 | P2 | 5.11 | Money on a token-cancelled visit | Refund prompt or visible balance | Cancelling the token cancels the visit; a Rs 100 part-payment stays in the ledger and day book but the patient's billing page shows billed 0 / paid 0, and nothing prompts a refund | Open — workaround: reverse the payment from /payments when the patient should get it back |
 | F-22 | P3 | 5.4 | Expense recorded by an admin without a shift | Linked to the drawer it was paid from | Saved with `shiftId: null`, so no drawer's expected cash includes it | Open |
-| F-23 | P3 | 5.1 | Admin banner wording | Matches behaviour | Banner says money actions are disabled, but with a cashier running they post to the cashier's shift (by design) | Open |
+| F-23 | — | 5.1 | Admin banner wording | — | Withdrawn: with a cashier running the banner says "payments you take go to Recep One's shift"; "disabled" only shows when nobody is running, which is true | Not a bug |
 | F-24 | P3 | 5.11 | Shift close report summary | — | "Revenue Rs 0" next to Rs 700 cash collected (revenue counts only visits created on that shift) | Open |
 | F-25 | P3 | 3.5 | Refused test inside a profile | — | Bundle price stays; reception decides any refund | Note (by design) |
+| F-26 | **P1** | 6.12 | Shift business date | Only today (or last night) | Any unfinalized date could be chosen when opening a shift (accepted 2026-11-01 and 2026-12-07), so every payment of that shift landed in another day's book | **Fixed** — `shift_service::open_for_signed_in` allows today or yesterday (night shift after midnight), `SHIFT_DATE_OUT_OF_RANGE` otherwise; desk and Tauri both use it; `open` is now test-only + test. Live: 12-07 and 11-01 refused, 12-05 accepted |
+| F-27 | P2 | 6.10 | Timezone | Settings timezone used | `hospital.timezone` is saved but never read; every date follows the Windows clock and timezone | Open — **go-live check**: Windows must be on Pakistan Standard Time with automatic time |
+| F-28 | P3 | 6.11 | Patient list | Paged | `list_patients` returns every patient (215 KB at 521); fine now, grows with the hospital | Open |
 
 ## Scenario results (Phase 0–1)
 
@@ -96,6 +99,20 @@ No phone was used: everything was tested through the same HTTP API the phone use
 - 5.9 name change shows on A4, receipt, token; reverts; reception refused; blank refused: PASS
 - 5.10 template save → printed change → reset to built-in, audited; reception refused: PASS (API; designer canvas not opened)
 - 5.11 day book, shift close (after F-20), doctor performance — all figures checked by hand: PASS (F-24)
+
+## Scenario results (Session 3 — Phase 6, this PC only)
+
+- 6.1 SPA and login over the LAN address `192.168.100.5:3777`: PASS (same PC, not a second PC)
+- 6.2 simulated with the LAN override pointed at another subnet: login, API with a valid token and SSE all `LAN_ONLY`; only static files and `{"ok":true}`; loopback unaffected; revert restores: PASS
+- 6.3 expired session → `SESSION_EXPIRED` on API and SSE: PASS (phone outbox not tested)
+- 6.4 / 6.5 hard kill (`taskkill /F`) during register → charge → split-payment load: integrity ok, no visit without token, no half-applied split, no overpayment; sessions survive: PASS
+- 6.6 server stopped under a logged-in page: "Offline — reconnecting…" banner, clears by itself on restart, still signed in: PASS (phone not tested)
+- 6.7 print routing: **missing — out of scope** (no routing setting; 80mm → thermal printer setting, A4 → OS default)
+- 6.8 flood: 4th call in a minute `RATE_LIMITED`: PASS (Session 1)
+- 6.9 real power loss mid-session: PASS (Session 1)
+- 6.10 not executed (changing the system timezone needs the owner's permission); code review → F-27
+- 6.11 521 patients / 127 visits: list, search by name/CNIC/phone, history, day book, doctor lookup all 210–390 ms end-to-end on a debug build: PASS. UI paint time not measured (browser pane hidden, timers throttled)
+- 6.12 same patient from two receptionists at once: one visit + `VISIT_ALREADY_OPEN`; two patients at once: T-002/T-003, no duplicate tokens: PASS. Found F-26 while setting up
 
 ## Proof renders (Session 1)
 

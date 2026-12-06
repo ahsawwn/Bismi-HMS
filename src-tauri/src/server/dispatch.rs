@@ -736,7 +736,7 @@ pub fn call(
         "open_shift" => {
             let mut input: OpenShift = parse(&args)?;
             input.opened_by = Some(user.username.clone());
-            ok(shift_service::open(db, input))
+            ok(shift_service::open_for_signed_in(db, input))
         }
         "close_shift" => {
             let input: CloseShift = parse(&args)?;

@@ -28,7 +28,7 @@ pub fn open_shift(input: OpenShift, state: State<'_, AppState>) -> Result<Shift,
     let actor = auth::require_any(&state, &auth::SHIFT_ROLES)?;
     let mut input = input;
     input.opened_by = Some(actor.username);
-    shift_service::open(&state.db_path, input)
+    shift_service::open_for_signed_in(&state.db_path, input)
 }
 
 #[tauri::command]
