@@ -2,6 +2,7 @@ import type { UseFormRegisterReturn } from "react-hook-form";
 
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+import { FormMessage } from "@/shared/components/ui/form";
 
 interface OtpFieldProps {
   id: string;
@@ -25,9 +26,9 @@ export function OtpField({ id, registration, error }: OtpFieldProps) {
         {...registration}
       />
       {error && (
-        <p role="alert" className="mt-1.5 text-sm text-destructive">
+        <FormMessage>
           {error}
-        </p>
+        </FormMessage>
       )}
       <p className="text-xs text-muted-foreground">
         Ask reception to generate one on the Attendance page. It expires in 5 minutes.

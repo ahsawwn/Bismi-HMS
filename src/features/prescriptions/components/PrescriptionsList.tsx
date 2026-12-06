@@ -85,6 +85,7 @@ export function PrescriptionsList({
                     <AlertDialogFooter>
                       <AlertDialogCancel>Cancel</AlertDialogCancel>
                       <AlertDialogAction
+                        variant="destructive"
                         onClick={() =>
                           remove.mutate(prescription.id, {
                             onSuccess: () => toast.success("Prescription deleted"),

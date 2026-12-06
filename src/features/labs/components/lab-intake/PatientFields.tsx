@@ -3,8 +3,8 @@ import { Controller, useFormContext } from "react-hook-form";
 
 import { formatCnic, formatMobile } from "@/features/patients/lib/identity";
 import { GENDERS, WALK_IN_REASON } from "@/features/patients/schemas/patientSchema";
+import { FormLabel, FormMessage } from "@/shared/components/ui/form";
 import { Input } from "@/shared/components/ui/input";
-import { Label } from "@/shared/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -127,12 +127,11 @@ function Field({
 }) {
   return (
     <div className="space-y-1.5">
-      <Label htmlFor={`intake-${label.toLowerCase().replace(/\s+/g, "-")}`}>
+      <FormLabel htmlFor={`intake-${label.toLowerCase().replace(/\s+/g, "-")}`} required={required}>
         {label}
-        {required && <span className="ml-1 text-destructive">*</span>}
-      </Label>
+      </FormLabel>
       {children}
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      <FormMessage className="mt-0" message={error} />
     </div>
   );
 }

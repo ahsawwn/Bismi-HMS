@@ -43,7 +43,7 @@ export function ConsultActionBar({
   }, [locked]);
 
   return (
-    <DialogFooter className="flex-col gap-2 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-col">
+    <DialogFooter className="flex-col sm:flex-col">
       {!locked && (
         <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
           <span className="hidden pointer-fine:sm:inline">
@@ -55,15 +55,15 @@ export function ConsultActionBar({
         </div>
       )}
       <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
-        <Button type="button" variant="outline" className="h-11 only:col-span-2 sm:h-9 sm:pointer-coarse:h-11" onClick={onCancel} disabled={saving}>
+        <Button type="button" variant="outline" className="only:col-span-2 pointer-coarse:h-11" onClick={onCancel} disabled={saving}>
           {locked ? "Close" : "Cancel"}
         </Button>
         {!locked && (
           <div className="contents sm:ml-auto sm:flex sm:gap-2">
-            <Button type="button" variant="secondary" className="h-11 sm:h-9 sm:pointer-coarse:h-11" loading={saving} onClick={onSaveDraft}>
+            <Button type="button" variant="secondary" className="pointer-coarse:h-11" loading={saving} onClick={onSaveDraft}>
               Save draft
             </Button>
-            <Button type="button" className="order-first col-span-2 h-11 sm:order-none sm:h-9 sm:pointer-coarse:h-11" loading={saving} onClick={onComplete}>
+            <Button type="button" className="order-first col-span-2 sm:order-none pointer-coarse:h-11" loading={saving} onClick={onComplete}>
               Complete consult
             </Button>
           </div>

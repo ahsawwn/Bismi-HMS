@@ -9,6 +9,7 @@ import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -59,70 +60,72 @@ export function LabOrderDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
+      <DialogContent size="complex">
         <DialogHeader>
           <DialogTitle>Lab order #{order.id}</DialogTitle>
           <DialogDescription>
             {order.patientName ?? "Unknown patient"} · Visit #{order.visitId}
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4">
-          <form
-            onSubmit={statusForm.handleSubmit((values) =>
-              setStatus.mutate(
-                { id: order.id, input: values },
-                {
-                  onSuccess: () => toast.success("Order status updated"),
-                  onError: (error) => toast.error(error.message),
-                }
-              )
-            )}
-            className="space-y-2"
-          >
-            <Label htmlFor="order-status">Status</Label>
-            <div className="flex gap-2">
-              <Select
-                value={statusForm.watch("status")}
-                onValueChange={(value) => statusForm.setValue("status", value as SetLabOrderStatusInput["status"])}
-              >
-                <SelectTrigger id="order-status" className="flex-1">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {(["ordered", "in_progress", "completed", "cancelled"] as const).map((status) => (
-                    <SelectItem key={status} value={status}>
-                      {status.replace("_", " ")}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Button type="submit" loading={setStatus.isPending}>Update</Button>
-            </div>
-          </form>
-
-          {order.notes && <p className="text-sm text-muted-foreground">{order.notes}</p>}
-
-          <div className="space-y-3">
-            {order.items.map((item) => (
-              <ResultEditor
-                key={item.id}
-                item={item}
-                visitId={order.visitId}
-                locked={order.status === "cancelled"}
-                record={record}
-                canRefuse={canRefuse}
-                showPrice={canViewBilling}
-              />
-            ))}
-          </div>
-          {canViewBilling && (
-            <div className="flex justify-end border-t pt-3 text-sm font-medium">
-              Total: {formatMoney(
-                order.items.reduce((sum, item) => sum + (item.pricePaise ?? 0), 0)
+        <DialogBody>
+          <div className="space-y-4">
+            <form
+              onSubmit={statusForm.handleSubmit((values) =>
+                setStatus.mutate(
+                  { id: order.id, input: values },
+                  {
+                    onSuccess: () => toast.success("Order status updated"),
+                    onError: (error) => toast.error(error.message),
+                  }
+                )
               )}
+              className="space-y-2"
+            >
+              <Label htmlFor="order-status">Status</Label>
+              <div className="flex gap-2">
+                <Select
+                  value={statusForm.watch("status")}
+                  onValueChange={(value) => statusForm.setValue("status", value as SetLabOrderStatusInput["status"])}
+                >
+                  <SelectTrigger id="order-status" className="flex-1">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {(["ordered", "in_progress", "completed", "cancelled"] as const).map((status) => (
+                      <SelectItem key={status} value={status}>
+                        {status.replace("_", " ")}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Button type="submit" loading={setStatus.isPending}>Update</Button>
+              </div>
+            </form>
+
+            {order.notes && <p className="text-sm text-muted-foreground">{order.notes}</p>}
+
+            <div className="space-y-3">
+              {order.items.map((item) => (
+                <ResultEditor
+                  key={item.id}
+                  item={item}
+                  visitId={order.visitId}
+                  locked={order.status === "cancelled"}
+                  record={record}
+                  canRefuse={canRefuse}
+                  showPrice={canViewBilling}
+                />
+              ))}
             </div>
-          )}
-        </div>
+            {canViewBilling && (
+              <div className="flex justify-end border-t pt-3 text-sm font-medium">
+                Total: {formatMoney(
+                  order.items.reduce((sum, item) => sum + (item.pricePaise ?? 0), 0)
+                )}
+              </div>
+            )}
+          </div>
+        </DialogBody>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
         </DialogFooter>

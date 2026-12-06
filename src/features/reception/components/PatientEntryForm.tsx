@@ -12,6 +12,8 @@ import { usePatientOpenVisit } from "@/features/patients/hooks/usePatients";
 import type { Patient } from "@/features/patients/schemas/patientSchema";
 import { useActiveShift } from "@/features/shifts/hooks/useShifts";
 import { Button } from "@/shared/components/ui/button";
+import { DialogBody, DialogFooter } from "@/shared/components/ui/dialog";
+import { FormErrorBanner } from "@/shared/components/ui/form";
 import { useCreateReceptionVisit } from "../hooks/useReception";
 import {
   visitFormSchema,
@@ -93,34 +95,37 @@ export function PatientEntryForm({
   }
 
   return (
-    <form onSubmit={(event) => void onSubmit(event)} className="space-y-4" noValidate>
-      {patient ? (
-        <PatientCard patient={patient}>
-          <Button type="button" size="sm" variant="outline" onClick={() => setPatient(null)}>
-            Change
-          </Button>
-        </PatientCard>
-      ) : (
-        <PatientSearch registration={registration} onSelect={setPatient} />
-      )}
-      {patient && openVisit.data && (
-        <OpenVisitNotice
-          visit={openVisit.data}
-          confirmed={confirmed}
-          onCreateAnother={() => setConfirmedFor(patient.id)}
-          onLeave={onLeave}
-        />
-      )}
-      {creating && <NewPatientSection registration={registration} onUse={setPatient} />}
-      <VisitFields form={visitForm} />
-      <div className="flex justify-end gap-2 pt-1">
+    <form onSubmit={(event) => void onSubmit(event)} noValidate>
+      <DialogBody>
+        <FormErrorBanner mutation={createVisit} />
+        {patient ? (
+          <PatientCard patient={patient}>
+            <Button type="button" size="sm" variant="outline" onClick={() => setPatient(null)}>
+              Change
+            </Button>
+          </PatientCard>
+        ) : (
+          <PatientSearch registration={registration} onSelect={setPatient} />
+        )}
+        {patient && openVisit.data && (
+          <OpenVisitNotice
+            visit={openVisit.data}
+            confirmed={confirmed}
+            onCreateAnother={() => setConfirmedFor(patient.id)}
+            onLeave={onLeave}
+          />
+        )}
+        {creating && <NewPatientSection registration={registration} onUse={setPatient} />}
+        <VisitFields form={visitForm} />
+      </DialogBody>
+      <DialogFooter>
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel
         </Button>
         <Button type="submit" loading={createVisit.isPending} disabled={disabled}>
           {creating ? "Create & Register Visit" : "Register & issue token"}
         </Button>
-      </div>
+      </DialogFooter>
     </form>
   );
 }

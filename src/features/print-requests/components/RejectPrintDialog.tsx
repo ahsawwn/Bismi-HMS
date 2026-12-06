@@ -14,6 +14,7 @@ import { Label } from "@/shared/components/ui/label";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { useRejectPrintRequest } from "../hooks/usePrintRequests";
 import { rejectPrintRequestSchema, type PrintRequest } from "../schemas/printRequestSchema";
+import { FormMessage } from "@/shared/components/ui/form";
 
 type Props = {
   request: PrintRequest | null;
@@ -59,14 +60,14 @@ export function RejectPrintDialog({ request, onOpenChange }: Props) {
             onChange={(event) => setReason(event.target.value)}
             placeholder="e.g. CBC not yet verified"
           />
-          {error && <p className="mt-1.5 text-sm text-destructive">{error}</p>}
+          {error && <FormMessage>{error}</FormMessage>}
         </div>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
             onClick={submit}
             disabled={reject.isPending || reason.trim().length < 5}
-            className="bg-destructive text-white hover:bg-destructive/90"
+            variant="destructive"
           >
             {reject.isPending ? "Rejecting…" : "Reject"}
           </AlertDialogAction>

@@ -1,6 +1,6 @@
 import {
   Dialog,
-  DialogContent,
+  DialogBody, DialogContent,
   DialogDescription,
   DialogHeader,
   DialogTitle,
@@ -21,20 +21,22 @@ export function ShiftDefinitionDialog({
 }: ShiftDefinitionDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent size="sm">
         <DialogHeader>
           <DialogTitle>{definition ? "Edit shift type" : "Add shift type"}</DialogTitle>
           <DialogDescription>
             Labels can change; the code is the stable key stored on past shifts.
           </DialogDescription>
         </DialogHeader>
-        {open && (
-          <ShiftDefinitionForm
-            key={definition?.id ?? "new"}
-            definition={definition}
-            onSaved={() => onOpenChange(false)}
-          />
-        )}
+        <DialogBody>
+          {open && (
+            <ShiftDefinitionForm
+              key={definition?.id ?? "new"}
+              definition={definition}
+              onSaved={() => onOpenChange(false)}
+            />
+          )}
+        </DialogBody>
       </DialogContent>
     </Dialog>
   );

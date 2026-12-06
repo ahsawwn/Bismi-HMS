@@ -9,6 +9,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -16,6 +17,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/shared/components/ui/dialog";
+import { FormErrorBanner } from "@/shared/components/ui/form";
+import { useDirtyGuard } from "@/shared/hooks/useDirtyGuard";
 import { Label } from "@/shared/components/ui/label";
 import { useCreateLabTest, useUpdateLabTest } from "../hooks/useLabs";
 import { emptyTestForm, formToPayload, testToForm } from "../lib/lab-test-form";
@@ -84,61 +87,69 @@ export function LabTestDialog({
   const saving = create.isPending || update.isPending;
   const resultType = form.watch("resultType");
 
+  const guard = useDirtyGuard(form, () => handleOpenChange(false));
+
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      {controlledOpen === undefined && (
-        <DialogTrigger asChild>
-          <Button size="sm" variant={test ? "ghost" : "default"}>
-            {test ? "Edit" : <><Plus /> New test</>}
-          </Button>
-        </DialogTrigger>
-      )}
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl">
-        <DialogHeader>
-          <DialogTitle>{test ? "Edit lab test" : "Add lab test"}</DialogTitle>
-          <DialogDescription>
-            {canSetPrice
-              ? "Prices are charged as unpaid lab charges when an order is placed."
-              : "Test details used when an order is placed. Prices are set by an administrator."}
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={onSubmit} className="space-y-5">
-          <BasicTestFields form={form} canSetPrice={canSetPrice} />
-          <Controller
-            control={form.control}
-            name="resultType"
-            render={({ field }) => <ResultTypeField value={field.value} onChange={field.onChange} />}
-          />
-          {resultType === "numeric" && (
-            <FormulaField
-              calculated={calculated}
-              onCalculatedChange={setCalculated}
-              formula={form.watch("formula")}
-              onFormulaChange={(value) => form.setValue("formula", value || null)}
-              ownCode={form.watch("code")}
-            />
-          )}
-          <RangesEditor control={form.control} numeric={resultType === "numeric"} />
-          {test && (
-            <div className="flex items-center gap-2">
-              <Checkbox
-                id="lab-active"
-                checked={form.watch("active")}
-                onCheckedChange={(checked) => form.setValue("active", checked === true)}
+    <>
+      <Dialog open={open} onOpenChange={(next) => (next ? handleOpenChange(true) : guard.requestClose())}>
+        {controlledOpen === undefined && (
+          <DialogTrigger asChild>
+            <Button size="sm" variant={test ? "ghost" : "default"}>
+              {test ? "Edit" : <><Plus /> New test</>}
+            </Button>
+          </DialogTrigger>
+        )}
+        <DialogContent size="complex" {...guard.contentProps}>
+          <DialogHeader>
+            <DialogTitle>{test ? "Edit lab test" : "Add lab test"}</DialogTitle>
+            <DialogDescription>
+              {canSetPrice
+                ? "Prices are charged as unpaid lab charges when an order is placed."
+                : "Test details used when an order is placed. Prices are set by an administrator."}
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={onSubmit}>
+            <DialogBody className="space-y-5">
+              <FormErrorBanner mutation={[create, update]} />
+              <BasicTestFields form={form} canSetPrice={canSetPrice} />
+              <Controller
+                control={form.control}
+                name="resultType"
+                render={({ field }) => <ResultTypeField value={field.value} onChange={field.onChange} />}
               />
-              <Label htmlFor="lab-active">Available for new orders</Label>
-            </div>
-          )}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" loading={saving}>
-              {saving ? "Saving…" : "Save test"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+              {resultType === "numeric" && (
+                <FormulaField
+                  calculated={calculated}
+                  onCalculatedChange={setCalculated}
+                  formula={form.watch("formula")}
+                  onFormulaChange={(value) => form.setValue("formula", value || null)}
+                  ownCode={form.watch("code")}
+                />
+              )}
+              <RangesEditor control={form.control} numeric={resultType === "numeric"} />
+              {test && (
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id="lab-active"
+                    checked={form.watch("active")}
+                    onCheckedChange={(checked) => form.setValue("active", checked === true)}
+                  />
+                  <Label htmlFor="lab-active">Available for new orders</Label>
+                </div>
+              )}
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={guard.requestClose}>
+                Cancel
+              </Button>
+              <Button type="submit" loading={saving}>
+                {saving ? "Saving…" : "Save test"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+      {guard.confirm}
+    </>
   );
 }

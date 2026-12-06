@@ -13,7 +13,7 @@ import {
 
 /**
  * Form-dialog close guard. Spread `contentProps` on `DialogContent`: overlay
- * clicks never close the form, and Esc / Cancel / ✕ ask "Unsaved changes?"
+ * clicks never close the form, and Esc / Cancel / ✕ ask "Discard changes?"
  * when `dirty`. Pass `requestClose` to the Dialog's `onOpenChange(false)` path
  * and render `confirm` once next to the dialog.
  */
@@ -35,16 +35,17 @@ export function useGuardedClose(dirty: boolean, close: () => void) {
 
   const confirm = (
     <AlertDialog open={asking} onOpenChange={setAsking}>
-      <AlertDialogContent>
+      <AlertDialogContent className="sm:max-w-sm">
         <AlertDialogHeader>
-          <AlertDialogTitle>Unsaved changes?</AlertDialogTitle>
+          <AlertDialogTitle>Discard changes?</AlertDialogTitle>
           <AlertDialogDescription>
-            You have changes that are not saved. Close anyway and discard them?
+            What you typed here is not saved yet.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Keep editing</AlertDialogCancel>
           <AlertDialogAction
+            variant="destructive"
             onClick={() => {
               setAsking(false);
               close();

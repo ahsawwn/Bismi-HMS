@@ -6,6 +6,7 @@ import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { formatMoney } from "@/shared/lib/utils";
 import type { LabTest } from "../../schemas/labSchema";
+import { FormMessage } from "@/shared/components/ui/form";
 
 export function ProfileTestPicker({
   tests,
@@ -84,9 +85,9 @@ export function ProfileTestPicker({
         )}
       </div>
       {error && (
-        <p role="alert" className="mt-1.5 text-sm text-destructive">
+        <FormMessage>
           Select at least one test
-        </p>
+        </FormMessage>
       )}
     </div>
   );

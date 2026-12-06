@@ -13,6 +13,7 @@ import type { SessionUser } from "./schemas/authSchema";
 import { safeDestination } from "./lib/roles";
 import { useAuth } from "./providers/AuthProvider";
 import { loginSchema, type LoginInput } from "./schemas/authSchema";
+import { FormMessage } from "@/shared/components/ui/form";
 
 export default function LoginPage() {
   const auth = useAuth();
@@ -53,14 +54,14 @@ export default function LoginPage() {
           <Label htmlFor="login-username">Username</Label>
           <Input id="login-username" autoComplete="username" autoFocus {...register("username")} />
           {formState.errors.username && (
-            <p role="alert" className="mt-1.5 text-sm text-destructive">{formState.errors.username.message}</p>
+            <FormMessage>{formState.errors.username.message}</FormMessage>
           )}
         </div>
         <div className="space-y-2">
           <Label htmlFor="login-password">Password</Label>
           <Input id="login-password" type="password" autoComplete="current-password" {...register("password")} />
           {formState.errors.password && (
-            <p role="alert" className="mt-1.5 text-sm text-destructive">{formState.errors.password.message}</p>
+            <FormMessage>{formState.errors.password.message}</FormMessage>
           )}
         </div>
         <Button type="submit" className="w-full" loading={login.isPending}>

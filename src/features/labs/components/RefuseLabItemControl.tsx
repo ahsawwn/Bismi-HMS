@@ -7,6 +7,7 @@ import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { useRefuseLabItem } from "../hooks/useLabs";
 import { refuseLabItemSchema, type LabOrderItem } from "../schemas/labSchema";
+import { FormMessage } from "@/shared/components/ui/form";
 
 export function isLabItemRefused(item: LabOrderItem): boolean {
   return item.refusedAt !== null;
@@ -84,7 +85,7 @@ export function RefuseLabItemControl({
             onChange={(event) => setReason(event.target.value)}
             placeholder="e.g. Patient declined the test"
           />
-          {reasonError && <p className="mt-1.5 text-sm text-destructive">{reasonError}</p>}
+          {reasonError && <FormMessage>{reasonError}</FormMessage>}
           <div className="flex gap-2">
             <Button
               type="button"

@@ -4,7 +4,8 @@ import { format, parseISO } from "date-fns";
 import { toast } from "sonner";
 
 import { Button } from "@/shared/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/shared/components/ui/dialog";
+import { FormErrorBanner } from "@/shared/components/ui/form";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { useGuardedClose } from "@/shared/hooks/useGuardedClose";
@@ -63,7 +64,7 @@ export function RosterCellDialog({ cell, canDelete, onClose }: { cell: RosterCel
   return (
     <>
       <Dialog open onOpenChange={(open) => !open && guard.requestClose()}>
-        <DialogContent {...guard.contentProps}>
+        <DialogContent size="sm" {...guard.contentProps}>
           <DialogHeader>
             <DialogTitle>{cell.staffName}</DialogTitle>
             <DialogDescription>
@@ -71,25 +72,28 @@ export function RosterCellDialog({ cell, canDelete, onClose }: { cell: RosterCel
               {!cell.hasAccount && " · no linked user account, so no notification will be sent"}
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={onSubmit} className="space-y-4">
-            <ShiftInputs
-              idPrefix="cell"
-              value={values}
-              onChange={(next) => {
-                form.setValue("shiftType", next.shiftType, { shouldDirty: true });
-                form.setValue("startTime", next.startTime, { shouldDirty: true });
-                form.setValue("endTime", next.endTime, { shouldDirty: true });
-              }}
-              error={form.formState.errors.startTime?.message ?? form.formState.errors.endTime?.message}
-            />
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="cell-notes">Notes</Label>
-              <Input
-                id="cell-notes"
-                placeholder="e.g. Covering ward B"
-                {...form.register("notes", { setValueAs: (v) => (v === "" ? null : v) })}
+          <form onSubmit={onSubmit}>
+            <DialogBody>
+              <FormErrorBanner mutation={[save, remove]} />
+              <ShiftInputs
+                idPrefix="cell"
+                value={values}
+                onChange={(next) => {
+                  form.setValue("shiftType", next.shiftType, { shouldDirty: true });
+                  form.setValue("startTime", next.startTime, { shouldDirty: true });
+                  form.setValue("endTime", next.endTime, { shouldDirty: true });
+                }}
+                error={form.formState.errors.startTime?.message ?? form.formState.errors.endTime?.message}
               />
-            </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="cell-notes">Notes</Label>
+                <Input
+                  id="cell-notes"
+                  placeholder="e.g. Covering ward B"
+                  {...form.register("notes", { setValueAs: (v) => (v === "" ? null : v) })}
+                />
+              </div>
+            </DialogBody>
             <DialogFooter className="gap-2">
               {canDelete && cell.entry && (
                 <Button type="button" variant="ghost" className="mr-auto text-destructive" onClick={onDelete} loading={remove.isPending}>

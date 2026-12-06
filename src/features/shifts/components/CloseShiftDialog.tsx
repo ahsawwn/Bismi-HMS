@@ -21,6 +21,7 @@ import {
   type ShiftContext,
 } from "../schemas/shiftSchema";
 import { CloseShiftSummary } from "./CloseShiftSummary";
+import { FormMessage } from "@/shared/components/ui/form";
 
 /**
  * Close-shift form. Admin closes directly; reception (and anyone else allowed
@@ -92,9 +93,9 @@ export function CloseShiftDialog({ shift, onDone }: { shift: ShiftContext; onDon
             <Label htmlFor="actual-cash">Actual cash counted (PKR)</Label>
             <MoneyInput id="actual-cash" {...register("actualCashRupees")} />
             {formState.errors.actualCashRupees && (
-              <p role="alert" className="mt-1.5 text-sm text-destructive">
+              <FormMessage>
                 {formState.errors.actualCashRupees.message}
-              </p>
+              </FormMessage>
             )}
           </div>
           <div className="space-y-2">

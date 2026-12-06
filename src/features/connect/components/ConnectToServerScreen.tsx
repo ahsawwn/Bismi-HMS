@@ -10,6 +10,7 @@ import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { useLocalIp, useSaveServer, useServerUrl, useTestServer } from "../hooks/useServerConnection";
 import { connectFormSchema, subnetPrefix, type ConnectFormInput } from "../schemas/connectSchema";
+import { FormMessage } from "@/shared/components/ui/form";
 
 interface ConnectToServerScreenProps {
   /** Called after the address is tested and saved. */
@@ -67,9 +68,9 @@ export function ConnectToServerScreen({ onConnected }: ConnectToServerScreenProp
             {...register("address", { onChange: () => test.reset() })}
           />
           {formState.errors.address && (
-            <p role="alert" className="mt-1.5 text-sm text-destructive">
+            <FormMessage>
               {formState.errors.address.message}
-            </p>
+            </FormMessage>
           )}
           <p className="text-xs text-muted-foreground">
             Shown in Settings on the server computer. Port 3777 is added if you leave it out.

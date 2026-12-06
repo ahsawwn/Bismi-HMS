@@ -4,7 +4,8 @@ import { toast } from "sonner";
 
 import { Button } from "@/shared/components/ui/button";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog, DialogBody,
+  DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/shared/components/ui/dialog";
 import { Label } from "@/shared/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/shared/components/ui/radio-group";
@@ -12,6 +13,7 @@ import { Textarea } from "@/shared/components/ui/textarea";
 import { useGuardedClose } from "@/shared/hooks/useGuardedClose";
 import { usePauseShift } from "../hooks/useShifts";
 import { PAUSE_REASONS, pauseShiftSchema, type PauseShiftInput } from "../schemas/shiftSchema";
+import { FormMessage, FormErrorBanner } from "@/shared/components/ui/form";
 
 interface PauseShiftDialogProps {
   shiftId: number;
@@ -51,37 +53,40 @@ export function PauseShiftDialog({ shiftId, open, onOpenChange, ownerName }: Pau
   return (
     <>
       <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : guard.requestClose())}>
-        <DialogContent className="sm:max-w-sm" {...guard.contentProps}>
-          <form onSubmit={onSubmit} className="flex flex-col gap-4">
+        <DialogContent size="sm" {...guard.contentProps}>
+          <form onSubmit={onSubmit}>
             <DialogHeader>
               <DialogTitle>{ownerName ? `Pause ${ownerName}'s shift` : "Pause shift"}</DialogTitle>
               <DialogDescription>
                 No code needed. Reads keep working; payments, visits and stock wait until you resume.
               </DialogDescription>
             </DialogHeader>
-            <Controller
-              control={form.control}
-              name="reason"
-              render={({ field }) => (
-                <RadioGroup value={field.value} onValueChange={field.onChange} className="gap-2">
-                  {PAUSE_REASONS.map((option) => (
-                    <div key={option.value} className="flex items-center gap-2">
-                      <RadioGroupItem id={`pause-${option.value}`} value={option.value} />
-                      <Label htmlFor={`pause-${option.value}`}>{option.label}</Label>
-                    </div>
-                  ))}
-                </RadioGroup>
-              )}
-            />
-            <div className="grid gap-1.5">
-              <Label htmlFor="pause-notes">Notes{reason === "other" ? "" : " (optional)"}</Label>
-              <Textarea id="pause-notes" rows={2} maxLength={300} {...form.register("notes")} />
-              {form.formState.errors.notes && (
-                <p role="alert" className="mt-1.5 text-sm text-destructive">
-                  {form.formState.errors.notes.message}
-                </p>
-              )}
-            </div>
+            <DialogBody>
+              <FormErrorBanner mutation={pause} />
+              <Controller
+                control={form.control}
+                name="reason"
+                render={({ field }) => (
+                  <RadioGroup value={field.value} onValueChange={field.onChange} className="gap-2">
+                    {PAUSE_REASONS.map((option) => (
+                      <div key={option.value} className="flex items-center gap-2">
+                        <RadioGroupItem id={`pause-${option.value}`} value={option.value} />
+                        <Label htmlFor={`pause-${option.value}`}>{option.label}</Label>
+                      </div>
+                    ))}
+                  </RadioGroup>
+                )}
+              />
+              <div className="grid gap-1.5">
+                <Label htmlFor="pause-notes">Notes{reason === "other" ? "" : " (optional)"}</Label>
+                <Textarea id="pause-notes" rows={2} maxLength={300} {...form.register("notes")} />
+                {form.formState.errors.notes && (
+                  <FormMessage>
+                    {form.formState.errors.notes.message}
+                  </FormMessage>
+                )}
+              </div>
+            </DialogBody>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={guard.requestClose}>
                 Cancel

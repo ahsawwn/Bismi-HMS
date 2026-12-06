@@ -62,7 +62,7 @@ export function NewVisitDialog({ patient }: { patient?: Patient }) {
           </Button>
         </DialogTrigger>
         <DialogContent
-          size={result ? undefined : "form"}
+          size={result ? "sm" : "form"}
           className={result ? undefined : "sm:top-8 sm:translate-y-0"}
           {...guard.contentProps}
         >

@@ -35,6 +35,7 @@ export function DeleteShiftButton({ shiftId }: { shiftId: number }) {
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
+            variant="destructive"
             disabled={deleteShift.isPending}
             onClick={() =>
               deleteShift.mutate(shiftId, {

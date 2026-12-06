@@ -11,7 +11,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/shared/components/ui/alert-dialog";
-import { buttonVariants } from "@/shared/components/ui/button";
 
 type Report = (id: string, dirty: boolean) => void;
 
@@ -64,7 +63,7 @@ export function SettingsDirtyGuard({ children }: { children: ReactNode }) {
           <AlertDialogFooter>
             <AlertDialogCancel>Keep editing</AlertDialogCancel>
             <AlertDialogAction
-              className={buttonVariants({ variant: "destructive" })}
+              variant="destructive"
               onClick={() => {
                 setDirtyIds(new Set());
                 if (blocker.state === "blocked") blocker.proceed();

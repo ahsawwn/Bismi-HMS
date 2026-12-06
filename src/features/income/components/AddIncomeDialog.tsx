@@ -6,7 +6,8 @@ import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/shared/components/ui/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/components/ui/dialog";
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/shared/components/ui/dialog";
+import { useDirtyGuard } from "@/shared/hooks/useDirtyGuard";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { MoneyInput, moneyInputOptions } from "@/shared/components/ui/money-input";
@@ -19,6 +20,7 @@ import {
   INCOME_SOURCES,
   type CreateIncomeInput,
 } from "../schemas/incomeSchema";
+import { FieldError, FormErrorBanner } from "@/shared/components/ui/form";
 
 const defaults: CreateIncomeInput = {
   source: "donation",
@@ -28,9 +30,6 @@ const defaults: CreateIncomeInput = {
   receivedOn: format(new Date(), "yyyy-MM-dd"),
 };
 
-function FieldError({ message }: { message?: string }) {
-  return message ? <p role="alert" className="mt-1.5 text-sm text-destructive">{message}</p> : null;
-}
 
 export function AddIncomeDialog() {
   const [open, setOpen] = useState(false);
@@ -58,86 +57,94 @@ export function AddIncomeDialog() {
     })
   );
 
+  const guard = useDirtyGuard(form, () => handleOpenChange(false));
+
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>
-        <Button size="sm"><Plus /> Add income</Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Add misc income</DialogTitle>
-          <DialogDescription>
-            Donations, grants, canteen sales, gift shop, interest — anything except patient charges.
-          </DialogDescription>
-        </DialogHeader>
-        <form onSubmit={onSubmit} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="income-source">Source</Label>
-              <Controller
-                control={form.control}
-                name="source"
-                render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger id="income-source"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {INCOME_SOURCES.map((source) => (
-                        <SelectItem key={source} value={source}>
-                          {source.replace(/\b\w/g, (letter) => letter.toUpperCase())}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-              <FieldError message={form.formState.errors.source?.message} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="income-method">Payment method</Label>
-              <Controller
-                control={form.control}
-                name="paymentMethod"
-                render={({ field }) => (
-                  <Select value={field.value} onValueChange={(value) => field.onChange(value as CreateIncomeInput["paymentMethod"])}>
-                    <SelectTrigger id="income-method"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {INCOME_PAYMENT_METHODS.map((method) => (
-                        <SelectItem key={method} value={method}>
-                          {method.charAt(0).toUpperCase() + method.slice(1)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-              <FieldError message={form.formState.errors.paymentMethod?.message} />
-            </div>
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="income-description">Description</Label>
-            <Input id="income-description" placeholder="e.g. Friday donation box" {...form.register("description")} />
-            <FieldError message={form.formState.errors.description?.message} />
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-2">
-              <Label htmlFor="income-amount">Amount (PKR)</Label>
-              <MoneyInput id="income-amount" {...form.register("amountPaise", moneyInputOptions())} />
-              <FieldError message={form.formState.errors.amountPaise?.message} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="income-date">Received on</Label>
-              <ControlledDatePicker id="income-date" control={form.control} name="receivedOn" empty="" maxDate="today" />
-              <FieldError message={form.formState.errors.receivedOn?.message} />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>Cancel</Button>
-            <Button type="submit" loading={createIncome.isPending}>
-              {createIncome.isPending ? "Saving…" : "Save income"}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <>
+      <Dialog open={open} onOpenChange={(next) => (next ? handleOpenChange(true) : guard.requestClose())}>
+        <DialogTrigger asChild>
+          <Button size="sm"><Plus /> Add income</Button>
+        </DialogTrigger>
+        <DialogContent {...guard.contentProps}>
+          <DialogHeader>
+            <DialogTitle>Add misc income</DialogTitle>
+            <DialogDescription>
+              Donations, grants, canteen sales, gift shop, interest — anything except patient charges.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={onSubmit}>
+            <DialogBody>
+              <FormErrorBanner mutation={createIncome} />
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="income-source">Source</Label>
+                  <Controller
+                    control={form.control}
+                    name="source"
+                    render={({ field }) => (
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <SelectTrigger id="income-source"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {INCOME_SOURCES.map((source) => (
+                            <SelectItem key={source} value={source}>
+                              {source.replace(/\b\w/g, (letter) => letter.toUpperCase())}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <FieldError message={form.formState.errors.source?.message} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="income-method">Payment method</Label>
+                  <Controller
+                    control={form.control}
+                    name="paymentMethod"
+                    render={({ field }) => (
+                      <Select value={field.value} onValueChange={(value) => field.onChange(value as CreateIncomeInput["paymentMethod"])}>
+                        <SelectTrigger id="income-method"><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          {INCOME_PAYMENT_METHODS.map((method) => (
+                            <SelectItem key={method} value={method}>
+                              {method.charAt(0).toUpperCase() + method.slice(1)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                  <FieldError message={form.formState.errors.paymentMethod?.message} />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="income-description">Description</Label>
+                <Input id="income-description" placeholder="e.g. Friday donation box" {...form.register("description")} />
+                <FieldError message={form.formState.errors.description?.message} />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="income-amount">Amount (PKR)</Label>
+                  <MoneyInput id="income-amount" {...form.register("amountPaise", moneyInputOptions())} />
+                  <FieldError message={form.formState.errors.amountPaise?.message} />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="income-date">Received on</Label>
+                  <ControlledDatePicker id="income-date" control={form.control} name="receivedOn" empty="" maxDate="today" />
+                  <FieldError message={form.formState.errors.receivedOn?.message} />
+                </div>
+              </div>
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={guard.requestClose}>Cancel</Button>
+              <Button type="submit" loading={createIncome.isPending}>
+                {createIncome.isPending ? "Saving…" : "Save income"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+      {guard.confirm}
+    </>
   );
 }

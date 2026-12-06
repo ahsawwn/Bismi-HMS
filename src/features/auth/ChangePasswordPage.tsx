@@ -12,6 +12,7 @@ import {
   changePasswordFormSchema,
   type ChangePasswordFormValues,
 } from "./schemas/authSchema";
+import { FormMessage } from "@/shared/components/ui/form";
 
 export default function ChangePasswordPage() {
   const navigate = useNavigate();
@@ -53,21 +54,21 @@ export default function ChangePasswordPage() {
           <Label htmlFor="current-password">Current password</Label>
           <Input id="current-password" type="password" autoComplete="current-password" {...register("currentPassword")} />
           {formState.errors.currentPassword && (
-            <p role="alert" className="mt-1.5 text-sm text-destructive">{formState.errors.currentPassword.message}</p>
+            <FormMessage>{formState.errors.currentPassword.message}</FormMessage>
           )}
         </div>
         <div className="space-y-2">
           <Label htmlFor="new-password">New password (min. 8 characters)</Label>
           <Input id="new-password" type="password" autoComplete="new-password" {...register("newPassword")} />
           {formState.errors.newPassword && (
-            <p role="alert" className="mt-1.5 text-sm text-destructive">{formState.errors.newPassword.message}</p>
+            <FormMessage>{formState.errors.newPassword.message}</FormMessage>
           )}
         </div>
         <div className="space-y-2">
           <Label htmlFor="confirm-password">Confirm new password</Label>
           <Input id="confirm-password" type="password" autoComplete="new-password" {...register("confirmPassword")} />
           {formState.errors.confirmPassword && (
-            <p role="alert" className="mt-1.5 text-sm text-destructive">{formState.errors.confirmPassword.message}</p>
+            <FormMessage>{formState.errors.confirmPassword.message}</FormMessage>
           )}
         </div>
         <Button type="submit" className="w-full" loading={change.isPending}>

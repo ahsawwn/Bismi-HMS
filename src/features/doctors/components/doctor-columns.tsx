@@ -61,6 +61,7 @@ function DoctorRowActions({ doctor, onEdit }: { doctor: Doctor; onEdit: (doctor:
             <AlertDialogFooter>
               <AlertDialogCancel>Cancel</AlertDialogCancel>
               <AlertDialogAction
+                variant="destructive"
                 disabled={deactivate.isPending}
                 onClick={() =>
                   deactivate.mutate(doctor.id, {

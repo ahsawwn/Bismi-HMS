@@ -6,7 +6,8 @@ import { useTrolleyVisitOptions } from "@/features/pharmacy/trolley/hooks/useTro
 import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog, DialogBody,
+  DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/shared/components/ui/dialog";
 import { formatDisplayDate } from "@/shared/components/ui/date-picker";
 import { Input } from "@/shared/components/ui/input";
@@ -69,89 +70,91 @@ export function DispenseDialog({
 
   return (
     <Dialog open onOpenChange={(next) => !next && !dispense.isPending && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Dispense from night stock</DialogTitle>
           <DialogDescription>Expired batches are never dispensed; dispose of them from the stock table.</DialogDescription>
         </DialogHeader>
-        <div className="space-y-4">
-          <div className="grid gap-1.5">
-            <Label htmlFor="night-item">Item</Label>
-            <SearchableSelect
-              id="night-item" value={itemId} placeholder="Search night items" emptyText="No item matches."
-              onChange={(value) => { setItemId(value); setBatchId(AUTO); }}
-              options={items.filter((i) => i.onHand > 0).map((i) => ({
-                value: i.id, label: i.name, hint: `${i.onHand} ${i.unit} · ${formatMoney(i.salePricePaise)}`,
-                keywords: i.genericName ?? "",
-              }))}
-            />
-          </div>
-          {item && (
-            <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
-              <div className="grid gap-1.5">
-                <Label htmlFor="night-batch">Batch</Label>
-                <Select value={batchId} onValueChange={setBatchId}>
-                  <SelectTrigger id="night-batch"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={AUTO}>Oldest expiry first (automatic)</SelectItem>
-                    {usable.map((b) => (
-                      <SelectItem key={b.id} value={String(b.id)}>
-                        {b.batchNo} · exp {formatDisplayDate(b.expiryOn)} · {b.qtyRemaining} left
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="grid gap-1.5">
-                <Label htmlFor="night-qty">Quantity</Label>
-                <Input id="night-qty" type="number" min={1} max={available} className="tabular"
-                  value={qty} onChange={(e) => setQty(Number(e.target.value))} />
-              </div>
-            </div>
-          )}
-          <div className="flex items-center gap-2">
-            <Checkbox id="night-walk-in" checked={walkIn}
-              onCheckedChange={(checked) => { setWalkIn(checked === true); setMethod(checked === true ? "cash" : UNPAID); }} />
-            <Label htmlFor="night-walk-in">Walk-in (no visit) — recorded as pharmacy income</Label>
-          </div>
-          {walkIn ? (
+        <DialogBody>
+          <div className="space-y-4">
             <div className="grid gap-1.5">
-              <Label htmlFor="night-patient">Patient name</Label>
-              <Input id="night-patient" maxLength={100} value={patientName} onChange={(e) => setPatientName(e.target.value)} />
-            </div>
-          ) : (
-            <div className="grid gap-1.5">
-              <Label htmlFor="night-visit">Visit (billed as a pharmacy charge)</Label>
+              <Label htmlFor="night-item">Item</Label>
               <SearchableSelect
-                id="night-visit" value={visitId} onChange={setVisitId} loading={visits.isPending}
-                placeholder="Search open visits" emptyText="No open visit matches."
-                options={(visits.data ?? []).map((v) => ({
-                  value: v.visitId, label: v.patientName, hint: `Visit #${v.visitId} · ${v.createdAt}`,
-                  keywords: v.patientPhone ?? "",
+                id="night-item" value={itemId} placeholder="Search night items" emptyText="No item matches."
+                onChange={(value) => { setItemId(value); setBatchId(AUTO); }}
+                options={items.filter((i) => i.onHand > 0).map((i) => ({
+                  value: i.id, label: i.name, hint: `${i.onHand} ${i.unit} · ${formatMoney(i.salePricePaise)}`,
+                  keywords: i.genericName ?? "",
                 }))}
               />
             </div>
-          )}
-          <div className="grid gap-1.5">
-            <Label htmlFor="night-method">Payment</Label>
-            <Select value={method} onValueChange={setMethod}>
-              <SelectTrigger id="night-method" className="w-60"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {methods.map((m) => (
-                  <SelectItem key={m} value={m} className="capitalize">
-                    {m === UNPAID ? "Add to bill (collect at desk)" : m === "cash" && !walkIn ? "Cash paid now" : m}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            {item && (
+              <div className="grid gap-4 sm:grid-cols-[1fr_8rem]">
+                <div className="grid gap-1.5">
+                  <Label htmlFor="night-batch">Batch</Label>
+                  <Select value={batchId} onValueChange={setBatchId}>
+                    <SelectTrigger id="night-batch"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={AUTO}>Oldest expiry first (automatic)</SelectItem>
+                      {usable.map((b) => (
+                        <SelectItem key={b.id} value={String(b.id)}>
+                          {b.batchNo} · exp {formatDisplayDate(b.expiryOn)} · {b.qtyRemaining} left
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="grid gap-1.5">
+                  <Label htmlFor="night-qty">Quantity</Label>
+                  <Input id="night-qty" type="number" min={1} max={available} className="tabular"
+                    value={qty} onChange={(e) => setQty(Number(e.target.value))} />
+                </div>
+              </div>
+            )}
+            <div className="flex items-center gap-2">
+              <Checkbox id="night-walk-in" checked={walkIn}
+                onCheckedChange={(checked) => { setWalkIn(checked === true); setMethod(checked === true ? "cash" : UNPAID); }} />
+              <Label htmlFor="night-walk-in">Walk-in (no visit) — recorded as pharmacy income</Label>
+            </div>
+            {walkIn ? (
+              <div className="grid gap-1.5">
+                <Label htmlFor="night-patient">Patient name</Label>
+                <Input id="night-patient" maxLength={100} value={patientName} onChange={(e) => setPatientName(e.target.value)} />
+              </div>
+            ) : (
+              <div className="grid gap-1.5">
+                <Label htmlFor="night-visit">Visit (billed as a pharmacy charge)</Label>
+                <SearchableSelect
+                  id="night-visit" value={visitId} onChange={setVisitId} loading={visits.isPending}
+                  placeholder="Search open visits" emptyText="No open visit matches."
+                  options={(visits.data ?? []).map((v) => ({
+                    value: v.visitId, label: v.patientName, hint: `Visit #${v.visitId} · ${v.createdAt}`,
+                    keywords: v.patientPhone ?? "",
+                  }))}
+                />
+              </div>
+            )}
+            <div className="grid gap-1.5">
+              <Label htmlFor="night-method">Payment</Label>
+              <Select value={method} onValueChange={setMethod}>
+                <SelectTrigger id="night-method" className="w-60"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {methods.map((m) => (
+                    <SelectItem key={m} value={m} className="capitalize">
+                      {m === UNPAID ? "Add to bill (collect at desk)" : m === "cash" && !walkIn ? "Cash paid now" : m}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {item && (
+              <p className="tabular text-sm text-muted-foreground">
+                Total {formatMoney(item.salePricePaise * (Number.isInteger(qty) && qty > 0 ? qty : 0))}
+              </p>
+            )}
+            {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
           </div>
-          {item && (
-            <p className="tabular text-sm text-muted-foreground">
-              Total {formatMoney(item.salePricePaise * (Number.isInteger(qty) && qty > 0 ? qty : 0))}
-            </p>
-          )}
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        </div>
+        </DialogBody>
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={dispense.isPending}>Cancel</Button>
           <Button loading={dispense.isPending} onClick={submit}>Dispense</Button>

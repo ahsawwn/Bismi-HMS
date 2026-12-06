@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import { Alert, AlertDescription, AlertTitle } from "@/shared/components/ui/alert";
 import { Button } from "@/shared/components/ui/button";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog, DialogBody,
+  DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/shared/components/ui/dialog";
 import { Label } from "@/shared/components/ui/label";
 import { Textarea } from "@/shared/components/ui/textarea";
@@ -64,21 +65,23 @@ export function CycleActionDialog({ action, onClose }: { action: CycleAction; on
 
   return (
     <Dialog open onOpenChange={(next) => !next && !run.isPending && onClose()}>
-      <DialogContent>
+      <DialogContent size="confirm">
         <DialogHeader>
           <DialogTitle>{copy.title}</DialogTitle>
           <DialogDescription>{copy.body}</DialogDescription>
         </DialogHeader>
-        {copy.warn && (
-          <Alert variant="destructive">
-            <AlertTitle>Outside the night window</AlertTitle>
-            <AlertDescription>{copy.warn}</AlertDescription>
-          </Alert>
-        )}
-        <div className="grid gap-1.5">
-          <Label htmlFor="cycle-notes">Notes (optional)</Label>
-          <Textarea id="cycle-notes" rows={2} maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} />
-        </div>
+        <DialogBody>
+          {copy.warn && (
+            <Alert variant="destructive">
+              <AlertTitle>Outside the night window</AlertTitle>
+              <AlertDescription>{copy.warn}</AlertDescription>
+            </Alert>
+          )}
+          <div className="grid gap-1.5">
+            <Label htmlFor="cycle-notes">Notes (optional)</Label>
+            <Textarea id="cycle-notes" rows={2} maxLength={500} value={notes} onChange={(e) => setNotes(e.target.value)} />
+          </div>
+        </DialogBody>
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={run.isPending}>Cancel</Button>
           <Button

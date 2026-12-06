@@ -5,6 +5,7 @@ import { toast } from "sonner";
 
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -102,36 +103,35 @@ export function ConsultationDialog({
   return (
     <>
       <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : guard.requestClose())}>
-        {/* Keeps focused fields clear of the sticky bar: 80px, or the taller
-            two-row bar's height on phones. */}
-        <DialogContent size="form" className="scroll-pb-36 sm:scroll-pb-20" {...guard.contentProps}>
-          <DialogHeader className="px-6 sm:px-0">
+        <DialogContent {...guard.contentProps}>
+          <DialogHeader>
             <DialogTitle>Consultation · {patientName}</DialogTitle>
             <DialogDescription>
               Visit #{visitId} · {consultation.data?.doctorName ?? "Your consult"}
             </DialogDescription>
           </DialogHeader>
 
-          <ConsultPatientBlock visitId={visitId} />
+          <DialogBody>
+            <ConsultPatientBlock visitId={visitId} />
 
-          {consultation.isPending ? (
-            <div className="space-y-2">
-              <Skeleton className="h-20 w-full" />
-              <Skeleton className="h-20 w-full" />
-            </div>
-          ) : consultation.isError ? (
-            <p className="text-sm text-destructive">{consultation.error.message}</p>
-          ) : (
-            <form onSubmit={(event) => event.preventDefault()} onBlur={autosave.flushOnBlur}>
-              {completedAt && (
-                <p className="mb-4 rounded-md bg-muted p-3 text-xs text-muted-foreground">
-                  Completed {completedAt}. This consultation is read-only.
-                </p>
-              )}
-              <ConsultationFields form={form} disabled={locked || manualSaving} />
-            </form>
-          )}
-
+            {consultation.isPending ? (
+              <div className="space-y-2">
+                <Skeleton className="h-20 w-full" />
+                <Skeleton className="h-20 w-full" />
+              </div>
+            ) : consultation.isError ? (
+              <p className="text-sm text-destructive">{consultation.error.message}</p>
+            ) : (
+              <form onSubmit={(event) => event.preventDefault()} onBlur={autosave.flushOnBlur}>
+                {completedAt && (
+                  <p className="mb-4 rounded-md bg-muted p-3 text-xs text-muted-foreground">
+                    Completed {completedAt}. This consultation is read-only.
+                  </p>
+                )}
+                <ConsultationFields form={form} disabled={locked || manualSaving} />
+              </form>
+            )}
+          </DialogBody>
           <ConsultActionBar
             locked={locked}
             saving={manualSaving}

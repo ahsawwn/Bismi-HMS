@@ -23,6 +23,7 @@ import {
   type DateRangeInput,
   type PayslipInput,
 } from "../schemas/reportSchema";
+import { FieldError } from "@/shared/components/ui/form";
 
 const today = format(new Date(), "yyyy-MM-dd");
 const monthStart = format(startOfMonth(new Date()), "yyyy-MM-dd");
@@ -41,9 +42,6 @@ function SubmitButton({ mutation, label }: { mutation: { isPending: boolean }; l
   );
 }
 
-function FieldError({ message }: { message?: string }) {
-  return message ? <p role="alert" className="mt-1.5 text-sm text-destructive">{message}</p> : null;
-}
 
 export function ShiftReportForm({
   mutation,

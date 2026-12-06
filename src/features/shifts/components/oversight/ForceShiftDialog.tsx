@@ -10,6 +10,7 @@ import { Label } from "@/shared/components/ui/label";
 import { Textarea } from "@/shared/components/ui/textarea";
 import type { ForceKind } from "../../api/oversightApi";
 import { useForceShift } from "../../hooks/useShiftOversight";
+import { FormMessage } from "@/shared/components/ui/form";
 
 const COPY: Record<ForceKind, { title: string; action: string; done: string }> = {
   pause: { title: "Force pause", action: "Pause shift", done: "paused" },
@@ -71,7 +72,7 @@ export function ForceShiftDialog({
             }}
             aria-invalid={error !== null}
           />
-          {error && <p role="alert" className="mt-1.5 text-sm text-destructive">{error}</p>}
+          {error && <FormMessage>{error}</FormMessage>}
         </div>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={force.isPending}>Cancel</AlertDialogCancel>

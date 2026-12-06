@@ -12,6 +12,7 @@ import { useOpenShift, useShiftDefinitions } from "../hooks/useShifts";
 import { openShiftSchema, type OpenShiftInput } from "../schemas/shiftSchema";
 import { ShiftTypePicker } from "./ShiftTypePicker";
 import { ControlledDatePicker } from "@/shared/components/ui/controlled-date-picker";
+import { FormMessage } from "@/shared/components/ui/form";
 
 const defaults: OpenShiftInput = {
   shiftType: "",
@@ -74,9 +75,9 @@ export function OpenShiftForm({ onOpened }: { onOpened?: () => void }) {
         <Label htmlFor="shift-date">Business date</Label>
         <ControlledDatePicker id="shift-date" control={control} name="businessDate" empty="" />
         {formState.errors.businessDate && (
-          <p role="alert" className="mt-1.5 text-sm text-destructive">
+          <FormMessage>
             {formState.errors.businessDate.message}
-          </p>
+          </FormMessage>
         )}
       </div>
 
@@ -88,9 +89,9 @@ export function OpenShiftForm({ onOpened }: { onOpened?: () => void }) {
             {...register("openingCashPaise", moneyInputOptions())}
           />
           {formState.errors.openingCashPaise && (
-            <p role="alert" className="mt-1.5 text-sm text-destructive">
+            <FormMessage>
               {formState.errors.openingCashPaise.message}
-            </p>
+            </FormMessage>
           )}
         </div>
       ) : (

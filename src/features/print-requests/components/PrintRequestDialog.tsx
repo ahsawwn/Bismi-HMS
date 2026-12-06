@@ -5,6 +5,7 @@ import { usePrintVisitPacket } from "@/features/reports/hooks/useReports";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -53,16 +54,16 @@ export function PrintRequestDialog({ visitId, open, onOpenChange }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent size="confirm">
         <DialogHeader>
           <DialogTitle>Print packet</DialogTitle>
           <DialogDescription>
             The lab must approve the report before it can be printed.
           </DialogDescription>
         </DialogHeader>
-
-        <RequestState document="packet" status={current?.status} reason={current?.reason ?? null} error={poll.error?.message} />
-
+        <DialogBody>
+          <RequestState document="packet" status={current?.status} reason={current?.reason ?? null} error={poll.error?.message} />
+        </DialogBody>
         <DialogFooter>
           {current?.status === "rejected" ? (
             <Button onClick={ask} disabled={request.isPending}>

@@ -5,6 +5,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { DatePicker, formatDisplayDate, toIsoDate } from "@/shared/components/ui/date-picker";
 import { Label } from "@/shared/components/ui/label";
+import { FormMessage } from "@/shared/components/ui/form";
 
 const CHIPS: { label: string; date: (today: Date) => Date }[] = [
   { label: "Tomorrow", date: (t) => addDays(t, 1) },
@@ -114,7 +115,7 @@ export function FollowUpField({
               Follow-up on {formatDisplayDate(value)}
             </p>
           )}
-          {error && <p className="mt-1.5 text-sm text-destructive">{error}</p>}
+          {error && <FormMessage>{error}</FormMessage>}
         </div>
       )}
     </div>

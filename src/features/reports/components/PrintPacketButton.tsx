@@ -4,6 +4,7 @@ import { Printer } from "lucide-react";
 import { usePrintReadiness } from "@/features/consultations/hooks/useConsultations";
 import { Button } from "@/shared/components/ui/button";
 import { PrintRequestDialog } from "@/features/print-requests/components/PrintRequestDialog";
+import { FormMessage } from "@/shared/components/ui/form";
 
 export function PrintPacketButton({ visitId }: { visitId: number }) {
   const readiness = usePrintReadiness(visitId);
@@ -11,9 +12,9 @@ export function PrintPacketButton({ visitId }: { visitId: number }) {
 
   if (readiness.isError) {
     return (
-      <p className="mt-1.5 text-sm text-destructive">
+      <FormMessage>
         Could not check print readiness: {readiness.error.message}
-      </p>
+      </FormMessage>
     );
   }
 

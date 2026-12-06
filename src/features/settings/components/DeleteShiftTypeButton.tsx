@@ -37,6 +37,7 @@ export function DeleteShiftTypeButton({ definition }: { definition: ShiftDefinit
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
+            variant="destructive"
             disabled={deleteDefinition.isPending}
             onClick={() =>
               deleteDefinition.mutate(definition.id, {

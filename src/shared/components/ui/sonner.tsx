@@ -5,14 +5,36 @@ import {
   TriangleAlertIcon,
 } from "lucide-react"
 import { useTheme } from "next-themes"
-import { Toaster as Sonner, type ToasterProps } from "sonner"
+import { useSyncExternalStore } from "react"
+import { Toaster as Sonner, toast, type ToasterProps } from "sonner"
+
+/* Successes leave after 2s; failures stay 5s. Set once here so every
+   `toast.success` / `toast.error` call site inherits it. */
+const baseSuccess = toast.success
+const baseError = toast.error
+toast.success = (message, data) => baseSuccess(message, { duration: 2000, ...data })
+toast.error = (message, data) => baseError(message, { duration: 5000, ...data })
+
+const DESKTOP = "(min-width: 768px)"
+function useIsDesktop() {
+  return useSyncExternalStore(
+    (onChange) => {
+      const query = window.matchMedia(DESKTOP)
+      query.addEventListener("change", onChange)
+      return () => query.removeEventListener("change", onChange)
+    },
+    () => window.matchMedia(DESKTOP).matches,
+    () => true
+  )
+}
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { resolvedTheme } = useTheme()
+  const desktop = useIsDesktop()
   return (
     <Sonner
       theme={(resolvedTheme === "dark" ? "dark" : "light") as ToasterProps["theme"]}
-      position="top-right"
+      position={desktop ? "bottom-right" : "top-center"}
       duration={4000}
       visibleToasts={4}
       closeButton

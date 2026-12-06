@@ -4,6 +4,7 @@ import { Printer } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -39,7 +40,7 @@ export function LabReportPrintDialog({ request, asking, onAskAgain, onClose }: P
   const released = current?.status === "approved" || current?.status === "printed";
   return (
     <Dialog open={request !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent size="confirm">
         <DialogHeader>
           <DialogTitle>
             {current?.status === "pending" ? "Waiting for lab approval" : "Print lab report"}
@@ -48,12 +49,14 @@ export function LabReportPrintDialog({ request, asking, onAskAgain, onClose }: P
             {current && `${current.patientName} · ${visitLine(current)}`}
           </DialogDescription>
         </DialogHeader>
-        <RequestState
-          document="report"
-          status={current?.status}
-          reason={current?.reason ?? null}
-          error={poll.error?.message}
-        />
+        <DialogBody>
+          <RequestState
+            document="report"
+            status={current?.status}
+            reason={current?.reason ?? null}
+            error={poll.error?.message}
+          />
+        </DialogBody>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
             Close

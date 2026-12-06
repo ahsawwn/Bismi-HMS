@@ -5,12 +5,14 @@ import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/shared/components/ui/dialog";
+import { FormErrorBanner } from "@/shared/components/ui/form";
 import { useGuardedClose } from "@/shared/hooks/useGuardedClose";
 import { useCheckOut } from "../hooks/useAttendance";
 import { formatClock, formatWorked } from "../lib/time";
@@ -48,24 +50,27 @@ export function CheckOutDialog({ open, onOpenChange, since }: CheckOutDialogProp
   return (
     <>
       <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : guard.requestClose())}>
-        <DialogContent className="sm:max-w-sm" {...guard.contentProps}>
-          <form onSubmit={onSubmit} className="flex flex-col gap-4">
+        <DialogContent size="sm" {...guard.contentProps}>
+          <form onSubmit={onSubmit}>
             <DialogHeader>
               <DialogTitle>Check out</DialogTitle>
               <DialogDescription>
                 On duty since <span className="tabular">{formatClock(since)}</span>.
               </DialogDescription>
             </DialogHeader>
-            <OtpField
-              id="check-out-otp"
-              registration={form.register("otpCode")}
-              error={form.formState.errors.otpCode?.message}
-            />
+            <DialogBody>
+              <FormErrorBanner mutation={checkOut} />
+              <OtpField
+                id="check-out-otp"
+                registration={form.register("otpCode")}
+                error={form.formState.errors.otpCode?.message}
+              />
+            </DialogBody>
             <DialogFooter>
-              <Button type="button" variant="outline" className="h-11" onClick={guard.requestClose}>
+              <Button type="button" variant="outline" className="pointer-coarse:h-11" onClick={guard.requestClose}>
                 Cancel
               </Button>
-              <Button type="submit" className="h-11" loading={checkOut.isPending}>
+              <Button type="submit" className="pointer-coarse:h-11" loading={checkOut.isPending}>
                 {checkOut.isPending ? "Checking out…" : "Check out"}
               </Button>
             </DialogFooter>

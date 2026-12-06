@@ -44,6 +44,7 @@ function IncomeRowActions({ income }: { income: Income }) {
         <AlertDialogFooter>
           <AlertDialogCancel>Cancel</AlertDialogCancel>
           <AlertDialogAction
+            variant="destructive"
             disabled={deleteIncome.isPending}
             onClick={() =>
               deleteIncome.mutate(income.id, {

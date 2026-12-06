@@ -11,6 +11,7 @@ import type { VisitCharge } from "@/features/visits/schemas/visitSchema";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -56,74 +57,76 @@ export function InvoiceDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent size="complex">
         <DialogHeader>
           <DialogTitle>{invoice.invoiceNumber}</DialogTitle>
           <DialogDescription>
             Issued {format(parseISO(invoice.invoiceGeneratedAt), "dd MMM yyyy, h:mm a")}
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4">
-          <div className="grid gap-3 text-sm sm:grid-cols-2">
-            <Info label="Patient" value={invoice.patientName} />
-            <Info label="Doctor" value={invoice.doctorName ?? "—"} />
-            <Info label="Visit" value={`#${invoice.id}`} />
-            <Info label="Status" value={invoice.status} />
-          </div>
+        <DialogBody>
+          <div className="space-y-4">
+            <div className="grid gap-3 text-sm sm:grid-cols-2">
+              <Info label="Patient" value={invoice.patientName} />
+              <Info label="Doctor" value={invoice.doctorName ?? "—"} />
+              <Info label="Visit" value={`#${invoice.id}`} />
+              <Info label="Status" value={invoice.status} />
+            </div>
 
-          {detail.isPending ? (
-            <Skeleton className="h-32 w-full" />
-          ) : detail.isError ? (
-            <p className="text-sm text-destructive">{detail.error.message}</p>
-          ) : (
-            <div className="overflow-hidden rounded-md border">
-              <table className="w-full text-sm">
-                <thead className="bg-muted/50 text-xs text-muted-foreground">
-                  <tr>
-                    <th className="px-3 py-2 text-left">Category</th>
-                    <th className="px-3 py-2 text-left">Description</th>
-                    <th className="px-3 py-2 text-right">Payment</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {detail.data.charges.map((charge) => (
-                    <tr key={charge.id} className="border-t">
-                      <td className="px-3 py-2">{charge.category}</td>
-                      <td className="px-3 py-2">{charge.description}</td>
-                      <td className="px-3 py-2 text-right">
-                        <ChargeBalance charge={charge} />
-                        {canCollect && charge.balancePaise > 0 && (
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            className="ml-2"
-                            onClick={() => setCollecting(charge)}
-                          >
-                            {charge.paidPaise > 0 ? "+ Add Payment" : "Collect Payment"}
-                          </Button>
-                        )}
-                        <div className="mt-2 text-left">
-                          <PaymentHistory chargeId={charge.id} />
-                        </div>
+            {detail.isPending ? (
+              <Skeleton className="h-32 w-full" />
+            ) : detail.isError ? (
+              <p className="text-sm text-destructive">{detail.error.message}</p>
+            ) : (
+              <div className="overflow-hidden rounded-md border">
+                <table className="w-full text-sm">
+                  <thead className="bg-muted/50 text-xs text-muted-foreground">
+                    <tr>
+                      <th className="px-3 py-2 text-left">Category</th>
+                      <th className="px-3 py-2 text-left">Description</th>
+                      <th className="px-3 py-2 text-right">Payment</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {detail.data.charges.map((charge) => (
+                      <tr key={charge.id} className="border-t">
+                        <td className="px-3 py-2">{charge.category}</td>
+                        <td className="px-3 py-2">{charge.description}</td>
+                        <td className="px-3 py-2 text-right">
+                          <ChargeBalance charge={charge} />
+                          {canCollect && charge.balancePaise > 0 && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="ml-2"
+                              onClick={() => setCollecting(charge)}
+                            >
+                              {charge.paidPaise > 0 ? "+ Add Payment" : "Collect Payment"}
+                            </Button>
+                          )}
+                          <div className="mt-2 text-left">
+                            <PaymentHistory chargeId={charge.id} />
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot className="border-t bg-muted/30">
+                    <tr>
+                      <td className="px-3 py-2 font-medium" colSpan={2}>
+                        Total
+                      </td>
+                      <td className="px-3 py-2 text-right font-semibold tabular-nums">
+                        {formatMoney(detail.data.totalPaise)} · Balance{" "}
+                        {formatMoney(detail.data.charges.reduce((sum, c) => sum + c.balancePaise, 0))}
                       </td>
                     </tr>
-                  ))}
-                </tbody>
-                <tfoot className="border-t bg-muted/30">
-                  <tr>
-                    <td className="px-3 py-2 font-medium" colSpan={2}>
-                      Total
-                    </td>
-                    <td className="px-3 py-2 text-right font-semibold tabular-nums">
-                      {formatMoney(detail.data.totalPaise)} · Balance{" "}
-                      {formatMoney(detail.data.charges.reduce((sum, c) => sum + c.balancePaise, 0))}
-                    </td>
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
-          )}
-        </div>
+                  </tfoot>
+                </table>
+              </div>
+            )}
+          </div>
+        </DialogBody>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
           <Button onClick={() => void print()} disabled={printing}>

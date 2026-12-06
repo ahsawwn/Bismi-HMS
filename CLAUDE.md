@@ -419,6 +419,7 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 | Copyable CNIC / clipboard (works on plain-http LAN) | `src/shared/components/ui/copy-text.tsx`, `src/shared/lib/clipboard.ts` |
 | Table CSV export, expandable rows | `DataTable` props `csv`, `renderExpanded` |
 | Money input | `src/shared/components/ui/money-input.tsx` |
+| Dialog layout, sizes, form-field parts, close guard | `shared/components/ui/dialog.tsx` (+ `dialog-sections.tsx`), `ui/form.tsx`, `shared/hooks/useDirtyGuard.tsx` |
 | DataTable | `src/shared/components/data-table/DataTable.tsx` |
 | Page header / empty state | `src/shared/components/layout/` |
 | PageContainer (page max width: narrow/default/wide/full) | `src/shared/components/layout/PageContainer.tsx` |
@@ -581,6 +582,19 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 
 26. **Pause does NOT require OTP — only final close does.** Each close needs a fresh OTP, also for a
     second shift the same day. Admins close, pause and resume anyone's shift without one.
+
+27. **Every dialog uses DialogHeader/Body/Footer. Default width max-w-2xl. Forms use useDirtyGuard.**
+    `DialogContent` is a column: header and footer stay put, only `DialogBody` scrolls; a direct
+    `<form>` child gets the same layout (`<form><DialogBody/><DialogFooter/></form>`). Width via
+    `size`: `confirm` (md) · `sm` (lg, small forms) · default `form` (2xl) · `complex` (4xl) ·
+    `wizard` (6xl) — not `sm:max-w-*` classes. Outside clicks never close a dialog holding a form;
+    `preventClose` blocks Esc/✕ while submitting. Footer = [Cancel] (outline) + one primary or
+    destructive action (`AlertDialogAction variant="destructive"` for Delete/Deactivate/Reject).
+    Form bodies start with `<FormErrorBanner mutation={…} />`; field errors use `FormMessage` /
+    `FieldError` and required labels `FormLabel required` (red dot, no `*`), all from
+    `shared/components/ui/form.tsx`. Toasts: success 2s, error 5s (set once in `sonner.tsx`),
+    bottom-right on desktop, top-center on phones. Dialog motion is CSS keyframes in
+    `globals.css` (`animate-dialog-*`); there is no tw-animate-css, so `animate-in` classes do nothing.
 
 ## Known limitations
 

@@ -3,6 +3,9 @@ import { Controller, type Control, type FieldPath, type FieldValues } from "reac
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Textarea } from "@/shared/components/ui/textarea";
+import { FieldError } from "@/shared/components/ui/form";
+
+export { FieldError };
 
 interface NullableFieldProps<T extends FieldValues> {
   control: Control<T>;
@@ -66,6 +69,3 @@ export function NullableTextarea<T extends FieldValues>({
   );
 }
 
-export function FieldError({ message }: { message?: string }) {
-  return message ? <p role="alert" className="mt-1.5 text-sm text-destructive">{message}</p> : null;
-}

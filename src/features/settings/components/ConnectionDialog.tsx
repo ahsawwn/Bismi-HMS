@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -97,7 +98,7 @@ export function ConnectionDialog({
           </Button>
         </DialogTrigger>
       )}
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>LAN connection</DialogTitle>
           <DialogDescription>
@@ -107,33 +108,35 @@ export function ConnectionDialog({
             standalone local database.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4">
-          <div className="rounded-md border bg-muted/40 p-3 text-sm">
-            <p className="flex items-center gap-2 font-medium">
-              <Server className="size-4" />
-              {current ? `LAN client → ${current}` : "Standalone local database"}
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {isTauri()
-                ? "Desktop app. Switching mode reloads the window."
-                : "Browser client. Usually uses the address in the URL bar."}
-            </p>
+        <DialogBody>
+          <div className="space-y-4">
+            <div className="rounded-md border bg-muted/40 p-3 text-sm">
+              <p className="flex items-center gap-2 font-medium">
+                <Server className="size-4" />
+                {current ? `LAN client → ${current}` : "Standalone local database"}
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {isTauri()
+                  ? "Desktop app. Switching mode reloads the window."
+                  : "Browser client. Usually uses the address in the URL bar."}
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="server-url">Server address</Label>
+              <Input
+                id="server-url"
+                value={value}
+                onChange={(event) => setValue(event.target.value)}
+                placeholder="https://bismi.local:3777"
+                inputMode="url"
+              />
+              <p className="text-xs text-muted-foreground">
+                https://bismi.local:3777 on the LAN once the CA is installed.
+                Port 3777 is the default; plain http:// is a fallback only.
+              </p>
+            </div>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="server-url">Server address</Label>
-            <Input
-              id="server-url"
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-              placeholder="https://bismi.local:3777"
-              inputMode="url"
-            />
-            <p className="text-xs text-muted-foreground">
-              https://bismi.local:3777 on the LAN once the CA is installed.
-              Port 3777 is the default; plain http:// is a fallback only.
-            </p>
-          </div>
-        </div>
+        </DialogBody>
         <DialogFooter>
           <Button variant="outline" onClick={() => void test()} disabled={testing}>
             {testing ? "Testing…" : "Test connection"}
