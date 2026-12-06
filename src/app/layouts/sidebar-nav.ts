@@ -7,6 +7,7 @@ import {
   CalendarClock,
   CalendarDays,
   Clock4,
+  Droplet,
   ClipboardList,
   FlaskConical,
   Gauge,
@@ -153,6 +154,20 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         shortLabel: "Approvals",
         icon: Printer,
         roles: ["admin", "lab"],
+      },
+    ],
+  },
+  {
+    label: "Blood Bank",
+    icon: Droplet,
+    roles: ["admin", "reception", "lab"],
+    items: [
+      {
+        to: "/blood-bank",
+        label: "Blood Bank",
+        shortLabel: "Blood",
+        icon: Droplet,
+        detailPaths: ["/blood-bank"],
       },
     ],
   },

@@ -1,6 +1,9 @@
 pub mod attendance_repo;
 pub mod audit_repo;
 pub mod backup_repo;
+pub mod blood_request_repo;
+pub mod blood_unit_repo;
+pub mod cross_match_repo;
 pub mod consultation_repo;
 pub mod daily_record_repo;
 pub mod dashboard_repo;

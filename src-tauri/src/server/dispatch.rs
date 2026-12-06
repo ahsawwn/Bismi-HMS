@@ -14,7 +14,7 @@ use crate::models::shift::{CloseShift, OpenShift};
 use crate::models::payment::ReversePayment;
 use crate::models::user::SessionUser;
 use crate::services::{
-    attendance_service, audit_service, backup_service, consultation_service, daily_record_service,
+    attendance_service, audit_service, backup_service, bloodbank_service as blood, consultation_service, daily_record_service,
     lan_guard,
     dashboard_service, doctor_service, expense_service, income_service, invoice_service,
     ipd_service, iv_service, lab_intake_service, lab_service, notification_center_service,
@@ -445,6 +445,71 @@ pub fn call(
             user,
             arg_i64(&args, "admissionId")?,
             &arg_string(&args, "note")?,
+        )),
+
+        // Blood bank (the service enforces compatibility, verification and expiry).
+        "get_bloodbank_dashboard" => ok(blood::dashboard(db, user)),
+        "get_bloodbank_settings" => ok(blood::get_settings(db)),
+        "list_blood_units" => ok(blood::list_units(db, user, optional_struct(&args, "filter")?)),
+        "blood_inventory_summary" => ok(blood::inventory_summary(db)),
+        "blood_low_stock" => ok(blood::low_stock_alerts(db)),
+        "blood_expiring_soon" => ok(blood::expiring_soon(db, user)),
+        "receive_blood_units" => ok(blood::receive_units(db, user, parse(&args)?)),
+        "discard_blood_unit" => ok(blood::discard_unit(
+            db,
+            user,
+            arg_i64(&args, "unitId")?,
+            &arg_string(&args, "reason")?,
+        )),
+        "return_blood_unit" => ok(blood::return_unit(
+            db,
+            user,
+            arg_i64(&args, "unitId")?,
+            &arg_string(&args, "reason")?,
+        )),
+        "list_blood_requests" => ok(blood::list_requests(db, arg_optional_string(&args, "status")?.as_deref())),
+        "list_request_cross_matches" => ok(blood::request_cross_matches(db, arg_i64(&args, "requestId")?)),
+        "create_blood_request" => ok(blood::create_request(db, &state.events, user, parse(&args)?)),
+        "cancel_blood_request" => ok(blood::cancel_request(
+            db,
+            user,
+            arg_i64(&args, "requestId")?,
+            &arg_string(&args, "reason")?,
+        )),
+        "get_match_candidates" => ok(blood::match_candidates(
+            db,
+            user,
+            arg_i64(&args, "requestId")?,
+            arg_optional_string(&args, "patientBloodGroup")?.as_deref(),
+        )),
+        "match_blood_units" => ok(blood::match_units(db, user, parse(&args)?)),
+        "verify_crossmatch" => ok(blood::verify_crossmatch(db, user, arg_i64(&args, "crossMatchId")?)),
+        "issue_blood_units" => {
+            let unit_ids: Vec<i64> = serde_json::from_value(arg(&args, "unitIds")?)?;
+            ok(blood::issue_units(db, user, arg_i64(&args, "requestId")?, &unit_ids))
+        }
+        "get_visit_blood" => ok(blood::visit_blood(db, user, arg_i64(&args, "visitId")?)),
+        "get_patient_blood" => ok(blood::patient_blood(db, user, arg_i64(&args, "patientId")?)),
+        "get_admission_blood" => ok(blood::admission_blood(db, user, arg_i64(&args, "admissionId")?)),
+        "start_transfusion" => ok(blood::start_transfusion(
+            db,
+            user,
+            arg_i64(&args, "crossMatchId")?,
+            serde_json::from_value(with_aliases(arg(&args, "preVitals")?))?,
+        )),
+        "end_transfusion" => ok(blood::end_transfusion(
+            db,
+            &state.events,
+            user,
+            arg_i64(&args, "transfusionId")?,
+            parse(&args)?,
+        )),
+        "list_transfusions" => ok(blood::list_transfusions(db, optional_struct(&args, "filter")?)),
+        "review_transfusion_reaction" => ok(blood::review_reaction(
+            db,
+            user,
+            arg_i64(&args, "transfusionId")?,
+            arg_optional_string(&args, "notes")?.as_deref(),
         )),
 
         // Duty rosters (notifications go through enqueue_and_broadcast).
@@ -1028,6 +1093,14 @@ fn arg_optional_i64(args: &Value, name: &str) -> Result<Option<i64>, ApiError> {
     match arg(args, name) {
         Ok(value) if !value.is_null() => Ok(Some(as_i64(value, name)?)),
         _ => Ok(None),
+    }
+}
+
+/// An optional nested struct argument (`filter`), defaulting when absent.
+fn optional_struct<T: DeserializeOwned + Default>(args: &Value, name: &str) -> Result<T, ApiError> {
+    match arg(args, name) {
+        Ok(value) if !value.is_null() => Ok(serde_json::from_value(with_aliases(value))?),
+        _ => Ok(T::default()),
     }
 }
 

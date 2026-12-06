@@ -7,7 +7,7 @@ use crate::models::user::SessionUser;
 
 mod calls;
 
-pub use calls::{call_role, call_staff, call_targets};
+pub use calls::{call_role, call_staff, call_targets, STAFF_CALL_URGENT_KIND};
 
 const DEFAULT_PAGE: i64 = 40;
 

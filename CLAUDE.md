@@ -175,6 +175,37 @@ Nurse role: phone-only, ward-scoped, vitals + notes + IV status. Migration 034 (
   or never. Ward lists poll every 30s while visible.
 - Not built (v2): medication administration record, shift handover notes.
 
+## Blood bank
+
+Blood bank: compatibility enforced at service layer, second verification for cross-match, expired units blocked at start_transfusion. NEVER bypass. Migration 035 (v39).
+
+- **No donors.** Units come from external banks (Aga Khan, Indus, Hussaini…) or private donors and are
+  received by bag number (`receive_blood_units`). Expiry defaults to collection + shelf life (whole 35 d,
+  PRBC 42, platelets 5, FFP/cryo 365); a label date may be earlier, never later. Cost is money: `None`
+  for roles without finance.
+- **Matrix** (`bloodbank_service/compat.rs`): red cells strict ABO/Rh; FFP reverse ABO, no Rh (O takes any
+  plasma, AB plasma is universal); platelets/cryo unrestricted. `compat_tests.rs` checks all 8 × 8 × 5
+  combinations against truth tables and an independent antigen model.
+- **Flow.** request (`pending`) → `match_blood_units` (all-or-nothing, per-bag refusal text, also stores
+  the lab's group when the patient record has none; a group conflicting with the record is refused) →
+  `verify_crossmatch` (a different lab user; DB CHECK too) → `issue_blood_units` → nurse/doctor
+  `start_transfusion` (unit must be `issued`, unexpired, matrix and patient group re-checked) →
+  `end_transfusion`. Request status is re-derived from its units (`requests::refresh_status`).
+- **Never edited.** Triggers refuse changes to a cross-match result and deletes of cross-matches and
+  transfusions. Cancel releases cross-matched units to stock; issued units are discarded, never restocked.
+- **Reactions** ring the visit's doctor (`staff_call_urgent`, push wake) and, with
+  `bloodbank.require_reaction_review`, wait for admin review (`transfusion_reaction` notification).
+- **Worker** `bloodbank_service::worker` (hourly, from app setup) marks shelf units expired and releases
+  their cross-matches.
+- **Roles:** page reads `BLOODBANK_ROLES` (lab, desk); bench writes `LAB_ROLES`; requests
+  `BLOOD_REQUEST_ROLES` (prescriber, desk); cancel `BLOOD_CANCEL_ROLES`; visit/patient reads
+  `BLOOD_VISIT_READ_ROLES` (nurses ward-scoped); start/end `TRANSFUSION_ROLES` (nursing, consult);
+  reaction review admin.
+- **Paper:** Cross Match Report and Transfusion Record (A4, printpdf), Blood Issue Slip (80mm PDF +
+  ESC/POS to the token-slip printer). No prices.
+- UI: `/blood-bank/:tab?` (dashboard, requests, inventory, transfusions, reactions), `VisitBloodCard`,
+  patient "Blood" tab, Settings → Blood Bank; Flutter nurse admission "Blood" tab.
+
 ## Architecture
 
 ```
@@ -443,7 +474,8 @@ is in `src/features/auth/lib/roles.ts`. Never change role definitions casually.
 
 The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL_READ_ROLES`,
 `PRESCRIBER_ROLES`, `LAB_ROLES`, `LAB_READ_ROLES`, `PHARMACY_ROLES`, `TROLLEY_ROLES`, `SHIFT_ROLES`, `QUEUE_ROLES`, `CONSULT_ROLES`,
-`NURSING_ROLES`, `NURSING_READ_ROLES`, `NURSING_NOTE_ROLES`, `CALL_ROLES` and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
+`NURSING_ROLES`, `NURSING_READ_ROLES`, `NURSING_NOTE_ROLES`, `CALL_ROLES`, `BLOODBANK_ROLES`,
+`BLOOD_VISIT_READ_ROLES`, `BLOOD_REQUEST_ROLES`, `BLOOD_CANCEL_ROLES`, `TRANSFUSION_ROLES` and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 
 ## Code conventions
 
@@ -555,6 +587,7 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 | Flutter nurse flow (beds, patients, admission tabs, vitals form) | `flutter-app/lib/features/ward/` |
 | Nurse ward on staff, nurse login link | `staff/components/StaffWardField.tsx`; `users/components/StaffLinkSelect.tsx`; `user_service::ensure_nurse_ward` |
 | Flutter routes and bottom nav per role | `flutter-app/lib/app/shell_routes.dart` |
+| Blood bank (matrix, cross-match, issue, transfusion, PDFs, worker) | `src-tauri/src/services/bloodbank_service.rs` (+ `bloodbank_service/`); SQL `db/repositories/blood_unit_repo.rs`, `blood_request_repo.rs`, `cross_match_repo.rs`; UI `src/features/bloodbank/`; Flutter `features/ward/blood_tab.dart` |
 | Flutter sign-in / server address | `flutter-app/lib/features/auth/`, `features/connect/` |
 
 ## Common pitfalls
@@ -669,6 +702,9 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
     `shared/components/ui/form.tsx`. Toasts: success 2s, error 5s (set once in `sonner.tsx`),
     bottom-right on desktop, top-center on phones. Dialog motion is CSS keyframes in
     `globals.css` (`animate-dialog-*`); there is no tw-animate-css, so `animate-in` classes do nothing.
+
+28. **Blood compatibility matrix is a hard safety requirement — any change needs unit tests passing.**
+    `compat_tests.rs` covers every recipient × donor × component. Never check compatibility only in the UI.
 
 ## Known limitations
 

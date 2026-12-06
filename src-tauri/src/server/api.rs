@@ -17,7 +17,7 @@ use crate::models::session::LoginResponse;
 use crate::models::user::{AuthStatus, ChangePassword, LoginInput, SessionUser, SetupAdmin};
 use crate::services::reports::pdf::{invoice_receipt, iv_slip, token_slip};
 use crate::services::{
-    auth_service, patient_summary_service, pdf_save_service, queue_service, report_service,
+    auth_service, bloodbank_service, patient_summary_service, pdf_save_service, queue_service, report_service,
     session_service,
 };
 
@@ -112,6 +112,9 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/thermal/token/{visit_id}", get(token_slip_download))
         .route("/thermal/invoice/{visit_id}", get(invoice_receipt_download))
         .route("/thermal/iv/{visit_id}", get(iv_slip_download))
+        .route("/thermal/blood-issue/{request_id}", get(blood_issue_slip_download))
+        .route("/blood/crossmatch-report/{request_id}", get(crossmatch_report_download))
+        .route("/blood/transfusion-record/{id}", get(transfusion_record_download))
         .route(
             "/invoice/{visit_id}/document/{format}",
             get(invoice_document_download),
@@ -311,6 +314,37 @@ async fn iv_slip_download(
     session_service::authorize(&state.db_path, &token, &auth::DESK_ROLES)?;
     let bytes = iv_slip::bytes(&state.db_path, visit_id)?;
     pdf_response(bytes, &format!("iv-slip-{visit_id}.pdf"))
+}
+
+/// Blood bank paper for LAN clients (lab and desk). No prices on any of them.
+async fn blood_issue_slip_download(
+    State(state): State<AppState>,
+    Path(request_id): Path<i64>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    session_service::authorize(&state.db_path, bearer(&headers)?, &auth::BLOODBANK_ROLES)?;
+    let bytes = bloodbank_service::issue_slip_bytes(&state.db_path, request_id)?;
+    pdf_response(bytes, &format!("blood-issue-{request_id}.pdf"))
+}
+
+async fn crossmatch_report_download(
+    State(state): State<AppState>,
+    Path(request_id): Path<i64>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    session_service::authorize(&state.db_path, bearer(&headers)?, &auth::BLOODBANK_ROLES)?;
+    let bytes = bloodbank_service::crossmatch_report_bytes(&state.db_path, request_id)?;
+    pdf_response(bytes, &format!("crossmatch-{request_id}.pdf"))
+}
+
+async fn transfusion_record_download(
+    State(state): State<AppState>,
+    Path(id): Path<i64>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    session_service::authorize(&state.db_path, bearer(&headers)?, &auth::BLOODBANK_ROLES)?;
+    let bytes = bloodbank_service::transfusion_record_bytes(&state.db_path, id)?;
+    pdf_response(bytes, &format!("transfusion-{id}.pdf"))
 }
 
 /// Finance/desk clients download the exact 80mm invoice receipt generated on the host.

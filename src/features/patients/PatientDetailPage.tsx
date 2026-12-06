@@ -7,6 +7,7 @@ import { PageContainer } from "@/shared/components/layout/PageContainer";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import { PatientBillingTab } from "@/features/patient-billing/components/PatientBillingTab";
+import { PatientBloodTab } from "@/features/bloodbank/components/PatientBloodTab";
 import { IvTab } from "./components/detail/IvTab";
 import { LabsTab } from "./components/detail/LabsTab";
 import { NotesTab } from "./components/detail/NotesTab";
@@ -23,7 +24,7 @@ export default function PatientDetailPage() {
   return <PatientDetail key={id} patientId={Number(id)} />;
 }
 
-const TABS = ["overview", "visits", "billing", "prescriptions", "labs", "iv", "notes"];
+const TABS = ["overview", "visits", "billing", "prescriptions", "labs", "iv", "blood", "notes"];
 
 function PatientDetail({ patientId }: { patientId: number }) {
   const { canViewBilling } = usePermissions();
@@ -67,6 +68,7 @@ function PatientDetail({ patientId }: { patientId: number }) {
           <TabsTrigger value="prescriptions">Prescriptions</TabsTrigger>
           <TabsTrigger value="labs">Labs</TabsTrigger>
           <TabsTrigger value="iv">IV Orders</TabsTrigger>
+          <TabsTrigger value="blood">Blood</TabsTrigger>
           <TabsTrigger value="notes">Notes</TabsTrigger>
         </TabsList>
         <TabsContent value="overview">
@@ -88,6 +90,9 @@ function PatientDetail({ patientId }: { patientId: number }) {
         </TabsContent>
         <TabsContent value="iv">
           <IvTab patientId={patientId} fileName={fileName} />
+        </TabsContent>
+        <TabsContent value="blood">
+          <PatientBloodTab patientId={patientId} />
         </TabsContent>
         <TabsContent value="notes">
           <NotesTab patient={patient.data} />

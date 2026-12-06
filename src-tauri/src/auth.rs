@@ -36,6 +36,17 @@ pub const NURSING_READ_ROLES: [Capability; 2] = [Capability::Nursing, Capability
 pub const NURSING_NOTE_ROLES: [Capability; 2] = [Capability::Nursing, Capability::Consult];
 /// Staff calls: doctors and ward nurses.
 pub const CALL_ROLES: [Capability; 2] = [Capability::Consult, Capability::Nursing];
+/// Blood bank page (inventory, requests, transfusions): lab and the desk.
+pub const BLOODBANK_ROLES: [Capability; 2] = [Capability::Lab, Capability::Desk];
+/// A visit's or patient's blood records; nurses are ward-scoped in the service.
+pub const BLOOD_VISIT_READ_ROLES: [Capability; 4] =
+    [Capability::Lab, Capability::Desk, Capability::ClinicalRead, Capability::Nursing];
+/// Raising a cross-match request: a doctor or the desk.
+pub const BLOOD_REQUEST_ROLES: [Capability; 2] = [Capability::Prescriber, Capability::Desk];
+/// Cancelling one: the requesters or the lab.
+pub const BLOOD_CANCEL_ROLES: [Capability; 3] = [Capability::Prescriber, Capability::Desk, Capability::Lab];
+/// Starting/ending a transfusion at the bedside: ward nurse or doctor.
+pub const TRANSFUSION_ROLES: [Capability; 2] = [Capability::Nursing, Capability::Consult];
 
 /// HTTP command names resolve to the same capability groups used by Tauri
 /// commands. Unknown names are rejected by the dispatcher rather than opening
@@ -166,6 +177,21 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "list_active_iv_orders" | "get_admission_orders" | "update_iv_status" => &NURSING_ROLES,
         "get_admission_detail" | "list_vitals" | "list_admission_notes" => &NURSING_READ_ROLES,
         "add_admission_note" => &NURSING_NOTE_ROLES,
+        // Blood bank (compatibility, verification and expiry enforced in bloodbank_service).
+        "get_bloodbank_dashboard" | "list_blood_units" | "list_blood_requests"
+        | "list_request_cross_matches" | "list_transfusions" | "blood_inventory_summary"
+        | "blood_low_stock" | "blood_expiring_soon" | "generate_crossmatch_report"
+        | "generate_transfusion_record" | "generate_blood_issue_slip_pdf"
+        | "print_blood_issue_slip" => &BLOODBANK_ROLES,
+        "get_bloodbank_settings" => &ALL_ROLES,
+        "get_visit_blood" | "get_patient_blood" => &BLOOD_VISIT_READ_ROLES,
+        "create_blood_request" => &BLOOD_REQUEST_ROLES,
+        "cancel_blood_request" => &BLOOD_CANCEL_ROLES,
+        "receive_blood_units" | "get_match_candidates" | "match_blood_units" | "verify_crossmatch"
+        | "issue_blood_units" | "discard_blood_unit" | "return_blood_unit" => &LAB_ROLES,
+        "get_admission_blood" => &NURSING_ROLES,
+        "start_transfusion" | "end_transfusion" => &TRANSFUSION_ROLES,
+        "review_transfusion_reaction" => &ADMIN_ONLY,
         // The doctor's phone patient lookup (reads follow doctor_scope::read_scope).
         "lookup_patients" | "get_patient_lookup" => &CONSULT_ROLES,
         _ => return None,

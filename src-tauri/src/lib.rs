@@ -60,6 +60,9 @@ use crate::commands::notifications::{
     mark_doctor_notification_read, mark_notification_read, notification_unread_count,
     set_notification_listener,
 };
+use crate::commands::bloodbank::{
+    get_bloodbank_dashboard, get_bloodbank_settings, list_blood_units, blood_inventory_summary, blood_low_stock, blood_expiring_soon, receive_blood_units, discard_blood_unit, return_blood_unit, list_blood_requests, list_request_cross_matches, create_blood_request, cancel_blood_request, get_match_candidates, match_blood_units, verify_crossmatch, issue_blood_units, get_visit_blood, get_patient_blood, get_admission_blood, start_transfusion, end_transfusion, list_transfusions, review_transfusion_reaction, generate_crossmatch_report, generate_transfusion_record, generate_blood_issue_slip_pdf, print_blood_issue_slip,
+};
 use crate::commands::nursing::{
     add_admission_note, get_admission_detail, get_admission_orders, list_active_iv_orders,
     list_admission_notes, list_nurse_wards, list_vitals, list_ward_admissions, list_ward_beds,
@@ -179,6 +182,10 @@ pub fn run() {
             tauri::async_runtime::spawn(services::night_pharmacy_service::worker::run(
                 state.db_path.clone(),
                 state.events.clone(),
+            ));
+            // Marks expired blood units hourly, LAN server or not.
+            tauri::async_runtime::spawn(services::bloodbank_service::worker::run(
+                state.db_path.clone(),
             ));
             app.manage(state);
             Ok(())
@@ -401,6 +408,34 @@ pub fn run() {
             update_iv_status,
             list_admission_notes,
             add_admission_note,
+            get_bloodbank_dashboard,
+            get_bloodbank_settings,
+            list_blood_units,
+            blood_inventory_summary,
+            blood_low_stock,
+            blood_expiring_soon,
+            receive_blood_units,
+            discard_blood_unit,
+            return_blood_unit,
+            list_blood_requests,
+            list_request_cross_matches,
+            create_blood_request,
+            cancel_blood_request,
+            get_match_candidates,
+            match_blood_units,
+            verify_crossmatch,
+            issue_blood_units,
+            get_visit_blood,
+            get_patient_blood,
+            get_admission_blood,
+            start_transfusion,
+            end_transfusion,
+            list_transfusions,
+            review_transfusion_reaction,
+            generate_crossmatch_report,
+            generate_transfusion_record,
+            generate_blood_issue_slip_pdf,
+            print_blood_issue_slip,
             set_notification_listener,
             get_current_shift,
             get_active_shift,

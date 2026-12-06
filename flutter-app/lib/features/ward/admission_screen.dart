@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../call_staff/call_context.dart';
 import '../call_staff/call_fab.dart';
+import 'blood_tab.dart';
 import 'notes_tab.dart';
 import 'orders_tab.dart';
 import 'overview_tab.dart';
@@ -12,7 +13,7 @@ import 'ward_api.dart';
 import '../../shared/widgets/error_card.dart';
 import '../../shared/widgets/skeleton.dart';
 
-/// One admitted patient, nurse view: Vitals (default), Orders, Notes, Overview.
+/// One admitted patient, nurse view: Vitals (default), Orders, Blood, Notes, Overview.
 class AdmissionScreen extends ConsumerWidget {
   const AdmissionScreen({super.key, required this.admissionId});
 
@@ -24,7 +25,7 @@ class AdmissionScreen extends ConsumerWidget {
     final data = detail.value;
     final active = data?['status'] == 'admitted';
     return DefaultTabController(
-      length: 4,
+      length: 5,
       child: Scaffold(
         appBar: AppBar(
           title: Text(
@@ -33,9 +34,12 @@ class AdmissionScreen extends ConsumerWidget {
                 : '${data['patientName']} · ${data['bedNumber']}',
           ),
           bottom: const TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
             tabs: [
               Tab(text: 'Vitals'),
               Tab(text: 'Orders'),
+              Tab(text: 'Blood'),
               Tab(text: 'Notes'),
               Tab(text: 'Overview'),
             ],
@@ -49,6 +53,7 @@ class AdmissionScreen extends ConsumerWidget {
             children: [
               VitalsTab(admissionId),
               OrdersTab(admissionId, active: active),
+              BloodTab(admissionId, active: active),
               NotesTab(admissionId, active: active),
               OverviewTab(value),
             ],
