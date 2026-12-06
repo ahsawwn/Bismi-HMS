@@ -1,5 +1,6 @@
 mod lab_table;
 mod shift_history;
+mod labels;
 
 pub use shift_history::shift_history_report;
 
@@ -26,6 +27,7 @@ use crate::services::{
     settings_service,
 };
 
+use labels::{category_label, local_stamp};
 use lab_table::write_lab_table;
 
 /// Builds a PDF with the configured hospital letterhead and report title.
@@ -253,7 +255,7 @@ fn build_invoice(db_path: &Path, visit_id: i64, half_a4: bool) -> Result<PdfRepo
         ),
         (
             "Visit",
-            format!("#{} · {}", detail.visit.id, detail.visit.created_at),
+            format!("#{} · {}", detail.visit.id, local_stamp(&detail.visit.created_at)),
         ),
     ]);
 
@@ -263,7 +265,7 @@ fn build_invoice(db_path: &Path, visit_id: i64, half_a4: bool) -> Result<PdfRepo
         .iter()
         .map(|charge| {
             vec![
-                charge.category.clone(),
+                category_label(&charge.category),
                 charge.description.clone(),
                 charge.payment_label(),
                 format_pkr(charge.amount_paise),
@@ -332,7 +334,7 @@ fn build_print_packet(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
     pdf.key_value("Invoice No", invoice_number);
     pdf.key_value(
         "Visit",
-        &format!("#{} · {}", detail.visit.id, detail.visit.created_at),
+        &format!("#{} · {}", detail.visit.id, local_stamp(&detail.visit.created_at)),
     );
 
     pdf.section("Prescription");
@@ -350,7 +352,7 @@ fn build_print_packet(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
                     .doctor_name
                     .as_deref()
                     .unwrap_or("—"),
-                prescription.prescription.created_at
+                local_stamp(&prescription.prescription.created_at)
             ),
         );
         pdf.key_value_wrapped(
@@ -409,7 +411,7 @@ fn build_print_packet(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
         pdf.paragraph("No active laboratory tests ordered.");
     }
     for mut order in orders {
-        pdf.key_value("Order", &format!("#{} · {}", order.id, order.ordered_at));
+        pdf.key_value("Order", &format!("#{} · {}", order.id, local_stamp(&order.ordered_at)));
         write_lab_table(&mut pdf, &connection, &mut order)?;
     }
 
@@ -424,7 +426,7 @@ fn build_print_packet(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
         .iter()
         .map(|charge| {
             vec![
-                charge.category.clone(),
+                category_label(&charge.category),
                 charge.description.clone(),
                 charge.payment_label(),
                 format_pkr(charge.amount_paise),
@@ -510,7 +512,7 @@ fn build_prescription(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
             "Doctor",
             visit.doctor_name.as_deref().unwrap_or("—").to_owned(),
         ),
-        ("Visit", format!("#{} · {}", visit.id, visit.created_at)),
+        ("Visit", format!("#{} · {}", visit.id, local_stamp(&visit.created_at))),
     ]);
     let prescriptions = prescription_repo::list_for_visit(&connection, visit_id)?;
     if prescriptions.is_empty() {
@@ -526,7 +528,7 @@ fn build_prescription(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
                 .doctor_name
                 .as_deref()
                 .unwrap_or("—"),
-            prescription.prescription.created_at
+            local_stamp(&prescription.prescription.created_at)
         ));
         pdf.paragraph_wrapped(&format!(
             "Complaints: {}",
@@ -603,7 +605,7 @@ fn build_lab_report(
     )?;
     pdf.key_value_wrapped("Patient", &visit.patient_name);
     pdf.key_value_wrapped("Doctor", visit.doctor_name.as_deref().unwrap_or("—"));
-    pdf.key_value_wrapped("Visit", &format!("#{} · {}", visit.id, visit.created_at));
+    pdf.key_value_wrapped("Visit", &format!("#{} · {}", visit.id, local_stamp(&visit.created_at)));
     for mut order in orders {
         if order.visit_id != visit_id {
             return Err(AppError::Validation(
@@ -616,7 +618,7 @@ fn build_lab_report(
                 message: "A cancelled lab order cannot be printed".into(),
             });
         }
-        pdf.key_value("Order", &format!("#{} · {}", order.id, order.ordered_at));
+        pdf.key_value("Order", &format!("#{} · {}", order.id, local_stamp(&order.ordered_at)));
         write_lab_table(&mut pdf, &connection, &mut order)?;
     }
     pdf.signature_lines();
