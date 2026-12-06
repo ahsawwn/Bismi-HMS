@@ -16,6 +16,10 @@ pub struct IvRecording {
     pub admission_id: Option<i64>,
     pub created_by: String,
     pub created_at: String,
+    /// ordered → running → completed (set by the ward nurse), or cancelled.
+    pub status: String,
+    pub status_updated_at: Option<String>,
+    pub status_updated_by: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

@@ -1,6 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
-import { ArrowLeftRight, LogOut, Pencil } from "lucide-react";
+import { Activity, ArrowLeftRight, LogOut, Pencil } from "lucide-react";
 
 import { DataTableColumnHeader } from "@/shared/components/data-table/DataTableColumnHeader";
 import { Button } from "@/shared/components/ui/button";
@@ -92,6 +92,7 @@ export function admissionColumns(
   onDischarge: (admission: Admission) => void,
   onTransfer: (admission: Admission) => void,
   canViewBilling: boolean,
+  onOpenRecord: (admission: Admission) => void,
 ): ColumnDef<Admission>[] {
   return [
     {
@@ -141,6 +142,7 @@ export function admissionColumns(
           header: "Actions",
           cell: ({ row }: { row: { original: Admission } }) => (
             <div className="flex justify-end gap-1">
+              <RecordButton admission={row.original} onOpen={onOpenRecord} />
               {row.original.status === "admitted" && (
                 <>
                   <Button
@@ -166,6 +168,27 @@ export function admissionColumns(
             </div>
           ),
         } satisfies ColumnDef<Admission>]
-      : []),
+      : [{
+          id: "record",
+          header: "",
+          cell: ({ row }: { row: { original: Admission } }) => (
+            <div className="flex justify-end"><RecordButton admission={row.original} onOpen={onOpenRecord} /></div>
+          ),
+        } satisfies ColumnDef<Admission>]),
   ];
+}
+
+/** Opens the read-only nursing record (vitals, nursing notes) for the stay. */
+function RecordButton({ admission, onOpen }: { admission: Admission; onOpen: (admission: Admission) => void }) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      aria-label={`Nursing record for ${admission.patientName}`}
+      title="Vitals and nursing notes"
+      onClick={() => onOpen(admission)}
+    >
+      <Activity />
+    </Button>
+  );
 }

@@ -13,6 +13,7 @@ pub mod ipd;
 pub mod iv;
 pub mod labs;
 pub mod notifications;
+pub mod nursing;
 pub mod owner;
 pub mod patients;
 pub mod patient_billing;

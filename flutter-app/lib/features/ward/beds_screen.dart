@@ -1,0 +1,120 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../shared/api/api_exception.dart';
+import '../../shared/widgets/empty_state.dart';
+import '../consult/consult_draft.dart';
+import 'vitals_badge.dart';
+import 'ward_api.dart';
+import 'ward_picker.dart';
+
+/// The ward's beds as a grid: empty, occupied (tap → patient) or maintenance.
+class BedsScreen extends ConsumerWidget {
+  const BedsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final wardId = ref.watch(currentWardIdProvider);
+    final wards = ref.watch(nurseWardsProvider);
+    if (wardId == null) {
+      return WardGate(
+        wards: wards,
+        onRetry: () => ref.invalidate(nurseWardsProvider),
+      );
+    }
+    final beds = ref.watch(wardBedsProvider(wardId));
+    return Column(
+      children: [
+        const WardPicker(),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: () => ref.refresh(wardBedsProvider(wardId).future),
+            child: switch (beds) {
+              AsyncValue(:final value?) when value.isEmpty => ListView(
+                children: const [
+                  EmptyState(icon: Icons.bed_outlined, message: 'No beds in this ward yet.'),
+                ],
+              ),
+              AsyncValue(:final value?) => GridView.builder(
+                padding: const EdgeInsets.all(12),
+                physics: const AlwaysScrollableScrollPhysics(),
+                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 200,
+                  mainAxisExtent: 120,
+                  crossAxisSpacing: 8,
+                  mainAxisSpacing: 8,
+                ),
+                itemCount: value.length,
+                itemBuilder: (_, index) => _BedCard(value[index]),
+              ),
+              AsyncValue(:final error?) => ListView(
+                children: [EmptyState(icon: Icons.error_outline, message: errorText(error))],
+              ),
+              _ => const Center(child: CircularProgressIndicator()),
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _BedCard extends StatelessWidget {
+  const _BedCard(this.bed);
+
+  final Json bed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final admissionId = bed['admissionId'] as int?;
+    final status = bed['status'] as String;
+    final occupied = admissionId != null;
+    final maintenance = !occupied && status == 'maintenance';
+    return Card(
+      color: occupied ? scheme.primaryContainer : null,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: occupied ? () => context.push('/nurse/admission/$admissionId') : null,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 4,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    maintenance ? Icons.build_outlined : Icons.bed_outlined,
+                    size: 18,
+                    color: occupied ? scheme.onPrimaryContainer : scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    bed['bedNumber'] as String,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ],
+              ),
+              if (occupied) ...[
+                Text(
+                  bed['patientName'] as String? ?? '',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: scheme.onPrimaryContainer, fontWeight: FontWeight.w600),
+                ),
+                const Spacer(),
+                VitalsBadge(bed['lastVitalsAt'] as String?, compact: true),
+              ] else
+                Text(
+                  maintenance ? 'Maintenance' : 'Empty',
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

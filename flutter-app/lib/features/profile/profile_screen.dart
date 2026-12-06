@@ -11,6 +11,7 @@ import '../auth/auth_state.dart';
 import '../connect/change_server_button.dart';
 import '../connect/server_url.dart';
 import '../queue/queue_api.dart';
+import '../ward/nurse_profile_card.dart';
 import 'notification_status_card.dart';
 
 final appVersionProvider = FutureProvider<String>((ref) async {
@@ -31,6 +32,10 @@ class ProfileScreen extends ConsumerWidget {
       children: [
         _UserCard(auth.user),
         const SizedBox(height: 8),
+        if (auth.user.role == UserRole.nurse) ...[
+          const NurseProfileCard(),
+          const SizedBox(height: 8),
+        ],
         const AttendanceCard(),
         const SizedBox(height: 8),
         const NotificationStatusCard(),

@@ -2,7 +2,7 @@ use std::path::Path;
 
 use crate::db::{
     self,
-    repositories::{doctor_repo, user_repo},
+    repositories::{doctor_repo, staff_repo, user_repo},
 };
 use crate::errors::AppError;
 use crate::models::user::{CreateUser, Role, UpdateUser, User};
@@ -30,6 +30,7 @@ pub fn create(db_path: &Path, actor_id: i64, mut input: CreateUser) -> Result<Us
     let role = role_service::ensure_active(&connection, &input.role_code)?;
     input.role_code = role.code;
     input.doctor_id = normalize_doctor_link(&connection, role.profile, input.doctor_id, 0)?;
+    ensure_nurse_ward(&connection, role.profile, input.staff_id)?;
     let hash = hash_password(&input.password)?;
     user_repo::create(&connection, &input, &hash)
 }
@@ -55,6 +56,7 @@ pub fn update(
     ensure_admin_remains(&connection, id, role.profile, input.active)?;
     if input.active {
         input.doctor_id = normalize_doctor_link(&connection, role.profile, input.doctor_id, id)?;
+        ensure_nurse_ward(&connection, role.profile, input.staff_id)?;
     } else if role.profile != Role::Doctor {
         input.doctor_id = None;
     }
@@ -172,6 +174,39 @@ fn normalize_doctor_link(
         });
     }
     Ok(Some(doctor_id))
+}
+
+/// A nurse login is ward-scoped through its staff record, so it needs one:
+/// an active staff member with an assigned ward.
+fn ensure_nurse_ward(
+    connection: &rusqlite::Connection,
+    role: Role,
+    staff_id: Option<i64>,
+) -> Result<(), AppError> {
+    if role != Role::Nurse {
+        return Ok(());
+    }
+    let Some(staff_id) = staff_id else {
+        return Err(AppError::Domain {
+            code: "STAFF_LINK_REQUIRED",
+            message: "Link this nurse account to a staff record".into(),
+        });
+    };
+    let staff = staff_repo::find_by_id(connection, staff_id)?
+        .ok_or_else(|| AppError::NotFound(format!("staff {staff_id}")))?;
+    if !staff.active {
+        return Err(AppError::Domain {
+            code: "STAFF_INACTIVE",
+            message: "That staff record is inactive".into(),
+        });
+    }
+    if staff.assigned_ward_id.is_none() {
+        return Err(AppError::Domain {
+            code: "WARD_ASSIGNMENT_REQUIRED",
+            message: "Assign a ward on this nurse's staff record first (Settings → Staff)".into(),
+        });
+    }
+    Ok(())
 }
 
 fn require_id(id: i64) -> Result<(), AppError> {

@@ -54,7 +54,7 @@ impl From<AppError> for ApiError {
             "UNAUTHORIZED" | "SESSION_EXPIRED" | "INVALID_CREDENTIALS" | "INVALID_PASSWORD" => {
                 StatusCode::UNAUTHORIZED
             }
-            "FORBIDDEN" | "ACCOUNT_INACTIVE" | "LAN_ONLY" | "OTP_SELF_ISSUE" => {
+            "FORBIDDEN" | "ACCOUNT_INACTIVE" | "LAN_ONLY" | "OTP_SELF_ISSUE" | "NO_WARD_ASSIGNED" => {
                 StatusCode::FORBIDDEN
             }
             "NOT_FOUND" => StatusCode::NOT_FOUND,
@@ -95,7 +95,8 @@ impl From<AppError> for ApiError {
             | "BATCH_EXPIRY_MISMATCH"
             | "NIGHT_ITEM_EXISTS"
             | "NIGHT_CYCLE_OPEN"
-            | "NIGHT_CYCLE_ALREADY_RAN" => StatusCode::CONFLICT,
+            | "NIGHT_CYCLE_ALREADY_RAN"
+            | "IV_STATUS_INVALID" => StatusCode::CONFLICT,
             "VALIDATION_ERROR"
             | "INVALID_ARGUMENT"
             | "SHIFT_CLOSED"
@@ -134,7 +135,12 @@ impl From<AppError> for ApiError {
             | "NIGHT_RETURN_FAILED"
             | "VISIT_PATIENT_MISMATCH"
             | "OTP_INVALID"
-            | "OTP_REQUIRED" => StatusCode::BAD_REQUEST,
+            | "OTP_REQUIRED"
+            | "VITALS_REQUIRED"
+            | "IV_NOT_ON_ADMISSION"
+            | "STAFF_LINK_REQUIRED"
+            | "WARD_ASSIGNMENT_REQUIRED"
+            | "DOCTOR_LINK_REQUIRED" => StatusCode::BAD_REQUEST,
             _ => StatusCode::INTERNAL_SERVER_ERROR,
         };
         let mut api = Self::new(status, error.code(), error.to_string());

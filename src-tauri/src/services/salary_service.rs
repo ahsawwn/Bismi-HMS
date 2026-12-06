@@ -175,6 +175,7 @@ mod tests {
                 monthly_salary_paise: 45_000,
                 joined_on: None,
                 notes: None,
+                assigned_ward_id: None,
             },
         )
         .expect("create staff");

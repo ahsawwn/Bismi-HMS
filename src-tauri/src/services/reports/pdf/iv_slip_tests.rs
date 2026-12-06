@@ -22,6 +22,9 @@ fn order(name: &str, dosage: Option<&str>, frequency: Option<&str>) -> IvRecordi
         admission_id: None,
         created_by: String::new(),
         created_at: String::new(),
+        status: "ordered".into(),
+        status_updated_at: None,
+        status_updated_by: None,
     }
 }
 

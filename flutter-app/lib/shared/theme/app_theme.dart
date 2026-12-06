@@ -4,6 +4,9 @@ const radiusCard = 8.0;
 const radiusInput = 6.0;
 const radiusSmall = 4.0;
 
+/// Amber for "due soon" states (vitals 2-4 h old, borderline readings).
+const warningColor = Color(0xFFB45309);
+
 /// sRGB values of the oklch tokens in `src/styles/globals.css`.
 class AppColors {
   const AppColors({

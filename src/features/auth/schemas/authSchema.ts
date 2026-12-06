@@ -14,6 +14,7 @@ export const roleProfileSchema = z.enum([
   "lab",
   "pharmacy",
   "accountant",
+  "nurse",
 ]);
 
 export const capabilitySchema = z.enum([
@@ -31,6 +32,7 @@ export const capabilitySchema = z.enum([
   "duty",
   "doctor_read",
   "print_request",
+  "nursing",
 ]);
 
 export const roleSchema = roleProfileSchema;

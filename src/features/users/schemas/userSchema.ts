@@ -54,6 +54,10 @@ export const createUserFormSchema = createUserSchema
   .refine((values) => values.roleProfile !== "doctor" || (values.doctorId ?? 0) > 0, {
     message: "Pick the doctor this account belongs to",
     path: ["doctorId"],
+  })
+  .refine((values) => values.roleProfile !== "nurse" || (values.staffId ?? 0) > 0, {
+    message: "Link the nurse's staff record (it carries the ward)",
+    path: ["staffId"],
   });
 
 export type CreateUserFormValues = z.infer<typeof createUserFormSchema>;
@@ -70,6 +74,10 @@ export const updateUserSchema = z
   .refine((values) => values.roleProfile !== "doctor" || (values.doctorId ?? 0) > 0, {
     message: "Pick the doctor this account belongs to",
     path: ["doctorId"],
+  })
+  .refine((values) => values.roleProfile !== "nurse" || (values.staffId ?? 0) > 0, {
+    message: "Link the nurse's staff record (it carries the ward)",
+    path: ["staffId"],
   });
 
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;

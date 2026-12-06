@@ -16,6 +16,10 @@ export const ivRecordingSchema = z.object({
   admissionId: idSchema.nullable(),
   createdBy: z.string(),
   createdAt: z.string(),
+  /** Set by the ward nurse on the phone: ordered → running → completed. */
+  status: z.enum(["ordered", "running", "completed", "cancelled"]),
+  statusUpdatedAt: z.string().nullable(),
+  statusUpdatedBy: z.string().nullable(),
 });
 export type IvRecording = z.infer<typeof ivRecordingSchema>;
 

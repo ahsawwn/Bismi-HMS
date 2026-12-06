@@ -12,6 +12,8 @@ pub struct Staff {
     pub active: bool,
     pub notes: Option<String>,
     pub created_at: String,
+    /// Nurses only: the ward their login is scoped to.
+    pub assigned_ward_id: Option<i64>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -23,6 +25,8 @@ pub struct CreateStaff {
     pub monthly_salary_paise: i64,
     pub joined_on: Option<String>,
     pub notes: Option<String>,
+    #[serde(default)]
+    pub assigned_ward_id: Option<i64>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -35,4 +39,6 @@ pub struct UpdateStaff {
     pub joined_on: Option<String>,
     pub active: bool,
     pub notes: Option<String>,
+    #[serde(default)]
+    pub assigned_ward_id: Option<i64>,
 }

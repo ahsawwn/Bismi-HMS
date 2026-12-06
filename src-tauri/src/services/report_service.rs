@@ -1312,6 +1312,7 @@ mod tests {
                 monthly_salary_paise: 30_000,
                 joined_on: None,
                 notes: None,
+                assigned_ward_id: None,
             },
         )
         .expect("staff");

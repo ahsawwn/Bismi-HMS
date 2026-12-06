@@ -11,6 +11,7 @@ pub mod ipd;
 pub mod iv;
 pub mod lab;
 pub mod lab_intake;
+pub mod nursing;
 pub mod notification;
 pub mod owner;
 pub mod patient;

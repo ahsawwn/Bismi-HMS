@@ -148,9 +148,10 @@ fn dropping_the_ledger_restores_the_legacy_totals() {
     let connection = db::open(&path).expect("open");
     connection
         .execute_batch(
-            // Versions 37 (print documents), 36 (shift sessions), 35 (night pharmacy),
-            // 34 (emergency trolley) and 32 (patient registration) sit on top and go first.
-            "DROP INDEX idx_visits_slip_code; ALTER TABLE visits DROP COLUMN slip_code;              ALTER TABLE doctors DROP COLUMN pmdc_number;              DELETE FROM settings WHERE key = 'pdf.engine.iv_order_80mm';              DROP VIEW v_user_working_hours; DROP TABLE shift_sessions; \
+            // Versions 38 (nursing), 37 (print documents), 36 (shift sessions), 35 (night
+            // pharmacy), 34 (emergency trolley) and 32 (patient registration) sit on top and
+            // go first. staff.assigned_ward_id is a foreign key, so staff is rebuilt.
+            "PRAGMA foreign_keys = OFF;              DROP TABLE admission_notes; DROP TABLE patient_vitals;              ALTER TABLE iv_recordings DROP COLUMN status_updated_by;              ALTER TABLE iv_recordings DROP COLUMN status_updated_at;              ALTER TABLE iv_recordings DROP COLUMN status;              CREATE TABLE staff_v37 (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,                role TEXT NOT NULL, phone TEXT, monthly_salary_paise INTEGER NOT NULL DEFAULT 0,                joined_on TEXT, active INTEGER NOT NULL DEFAULT 1, notes TEXT,                created_at TEXT NOT NULL DEFAULT (datetime('now')));              INSERT INTO staff_v37 SELECT id, name, role, phone, monthly_salary_paise, joined_on,                active, notes, created_at FROM staff;              DROP TABLE staff; ALTER TABLE staff_v37 RENAME TO staff;              PRAGMA foreign_keys = ON;              DROP INDEX idx_visits_slip_code; ALTER TABLE visits DROP COLUMN slip_code;              ALTER TABLE doctors DROP COLUMN pmdc_number;              DELETE FROM settings WHERE key = 'pdf.engine.iv_order_80mm';              DROP VIEW v_user_working_hours; DROP TABLE shift_sessions; \
              DROP INDEX idx_one_open_shift_per_user; DROP INDEX idx_shifts_user_date; \
              ALTER TABLE shifts DROP COLUMN user_id; ALTER TABLE shifts DROP COLUMN pause_reason; \
              ALTER TABLE shifts DROP COLUMN paused_at; ALTER TABLE shifts DROP COLUMN paused_by; \

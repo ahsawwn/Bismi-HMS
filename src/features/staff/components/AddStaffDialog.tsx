@@ -15,6 +15,7 @@ import { useCreateStaff } from "../hooks/useStaff";
 import { createStaffSchema, STAFF_ROLES, type CreateStaffInput } from "../schemas/staffSchema";
 import { ControlledDatePicker } from "@/shared/components/ui/controlled-date-picker";
 import { FieldError, FormErrorBanner } from "@/shared/components/ui/form";
+import { StaffWardField } from "./StaffWardField";
 
 const defaults: CreateStaffInput = {
   name: "",
@@ -23,6 +24,7 @@ const defaults: CreateStaffInput = {
   monthlySalaryPaise: 0,
   joinedOn: null,
   notes: null,
+  assignedWardId: null,
 };
 
 
@@ -99,6 +101,7 @@ export function AddStaffDialog() {
                   <FieldError message={form.formState.errors.role?.message} />
                 </div>
               </div>
+              <StaffWardField control={form.control} id="staff-ward" />
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="staff-phone">Phone (optional)</Label>

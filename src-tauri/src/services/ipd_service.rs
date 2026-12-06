@@ -434,14 +434,14 @@ pub fn transfer(
 }
 
 fn redact_bed(mut bed: Bed, actor: &SessionUser) -> Bed {
-    if matches!(actor.role, Role::Doctor) {
+    if matches!(actor.role, Role::Doctor | Role::Nurse) {
         bed.daily_rate_paise = None;
     }
     bed
 }
 
 fn redact_admission(mut admission: Admission, actor: &SessionUser) -> Admission {
-    if matches!(actor.role, Role::Doctor) {
+    if matches!(actor.role, Role::Doctor | Role::Nurse) {
         admission.daily_rate_paise = None;
     }
     admission

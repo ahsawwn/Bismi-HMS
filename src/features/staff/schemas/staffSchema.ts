@@ -29,6 +29,8 @@ export const staffSchema = z.object({
   active: z.boolean(),
   notes: nullableNotes,
   createdAt: z.string(),
+  /** Nurses only: the ward their phone login is scoped to. */
+  assignedWardId: idSchema.nullable(),
 });
 
 export type Staff = z.infer<typeof staffSchema>;

@@ -94,7 +94,7 @@ fn urgent_single_call_uses_the_urgent_kind() {
 fn role_calls_count_once_against_the_rate_limit_and_unknown_roles_fail() {
     let path = setup();
     let bus = EventBus::new();
-    assert!(call_role(&path, &bus, &doctor(), role_call("nurse", false)).is_err());
+    assert!(call_role(&path, &bus, &doctor(), role_call("matron", false)).is_err());
     for _ in 0..3 {
         call_role(&path, &bus, &doctor(), role_call("reception", false)).expect("call");
     }

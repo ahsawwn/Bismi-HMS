@@ -60,6 +60,11 @@ use crate::commands::notifications::{
     mark_doctor_notification_read, mark_notification_read, notification_unread_count,
     set_notification_listener,
 };
+use crate::commands::nursing::{
+    add_admission_note, get_admission_detail, get_admission_orders, list_active_iv_orders,
+    list_admission_notes, list_nurse_wards, list_vitals, list_ward_admissions, list_ward_beds,
+    record_vitals, update_iv_status,
+};
 use crate::commands::owner::get_owner_ops;
 use crate::commands::patients::{
     check_patient_identity, create_patient, generate_patient_summary, get_patient,
@@ -385,6 +390,17 @@ pub fn run() {
             call_role,
             lookup_patients,
             get_patient_lookup,
+            list_nurse_wards,
+            list_ward_beds,
+            list_ward_admissions,
+            get_admission_detail,
+            record_vitals,
+            list_vitals,
+            list_active_iv_orders,
+            get_admission_orders,
+            update_iv_status,
+            list_admission_notes,
+            add_admission_note,
             set_notification_listener,
             get_current_shift,
             get_active_shift,
