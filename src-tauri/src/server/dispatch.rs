@@ -18,7 +18,7 @@ use crate::services::{
     lan_guard,
     dashboard_service, doctor_service, expense_service, income_service, invoice_service,
     ipd_service, iv_service, lab_intake_service, lab_service, notification_center_service,
-    notification_service, otp_service,
+    notification_service, nursing_service, otp_service,
     owner_service, patient_lookup_service, patient_service, patient_summary_service, patient_billing_service, payment_service, pdf_save_service, pdf_template_service, pharmacy_service, trolley_service, night_pharmacy_service as night,
     prescription_service, print_request_service, queue_service, raast_qr, reception_service,
     report_service,
@@ -392,6 +392,59 @@ pub fn call(
             db,
             user,
             arg_i64(&args, "patientId")?,
+        )),
+
+        // Ward nursing (ward scope is enforced inside nursing_service).
+        "list_nurse_wards" => ok(nursing_service::list_wards(db, user)),
+        "list_ward_beds" => ok(nursing_service::list_ward_beds(db, user, arg_i64(&args, "wardId")?)),
+        "list_ward_admissions" => ok(nursing_service::list_ward_admissions(
+            db,
+            user,
+            arg_i64(&args, "wardId")?,
+        )),
+        "get_admission_detail" => ok(nursing_service::get_admission_detail(
+            db,
+            user,
+            arg_i64(&args, "admissionId")?,
+        )),
+        "record_vitals" => ok(nursing_service::record_vitals(
+            db,
+            user,
+            arg_i64(&args, "admissionId")?,
+            serde_json::from_value(with_aliases(arg(&args, "vitals")?))?,
+        )),
+        "list_vitals" => ok(nursing_service::list_vitals(
+            db,
+            user,
+            arg_i64(&args, "admissionId")?,
+            arg_optional_i64(&args, "limit")?,
+        )),
+        "list_active_iv_orders" => ok(nursing_service::list_active_iv_orders(
+            db,
+            user,
+            arg_i64(&args, "admissionId")?,
+        )),
+        "get_admission_orders" => ok(nursing_service::admission_orders(
+            db,
+            user,
+            arg_i64(&args, "admissionId")?,
+        )),
+        "update_iv_status" => ok(nursing_service::update_iv_status(
+            db,
+            user,
+            arg_i64(&args, "ivOrderId")?,
+            &arg_string(&args, "status")?,
+        )),
+        "list_admission_notes" => ok(nursing_service::list_admission_notes(
+            db,
+            user,
+            arg_i64(&args, "admissionId")?,
+        )),
+        "add_admission_note" => ok(nursing_service::add_admission_note(
+            db,
+            user,
+            arg_i64(&args, "admissionId")?,
+            &arg_string(&args, "note")?,
         )),
 
         // Duty rosters (notifications go through enqueue_and_broadcast).
@@ -1251,6 +1304,29 @@ mod tests {
             Value::Null,
         );
         assert_ne!(admin.err().map(|error| error.status.as_u16()), Some(403));
+    }
+
+    #[test]
+    fn nurse_cannot_reach_money_or_patient_search() {
+        let state = state();
+        db::run_migrations(&state.db_path).expect("migrations");
+        for command in [
+            "list_patient_charges",
+            "get_patient_billing_summary",
+            "list_invoices",
+            "search_patients",
+            "list_patients",
+            "create_prescription",
+            "record_lab_result",
+            "record_pharmacy_movement",
+            "create_reception_visit",
+        ] {
+            let result = call(&state, &user(Role::Nurse), command, Value::Null);
+            assert_eq!(result.err().map(|error| error.status.as_u16()), Some(403), "{command}");
+        }
+        let wards = call(&state, &user(Role::Nurse), "list_nurse_wards", Value::Null);
+        // Allowed command; the test nurse has no staff link, so the ward scope fails closed.
+        assert_eq!(wards.err().map(|error| error.status.as_u16()), Some(403));
     }
 
     #[test]

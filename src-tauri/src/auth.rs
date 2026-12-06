@@ -27,6 +27,15 @@ pub const SHIFT_ROLES: [Capability; 3] = [Capability::Desk, Capability::Pharmacy
 pub const DUTY_ROLES: [Capability; 1] = [Capability::Duty];
 pub const DOCTOR_READ_ROLES: [Capability; 1] = [Capability::DoctorRead];
 pub const PRINT_REQUEST_ROLES: [Capability; 1] = [Capability::PrintRequest];
+/// Ward nursing (nurse, admin). Nurse access is further ward-scoped in
+/// `nursing_service::scope`.
+pub const NURSING_ROLES: [Capability; 1] = [Capability::Nursing];
+/// Vitals and nursing notes are also read on the desktop by clinical roles.
+pub const NURSING_READ_ROLES: [Capability; 2] = [Capability::Nursing, Capability::ClinicalRead];
+/// Nursing notes are written by the ward nurse or a doctor.
+pub const NURSING_NOTE_ROLES: [Capability; 2] = [Capability::Nursing, Capability::Consult];
+/// Staff calls: doctors and ward nurses.
+pub const CALL_ROLES: [Capability; 2] = [Capability::Consult, Capability::Nursing];
 
 /// HTTP command names resolve to the same capability groups used by Tauri
 /// commands. Unknown names are rejected by the dispatcher rather than opening
@@ -151,7 +160,12 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         "list_notifications" | "mark_notification_read" | "notification_unread_count" => {
             &ALL_ROLES
         }
-        "call_staff" | "call_role" | "list_call_targets" => &CONSULT_ROLES,
+        "call_staff" | "call_role" | "list_call_targets" => &CALL_ROLES,
+        // Ward nursing (phone-only nurse role).
+        "list_nurse_wards" | "list_ward_beds" | "list_ward_admissions" | "record_vitals"
+        | "list_active_iv_orders" | "get_admission_orders" | "update_iv_status" => &NURSING_ROLES,
+        "get_admission_detail" | "list_vitals" | "list_admission_notes" => &NURSING_READ_ROLES,
+        "add_admission_note" => &NURSING_NOTE_ROLES,
         // The doctor's phone patient lookup (reads follow doctor_scope::read_scope).
         "lookup_patients" | "get_patient_lookup" => &CONSULT_ROLES,
         _ => return None,
@@ -238,7 +252,10 @@ mod tests {
         );
         assert_eq!(capabilities_for("import_patients"), Some(&ADMIN_ONLY[..]));
         assert_eq!(capabilities_for("check_patient_identity"), Some(&DESK_ROLES[..]));
-        assert_eq!(capabilities_for("call_staff"), Some(&CONSULT_ROLES[..]));
+        assert_eq!(capabilities_for("call_staff"), Some(&CALL_ROLES[..]));
+        assert_eq!(capabilities_for("record_vitals"), Some(&NURSING_ROLES[..]));
+        assert_eq!(capabilities_for("list_vitals"), Some(&NURSING_READ_ROLES[..]));
+        assert_eq!(capabilities_for("add_admission_note"), Some(&NURSING_NOTE_ROLES[..]));
         assert_eq!(capabilities_for("list_notifications"), Some(&ALL_ROLES[..]));
         assert_eq!(capabilities_for("save_roster_entry"), Some(&DESK_ROLES[..]));
         assert_eq!(capabilities_for("bulk_assign_roster"), Some(&DESK_ROLES[..]));

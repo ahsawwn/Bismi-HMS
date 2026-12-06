@@ -14,6 +14,7 @@ import { Label } from "@/shared/components/ui/label";
 import { useCreateUser } from "../hooks/useUsers";
 import { createUserFormSchema, type CreateUserFormValues } from "../schemas/userSchema";
 import { LinkedSelect } from "./LinkedSelect";
+import { StaffLinkSelect } from "./StaffLinkSelect";
 import { RoleSelect } from "./RoleSelect";
 import { FormMessage, FormErrorBanner } from "@/shared/components/ui/form";
 
@@ -123,13 +124,12 @@ export function AddUserDialog() {
                   error={formState.errors.doctorId?.message}
                 />
               )}
-              <LinkedSelect
-                label="Linked staff (optional)"
-                placeholder="No staff link"
+              <StaffLinkSelect
+                roleProfile={roleProfile}
+                staff={staff.data ?? []}
                 value={watch("staffId")}
-                items={(staff.data ?? []).filter((member) => member.active).map((member) => ({ id: member.id, label: `${member.name} · ${member.role}` }))}
-                onChange={(value) => setValue("staffId", value)}
-                allowNone
+                onChange={(value) => setValue("staffId", value, { shouldValidate: true })}
+                error={formState.errors.staffId?.message}
               />
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">

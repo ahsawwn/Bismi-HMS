@@ -11,16 +11,18 @@ pub enum RoleProfile {
     Lab,
     Pharmacy,
     Accountant,
+    Nurse,
 }
 
 impl RoleProfile {
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Admin,
         Self::Reception,
         Self::Doctor,
         Self::Lab,
         Self::Pharmacy,
         Self::Accountant,
+        Self::Nurse,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -31,6 +33,7 @@ impl RoleProfile {
             Self::Lab => "lab",
             Self::Pharmacy => "pharmacy",
             Self::Accountant => "accountant",
+            Self::Nurse => "nurse",
         }
     }
 
@@ -42,6 +45,7 @@ impl RoleProfile {
             Self::Lab => "Laboratory",
             Self::Pharmacy => "Pharmacy",
             Self::Accountant => "Accounts",
+            Self::Nurse => "Nursing (ward)",
         }
     }
 
@@ -70,10 +74,12 @@ pub enum Capability {
     Duty,
     DoctorRead,
     PrintRequest,
+    /// Ward nursing: vitals, nursing notes, IV running/completed (ward-scoped).
+    Nursing,
 }
 
 impl Capability {
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 15] = [
         Self::Authenticated,
         Self::Admin,
         Self::Desk,
@@ -88,6 +94,7 @@ impl Capability {
         Self::Duty,
         Self::DoctorRead,
         Self::PrintRequest,
+        Self::Nursing,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -106,6 +113,7 @@ impl Capability {
             Self::Duty => "duty",
             Self::DoctorRead => "doctor_read",
             Self::PrintRequest => "print_request",
+            Self::Nursing => "nursing",
         }
     }
 
@@ -149,6 +157,8 @@ impl Capability {
             ],
             RoleProfile::Pharmacy => &[Self::Authenticated, Self::Pharmacy],
             RoleProfile::Accountant => &[Self::Authenticated, Self::Finance],
+            // Ward nurses: no money, no desk, no clinical-wide reads.
+            RoleProfile::Nurse => &[Self::Authenticated, Self::Nursing],
         }
     }
 

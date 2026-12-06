@@ -77,7 +77,7 @@ pub fn get(db_path: &Path, id: i64) -> Result<Patient, AppError> {
 /// Role-aware patient list: clinical roles lose billed totals, and doctors
 /// only see patients they have treated.
 pub fn list_for(db_path: &Path, actor: &SessionUser) -> Result<Vec<PatientSummary>, AppError> {
-    let mut patients = if matches!(actor.role, Role::Doctor | Role::Lab) {
+    let mut patients = if matches!(actor.role, Role::Doctor | Role::Lab | Role::Nurse) {
         list_clinical(db_path)?
     } else {
         list(db_path)?

@@ -4,6 +4,7 @@ import { RefreshCw } from "lucide-react";
 import { ChangeServerLink } from "@/features/connect/components/ChangeServerLink";
 import { Button } from "@/shared/components/ui/button";
 import { useAuth } from "../providers/AuthProvider";
+import { PhoneOnlyNotice } from "./PhoneOnlyNotice";
 
 export function RequireAuth() {
   const auth = useAuth();
@@ -25,6 +26,10 @@ export function RequireAuth() {
   if (!auth.user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   if (auth.mustChangePassword && location.pathname !== "/change-password") {
     return <Navigate to="/change-password" replace />;
+  }
+  // Nurses work on the phone app only; the desktop has no nurse screens.
+  if (auth.user.role === "nurse" && location.pathname !== "/change-password") {
+    return <PhoneOnlyNotice />;
   }
 
   return <Outlet />;

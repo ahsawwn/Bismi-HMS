@@ -8,7 +8,7 @@ use test_support::test_db_path;
 fn seeded_roles_have_safe_capability_ceilings() {
     let path = test_db_path("seed");
     let roles = list(&path).expect("list");
-    assert_eq!(roles.len(), 6);
+    assert_eq!(roles.len(), 7);
     let admin = roles
         .iter()
         .find(|role| role.code == "admin")
@@ -23,6 +23,8 @@ fn seeded_roles_have_safe_capability_ceilings() {
     assert!(doctor.permissions.contains(&Capability::Consult));
     let lab = roles.iter().find(|role| role.code == "lab").expect("lab");
     assert!(!lab.permissions.contains(&Capability::Finance));
+    let nurse = roles.iter().find(|role| role.code == "nurse").expect("nurse");
+    assert_eq!(nurse.permissions, vec![Capability::Authenticated, Capability::Nursing]);
     std::fs::remove_file(path).ok();
 }
 

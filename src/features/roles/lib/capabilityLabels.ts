@@ -15,4 +15,5 @@ export const CAPABILITY_LABELS: Record<Capability, string> = {
   duty: "Doctor duty roster",
   doctor_read: "Doctor notifications",
   print_request: "Request print",
+  nursing: "Ward nursing (vitals, notes, IV status)",
 };

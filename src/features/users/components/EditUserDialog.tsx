@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useUpdateUser } from "../hooks/useUsers";
 import { updateUserSchema, type UpdateUserInput, type User } from "../schemas/userSchema";
 import { LinkedSelect } from "./LinkedSelect";
+import { StaffLinkSelect } from "./StaffLinkSelect";
 import { RoleSelect } from "./RoleSelect";
 import { FormMessage, FormErrorBanner } from "@/shared/components/ui/form";
 
@@ -114,13 +115,12 @@ export function EditUserDialog({ user, onOpenChange }: { user: User; onOpenChang
                   error={formState.errors.doctorId?.message}
                 />
               )}
-              <LinkedSelect
-                label="Linked staff (optional)"
-                placeholder="No staff link"
+              <StaffLinkSelect
+                roleProfile={roleProfile}
+                staff={staff.data ?? []}
                 value={watch("staffId")}
-                items={(staff.data ?? []).filter((member) => member.active).map((member) => ({ id: member.id, label: `${member.name} · ${member.role}` }))}
-                onChange={(value) => setValue("staffId", value)}
-                allowNone
+                onChange={(value) => setValue("staffId", value, { shouldValidate: true })}
+                error={formState.errors.staffId?.message}
               />
             </DialogBody>
             <DialogFooter>

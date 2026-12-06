@@ -58,7 +58,7 @@ pub fn mark_notification_read(id: i64, state: State<'_, AppState>) -> Result<boo
 
 #[tauri::command]
 pub fn list_call_targets(state: State<'_, AppState>) -> Result<Vec<CallTarget>, AppError> {
-    let actor = auth::require_any(&state, &auth::CONSULT_ROLES)?;
+    let actor = auth::require_any(&state, &auth::CALL_ROLES)?;
     notification_center_service::call_targets(&state.db_path, &actor)
 }
 
@@ -67,7 +67,7 @@ pub fn call_staff(
     input: CallStaffInput,
     state: State<'_, AppState>,
 ) -> Result<AppNotification, AppError> {
-    let actor = auth::require_any(&state, &auth::CONSULT_ROLES)?;
+    let actor = auth::require_any(&state, &auth::CALL_ROLES)?;
     notification_center_service::call_staff(&state.db_path, &state.events, &actor, input)
 }
 
@@ -76,7 +76,7 @@ pub fn call_role(
     input: CallRoleInput,
     state: State<'_, AppState>,
 ) -> Result<RoleCallSent, AppError> {
-    let actor = auth::require_any(&state, &auth::CONSULT_ROLES)?;
+    let actor = auth::require_any(&state, &auth::CALL_ROLES)?;
     notification_center_service::call_role(&state.db_path, &state.events, &actor, input)
 }
 

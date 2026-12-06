@@ -8,7 +8,7 @@ const SELECT: &str = "SELECT i.id, i.visit_id, v.patient_id, v.patient_name,
         (SELECT a.id FROM admissions a
           WHERE a.visit_id = i.visit_id AND a.discharged_on IS NULL
           ORDER BY a.id DESC LIMIT 1),
-        i.created_by, i.created_at
+        i.created_by, i.created_at, i.status, i.status_updated_at, i.status_updated_by
      FROM iv_recordings i
      JOIN visits v ON v.id = i.visit_id
      JOIN doctors d ON d.id = i.doctor_id";
@@ -28,6 +28,9 @@ fn map(row: &rusqlite::Row<'_>) -> rusqlite::Result<IvRecording> {
         admission_id: row.get(10)?,
         created_by: row.get(11)?,
         created_at: row.get(12)?,
+        status: row.get(13)?,
+        status_updated_at: row.get(14)?,
+        status_updated_by: row.get(15)?,
     })
 }
 
@@ -59,6 +62,29 @@ pub fn find_by_visit(connection: &Connection, visit_id: i64) -> Result<Vec<IvRec
         connection.prepare(&format!("{SELECT} WHERE i.visit_id = ?1 ORDER BY i.id"))?;
     let rows = statement.query_map(params![visit_id], map)?;
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+}
+
+pub fn find_by_id(connection: &Connection, id: i64) -> Result<Option<IvRecording>, AppError> {
+    use rusqlite::OptionalExtension;
+    Ok(connection
+        .query_row(&format!("{SELECT} WHERE i.id = ?1"), params![id], map)
+        .optional()?)
+}
+
+/// Compare-and-set so two phones cannot both move the same order.
+pub fn set_status(
+    connection: &Connection,
+    id: i64,
+    from: &str,
+    to: &str,
+    actor: &str,
+) -> Result<bool, AppError> {
+    Ok(connection.execute(
+        "UPDATE iv_recordings
+            SET status = ?3, status_updated_at = datetime('now'), status_updated_by = ?4
+          WHERE id = ?1 AND status = ?2",
+        params![id, from, to, actor],
+    )? == 1)
 }
 
 pub fn find_by_patient(

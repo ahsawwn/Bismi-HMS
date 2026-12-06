@@ -37,5 +37,6 @@ const _$UserRoleEnumMap = {
   UserRole.lab: 'lab',
   UserRole.pharmacy: 'pharmacy',
   UserRole.accountant: 'accountant',
+  UserRole.nurse: 'nurse',
   UserRole.unknown: 'unknown',
 };

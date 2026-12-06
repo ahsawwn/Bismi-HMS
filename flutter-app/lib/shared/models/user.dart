@@ -3,7 +3,16 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 part 'user.freezed.dart';
 part 'user.g.dart';
 
-enum UserRole { admin, reception, doctor, lab, pharmacy, accountant, unknown }
+enum UserRole {
+  admin,
+  reception,
+  doctor,
+  lab,
+  pharmacy,
+  accountant,
+  nurse,
+  unknown,
+}
 
 @freezed
 abstract class User with _$User {

@@ -20,17 +20,19 @@ pub fn list(db_path: &Path) -> Result<Vec<Staff>, AppError> {
     staff_repo::list(&db::open(db_path)?)
 }
 
-pub fn create(db_path: &Path, input: CreateStaff) -> Result<Staff, AppError> {
+pub fn create(db_path: &Path, mut input: CreateStaff) -> Result<Staff, AppError> {
     validate_name(&input.name)?;
     validate_role(&input.role)?;
     validate_salary(input.monthly_salary_paise)?;
     validate_optional(&input.phone, 20, "phone")?;
     validate_optional(&input.notes, 500, "notes")?;
     validate_date(input.joined_on.as_deref(), "joinedOn")?;
-    staff_repo::create(&db::open(db_path)?, &input)
+    let connection = db::open(db_path)?;
+    input.assigned_ward_id = ward_for_role(&connection, &input.role, input.assigned_ward_id)?;
+    staff_repo::create(&connection, &input)
 }
 
-pub fn update(db_path: &Path, id: i64, input: UpdateStaff) -> Result<Staff, AppError> {
+pub fn update(db_path: &Path, id: i64, mut input: UpdateStaff) -> Result<Staff, AppError> {
     require_id(id)?;
     validate_name(&input.name)?;
     validate_role(&input.role)?;
@@ -38,7 +40,9 @@ pub fn update(db_path: &Path, id: i64, input: UpdateStaff) -> Result<Staff, AppE
     validate_optional(&input.phone, 20, "phone")?;
     validate_optional(&input.notes, 500, "notes")?;
     validate_date(input.joined_on.as_deref(), "joinedOn")?;
-    staff_repo::update(&db::open(db_path)?, id, &input)
+    let connection = db::open(db_path)?;
+    input.assigned_ward_id = ward_for_role(&connection, &input.role, input.assigned_ward_id)?;
+    staff_repo::update(&connection, id, &input)
 }
 
 pub fn deactivate(db_path: &Path, id: i64) -> Result<Staff, AppError> {
@@ -73,6 +77,29 @@ fn validate_role(role: &str) -> Result<(), AppError> {
         Ok(())
     } else {
         Err(AppError::Validation("invalid staff role".into()))
+    }
+}
+
+/// Only nurses carry a ward; it must be an active ward. Other roles store none.
+fn ward_for_role(
+    connection: &rusqlite::Connection,
+    role: &str,
+    ward_id: Option<i64>,
+) -> Result<Option<i64>, AppError> {
+    use rusqlite::OptionalExtension;
+    let Some(ward_id) = ward_id.filter(|_| role == "nurse") else {
+        return Ok(None);
+    };
+    let active: Option<i64> = connection
+        .query_row("SELECT active FROM wards WHERE id = ?1", [ward_id], |row| row.get(0))
+        .optional()?;
+    match active {
+        Some(1) => Ok(Some(ward_id)),
+        Some(_) => Err(AppError::Domain {
+            code: "WARD_INACTIVE",
+            message: "That ward is inactive".into(),
+        }),
+        None => Err(AppError::NotFound(format!("ward {ward_id}"))),
     }
 }
 
@@ -125,6 +152,7 @@ mod tests {
             monthly_salary_paise: 45_000,
             joined_on: Some("2026-01-01".into()),
             notes: None,
+            assigned_ward_id: None,
         }
     }
 

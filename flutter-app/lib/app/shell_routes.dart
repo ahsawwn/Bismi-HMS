@@ -13,6 +13,9 @@ import '../features/print_approvals/print_approvals_api.dart';
 import '../features/print_approvals/print_approvals_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/queue/doctor_queue_screen.dart';
+import '../features/ward/admission_screen.dart';
+import '../features/ward/beds_screen.dart';
+import '../features/ward/ward_patients_screen.dart';
 import '../shared/widgets/main_scaffold.dart';
 
 const _profile = NavDestination('Profile', Icons.person_outline);
@@ -80,6 +83,30 @@ final List<RouteBase> shellRoutes = [
       builder: (_, _) => const ProfileScreen(),
     ),
   }),
+  _shell({
+    const NavDestination('Beds', Icons.bed_outlined): GoRoute(
+      path: '/nurse/beds',
+      builder: (_, _) => const BedsScreen(),
+    ),
+    const NavDestination('Patients', Icons.groups_outlined): GoRoute(
+      path: '/nurse/patients',
+      builder: (_, _) => const WardPatientsScreen(),
+    ),
+    _notifications: GoRoute(
+      path: '/nurse/notifications',
+      builder: (_, _) => const NotificationsScreen(),
+    ),
+    _profile: GoRoute(
+      path: '/nurse/profile',
+      builder: (_, _) => const ProfileScreen(),
+    ),
+  }),
+  GoRoute(
+    path: '/nurse/admission/:admissionId',
+    builder: (_, state) => AdmissionScreen(
+      admissionId: int.parse(state.pathParameters['admissionId']!),
+    ),
+  ),
   GoRoute(
     path: '/doctor/visit/:visitId',
     builder: (_, state) =>

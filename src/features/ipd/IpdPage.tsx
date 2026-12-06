@@ -35,6 +35,7 @@ import {
 } from "./hooks/useIpd";
 import type { Admission, Bed, Ward } from "./schemas/ipdSchema";
 import { PageContainer } from "@/shared/components/layout/PageContainer";
+import { AdmissionNursingDialog } from "@/features/nursing/components/AdmissionNursingDialog";
 
 export default function IpdPage() {
   const { canManageIpd, canViewBilling } = usePermissions();
@@ -46,6 +47,7 @@ export default function IpdPage() {
   const [editingWard, setEditingWard] = useState<Ward | null>(null);
   const [editingBed, setEditingBed] = useState<Bed | null>(null);
   const [action, setAction] = useState<{ mode: AdmissionAction; admission: Admission } | null>(null);
+  const [recordFor, setRecordFor] = useState<Admission | null>(null);
 
   return (
     <PageContainer max="wide">
@@ -105,6 +107,7 @@ export default function IpdPage() {
                 (admission) => setAction({ mode: "discharge", admission }),
                 (admission) => setAction({ mode: "transfer", admission }),
                 canViewBilling,
+                setRecordFor,
               )}
               data={admissions.data ?? []}
               isLoading={admissions.isPending}
@@ -235,6 +238,7 @@ export default function IpdPage() {
           onOpenChange={(next) => { if (!next) setAction(null); }}
         />
       )}
+      {recordFor && <AdmissionNursingDialog admission={recordFor} onClose={() => setRecordFor(null)} />}
     </PageContainer>
   );
 }

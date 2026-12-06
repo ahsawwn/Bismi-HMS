@@ -133,6 +133,39 @@ Doctor has patient lookup tab. Urgent calls ring phones.
   page adds "Call Dr …" when today's open visit is with another doctor. FABs use `heroTag: null`
   (tabs stay alive side by side).
 
+## Nurse role
+
+Nurse role: phone-only, ward-scoped, vitals + notes + IV status. Migration 034 (v38).
+
+- **Profile `nurse`, capability `nursing`** (`roles`/`role_permissions` were rebuilt for their CHECK
+  lists). Ceiling = authenticated + nursing: no money, desk, clinical-wide reads, prescriptions,
+  labs or pharmacy. Admin has `nursing` too. The SPA shows nurses only `PhoneOnlyNotice`.
+- **Ward scope.** `users.staff_id` → `staff.assigned_ward_id` (nurse staff only, active ward).
+  `nursing_service::scope` checks every nurse read and write against the admission's bed ward
+  (`FORBIDDEN`, 403); no ward ⇒ `NO_WARD_ASSIGNED` (403, fail closed). A nurse login cannot be
+  created or saved without that staff link (`STAFF_LINK_REQUIRED`, `WARD_ASSIGNMENT_REQUIRED`).
+- **One stay = a run of admissions.** A bed transfer closes the row as `transferred` and opens a new
+  one, so vitals and notes are read across the run (`scope::stay_ids`) and written to the current row.
+- **Tables.** `patient_vitals` (all readings optional, ≥1 required, physical bounds refused,
+  clinical bounds only flagged — `vitals.rs` / Flutter `vitals_rules.dart`), `admission_notes`
+  (append-only, triggers refuse UPDATE/DELETE), `iv_recordings.status`
+  (`ordered → running → completed`, compare-and-set; nurses never set `cancelled`). Stamps are UTC.
+- **Commands** (`commands/nursing.rs`, same services over HTTP): `NURSING_ROLES` for
+  `list_nurse_wards`, `list_ward_beds`, `list_ward_admissions`, `record_vitals`,
+  `list_active_iv_orders`, `get_admission_orders` (IVs + prescriptions + pending lab test names,
+  no prices), `update_iv_status`; `NURSING_READ_ROLES` (+ clinical read, for the desktop) for
+  `get_admission_detail`, `list_vitals` (newest first, default 20), `list_admission_notes`;
+  `add_admission_note` = nurse or doctor. Calls are `CALL_ROLES` (consult or nursing);
+  `call_role` also takes `nurse` and `doctor`. "Call Doctor" is an urgent `call_staff` to
+  `doctorUserId` (the active login linked to the admitting doctor).
+- **Desktop** reads only: IPD admissions row → `AdmissionNursingDialog` (Vitals timeline, chart
+  past 5 entries; Nursing notes), also from visit detail (`VisitNursingCard`). The IV card shows
+  "Ward: 1 running · 2 completed".
+- **Flutter** `features/ward/`: Beds / Patients / Notifications / Profile; admission page tabs
+  Vitals (Record Vitals FAB), Orders, Notes, Overview. Last-vitals badge amber 2–4 h, red > 4 h
+  or never. Ward lists poll every 30s while visible.
+- Not built (v2): medication administration record, shift handover notes.
+
 ## Architecture
 
 ```
@@ -384,7 +417,7 @@ on active session. Migration 032 (v36). Details and diagram: `docs/architecture.
   role, variance, filters and CSV. Code: `shift_service/oversight.rs`,
   `shift_session_repo/oversight.rs`, `src/features/shifts/ShiftsPage.tsx`.
 
-## Role matrix (6 roles)
+## Role matrix (7 roles)
 
 The canonical roles are in `src-tauri/src/auth.rs`. The frontend mirror (route gating only)
 is in `src/features/auth/lib/roles.ts`. Never change role definitions casually.
@@ -397,10 +430,11 @@ is in `src/features/auth/lib/roles.ts`. Never change role definitions casually.
 | lab | Lab orders/results/refusals, test catalog, and lab-led patient intake with a billing handoff to reception. **No money.** | `/labs` |
 | pharmacy | Pharmacy items, stock movements, low-stock, emergency trolley, own shift (OTP close) | `/pharmacy` |
 | accountant | Dashboard, invoices, income, expenses, payroll, daily records, reports, own shift (OTP close) | `/dashboard` |
+| nurse | Phone only, own ward: beds, admitted patients, vitals, doctor's orders (read), IV running/complete, nursing notes, call doctor/staff, attendance. **No money.** | phone `/nurse/beds` |
 
 The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL_READ_ROLES`,
-`PRESCRIBER_ROLES`, `LAB_ROLES`, `LAB_READ_ROLES`, `PHARMACY_ROLES`, `TROLLEY_ROLES`, `SHIFT_ROLES`, `QUEUE_ROLES`, `CONSULT_ROLES`
-and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
+`PRESCRIBER_ROLES`, `LAB_ROLES`, `LAB_READ_ROLES`, `PHARMACY_ROLES`, `TROLLEY_ROLES`, `SHIFT_ROLES`, `QUEUE_ROLES`, `CONSULT_ROLES`,
+`NURSING_ROLES`, `NURSING_READ_ROLES`, `NURSING_NOTE_ROLES`, `CALL_ROLES` and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 
 ## Code conventions
 
@@ -508,6 +542,9 @@ and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 | Flutter notification center, ringer, listener | `flutter-app/lib/features/notifications/` |
 | Flutter patient lookup, call sheet | `flutter-app/lib/features/patients/`, `flutter-app/lib/features/call_staff/` |
 | Flutter profile | `flutter-app/lib/features/profile/` |
+| Nursing (ward scope, vitals, notes, IV status) | `src-tauri/src/services/nursing_service.rs` (+ `nursing_service/`); SQL `db/repositories/nursing_repo.rs`, `nursing_orders_repo.rs`; desktop `src/features/nursing/` |
+| Flutter nurse flow (beds, patients, admission tabs, vitals form) | `flutter-app/lib/features/ward/` |
+| Nurse ward on staff, nurse login link | `staff/components/StaffWardField.tsx`; `users/components/StaffLinkSelect.tsx`; `user_service::ensure_nurse_ward` |
 | Flutter routes and bottom nav per role | `flutter-app/lib/app/shell_routes.dart` |
 | Flutter sign-in / server address | `flutter-app/lib/features/auth/`, `features/connect/` |
 

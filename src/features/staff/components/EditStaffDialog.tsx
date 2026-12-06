@@ -1,4 +1,4 @@
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, type Control } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 
@@ -10,9 +10,10 @@ import { Label } from "@/shared/components/ui/label";
 import { ControlledMoneyInput } from "@/shared/components/ui/money-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import { useUpdateStaff } from "../hooks/useStaff";
-import { STAFF_ROLES, updateStaffSchema, type Staff, type UpdateStaffInput } from "../schemas/staffSchema";
+import { STAFF_ROLES, updateStaffSchema, type CreateStaffInput, type Staff, type UpdateStaffInput } from "../schemas/staffSchema";
 import { ControlledDatePicker } from "@/shared/components/ui/controlled-date-picker";
 import { FieldError, FormErrorBanner } from "@/shared/components/ui/form";
+import { StaffWardField } from "./StaffWardField";
 
 function toValues(staff: Staff): UpdateStaffInput {
   return {
@@ -23,6 +24,7 @@ function toValues(staff: Staff): UpdateStaffInput {
     joinedOn: staff.joinedOn,
     active: staff.active,
     notes: staff.notes,
+    assignedWardId: staff.assignedWardId,
   };
 }
 
@@ -91,6 +93,7 @@ export function EditStaffDialog({ staff, onOpenChange }: { staff: Staff; onOpenC
                   <FieldError message={form.formState.errors.role?.message} />
                 </div>
               </div>
+              <StaffWardField control={form.control as unknown as Control<CreateStaffInput>} id="edit-staff-ward" />
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="edit-staff-phone">Phone</Label>

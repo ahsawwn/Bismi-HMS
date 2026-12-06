@@ -4,7 +4,7 @@ use crate::errors::AppError;
 use crate::models::staff::{CreateStaff, Staff, UpdateStaff};
 
 const COLUMNS: &str =
-    "id, name, role, phone, monthly_salary_paise, joined_on, active, notes, created_at";
+    "id, name, role, phone, monthly_salary_paise, joined_on, active, notes, created_at, assigned_ward_id";
 
 fn map_row(row: &Row<'_>) -> rusqlite::Result<Staff> {
     Ok(Staff {
@@ -17,6 +17,7 @@ fn map_row(row: &Row<'_>) -> rusqlite::Result<Staff> {
         active: row.get::<_, i64>(6)? != 0,
         notes: row.get(7)?,
         created_at: row.get(8)?,
+        assigned_ward_id: row.get(9)?,
     })
 }
 
@@ -44,15 +45,16 @@ pub fn find_by_id(connection: &Connection, id: i64) -> Result<Option<Staff>, App
 
 pub fn create(connection: &Connection, input: &CreateStaff) -> Result<Staff, AppError> {
     connection.execute(
-        "INSERT INTO staff (name, role, phone, monthly_salary_paise, joined_on, notes) \
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        "INSERT INTO staff (name, role, phone, monthly_salary_paise, joined_on, notes, assigned_ward_id) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
         params![
             input.name,
             input.role,
             input.phone,
             input.monthly_salary_paise,
             input.joined_on,
-            input.notes
+            input.notes,
+            input.assigned_ward_id
         ],
     )?;
     find_by_id(connection, connection.last_insert_rowid())?
@@ -62,7 +64,7 @@ pub fn create(connection: &Connection, input: &CreateStaff) -> Result<Staff, App
 pub fn update(connection: &Connection, id: i64, input: &UpdateStaff) -> Result<Staff, AppError> {
     connection.execute(
         "UPDATE staff SET name = ?2, role = ?3, phone = ?4, monthly_salary_paise = ?5, \
-         joined_on = ?6, active = ?7, notes = ?8 WHERE id = ?1",
+         joined_on = ?6, active = ?7, notes = ?8, assigned_ward_id = ?9 WHERE id = ?1",
         params![
             id,
             input.name,
@@ -71,7 +73,8 @@ pub fn update(connection: &Connection, id: i64, input: &UpdateStaff) -> Result<S
             input.monthly_salary_paise,
             input.joined_on,
             i64::from(input.active),
-            input.notes
+            input.notes,
+            input.assigned_ward_id
         ],
     )?;
     find_by_id(connection, id)?.ok_or_else(|| AppError::NotFound(format!("staff {id}")))

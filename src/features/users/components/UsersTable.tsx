@@ -40,6 +40,7 @@ export function UsersTable() {
               { label: "Lab", value: "lab" },
               { label: "Pharmacy", value: "pharmacy" },
               { label: "Accountant", value: "accountant" },
+              { label: "Nurse", value: "nurse" },
             ],
           },
         ]}
