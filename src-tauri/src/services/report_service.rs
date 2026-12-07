@@ -30,13 +30,25 @@ use crate::services::{
 use labels::{category_label, local_stamp};
 use lab_table::write_lab_table;
 
-/// Builds a PDF with the configured hospital letterhead and report title.
+/// A4 report on letterhead: page 1 keeps the 55 mm reserve blank unless
+/// `print.show_hospital_header` is on (plain paper). A5 is not on letterhead,
+/// so it carries the hospital name in 8 pt gray (docs/pdf-design-system.md).
 pub(crate) fn branded(
     db_path: &Path,
     document_title: &str,
     report_title: &str,
 ) -> Result<PdfReport, AppError> {
-    branded_sized(db_path, document_title, report_title, false)
+    branded_sized(db_path, document_title, report_title, false, false)
+}
+
+/// `branded` with the hospital header forced on (a per-document setting).
+pub(crate) fn branded_with_header(
+    db_path: &Path,
+    document_title: &str,
+    report_title: &str,
+    header: bool,
+) -> Result<PdfReport, AppError> {
+    branded_sized(db_path, document_title, report_title, false, header)
 }
 
 fn branded_sized(
@@ -44,23 +56,34 @@ fn branded_sized(
     document_title: &str,
     report_title: &str,
     half_a4: bool,
+    force_header: bool,
 ) -> Result<PdfReport, AppError> {
     let settings: HashMap<String, String> = settings_service::all(db_path)?.into_iter().collect();
     let value = |key: &str| settings.get(key).map(String::as_str);
+    let hospital = value("hospital.name")
+        .filter(|name| !name.trim().is_empty())
+        .unwrap_or("Bismi Complex Hospital");
     let mut pdf = if half_a4 {
         PdfReport::new_half_a4(document_title)?
     } else {
         PdfReport::new(document_title)?
     };
-    pdf.brand(
-        value("hospital.name")
-            .filter(|name| !name.trim().is_empty())
-            .unwrap_or("Bismi Complex Hospital"),
-        value("hospital.address").unwrap_or(""),
-        value("hospital.phone").unwrap_or(""),
-        value("hospital.reg_no").unwrap_or(""),
-        value("hospital.gst_no").unwrap_or(""),
-    );
+    let header = force_header
+        || value("print.show_hospital_header").is_some_and(|v| v.eq_ignore_ascii_case("true"));
+    if half_a4 {
+        pdf.hospital_line(hospital);
+    } else if header {
+        let contact = [
+            value("hospital.phone").filter(|v| !v.trim().is_empty()).map(|v| format!("Phone: {v}")),
+            value("hospital.reg_no").filter(|v| !v.trim().is_empty()).map(|v| format!("Reg No: {v}")),
+            value("hospital.gst_no").filter(|v| !v.trim().is_empty()).map(|v| format!("GST: {v}")),
+        ];
+        let contact: Vec<String> = contact.into_iter().flatten().collect();
+        pdf.letterhead(
+            hospital,
+            &[value("hospital.address").unwrap_or("").to_owned(), contact.join("  ·  ")],
+        );
+    }
     pdf.title(report_title);
     Ok(pdf)
 }
@@ -231,7 +254,7 @@ fn build_invoice(db_path: &Path, visit_id: i64, half_a4: bool) -> Result<PdfRepo
             })?;
 
     let title = format!("Invoice {invoice_number}");
-    let mut pdf = branded_sized(db_path, &title, &title, half_a4)?;
+    let mut pdf = branded_sized(db_path, &title, "Invoice", half_a4, false)?;
     pdf.summary_card(&[
         ("Invoice No", invoice_number.to_owned()),
         (
@@ -448,7 +471,7 @@ fn build_print_packet(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
 fn balance_rows(pdf: &mut PdfReport, charges: &[VisitCharge]) -> i64 {
     let due: i64 = charges.iter().map(|charge| charge.balance_paise).sum();
     pdf.money_row("Paid", charges.iter().map(|charge| charge.paid_paise).sum());
-    pdf.money_row("Balance", due);
+    pdf.money_total("Balance due", due);
     due
 }
 
@@ -492,7 +515,7 @@ fn follow_up_label(follow_up_on: Option<&str>) -> Option<String> {
         .filter(|value| !value.is_empty())?;
     Some(
         chrono::NaiveDate::parse_from_str(raw, "%Y-%m-%d")
-            .map(|date| date.format("%d %b %Y").to_string())
+            .map(|date| date.format("%d-%b-%Y").to_string())
             .unwrap_or_else(|_| raw.to_owned()),
     )
 }
@@ -537,78 +560,81 @@ fn build_prescription(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
         pdf.paragraph_wrapped("No prescription recorded.");
     }
     for (index, prescription) in prescriptions.iter().enumerate() {
-        pdf.section(&format!(
-            "Prescription {} · {} · {}",
-            index + 1,
-            prescription
-                .prescription
-                .doctor_name
-                .as_deref()
-                .unwrap_or("—"),
-            local_stamp(&prescription.prescription.created_at)
-        ));
-        pdf.paragraph_wrapped(&format!(
-            "Complaints: {}",
-            prescription
-                .prescription
-                .complaints
-                .as_deref()
-                .unwrap_or("—")
-        ));
-        pdf.paragraph_wrapped(&format!(
-            "Diagnosis: {}",
-            prescription
-                .prescription
-                .diagnosis
-                .as_deref()
-                .unwrap_or("—")
-        ));
-        pdf.paragraph_wrapped(&format!(
-            "Advice: {}",
-            prescription.prescription.advice.as_deref().unwrap_or("—")
-        ));
-        if let Some(follow_up) = follow_up_label(prescription.prescription.follow_up_on.as_deref())
-        {
-            pdf.paragraph_wrapped(&format!("Follow-up: {follow_up}"));
-        }
-        pdf.blank(2.0);
+        let p = &prescription.prescription;
+        let heading = if prescriptions.len() > 1 {
+            format!("Prescription {} · {}", index + 1, local_stamp(&p.created_at))
+        } else {
+            "Clinical notes".to_owned()
+        };
+        pdf.section(&heading);
+        pdf.key_value("Complaints", p.complaints.as_deref().unwrap_or("—"));
+        pdf.key_value("Diagnosis", p.diagnosis.as_deref().unwrap_or("—"));
+        pdf.key_value("Advice", p.advice.as_deref().unwrap_or("—"));
+        pdf.section("Medicines");
         let rows: Vec<Vec<String>> = prescription
             .items
             .iter()
-            .map(|item| {
+            .enumerate()
+            .map(|(number, item)| {
                 vec![
+                    (number + 1).to_string(),
                     item.medicine_name.clone(),
                     item.dosage.clone().unwrap_or_else(|| "—".into()),
                     item.frequency.clone().unwrap_or_else(|| "—".into()),
-                    item.duration_days
-                        .map(|d| d.to_string())
-                        .unwrap_or_else(|| "—".into()),
-                    item.instructions.clone().unwrap_or_else(|| "—".into()),
+                    item.duration_days.map(|d| format!("{d} days")).unwrap_or_else(|| "—".into()),
+                    item.instructions.clone().unwrap_or_default(),
                 ]
             })
             .collect();
         pdf.table(
-            &["Medicine", "Dosage", "Frequency", "Days", "Instructions"],
+            &["#", "Medicine", "Dosage", "Frequency", "Duration", "Notes"],
             &rows,
-            &[3.0, 2.0, 2.0, 1.0, 4.0],
+            &[0.6, 4.0, 1.6, 1.8, 1.4, 3.0],
         );
+        if let Some(follow_up) = follow_up_label(p.follow_up_on.as_deref()) {
+            pdf.callout("Follow-up", &[follow_up]);
+        }
     }
     if let Some(ob) = &obstetrics {
-        if !ob.pregnancy_cautions.is_empty() {
-            pdf.section("Pregnancy cautions");
-            for line in &ob.pregnancy_cautions {
-                pdf.paragraph_wrapped(&format!("! {line}"));
-            }
-        }
+        let mut lines: Vec<String> = ob.pregnancy_cautions.clone();
         if let Some(next) = follow_up_label(ob.next_anc_on.as_deref()) {
-            pdf.paragraph_wrapped(&format!("Next ANC visit: {next}"));
+            lines.push(format!("Next ANC visit: {next}"));
         }
         if let Some(scan) = &ob.ultrasound_advised {
-            pdf.paragraph_wrapped(&format!("Ultrasound advised: {scan}"));
+            lines.push(format!("Ultrasound advised: {scan}"));
+        }
+        if !lines.is_empty() {
+            pdf.callout("Pregnancy cautions", &lines);
         }
     }
-    pdf.signature_lines();
+    let (name, role) = doctor_signature(&connection, visit.doctor_id, visit.doctor_name.as_deref())?;
+    pdf.signature(&name, &role);
     Ok(pdf)
+}
+
+/// Name and PMDC number (or specialty) under a doctor's signature line.
+pub(crate) fn doctor_signature(
+    connection: &rusqlite::Connection,
+    doctor_id: Option<i64>,
+    fallback_name: Option<&str>,
+) -> Result<(String, String), AppError> {
+    let doctor = match doctor_id {
+        Some(id) => crate::db::repositories::doctor_repo::find_by_id(connection, id)?,
+        None => None,
+    };
+    let name = doctor
+        .as_ref()
+        .map(|d| d.name.clone())
+        .or_else(|| fallback_name.map(str::to_owned))
+        .unwrap_or_default();
+    let pmdc = doctor.as_ref().and_then(|d| d.pmdc_number.clone()).filter(|v| !v.trim().is_empty());
+    let specialty = doctor.as_ref().and_then(|d| d.specialty.clone()).filter(|v| !v.trim().is_empty());
+    let role = match (pmdc, specialty) {
+        (Some(pmdc), _) => format!("PMDC {pmdc}"),
+        (None, Some(specialty)) => specialty,
+        (None, None) => "Doctor".to_owned(),
+    };
+    Ok((name, role))
 }
 
 fn build_lab_report(
@@ -1176,15 +1202,10 @@ fn output_path_in(directory: &Path, report_type: &str) -> Result<PathBuf, AppErr
 }
 
 pub(crate) fn finish_in(
-    mut pdf: PdfReport,
+    pdf: PdfReport,
     report_type: &str,
     output_dir: Option<&Path>,
 ) -> Result<PathBuf, AppError> {
-    pdf.rule();
-    pdf.note(&format!(
-        "Generated {}",
-        Local::now().format("%Y-%m-%d %H:%M:%S")
-    ));
     let path = match output_dir {
         Some(directory) => output_path_in(directory, report_type)?,
         None => output_path(report_type)?,
@@ -1204,7 +1225,7 @@ mod tests {
         assert_eq!(follow_up_label(Some("  ")), None);
         assert_eq!(
             follow_up_label(Some("2025-11-28")).as_deref(),
-            Some("28 Nov 2025")
+            Some("28-Nov-2025")
         );
     }
 
@@ -1401,8 +1422,11 @@ mod tests {
             expense_report_in(&db_path, range, Some(&output_dir)).expect("expense report"),
         ];
         assert_eq!(generated.len(), 8);
-        for path in generated {
+        let names = ["shift_closing_a4", "daily_report_a4", "day_book_a4", "monthly_report_a4",
+            "payroll_slip_a4", "payroll_summary_a4", "doctor_performance_a4", "expense_report_a4"];
+        for (path, name) in generated.into_iter().zip(names) {
             assert!(path.exists(), "missing {}", path.display());
+            crate::reports::pdf::keep_sample(name, &std::fs::read(&path).expect("pdf"));
             assert!(
                 std::fs::metadata(&path).expect("metadata").len() > 1000,
                 "empty PDF {}",
@@ -1593,23 +1617,28 @@ mod tests {
         let printed = packet.captured_text();
         for whole in [
             "Consultation print packet",
-            "Medicine",
-            "Frequency",
+            "MEDICINE",
+            "FREQUENCY",
             "Amoxicillin clavulanate",
             "625mg tablet",
             "twice daily",
-            "Test",
-            "Result",
-            "Reference",
-            "Notes",
-            "Completed",
-            "Category",
-            "Payment",
-            "Rs 12,345.67",
+            "TEST",
+            "RESULT",
+            "REFERENCE",
+            "NOTES",
+            "COMPLETED",
+            "CATEGORY",
+            "PAYMENT",
+            "Rs. 12,345.67",
         ] {
             assert!(printed.iter().any(|text| text == whole), "{whole}: {printed:?}");
         }
         let sheet = build_prescription(&db_path, visit.id).expect("prescription");
+        let keep = |name: &str, pdf: PdfReport| crate::reports::pdf::keep_sample(name, &pdf.into_bytes().expect("bytes"));
+        keep("prescription_a4", build_prescription(&db_path, visit.id).expect("prescription"));
+        keep("print_packet_a4", build_print_packet(&db_path, visit.id).expect("packet"));
+        keep("invoice_a4", build_invoice(&db_path, visit.id, false).expect("invoice"));
+        keep("invoice_a4_half", build_invoice(&db_path, visit.id, true).expect("invoice"));
         let sheet = sheet.captured_text();
         for whole in ["Amoxicillin clavulanate", "625mg tablet", "twice daily"] {
             assert!(sheet.iter().any(|text| text == whole), "{whole}: {sheet:?}");
@@ -1633,7 +1662,7 @@ mod tests {
             crate::services::payment_service::record_payment(&db_path, input, "desk")
                 .expect("payment");
         };
-        for (paid, due) in [(0, "DUE Rs 12,345.67"), (234_567, "DUE Rs 10,000.00")] {
+        for (paid, due) in [(0, "DUE Rs. 12,345.67"), (234_567, "DUE Rs. 10,000.00")] {
             if paid > 0 {
                 pay(paid);
             }

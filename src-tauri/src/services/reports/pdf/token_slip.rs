@@ -285,6 +285,7 @@ mod tests {
         .expect("token");
         let output = generate(&path, visit.id).expect("slip");
         assert!(output.is_file());
+        crate::reports::pdf::keep_sample("token_80mm", &bytes(&path, visit.id).expect("bytes"));
         assert!(output
             .file_name()
             .unwrap()

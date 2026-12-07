@@ -111,6 +111,7 @@ fn send_sample_escpos_receipts() {
     .unwrap();
     assert!(completed.invoice_number.is_some());
 
+    crate::reports::pdf::keep_sample("invoice_80mm", &invoice_receipt::bytes(&db_path, visit.id).unwrap());
     let token = token_slip::escpos(&db_path, visit.id).unwrap();
     let invoice = invoice_receipt::escpos(&db_path, visit.id).unwrap();
     let artifact_dir = PathBuf::from(

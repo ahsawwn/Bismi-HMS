@@ -86,7 +86,7 @@
         "type": "text",
         "position": {
           "x": 95,
-          "y": 31
+          "y": 55
         },
         "width": 100,
         "height": 9,
@@ -104,7 +104,7 @@
         "type": "text",
         "position": {
           "x": 15,
-          "y": 41
+          "y": 65
         },
         "width": 20,
         "height": 4.5,
@@ -123,11 +123,11 @@
         "type": "text",
         "position": {
           "x": 36,
-          "y": 41
+          "y": 65
         },
         "width": 70,
         "height": 4.5,
-        "fontSize": 9,
+        "fontSize": 9.5,
         "fontName": "SourceSans",
         "content": "Muhammad Abdullah",
         "alignment": "left",
@@ -137,7 +137,7 @@
         "fontColor": "#111827",
         "dynamicFontSize": {
           "min": 6,
-          "max": 9,
+          "max": 9.5,
           "fit": "horizontal"
         }
       },
@@ -146,7 +146,7 @@
         "type": "text",
         "position": {
           "x": 15,
-          "y": 46
+          "y": 70
         },
         "width": 20,
         "height": 4.5,
@@ -165,11 +165,11 @@
         "type": "text",
         "position": {
           "x": 36,
-          "y": 46
+          "y": 70
         },
         "width": 70,
         "height": 4.5,
-        "fontSize": 9,
+        "fontSize": 9.5,
         "fontName": "SourceSans",
         "content": "42 Y",
         "alignment": "left",
@@ -179,7 +179,7 @@
         "fontColor": "#111827",
         "dynamicFontSize": {
           "min": 6,
-          "max": 9,
+          "max": 9.5,
           "fit": "horizontal"
         }
       },
@@ -188,7 +188,7 @@
         "type": "text",
         "position": {
           "x": 15,
-          "y": 51
+          "y": 75
         },
         "width": 20,
         "height": 4.5,
@@ -207,11 +207,11 @@
         "type": "text",
         "position": {
           "x": 36,
-          "y": 51
+          "y": 75
         },
         "width": 70,
         "height": 4.5,
-        "fontSize": 9,
+        "fontSize": 9.5,
         "fontName": "SourceSans",
         "content": "Male",
         "alignment": "left",
@@ -221,7 +221,7 @@
         "fontColor": "#111827",
         "dynamicFontSize": {
           "min": 6,
-          "max": 9,
+          "max": 9.5,
           "fit": "horizontal"
         }
       },
@@ -230,7 +230,7 @@
         "type": "text",
         "position": {
           "x": 110,
-          "y": 41
+          "y": 65
         },
         "width": 20,
         "height": 4.5,
@@ -249,11 +249,11 @@
         "type": "text",
         "position": {
           "x": 131,
-          "y": 41
+          "y": 65
         },
         "width": 70,
         "height": 4.5,
-        "fontSize": 9,
+        "fontSize": 9.5,
         "fontName": "SourceSans",
         "content": "12345-1234567-1",
         "alignment": "left",
@@ -263,7 +263,7 @@
         "fontColor": "#111827",
         "dynamicFontSize": {
           "min": 6,
-          "max": 9,
+          "max": 9.5,
           "fit": "horizontal"
         }
       },
@@ -272,7 +272,7 @@
         "type": "text",
         "position": {
           "x": 110,
-          "y": 46
+          "y": 70
         },
         "width": 20,
         "height": 4.5,
@@ -291,11 +291,11 @@
         "type": "text",
         "position": {
           "x": 131,
-          "y": 46
+          "y": 70
         },
         "width": 70,
         "height": 4.5,
-        "fontSize": 9,
+        "fontSize": 9.5,
         "fontName": "SourceSans",
         "content": "0300-1234567",
         "alignment": "left",
@@ -305,35 +305,16 @@
         "fontColor": "#111827",
         "dynamicFontSize": {
           "min": 6,
-          "max": 9,
+          "max": 9.5,
           "fit": "horizontal"
         }
-      },
-      {
-        "name": "dashedRule",
-        "type": "text",
-        "position": {
-          "x": 15,
-          "y": 57
-        },
-        "width": 180,
-        "height": 3,
-        "fontSize": 7,
-        "fontName": "SourceSans",
-        "content": "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
-        "alignment": "left",
-        "verticalAlignment": "top",
-        "lineHeight": 1.2,
-        "characterSpacing": 0,
-        "fontColor": "#9CA3AF",
-        "readOnly": true
       },
       {
         "name": "sectionLabel",
         "type": "text",
         "position": {
           "x": 15,
-          "y": 62
+          "y": 86
         },
         "width": 180,
         "height": 4.5,
@@ -352,11 +333,11 @@
         "type": "text",
         "position": {
           "x": 15,
-          "y": 66.5
+          "y": 90.5
         },
         "width": 180,
         "height": 5,
-        "fontSize": 10,
+        "fontSize": 9.5,
         "fontName": "SourceSans",
         "content": "Fever and sore throat for 3 days",
         "alignment": "left",
@@ -371,11 +352,11 @@
         "type": "text",
         "position": {
           "x": 15,
-          "y": 76
+          "y": 100
         },
         "width": 180,
-        "height": 5.5,
-        "fontSize": 10.5,
+        "height": 5,
+        "fontSize": 9.5,
         "fontName": "SourceSansSemibold",
         "content": "Acute pharyngitis",
         "alignment": "left",
@@ -390,7 +371,7 @@
         "type": "text",
         "position": {
           "x": 15,
-          "y": 87
+          "y": 111
         },
         "width": 14,
         "height": 9,
@@ -409,7 +390,7 @@
         "type": "text",
         "position": {
           "x": 16,
-          "y": 97
+          "y": 121
         },
         "width": 5,
         "height": 4.5,
@@ -428,7 +409,7 @@
         "type": "text",
         "position": {
           "x": 23,
-          "y": 97
+          "y": 121
         },
         "width": 66,
         "height": 4.5,
@@ -447,7 +428,7 @@
         "type": "text",
         "position": {
           "x": 91,
-          "y": 97
+          "y": 121
         },
         "width": 20,
         "height": 4.5,
@@ -466,7 +447,7 @@
         "type": "text",
         "position": {
           "x": 113,
-          "y": 97
+          "y": 121
         },
         "width": 28,
         "height": 4.5,
@@ -485,7 +466,7 @@
         "type": "text",
         "position": {
           "x": 143,
-          "y": 97
+          "y": 121
         },
         "width": 18,
         "height": 4.5,
@@ -504,7 +485,7 @@
         "type": "text",
         "position": {
           "x": 163,
-          "y": 97
+          "y": 121
         },
         "width": 31,
         "height": 4.5,
@@ -523,11 +504,11 @@
         "type": "line",
         "position": {
           "x": 15,
-          "y": 102
+          "y": 126
         },
         "width": 180,
         "height": 0.176,
-        "color": "#374151",
+        "color": "#9CA3AF",
         "readOnly": true,
         "content": ""
       },
@@ -536,13 +517,13 @@
         "type": "rectangle",
         "position": {
           "x": 15,
-          "y": 103
+          "y": 127
         },
         "width": 180,
         "height": 7,
         "borderWidth": 0,
         "borderColor": "",
-        "color": "#F3F4F6",
+        "color": "#FAFAF9",
         "radius": 0,
         "readOnly": true,
         "content": ""
@@ -552,11 +533,11 @@
         "type": "text",
         "position": {
           "x": 16,
-          "y": 104.5
+          "y": 128.5
         },
         "width": 5,
         "height": 4.5,
-        "fontSize": 10,
+        "fontSize": 9,
         "fontName": "SourceSans",
         "content": "1",
         "alignment": "left",
@@ -571,11 +552,11 @@
         "type": "text",
         "position": {
           "x": 23,
-          "y": 104.5
+          "y": 128.5
         },
         "width": 66,
         "height": 4.5,
-        "fontSize": 10,
+        "fontSize": 9,
         "fontName": "SourceSansSemibold",
         "content": "Augmentin 625 mg",
         "alignment": "left",
@@ -590,11 +571,11 @@
         "type": "text",
         "position": {
           "x": 91,
-          "y": 104.5
+          "y": 128.5
         },
         "width": 20,
         "height": 4.5,
-        "fontSize": 10,
+        "fontSize": 9,
         "fontName": "SourceSans",
         "content": "1 tab",
         "alignment": "left",
@@ -609,11 +590,11 @@
         "type": "text",
         "position": {
           "x": 113,
-          "y": 104.5
+          "y": 128.5
         },
         "width": 28,
         "height": 4.5,
-        "fontSize": 10,
+        "fontSize": 9,
         "fontName": "SourceSans",
         "content": "1+0+1",
         "alignment": "left",
@@ -628,11 +609,11 @@
         "type": "text",
         "position": {
           "x": 143,
-          "y": 104.5
+          "y": 128.5
         },
         "width": 18,
         "height": 4.5,
-        "fontSize": 10,
+        "fontSize": 9,
         "fontName": "SourceSans",
         "content": "5 days",
         "alignment": "left",
@@ -647,11 +628,11 @@
         "type": "text",
         "position": {
           "x": 163,
-          "y": 104.5
+          "y": 128.5
         },
         "width": 31,
         "height": 4.5,
-        "fontSize": 8.5,
+        "fontSize": 8,
         "fontName": "SourceSans",
         "content": "After meals",
         "alignment": "left",
@@ -666,7 +647,7 @@
         "type": "text",
         "position": {
           "x": 23,
-          "y": 109
+          "y": 133
         },
         "width": 66,
         "height": 3.5,
@@ -685,11 +666,11 @@
         "type": "text",
         "position": {
           "x": 16,
-          "y": 104.5
+          "y": 128.5
         },
         "width": 178,
         "height": 5,
-        "fontSize": 10,
+        "fontSize": 9.5,
         "fontName": "SourceSansItalic",
         "content": "No medications prescribed",
         "alignment": "left",
@@ -704,11 +685,11 @@
         "type": "text",
         "position": {
           "x": 17,
-          "y": 140
+          "y": 164
         },
         "width": 178,
         "height": 4.5,
-        "fontSize": 8.5,
+        "fontSize": 9.5,
         "fontName": "SourceSans",
         "content": "•  CBC\n•  Urine R/E",
         "alignment": "left",
@@ -723,11 +704,11 @@
         "type": "text",
         "position": {
           "x": 15,
-          "y": 160
+          "y": 184
         },
         "width": 180,
         "height": 5,
-        "fontSize": 10,
+        "fontSize": 9.5,
         "fontName": "SourceSans",
         "content": "Plenty of fluids. Paracetamol for fever.",
         "alignment": "left",
@@ -742,13 +723,13 @@
         "type": "rectangle",
         "position": {
           "x": 15,
-          "y": 180
+          "y": 204
         },
         "width": 72,
         "height": 9.6,
-        "borderWidth": 0.35,
-        "borderColor": "#111827",
-        "color": "",
+        "borderWidth": 0,
+        "borderColor": "",
+        "color": "#FAFAF9",
         "radius": 0,
         "readOnly": true,
         "content": ""
@@ -758,11 +739,11 @@
         "type": "text",
         "position": {
           "x": 17.8,
-          "y": 182.3
+          "y": 206.3
         },
         "width": 66,
         "height": 5,
-        "fontSize": 10,
+        "fontSize": 9.5,
         "fontName": "SourceSansSemibold",
         "content": "Follow-up: 09-Dec-2026",
         "alignment": "left",
@@ -800,7 +781,7 @@
         },
         "width": 60,
         "height": 0.176,
-        "color": "#111827",
+        "color": "#9CA3AF",
         "readOnly": true,
         "content": ""
       },
@@ -808,15 +789,15 @@
         "name": "signatureName",
         "type": "text",
         "position": {
-          "x": 115,
+          "x": 135,
           "y": 263.5
         },
-        "width": 80,
+        "width": 60,
         "height": 5,
-        "fontSize": 10,
+        "fontSize": 9.5,
         "fontName": "SourceSansSemibold",
         "content": "Dr. Ahmed Khan",
-        "alignment": "right",
+        "alignment": "left",
         "verticalAlignment": "top",
         "lineHeight": 1.2,
         "characterSpacing": 0,
@@ -827,15 +808,15 @@
         "name": "signaturePmdc",
         "type": "text",
         "position": {
-          "x": 115,
+          "x": 135,
           "y": 268.5
         },
-        "width": 80,
+        "width": 60,
         "height": 4,
         "fontSize": 8,
         "fontName": "SourceSans",
         "content": "PMDC: 12345-P",
-        "alignment": "right",
+        "alignment": "left",
         "verticalAlignment": "top",
         "lineHeight": 1.2,
         "characterSpacing": 0,
@@ -846,15 +827,15 @@
         "name": "signatureSpecialty",
         "type": "text",
         "position": {
-          "x": 115,
+          "x": 135,
           "y": 272.5
         },
-        "width": 80,
+        "width": 60,
         "height": 4,
         "fontSize": 8,
         "fontName": "SourceSans",
         "content": "General Medicine",
-        "alignment": "right",
+        "alignment": "left",
         "verticalAlignment": "top",
         "lineHeight": 1.2,
         "characterSpacing": 0,
@@ -872,7 +853,7 @@
         "height": 4,
         "fontSize": 8,
         "fontName": "SourceSans",
-        "content": "Page 1 of 1 · Generated 02-Dec-2026 10:30",
+        "content": "Page 1 of 1",
         "alignment": "center",
         "verticalAlignment": "top",
         "lineHeight": 1.2,

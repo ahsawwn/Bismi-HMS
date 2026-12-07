@@ -3,13 +3,12 @@
 // out per section and per medicine row. Empty sections are left out there.
 // `showHospitalHeader` is the header toggle: set its content to "true" in the
 // designer to print the hospital name (off by default, for letterhead paper).
-const REGULAR = "SourceSans";
-const SEMIBOLD = "SourceSansSemibold";
-const ITALIC = "SourceSansItalic";
-const INK = "#111827";
-const GRAY = "#6B7280";
+import { GRAY, HAIRLINE, INK, ITALIC, REGULAR, RULE, SEMIBOLD, STRIPE } from "./pdf-style.mjs";
+
 const LEFT = 15;
 const WIDTH = 180;
+/** Everything below the letterhead reserve moves with this (page 1 starts at 55 mm). */
+const DY = 24;
 
 const text = (name, x, y, width, height, fontSize, fontName, content, extra = {}) => ({
   name, type: "text", position: { x, y }, width, height, fontSize, fontName, content,
@@ -18,7 +17,7 @@ const text = (name, x, y, width, height, fontSize, fontName, content, extra = {}
 });
 const fixed = (...args) => ({ ...text(...args), readOnly: true });
 const line = (name, x, y, width, color = GRAY) => ({
-  name, type: "line", position: { x, y }, width, height: 0.176, color, readOnly: true, content: "",
+  name, type: "line", position: { x, y }, width, height: HAIRLINE, color, readOnly: true, content: "",
 });
 const box = (name, x, y, width, height, extra) => ({
   name, type: "rectangle", position: { x, y }, width, height, borderWidth: 0, borderColor: "",
@@ -26,11 +25,10 @@ const box = (name, x, y, width, height, extra) => ({
 });
 const gray = { fontColor: GRAY };
 const right = { alignment: "right" };
-const DASHES = "- ".repeat(142).trim();
 
 const label = (name, x, y, content) => fixed(name, x, y, 20, 4.5, 8, SEMIBOLD, content, gray);
-const value = (name, x, y, content) => text(name, x, y, 70, 4.5, 9, REGULAR, content, {
-  dynamicFontSize: { min: 6, max: 9, fit: "horizontal" },
+const value = (name, x, y, content) => text(name, x, y, 70, 4.5, 9.5, REGULAR, content, {
+  dynamicFontSize: { min: 6, max: 9.5, fit: "horizontal" },
 });
 
 // # | Medicine | Dosage | Frequency | Duration | Notes, filling the 180 mm body.
@@ -42,14 +40,14 @@ const placed = columns.map(([key, width, title]) => {
   x += width;
   return column;
 });
-const HEAD_Y = 97;
-const ROW_Y = 103;
+const HEAD_Y = 97 + DY;
+const ROW_Y = 103 + DY;
 const headers = placed.map((column) => fixed(`head${column.key}`, column.x + 1, HEAD_Y, column.width - 2,
   4.5, 8, SEMIBOLD, column.title.toUpperCase(), { ...gray, characterSpacing: 0.3 }));
 const cellText = {
-  No: [10, REGULAR, "1", gray], Medicine: [10, SEMIBOLD, "Augmentin 625 mg", {}],
-  Dosage: [10, REGULAR, "1 tab", {}], Frequency: [10, REGULAR, "1+0+1", {}],
-  Duration: [10, REGULAR, "5 days", {}], Notes: [8.5, REGULAR, "After meals", gray],
+  No: [9, REGULAR, "1", gray], Medicine: [9, SEMIBOLD, "Augmentin 625 mg", {}],
+  Dosage: [9, REGULAR, "1 tab", {}], Frequency: [9, REGULAR, "1+0+1", {}],
+  Duration: [9, REGULAR, "5 days", {}], Notes: [8, REGULAR, "After meals", gray],
 };
 const cells = placed.map((column) => {
   const [size, font, content, extra] = cellText[column.key];
@@ -63,44 +61,44 @@ const schemas = [
   fixed("headerTagline", LEFT, 22.5, WIDTH, 4, 8, REGULAR, "Prescription", gray),
   line("headerRule", LEFT, 28.5, WIDTH),
 
-  text("rxMeta", 95, 31, 100, 9, 8, REGULAR, "Rx #: 1042 · 02-Dec-2026\nRef: Dr. Ahmed Khan", { ...gray, ...right }),
-  label("patientNameLabel", LEFT, 41, "Name"),
-  value("patientName", 36, 41, "Muhammad Abdullah"),
-  label("patientAgeLabel", LEFT, 46, "Age"),
-  value("patientAge", 36, 46, "42 Y"),
-  label("patientGenderLabel", LEFT, 51, "Gender"),
-  value("patientGender", 36, 51, "Male"),
-  label("patientCnicLabel", 110, 41, "CNIC"),
-  value("patientCnic", 131, 41, "12345-1234567-1"),
-  label("patientPhoneLabel", 110, 46, "Phone"),
-  value("patientPhone", 131, 46, "0300-1234567"),
-  fixed("dashedRule", LEFT, 57, WIDTH, 3, 7, REGULAR, DASHES, { fontColor: "#9CA3AF" }),
+  text("rxMeta", 95, 31 + DY, 100, 9, 8, REGULAR, "Rx #: 1042 · 02-Dec-2026\nRef: Dr. Ahmed Khan", { ...gray, ...right }),
+  label("patientNameLabel", LEFT, 41 + DY, "Name"),
+  value("patientName", 36, 41 + DY, "Muhammad Abdullah"),
+  label("patientAgeLabel", LEFT, 46 + DY, "Age"),
+  value("patientAge", 36, 46 + DY, "42 Y"),
+  label("patientGenderLabel", LEFT, 51 + DY, "Gender"),
+  value("patientGender", 36, 51 + DY, "Male"),
+  label("patientCnicLabel", 110, 41 + DY, "CNIC"),
+  value("patientCnic", 131, 41 + DY, "12345-1234567-1"),
+  label("patientPhoneLabel", 110, 46 + DY, "Phone"),
+  value("patientPhone", 131, 46 + DY, "0300-1234567"),
 
   // Section samples, laid out one under another from `sectionLabel`'s y.
-  fixed("sectionLabel", LEFT, 62, WIDTH, 4.5, 8, SEMIBOLD, "CHIEF COMPLAINTS:", { ...gray, characterSpacing: 0.3 }),
-  fixed("complaintsText", LEFT, 66.5, WIDTH, 5, 10, REGULAR, "Fever and sore throat for 3 days"),
-  fixed("diagnosisText", LEFT, 76, WIDTH, 5.5, 10.5, SEMIBOLD, "Acute pharyngitis"),
-  fixed("rxSymbol", LEFT, 87, 14, 9, 18, SEMIBOLD, "℞"),
+  fixed("sectionLabel", LEFT, 62 + DY, WIDTH, 4.5, 8, SEMIBOLD, "CHIEF COMPLAINTS:", { ...gray, characterSpacing: 0.3 }),
+  fixed("complaintsText", LEFT, 66.5 + DY, WIDTH, 5, 9.5, REGULAR, "Fever and sore throat for 3 days"),
+  fixed("diagnosisText", LEFT, 76 + DY, WIDTH, 5, 9.5, SEMIBOLD, "Acute pharyngitis"),
+  fixed("rxSymbol", LEFT, 87 + DY, 14, 9, 18, SEMIBOLD, "℞"),
 
   ...headers,
-  line("headRule", LEFT, HEAD_Y + 5, WIDTH, "#374151"),
-  box("rowBand", LEFT, ROW_Y, WIDTH, 7, { color: "#F3F4F6" }),
+  line("headRule", LEFT, HEAD_Y + 5, WIDTH, RULE),
+  box("rowBand", LEFT, ROW_Y, WIDTH, 7, { color: STRIPE }),
   ...cells,
   fixed("cellGeneric", medicineColumn.x + 1, ROW_Y + 6, medicineColumn.width - 2, 3.5, 7.5, ITALIC,
     "amoxicillin + clavulanic acid", gray),
-  fixed("emptyMedicines", LEFT + 1, ROW_Y + 1.5, WIDTH - 2, 5, 10, ITALIC, "No medications prescribed", gray),
-  fixed("listText", LEFT + 2, 140, WIDTH - 2, 4.5, 8.5, REGULAR, "•  CBC\n•  Urine R/E"),
-  fixed("adviceText", LEFT, 160, WIDTH, 5, 10, REGULAR, "Plenty of fluids. Paracetamol for fever."),
-  box("followUpBox", LEFT, 180, 72, 9.6, { borderWidth: 0.35, borderColor: INK }),
-  fixed("followUpText", LEFT + 2.8, 182.3, 66, 5, 10, SEMIBOLD, "Follow-up: 09-Dec-2026"),
+  fixed("emptyMedicines", LEFT + 1, ROW_Y + 1.5, WIDTH - 2, 5, 9.5, ITALIC, "No medications prescribed", gray),
+  fixed("listText", LEFT + 2, 140 + DY, WIDTH - 2, 4.5, 9.5, REGULAR, "•  CBC\n•  Urine R/E"),
+  fixed("adviceText", LEFT, 160 + DY, WIDTH, 5, 9.5, REGULAR, "Plenty of fluids. Paracetamol for fever."),
+  // A light fill, not a border: the design system has no boxes.
+  box("followUpBox", LEFT, 180 + DY, 72, 9.6, { color: STRIPE }),
+  fixed("followUpText", LEFT + 2.8, 182.3 + DY, 66, 5, 9.5, SEMIBOLD, "Follow-up: 09-Dec-2026"),
   fixed("continuedLabel", LEFT, 15, 120, 4, 8, REGULAR, "Continued from page 1", gray),
 
-  line("signatureLine", 135, 262, 60, INK),
-  fixed("signatureName", 115, 263.5, 80, 5, 10, SEMIBOLD, "Dr. Ahmed Khan", right),
-  fixed("signaturePmdc", 115, 268.5, 80, 4, 8, REGULAR, "PMDC: 12345-P", { ...right, ...gray }),
-  fixed("signatureSpecialty", 115, 272.5, 80, 4, 8, REGULAR, "General Medicine", { ...right, ...gray }),
-  fixed("pageFooter", LEFT, 286, WIDTH, 4, 8, REGULAR, "Page 1 of 1 · Generated 02-Dec-2026 10:30",
-    { ...gray, alignment: "center" }),
+  // Signature: 60 mm, right-aligned block, text under a 0.5 pt line.
+  line("signatureLine", 135, 262, 60, RULE),
+  fixed("signatureName", 135, 263.5, 60, 5, 9.5, SEMIBOLD, "Dr. Ahmed Khan"),
+  fixed("signaturePmdc", 135, 268.5, 60, 4, 8, REGULAR, "PMDC: 12345-P", gray),
+  fixed("signatureSpecialty", 135, 272.5, 60, 4, 8, REGULAR, "General Medicine", gray),
+  fixed("pageFooter", LEFT, 286, WIDTH, 4, 8, REGULAR, "Page 1 of 1", { ...gray, alignment: "center" }),
 ];
 
 const medicine = (medicineName, genericName, dosage, frequency, duration, notes) =>

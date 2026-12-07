@@ -1,5 +1,4 @@
 import type { Font, Template } from "@pdfme/common";
-import { format } from "date-fns";
 
 import { RxCanvas } from "./canvas";
 import { dayLabel, headerFields, parsePrescriptionPrint, withTitle, type PrescriptionPrint } from "./data";
@@ -75,11 +74,11 @@ function drawSignature(canvas: RxCanvas, data: PrescriptionPrint): void {
   });
 }
 
+/** "Page X of Y" only: no generation stamp (docs/pdf-design-system.md). */
 function drawFooters(canvas: RxCanvas): void {
-  const generated = format(new Date(), "dd-MMM-yyyy HH:mm");
   const total = canvas.pages.length;
   canvas.pages.forEach((_, page) => {
-    canvas.draw("pageFooter", `Page ${page + 1} of ${total} · Generated ${generated}`, {}, page);
+    canvas.draw("pageFooter", `Page ${page + 1} of ${total}`, {}, page);
   });
 }
 

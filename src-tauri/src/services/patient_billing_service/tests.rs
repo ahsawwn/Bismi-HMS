@@ -168,9 +168,13 @@ fn allocate_spills_splits_across_charges() {
 fn statement_has_totals_and_page_footer() {
     let ledger = Ledger::new();
     let range = StatementRange { patient_id: 1, from_date: "2026-11-01".into(), to_date: "2026-11-30".into() };
-    let text = statement::build(&ledger.path, &range).expect("pdf").captured_text().join("\n");
+    let bytes = statement::build(&ledger.path, &range).expect("pdf").into_bytes().expect("bytes");
+    crate::reports::pdf::keep_sample("patient_statement_a4", &bytes);
+    let mut pdf = statement::build(&ledger.path, &range).expect("pdf");
+    pdf.finish_for_test();
+    let text = pdf.captured_text().join("\n");
     assert!(text.contains("35202-1234567-1"), "{text}");
-    assert!(text.contains("Rs 1,500.00") && text.contains("Rs 1,000.00"), "{text}");
+    assert!(text.contains("Rs. 1,500.00") && text.contains("Rs. 1,000.00"), "{text}");
     assert!(text.contains("Page 1 of 1"), "{text}");
 }
 

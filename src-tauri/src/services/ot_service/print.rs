@@ -26,7 +26,7 @@ use crate::services::reports::thermal_style::ThermalStyle;
 fn local(stamp: Option<&str>) -> String {
     stamp
         .and_then(|value| NaiveDateTime::parse_from_str(value, "%Y-%m-%d %H:%M:%S").ok())
-        .map(|utc| Utc.from_utc_datetime(&utc).with_timezone(&Local).format("%d %b %Y %I:%M %p").to_string())
+        .map(|utc| Utc.from_utc_datetime(&utc).with_timezone(&Local).format("%d-%b-%Y %H:%M").to_string())
         .unwrap_or_else(|| "—".into())
 }
 
@@ -118,22 +118,18 @@ fn build_notes(db_path: &Path, surgery_id: i64) -> Result<PdfReport, AppError> {
     pdf.key_value_wrapped("Drains", &text(surgery.post_op_drains.as_deref()));
     pdf.key_value_wrapped("Follow-up", &text(surgery.post_op_follow_up.as_deref()));
     pdf.note("Medications: see the prescription on this visit.");
-    pdf.section("Attestation");
     let pmdc = doctor_repo::find_by_id(&connection, surgery.primary_surgeon_id)?
         .and_then(|doctor| doctor.pmdc_number)
-        .filter(|value| !value.trim().is_empty())
-        .unwrap_or_else(|| "—".into());
+        .filter(|value| !value.trim().is_empty());
     match surgery.surgeon_signature_at.as_deref() {
-        Some(stamp) => {
-            pdf.paragraph(&format!("Signed by {}, PMDC {pmdc}", dr(&surgery.primary_surgeon_name)));
-            pdf.paragraph(&format!("Signed at {}", local(Some(stamp))));
-        }
-        None => {
-            pdf.paragraph(&format!("NOT SIGNED — {}, PMDC {pmdc}", dr(&surgery.primary_surgeon_name)));
-            pdf.blank(8.0);
-            pdf.paragraph("Signature: ______________________     Date / time: ______________________");
-        }
+        Some(stamp) => pdf.note(&format!("Signed {}", local(Some(stamp)))),
+        None => pdf.status_badge("NOT SIGNED", false),
     }
+    let role = match pmdc {
+        Some(pmdc) => format!("PMDC {pmdc} · Primary surgeon"),
+        None => "Primary surgeon".to_owned(),
+    };
+    pdf.signature(&dr(&surgery.primary_surgeon_name), &role);
     Ok(pdf)
 }
 
@@ -189,11 +185,7 @@ fn build_checklist(db_path: &Path, surgery_id: i64) -> Result<PdfReport, AppErro
     ];
     for (phase, title, at, by, override_reason) in phases {
         pdf.section(title);
-        let rows: Vec<Vec<String>> = phase_rows(&checklist, phase)
-            .into_iter()
-            .map(|(item, on)| vec![if on { "[X]".into() } else { "[  ]".into() }, item.to_owned()])
-            .collect();
-        pdf.table(&["", "Item"], &rows, &[14.0, 156.0]);
+        pdf.checklist(&phase_rows(&checklist, phase));
         pdf.key_value("Completed", &match at.as_deref() {
             Some(stamp) => format!("{} by {}", local(Some(stamp)), by.as_deref().unwrap_or("—")),
             None => "Not completed".into(),
@@ -205,8 +197,7 @@ fn build_checklist(db_path: &Path, surgery_id: i64) -> Result<PdfReport, AppErro
     if let Some(notes) = checklist.notes.as_deref() {
         pdf.key_value_wrapped("Notes", notes);
     }
-    pdf.blank(10.0);
-    pdf.paragraph("Surgeon: ________________   Anaesthetist: ________________   Nurse: ________________");
+    pdf.signatures(&[("", "Surgeon"), ("", "Anaesthetist"), ("", "Nurse")]);
     Ok(pdf)
 }
 
