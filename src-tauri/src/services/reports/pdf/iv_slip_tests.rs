@@ -121,5 +121,6 @@ fn one_slip_lists_every_iv_order_with_a_stable_code_and_no_prices() {
     assert!(text.contains(&slip.verification_code));
     assert!(!text.contains("Rs") && !text.contains("900"));
     assert!(bytes(&path, visit.id).expect("pdf").starts_with(b"%PDF"));
+    crate::reports::pdf::keep_sample("iv_order_80mm", &bytes(&path, visit.id).expect("pdf"));
     std::fs::remove_file(path).ok();
 }

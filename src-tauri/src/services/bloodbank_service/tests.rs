@@ -136,6 +136,8 @@ fn full_flow_for_an_a_positive_patient() {
     assert_eq!(list_requests(&path, None).unwrap()[0].status, "issued");
     assert!(crossmatch_report_bytes(&path, request_id).expect("report").starts_with(b"%PDF"));
     assert!(issue_slip_bytes(&path, request_id).expect("slip").starts_with(b"%PDF"));
+    crate::reports::pdf::keep_sample("cross_match_a4", &crossmatch_report_bytes(&path, request_id).expect("report"));
+    crate::reports::pdf::keep_sample("blood_issue_80mm", &issue_slip_bytes(&path, request_id).expect("slip"));
     assert!(String::from_utf8_lossy(&print::issue_slip_escpos(&path, request_id).expect("escpos")).contains("4 hours"));
 
     // A nurse of another ward is refused; the ward nurse transfuses.
@@ -163,6 +165,7 @@ fn full_flow_for_an_a_positive_patient() {
     review_reaction(&path, &admin, second.id, Some("Paracetamol given")).expect("review");
     assert_eq!(code(review_reaction(&path, &admin, second.id, None)), "ALREADY_REVIEWED");
     assert!(transfusion_record_bytes(&path, second.id).expect("record").starts_with(b"%PDF"));
+    crate::reports::pdf::keep_sample("transfusion_record_a4", &transfusion_record_bytes(&path, second.id).expect("record"));
 
     // The notifications reached the doctor (ringing) and the admin (review).
     let kinds: Vec<(i64, String)> = db::open(&path).unwrap()

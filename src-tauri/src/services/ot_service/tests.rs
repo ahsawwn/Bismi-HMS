@@ -196,6 +196,9 @@ fn full_surgery_flow_with_checklist_gates_and_signature_lock() {
     // Only the operating surgeon signs; then everything is locked.
     assert_eq!(code(sign_surgery(&path, &anesthetist(), id)), "NOT_SURGEON");
     sign_surgery(&path, &surgeon(), id).expect("sign");
+    crate::reports::pdf::keep_sample("operative_notes_a4", &super::print::operative_notes_bytes(&path, id).expect("notes"));
+    crate::reports::pdf::keep_sample("safety_checklist_a4", &super::print::checklist_bytes(&path, id).expect("checklist"));
+    crate::reports::pdf::keep_sample("ot_booking_80mm", &super::print::booking_slip_bytes(&path, id).expect("slip"));
     assert_eq!(code(save_operative_notes(&path, &surgeon(), id, notes())), "SURGERY_SIGNED");
     let item = ConsumableInput { name: "Mesh".into(), quantity: 1, unit_price_paise: None, is_implant: false, lot_number: None, notes: None };
     assert_eq!(code(add_consumable(&path, &surgeon(), id, item)), "SURGERY_SIGNED");

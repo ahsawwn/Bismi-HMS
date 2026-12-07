@@ -6,7 +6,6 @@
 
 use std::path::{Path, PathBuf};
 
-use chrono::Local;
 
 use crate::db::{self, repositories::settings_repo};
 use crate::errors::AppError;
@@ -32,13 +31,7 @@ pub(super) fn build(db_path: &Path, range: &StatementRange) -> Result<PdfReport,
     let title = format!("Statement - {}", data.patient_name);
     let header = settings_repo::get(&db::open(db_path)?, "statement.show_hospital_header")?
         .is_some_and(|value| value.eq_ignore_ascii_case("true"));
-    let mut pdf = if header {
-        report_service::branded(db_path, &title, "Patient statement")?
-    } else {
-        let mut pdf = PdfReport::new(&title)?;
-        pdf.title("Patient statement");
-        pdf
-    };
+    let mut pdf = report_service::branded_with_header(db_path, &title, "Patient statement", header)?;
     let text = |value: &Option<String>| value.clone().unwrap_or_else(|| "—".into());
     pdf.key_value_wrapped("Patient", &format!("{} (#{})", data.patient_name, data.patient_id));
     pdf.key_value("CNIC", &format!("{}   Phone: {}", text(&data.cnic), text(&data.phone)));
@@ -100,9 +93,7 @@ pub(super) fn build(db_path: &Path, range: &StatementRange) -> Result<PdfReport,
         let headers = ["Date", "Method", "Charge", "Reference", "Amount"];
         pdf.table(&headers, &rows, &[20.0, 28.0, 50.0, 40.0, 24.0]);
     }
-    pdf.rule();
-    pdf.money_row("Net balance due", data.outstanding_paise);
-    let generated = Local::now().format("%Y-%m-%d %H:%M");
-    pdf.page_footers(&format!("Statement generated {generated}"));
+    pdf.blank(2.0);
+    pdf.money_total("Net balance due", data.outstanding_paise);
     Ok(pdf)
 }

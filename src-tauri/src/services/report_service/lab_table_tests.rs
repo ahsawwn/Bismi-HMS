@@ -46,7 +46,7 @@ fn reference_follows_the_result_type() {
     assert_eq!(of("HGB"), "13 – 17 g/dL");
 
     let printed = pdf.captured_text();
-    for whole in ["Reference", "Expected: Negative", "13 – 17 g/dL"] {
+    for whole in ["REFERENCE", "Expected: Negative", "13 – 17 g/dL"] {
         assert!(
             printed.iter().any(|text| text == whole),
             "{whole}: {printed:?}"
@@ -104,7 +104,7 @@ fn packet_table_prints_prior_results_and_their_dates() {
     write_lab_table(&mut pdf, &conn, &mut order).expect("table");
     let printed = pdf.captured_text().join(" ");
     for expected in [
-        "Trend",
+        "TREND",
         "13 – 17 g/dL",
         "10.2 → 9.8 → 12.4",
         "Previous: Negative",
@@ -119,7 +119,7 @@ fn packet_table_prints_prior_results_and_their_dates() {
     write_lab_table(&mut pdf, &conn, &mut order).expect("table");
     let printed = pdf.captured_text().join(" ");
     assert!(
-        !printed.contains("Trend") && !printed.contains("Prior results"),
+        !printed.contains("TREND") && !printed.contains("Prior results"),
         "{printed}"
     );
     std::fs::remove_file(&path).ok();

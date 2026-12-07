@@ -175,6 +175,7 @@ fn images_are_files_on_disk_and_print_in_the_report() {
     assert_eq!(code(add_ultrasound_images(&path, &gyn(), report.id, vec![image(), image(), image()])), "TOO_MANY_IMAGES");
     assert_eq!(ultrasound_image(&path, &gyn(), report.id, 1).unwrap().mime, "image/png");
     let pdf = ultrasound_report_bytes(&path, report.id).unwrap();
+    crate::reports::pdf::keep_sample("ultrasound_a4", &pdf);
     assert!(pdf.starts_with(b"%PDF"));
 }
 

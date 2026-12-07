@@ -12,13 +12,10 @@ use crate::models::gynec::UltrasoundReport;
 use crate::reports::pdf::PdfReport;
 use crate::services::report_service;
 
-/// 18 mm page margin + 37 mm = the 55 mm letterhead reserve.
-const LETTERHEAD_GAP: f32 = 37.0;
-
 fn local(stamp: Option<&str>) -> String {
     stamp
         .and_then(|value| NaiveDateTime::parse_from_str(value, "%Y-%m-%d %H:%M:%S").ok())
-        .map(|utc| Utc.from_utc_datetime(&utc).with_timezone(&Local).format("%d %b %Y %I:%M %p").to_string())
+        .map(|utc| Utc.from_utc_datetime(&utc).with_timezone(&Local).format("%d-%b-%Y %H:%M").to_string())
         .unwrap_or_else(|| stamp.unwrap_or("—").to_owned())
 }
 
@@ -60,7 +57,6 @@ fn build(db_path: &Path, id: i64) -> Result<PdfReport, AppError> {
     let v = &r.values;
     let patient = patient_repo::find_by_id(&conn, v.patient_id)?;
     let mut pdf = PdfReport::new(&format!("Ultrasound report {id}"))?;
-    pdf.blank(LETTERHEAD_GAP);
     pdf.title("Ultrasound Report");
     pdf.summary_card(&[
         ("Patient", format!("{} · MRN {}", r.patient_name, v.patient_id)),
@@ -106,7 +102,6 @@ fn build(db_path: &Path, id: i64) -> Result<PdfReport, AppError> {
         pdf.section("Images");
         pdf.image_row(&pictures, 60.0);
     }
-    pdf.section("Sonologist");
     let signer = conn.query_row("SELECT signed_by FROM ultrasound_reports WHERE id = ?1", [id], |row| row.get::<_, Option<i64>>(0))?;
     let doctor = signer
         .map(|user| user_repo::find_by_id(&conn, user))
@@ -118,11 +113,15 @@ fn build(db_path: &Path, id: i64) -> Result<PdfReport, AppError> {
         .flatten();
     let name = doctor.as_ref().map(|d| d.name.clone()).or(r.signed_by_name.clone()).or(r.performed_by_name.clone()).unwrap_or_default();
     match r.signed_at.as_deref() {
-        Some(stamp) => pdf.paragraph(&format!("Signed {} · {}", local(Some(stamp)), dr(&name))),
-        None => pdf.paragraph("DRAFT — NOT SIGNED"),
+        Some(stamp) => pdf.note(&format!("Signed {}", local(Some(stamp)))),
+        None => pdf.status_badge("DRAFT — NOT SIGNED", false),
     }
-    pdf.paragraph(&format!("PMDC: {}", text(doctor.as_ref().and_then(|d| d.pmdc_number.as_deref()))));
-    pdf.paragraph("Sonologist / Obstetrician");
+    let pmdc = doctor.as_ref().and_then(|d| d.pmdc_number.clone()).filter(|v| !v.trim().is_empty());
+    let role = match pmdc {
+        Some(pmdc) => format!("PMDC {pmdc} · Sonologist / Obstetrician"),
+        None => "Sonologist / Obstetrician".to_owned(),
+    };
+    pdf.signature(&dr(&name), &role);
     Ok(pdf)
 }
 

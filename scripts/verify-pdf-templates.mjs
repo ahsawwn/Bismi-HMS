@@ -28,6 +28,14 @@ const font = {
 const vite = await createServer({ server: { middlewareMode: true, hmr: false }, appType: "custom", logLevel: "error" });
 const { expandLabReport } = await vite.ssrLoadModule("/src/shared/lib/labReport/expand.ts");
 const { expandStatement } = await vite.ssrLoadModule("/src/shared/lib/statement/expand.ts");
+const { expandPrescription } = await vite.ssrLoadModule("/src/shared/lib/prescription/expand.ts");
+const { prescriptionSample } = await import("./prescription-builtin.mjs");
+
+/** A prescription with enough medicines to run onto a second page. */
+function longPrescriptionSample(sample) {
+  const items = Array.from({ length: 24 }, (_, i) => ({ ...sample.items[i % sample.items.length] }));
+  return { ...sample, items };
+}
 
 /** A statement long enough to run onto further pages, with a reversal. */
 function longStatementSample(sample) {
@@ -92,6 +100,13 @@ try {
     if (kind === "patient_statement_a4") {
       for (const [name, data] of [[kind, sample], [`${kind}-long`, longStatementSample(sample)]]) {
         const ready = await expandStatement(template, data, font);
+        await write(name, ready.template, ready.input);
+      }
+      continue;
+    }
+    if (kind === "prescription_a4") {
+      for (const [name, data] of [[kind, prescriptionSample], [`${kind}-long`, longPrescriptionSample(prescriptionSample)]]) {
+        const ready = await expandPrescription(template, data, font);
         await write(name, ready.template, ready.input);
       }
       continue;

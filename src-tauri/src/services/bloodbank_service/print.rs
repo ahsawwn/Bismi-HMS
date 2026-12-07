@@ -22,11 +22,11 @@ use crate::services::reports::thermal_style::ThermalStyle;
 
 pub const ISSUE_WARNING: &str = "Administer within 4 hours of issue. Do not refrigerate after issue.";
 
-/// SQLite UTC stamp → local "06 Dec 2026 10:30 AM".
+/// SQLite UTC stamp → local "06-Dec-2026 10:30".
 fn local(stamp: Option<&str>) -> String {
     stamp
         .and_then(|value| NaiveDateTime::parse_from_str(value, "%Y-%m-%d %H:%M:%S").ok())
-        .map(|utc| Utc.from_utc_datetime(&utc).with_timezone(&Local).format("%d %b %Y %I:%M %p").to_string())
+        .map(|utc| Utc.from_utc_datetime(&utc).with_timezone(&Local).format("%d-%b-%Y %H:%M").to_string())
         .unwrap_or_else(|| "—".into())
 }
 
@@ -75,10 +75,9 @@ fn request_block(pdf: &mut PdfReport, request: &BloodRequest) {
     pdf.key_value("Requested by", &format!("{} · {}", request.requested_by_name, local(Some(&request.requested_at))));
 }
 
+/// Two blank signature lines, signed by hand on the printed copy.
 fn signatures(pdf: &mut PdfReport, first: &str, second: &str) {
-    pdf.blank(10.0);
-    pdf.paragraph(&format!("{first}: ______________________     {second}: ______________________"));
-    pdf.paragraph("Date / time: ______________________");
+    pdf.signatures(&[("", first), ("", second)]);
 }
 
 fn build_crossmatch(db_path: &Path, request_id: i64) -> Result<PdfReport, AppError> {
