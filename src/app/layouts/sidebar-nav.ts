@@ -8,6 +8,7 @@ import {
   CalendarDays,
   Clock4,
   Droplet,
+  Scissors,
   ClipboardList,
   FlaskConical,
   Gauge,
@@ -155,6 +156,14 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         icon: Printer,
         roles: ["admin", "lab"],
       },
+    ],
+  },
+  {
+    label: "Surgery / OT",
+    icon: Scissors,
+    roles: ["admin", "reception", "doctor"],
+    items: [
+      { to: "/ot", label: "Surgery / OT", shortLabel: "OT", icon: Scissors, detailPaths: ["/ot"] },
     ],
   },
   {

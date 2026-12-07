@@ -6,7 +6,10 @@ import { idSchema, moneyPaiseSchema, signedMoneyPaiseSchema } from "@/shared/sch
 
 export const visitStatusSchema = z.enum(["open", "completed", "cancelled"]);
 export const genderSchema = z.enum(["male", "female", "other"]);
-export const chargeCategorySchema = z.enum(["doctor_fee", "lab", "pharmacy", "other"]);
+/** Surgery categories are added by the OT module only (AddChargeDialog keeps the first four). */
+export const chargeCategorySchema = z.enum([
+  "doctor_fee", "lab", "pharmacy", "other", "surgery", "ot_charges", "anesthesia",
+]);
 /** "Paid now" choice when adding a charge; part payments use the ledger. */
 export const paidMethodSchema = z.union([paymentMethodSchema, z.literal("unpaid")]);
 

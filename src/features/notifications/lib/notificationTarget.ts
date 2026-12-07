@@ -15,6 +15,7 @@ const PAGES: Record<string, string> = {
   night_pharmacy: "/pharmacy/night",
   blood_request: "/blood-bank/requests",
   transfusion_reaction: "/blood-bank/reactions",
+  surgery_completed: "/ot",
 };
 
 const visitPayloadSchema = z.object({ visit_id: z.number().int().positive() });

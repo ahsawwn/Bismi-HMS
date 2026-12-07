@@ -12,6 +12,7 @@ import { SettingsField } from "./SettingsField";
 const TOGGLES = [
   ["bloodbank.enabled", "Blood bank enabled", "Off keeps records readable and refuses every new receipt, request, cross-match and transfusion."],
   ["bloodbank.require_second_verification", "Require second verification", "A different lab user must verify each cross-match before the unit can be issued."],
+  ["bloodbank.crossmatch_for_surgery", "Cross match required for surgery", "A surgery booked with blood units needed raises a cross-match request automatically."],
   ["bloodbank.require_reaction_review", "Require admin review of reactions", "Every transfusion reaction waits in the reaction log until an admin reviews it."],
 ] as const;
 

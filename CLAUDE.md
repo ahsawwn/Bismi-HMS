@@ -206,6 +206,42 @@ Blood bank: compatibility enforced at service layer, second verification for cro
 - UI: `/blood-bank/:tab?` (dashboard, requests, inventory, transfusions, reactions), `VisitBloodCard`,
   patient "Blood" tab, Settings → Blood Bank; Flutter nurse admission "Blood" tab.
 
+## Operation theatre
+
+OT: three-phase WHO safety checklist required for start/complete. Signed surgeries are locked.
+Migration 036 (v40).
+
+- **Tables.** `ot_rooms`, `surgeries` (cancelled, never deleted — trigger), `surgical_checklists`
+  (a completed phase is locked by trigger), `surgery_consumables` (implants need a lot number),
+  `post_op_rounds` (append-only), `surgery_blood_requests`, `surgery_consent_scans` (image BLOB).
+  The migration rebuilds `visit_charges` to add categories `surgery`, `ot_charges`, `anesthesia`
+  (frontend `chargeCategorySchema` and report labels know them).
+- **Gates (`ot_service`, never only in the UI).** Start needs sign-in + time-out while
+  `ot.safety_checklist_required` is on; Complete always needs sign-out and a "procedure performed".
+  Phases complete in order; sign-in moves the surgery to `pre_op`. An emergency override completes a
+  phase without every tick: doctors/admin only, reason required, audited `ot.checklist.override`.
+- **Booking.** Open visit with a registered patient; active doctors; scrub/circulating nurse = active
+  staff `nurse`; the patient's current admission is linked (else day-care). No overlap in one room,
+  across midnight too (`OT_ROOM_BUSY`). Anesthesia without anesthetist is a warning, and no
+  anesthesia charge is booked.
+- **Money.** Only the desk prices (charges, consumables); doctors/nurses get `null` money fields.
+  Charges are visit charges linked by id. Cancel voids unpaid ones and keeps paid ones for a
+  payment reversal; postpone keeps them. Linked blood requests are cancelled on cancel.
+  Blood units at booking raise a request while `bloodbank.crossmatch_for_surgery` is on.
+- **Signature.** Only the primary surgeon signs a completed record; then every edit is refused
+  (`SURGERY_SIGNED`) until the surgeon or an admin reopens it with a reason (audited). Post-op
+  rounds continue after signing.
+- **Scope.** Doctors on the surgery's team or owning the visit write; nurses reach a surgery as its
+  OT nurse or through the admission's ward. Completion notifies the ward/OT nurses
+  (`surgery_completed`, payload `admissionId`).
+- **Roles:** `OT_READ_ROLES`, `OT_SCHEDULE_ROLES` (consult, desk), `OT_SURGEON_ROLES` (consult),
+  `OT_CHECKLIST_ROLES` (consult, nursing), `OT_ROUND_ROLES` (nursing); rooms admin-only.
+- **Paper (printpdf):** Operative Notes and Surgical Safety Checklist (A4, no prices), OT Booking
+  Slip (80mm PDF + ESC/POS, report/NPO times from `ot.report_hours_before` / `ot.npo_hours`).
+- UI: `/ot/:tab?` (Today, Week schedule with drag-to-reschedule, OT rooms), `/ot/surgery/:id`,
+  visit `VisitSurgeryCard`, Settings → OT; Flutter nurse admission "Surgery" tab (shown when the
+  stay has one) with elapsed timer and the post-op round sheet.
+
 ## Architecture
 
 ```
@@ -475,7 +511,7 @@ is in `src/features/auth/lib/roles.ts`. Never change role definitions casually.
 The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL_READ_ROLES`,
 `PRESCRIBER_ROLES`, `LAB_ROLES`, `LAB_READ_ROLES`, `PHARMACY_ROLES`, `TROLLEY_ROLES`, `SHIFT_ROLES`, `QUEUE_ROLES`, `CONSULT_ROLES`,
 `NURSING_ROLES`, `NURSING_READ_ROLES`, `NURSING_NOTE_ROLES`, `CALL_ROLES`, `BLOODBANK_ROLES`,
-`BLOOD_VISIT_READ_ROLES`, `BLOOD_REQUEST_ROLES`, `BLOOD_CANCEL_ROLES`, `TRANSFUSION_ROLES` and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
+`BLOOD_VISIT_READ_ROLES`, `BLOOD_REQUEST_ROLES`, `BLOOD_CANCEL_ROLES`, `TRANSFUSION_ROLES`, the `OT_*_ROLES` and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 
 ## Code conventions
 
@@ -588,6 +624,7 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 | Nurse ward on staff, nurse login link | `staff/components/StaffWardField.tsx`; `users/components/StaffLinkSelect.tsx`; `user_service::ensure_nurse_ward` |
 | Flutter routes and bottom nav per role | `flutter-app/lib/app/shell_routes.dart` |
 | Blood bank (matrix, cross-match, issue, transfusion, PDFs, worker) | `src-tauri/src/services/bloodbank_service.rs` (+ `bloodbank_service/`); SQL `db/repositories/blood_unit_repo.rs`, `blood_request_repo.rs`, `cross_match_repo.rs`; UI `src/features/bloodbank/`; Flutter `features/ward/blood_tab.dart` |
+| OT (rooms, booking, checklist, notes, sign, rounds, PDFs) | `src-tauri/src/services/ot_service.rs` (+ `ot_service/`); SQL `db/repositories/ot_repo.rs`, `ot_checklist_repo.rs`, `ot_extra_repo.rs`; UI `src/features/ot/`; Flutter `features/ward/surgery_tab.dart` |
 | Flutter sign-in / server address | `flutter-app/lib/features/auth/`, `features/connect/` |
 
 ## Common pitfalls

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import {
   BadgeCheck, Banknote, BedDouble, Building2, Database, Droplet, FileUp, FlaskConical, Globe2, HandCoins, History, Info,
-  Layers3, LayoutTemplate, MonitorDown, MoonStar, Pill, Printer, ShieldCheck, Stethoscope,
+  Layers3, LayoutTemplate, MonitorDown, MoonStar, Pill, Scissors, Printer, ShieldCheck, Stethoscope,
   TestTubes, UserRound, UsersRound, type LucideIcon,
 } from "lucide-react";
 
@@ -14,6 +14,7 @@ import { UsersTable } from "@/features/users/components/UsersTable";
 import { AboutSettingsTab } from "./components/AboutSettingsTab";
 import { AuditLogTable } from "./components/AuditLogTable";
 import { BloodBankSettingsTab } from "./components/BloodBankSettingsTab";
+import { OtSettingsTab } from "./components/OtSettingsTab";
 import { BackupPanel } from "./components/BackupPanel";
 import { ExternalLabsSettingsTab } from "./components/ExternalLabsSettingsTab";
 import { FinanceSettingsTab } from "./components/FinanceSettingsTab";
@@ -87,6 +88,8 @@ export const SETTINGS_TABS: SettingsTab[] = [
 
   tab("blood-bank", "Lab & Pharmacy", "Blood Bank", Droplet, "Blood bank",
     "Second verification, reaction review, expiry warning and low-stock threshold.", <BloodBankSettingsTab />),
+  tab("ot", "Lab & Pharmacy", "OT", Scissors, "Surgery / OT",
+    "Safety checklist rule, procedure list, default anesthesia and booking-slip timings.", <OtSettingsTab />),
 
   tab("finance", "Operations", "Finance", HandCoins, "Finance",
     "Raast QR, wallet numbers and payment rules.", <FinanceSettingsTab />),

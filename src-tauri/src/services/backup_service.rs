@@ -125,6 +125,30 @@ fn int_range(key: &str, value: &str, min: i64, max: i64) -> Result<(), AppError>
     }
 }
 
+/// `ot.procedure_list`: a JSON array of up to 300 distinct names (1-200 chars).
+fn validate_procedure_list(value: &str) -> Result<(), AppError> {
+    let list: Vec<String> = serde_json::from_str(value)
+        .map_err(|_| AppError::Validation("ot.procedure_list must be a JSON array of names".into()))?;
+    let mut seen = std::collections::HashSet::new();
+    if list.len() > 300
+        || list.iter().any(|name| name.trim().is_empty() || name.chars().count() > 200 || !seen.insert(name.trim().to_lowercase()))
+    {
+        return Err(AppError::Validation("Procedures must be up to 300 distinct names of 1-200 characters".into()));
+    }
+    Ok(())
+}
+
+/// `ot.default_anesthesia`: JSON object procedure → anesthesia type.
+fn validate_default_anesthesia(value: &str) -> Result<(), AppError> {
+    let map: std::collections::BTreeMap<String, String> = serde_json::from_str(value)
+        .map_err(|_| AppError::Validation("ot.default_anesthesia must be a JSON object".into()))?;
+    const TYPES: [&str; 7] = ["general", "spinal", "epidural", "local", "sedation", "regional", "combined"];
+    if map.len() > 300 || map.values().any(|kind| !TYPES.contains(&kind.as_str())) {
+        return Err(AppError::Validation("Unknown anesthesia type in ot.default_anesthesia".into()));
+    }
+    Ok(())
+}
+
 pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
     let trimmed = value.trim();
     match key {
@@ -230,6 +254,9 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
         | "bloodbank.enabled"
         | "bloodbank.require_second_verification"
         | "bloodbank.require_reaction_review"
+        | "bloodbank.crossmatch_for_surgery"
+        | "ot.enabled"
+        | "ot.safety_checklist_required"
         | "clinical.doctors_see_all_patients" => {
             if trimmed != "true" && trimmed != "false" {
                 return Err(AppError::Validation(format!("{key} must be true or false")));
@@ -320,6 +347,10 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
         }
         "bloodbank.expiry_warning_days" => int_range(key, trimmed, 1, 90)?,
         "bloodbank.low_stock_threshold" => int_range(key, trimmed, 0, 100)?,
+        "ot.report_hours_before" => int_range(key, trimmed, 0, 24)?,
+        "ot.npo_hours" => int_range(key, trimmed, 0, 24)?,
+        "ot.procedure_list" => validate_procedure_list(trimmed)?,
+        "ot.default_anesthesia" => validate_default_anesthesia(trimmed)?,
         _ => return Err(AppError::Validation(format!("unknown setting key: {key}"))),
     }
     Ok(())

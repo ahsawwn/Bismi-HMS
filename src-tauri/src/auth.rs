@@ -47,6 +47,17 @@ pub const BLOOD_REQUEST_ROLES: [Capability; 2] = [Capability::Prescriber, Capabi
 pub const BLOOD_CANCEL_ROLES: [Capability; 3] = [Capability::Prescriber, Capability::Desk, Capability::Lab];
 /// Starting/ending a transfusion at the bedside: ward nurse or doctor.
 pub const TRANSFUSION_ROLES: [Capability; 2] = [Capability::Nursing, Capability::Consult];
+/// Surgery / OT reads: doctors, the desk, admin (clinical read) and nurses
+/// (OT nurses or the patient's ward, scoped in ot_service).
+pub const OT_READ_ROLES: [Capability; 2] = [Capability::ClinicalRead, Capability::Nursing];
+/// Booking, editing, postponing, cancelling, consumables: doctors and the desk.
+pub const OT_SCHEDULE_ROLES: [Capability; 2] = [Capability::Consult, Capability::Desk];
+/// In theatre (start, operative notes, complete, sign, reopen): doctors (and admin).
+pub const OT_SURGEON_ROLES: [Capability; 1] = [Capability::Consult];
+/// Safety checklist phases: doctors and nurses.
+pub const OT_CHECKLIST_ROLES: [Capability; 2] = [Capability::Consult, Capability::Nursing];
+/// Post-op rounds: ward nurses (and admin).
+pub const OT_ROUND_ROLES: [Capability; 1] = [Capability::Nursing];
 
 /// HTTP command names resolve to the same capability groups used by Tauri
 /// commands. Unknown names are rejected by the dispatcher rather than opening
@@ -192,6 +203,18 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         "get_admission_blood" => &NURSING_ROLES,
         "start_transfusion" | "end_transfusion" => &TRANSFUSION_ROLES,
         "review_transfusion_reaction" => &ADMIN_ONLY,
+        // Surgery / OT (checklist gates, overlap and signature lock enforced in ot_service).
+        "get_ot_settings" => &ALL_ROLES,
+        "list_ot_rooms" | "list_ot_nurses" | "list_surgeries" | "get_surgery" | "get_ot_dashboard"
+        | "ot_room_schedule" | "list_surgery_blood_requests" | "get_consent_scan"
+        | "generate_operative_notes" | "generate_surgical_checklist" | "generate_ot_booking_slip" => &OT_READ_ROLES,
+        "create_ot_room" | "update_ot_room" | "remove_surgery_consumable" => &ADMIN_ONLY,
+        "schedule_surgery" | "update_surgery" | "reschedule_surgery" | "postpone_surgery" | "cancel_surgery"
+        | "add_surgery_consumable" | "upload_consent_scan" => &OT_SCHEDULE_ROLES,
+        "set_surgery_charges" | "price_surgery_consumable" | "print_ot_booking_slip" => &DESK_ROLES,
+        "start_surgery" | "save_operative_notes" | "complete_surgery" | "sign_surgery" | "reopen_surgery" => &OT_SURGEON_ROLES,
+        "update_surgical_checklist" => &OT_CHECKLIST_ROLES,
+        "add_post_op_round" | "list_admission_surgeries" => &OT_ROUND_ROLES,
         // The doctor's phone patient lookup (reads follow doctor_scope::read_scope).
         "lookup_patients" | "get_patient_lookup" => &CONSULT_ROLES,
         _ => return None,

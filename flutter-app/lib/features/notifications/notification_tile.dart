@@ -16,6 +16,7 @@ IconData notificationIcon(String kind) => switch (kind) {
   _ when kind.startsWith('roster') => Icons.calendar_month_outlined,
   _ when kind.startsWith('shift') => Icons.schedule,
   _ when kind.startsWith('lab_') => Icons.science_outlined,
+  'surgery_completed' => Icons.healing_outlined,
   _ when kind.startsWith('print_request_') => Icons.print_outlined,
   _ => Icons.notifications_outlined,
 };
@@ -28,6 +29,11 @@ String? notificationRoute(AppNotification row) => switch (row) {
   ) =>
     '/lab/order/$id',
   AppNotification(kind: 'print_request_pending') => '/lab/print-approvals',
+  AppNotification(
+    kind: 'surgery_completed',
+    payload: {'admissionId': final int id},
+  ) =>
+    '/nurse/admission/$id',
   _ => null,
 };
 
@@ -59,7 +65,7 @@ class NotificationTile extends ConsumerWidget {
     }
     if (notificationRoute(row) case final route?) {
       // An order opens above the tabs, so Back returns here; approvals is a tab.
-      route.startsWith('/lab/order/')
+      route.startsWith('/lab/order/') || route.startsWith('/nurse/admission/')
           ? unawaited(context.push(route))
           : context.go(route);
     }
