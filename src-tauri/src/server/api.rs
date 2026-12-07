@@ -17,7 +17,7 @@ use crate::models::session::LoginResponse;
 use crate::models::user::{AuthStatus, ChangePassword, LoginInput, SessionUser, SetupAdmin};
 use crate::services::reports::pdf::{invoice_receipt, iv_slip, token_slip};
 use crate::services::{
-    auth_service, bloodbank_service, patient_summary_service, pdf_save_service, queue_service, report_service,
+    auth_service, bloodbank_service, ot_service, patient_summary_service, pdf_save_service, queue_service, report_service,
     session_service,
 };
 
@@ -113,6 +113,9 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/thermal/invoice/{visit_id}", get(invoice_receipt_download))
         .route("/thermal/iv/{visit_id}", get(iv_slip_download))
         .route("/thermal/blood-issue/{request_id}", get(blood_issue_slip_download))
+        .route("/thermal/ot-booking/{surgery_id}", get(ot_booking_slip_download))
+        .route("/ot/operative-notes/{surgery_id}", get(operative_notes_download))
+        .route("/ot/checklist/{surgery_id}", get(surgical_checklist_download))
         .route("/blood/crossmatch-report/{request_id}", get(crossmatch_report_download))
         .route("/blood/transfusion-record/{id}", get(transfusion_record_download))
         .route(
@@ -314,6 +317,40 @@ async fn iv_slip_download(
     session_service::authorize(&state.db_path, &token, &auth::DESK_ROLES)?;
     let bytes = iv_slip::bytes(&state.db_path, visit_id)?;
     pdf_response(bytes, &format!("iv-slip-{visit_id}.pdf"))
+}
+
+/// OT paper for LAN clients; the surgery read scope applies (nurses ward-scoped).
+fn ot_reader(state: &AppState, headers: &HeaderMap, surgery_id: i64) -> Result<(), ApiError> {
+    let user = session_service::authorize(&state.db_path, bearer(headers)?, &auth::OT_READ_ROLES)?;
+    ot_service::get_surgery(&state.db_path, &user, surgery_id)?;
+    Ok(())
+}
+
+async fn ot_booking_slip_download(
+    State(state): State<AppState>,
+    Path(surgery_id): Path<i64>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    ot_reader(&state, &headers, surgery_id)?;
+    pdf_response(ot_service::booking_slip_bytes(&state.db_path, surgery_id)?, &format!("ot-booking-{surgery_id}.pdf"))
+}
+
+async fn operative_notes_download(
+    State(state): State<AppState>,
+    Path(surgery_id): Path<i64>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    ot_reader(&state, &headers, surgery_id)?;
+    pdf_response(ot_service::operative_notes_bytes(&state.db_path, surgery_id)?, &format!("operative-notes-{surgery_id}.pdf"))
+}
+
+async fn surgical_checklist_download(
+    State(state): State<AppState>,
+    Path(surgery_id): Path<i64>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    ot_reader(&state, &headers, surgery_id)?;
+    pdf_response(ot_service::checklist_bytes(&state.db_path, surgery_id)?, &format!("surgical-checklist-{surgery_id}.pdf"))
 }
 
 /// Blood bank paper for LAN clients (lab and desk). No prices on any of them.

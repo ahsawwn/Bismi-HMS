@@ -183,7 +183,7 @@ pub fn add_charge_in(
     require_id(input.visit_id)?;
     if !matches!(
         input.category.as_str(),
-        "doctor_fee" | "lab" | "pharmacy" | "other"
+        "doctor_fee" | "lab" | "pharmacy" | "other" | "surgery" | "ot_charges" | "anesthesia"
     ) {
         return Err(AppError::Validation("invalid charge category".into()));
     }
@@ -285,6 +285,12 @@ pub fn delete_visit_as_admin(db_path: &Path, id: i64, actor: &str) -> Result<boo
     require_id(id)?;
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction()?;
+    if crate::db::repositories::ot_repo::exists_for_visit(&transaction, id)? {
+        return Err(AppError::Domain {
+            code: "VISIT_HAS_SURGERY",
+            message: "A visit with a surgery cannot be deleted; cancel the surgery and the visit instead".into(),
+        });
+    }
     if payment_repo::exists_for_visit(&transaction, id)? {
         return Err(AppError::Domain {
             code: "VISIT_HAS_PAYMENTS",

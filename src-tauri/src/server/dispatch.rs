@@ -14,7 +14,7 @@ use crate::models::shift::{CloseShift, OpenShift};
 use crate::models::payment::ReversePayment;
 use crate::models::user::SessionUser;
 use crate::services::{
-    attendance_service, audit_service, backup_service, bloodbank_service as blood, consultation_service, daily_record_service,
+    attendance_service, audit_service, backup_service, bloodbank_service as blood, ot_service as ot, consultation_service, daily_record_service,
     lan_guard,
     dashboard_service, doctor_service, expense_service, income_service, invoice_service,
     ipd_service, iv_service, lab_intake_service, lab_service, notification_center_service,
@@ -448,6 +448,79 @@ pub fn call(
         )),
 
         // Blood bank (the service enforces compatibility, verification and expiry).
+        // Surgery / OT (checklist gates, overlap and signature lock live in ot_service).
+        "get_ot_settings" => ok(ot::get_settings(db)),
+        "list_ot_rooms" => ok(ot::list_rooms(db, arg_optional_bool(&args, "includeInactive")?.unwrap_or(false))),
+        "list_ot_nurses" => ok(ot::list_nurses(db)),
+        "create_ot_room" => ok(ot::create_room(db, user, parse(&args)?)),
+        "update_ot_room" => ok(ot::update_room(
+            db,
+            user,
+            arg_i64(&args, "roomId")?,
+            parse(&args)?,
+            arg_bool(&args, "active")?,
+        )),
+        "list_surgeries" => ok(ot::list_surgeries(db, user, optional_struct(&args, "filter")?)),
+        "get_surgery" => ok(ot::get_surgery(db, user, arg_i64(&args, "surgeryId")?)),
+        "get_ot_dashboard" => ok(ot::dashboard(db, user)),
+        "ot_room_schedule" => ok(ot::ot_room_schedule(db, user, arg_i64(&args, "roomId")?, &arg_string(&args, "date")?)),
+        "list_surgery_blood_requests" => ok(ot::surgery_blood_requests(db, user, arg_i64(&args, "surgeryId")?)),
+        "list_admission_surgeries" => ok(ot::admission_surgeries(db, user, arg_i64(&args, "admissionId")?)),
+        "schedule_surgery" => ok(ot::schedule_surgery(db, &state.events, user, parse(&args)?)),
+        "update_surgery" => ok(ot::update_surgery(
+            db,
+            user,
+            arg_i64(&args, "surgeryId")?,
+            serde_json::from_value(with_aliases(arg(&args, "plan")?))?,
+        )),
+        "reschedule_surgery" => ok(ot::reschedule_surgery(
+            db,
+            user,
+            arg_i64(&args, "surgeryId")?,
+            &arg_string(&args, "date")?,
+            &arg_string(&args, "start")?,
+            arg_optional_i64(&args, "roomId")?,
+        )),
+        "postpone_surgery" => ok(ot::postpone_surgery(
+            db,
+            user,
+            arg_i64(&args, "surgeryId")?,
+            &arg_string(&args, "date")?,
+            arg_optional_string(&args, "start")?.as_deref(),
+            &arg_string(&args, "reason")?,
+        )),
+        "cancel_surgery" => ok(ot::cancel_surgery(db, user, arg_i64(&args, "surgeryId")?, &arg_string(&args, "reason")?)),
+        "set_surgery_charges" => ok(ot::set_charges(db, user, arg_i64(&args, "surgeryId")?, parse(&args)?)),
+        "add_surgery_consumable" => ok(ot::add_consumable(db, user, arg_i64(&args, "surgeryId")?, parse(&args)?)),
+        "price_surgery_consumable" => ok(ot::price_consumable(
+            db,
+            user,
+            arg_i64(&args, "consumableId")?,
+            arg_i64(&args, "unitPricePaise")?,
+        )),
+        "remove_surgery_consumable" => ok(ot::remove_consumable(db, user, arg_i64(&args, "consumableId")?)),
+        "update_surgical_checklist" => ok(ot::update_checklist(
+            db,
+            user,
+            arg_i64(&args, "surgeryId")?,
+            &arg_string(&args, "phase")?,
+            parse(&args)?,
+        )),
+        "start_surgery" => ok(ot::start_surgery(db, user, arg_i64(&args, "surgeryId")?)),
+        "save_operative_notes" => ok(ot::save_operative_notes(db, user, arg_i64(&args, "surgeryId")?, parse(&args)?)),
+        "complete_surgery" => ok(ot::complete_surgery(db, &state.events, user, arg_i64(&args, "surgeryId")?, parse(&args)?)),
+        "sign_surgery" => ok(ot::sign_surgery(db, user, arg_i64(&args, "surgeryId")?)),
+        "reopen_surgery" => ok(ot::reopen_surgery(db, user, arg_i64(&args, "surgeryId")?, &arg_string(&args, "reason")?)),
+        "add_post_op_round" => ok(ot::add_post_op_round(db, user, arg_i64(&args, "surgeryId")?, parse(&args)?)),
+        "upload_consent_scan" => ok(ot::upload_consent_scan(
+            db,
+            user,
+            arg_i64(&args, "surgeryId")?,
+            &arg_string(&args, "mime")?,
+            &arg_string(&args, "data")?,
+        )),
+        "get_consent_scan" => ok(ot::consent_scan(db, user, arg_i64(&args, "surgeryId")?)),
+
         "get_bloodbank_dashboard" => ok(blood::dashboard(db, user)),
         "get_bloodbank_settings" => ok(blood::get_settings(db)),
         "list_blood_units" => ok(blood::list_units(db, user, optional_struct(&args, "filter")?)),
@@ -1092,6 +1165,15 @@ fn arg_string(args: &Value, name: &str) -> Result<String, ApiError> {
 fn arg_optional_i64(args: &Value, name: &str) -> Result<Option<i64>, ApiError> {
     match arg(args, name) {
         Ok(value) if !value.is_null() => Ok(Some(as_i64(value, name)?)),
+        _ => Ok(None),
+    }
+}
+
+fn arg_optional_bool(args: &Value, name: &str) -> Result<Option<bool>, ApiError> {
+    match arg(args, name) {
+        Ok(value) if !value.is_null() => Ok(Some(value.as_bool().ok_or_else(|| {
+            ApiError::bad_request("INVALID_ARGUMENT", format!("{name} must be true or false"))
+        })?)),
         _ => Ok(None),
     }
 }

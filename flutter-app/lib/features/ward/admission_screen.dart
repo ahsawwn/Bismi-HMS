@@ -7,13 +7,16 @@ import 'blood_tab.dart';
 import 'notes_tab.dart';
 import 'orders_tab.dart';
 import 'overview_tab.dart';
+import 'surgery_api.dart';
+import 'surgery_tab.dart';
 import 'vitals_form.dart';
 import 'vitals_tab.dart';
 import 'ward_api.dart';
 import '../../shared/widgets/error_card.dart';
 import '../../shared/widgets/skeleton.dart';
 
-/// One admitted patient, nurse view: Vitals (default), Orders, Blood, Notes, Overview.
+/// One admitted patient, nurse view: Vitals (default), Orders, Blood,
+/// Surgery (only when this stay has one), Notes, Overview.
 class AdmissionScreen extends ConsumerWidget {
   const AdmissionScreen({super.key, required this.admissionId});
 
@@ -24,8 +27,12 @@ class AdmissionScreen extends ConsumerWidget {
     final detail = ref.watch(admissionDetailProvider(admissionId));
     final data = detail.value;
     final active = data?['status'] == 'admitted';
+    final surgery =
+        ref.watch(admissionSurgeriesProvider(admissionId)).value?.isNotEmpty ??
+        false;
     return DefaultTabController(
-      length: 5,
+      key: ValueKey(surgery),
+      length: surgery ? 6 : 5,
       child: Scaffold(
         appBar: AppBar(
           title: Text(
@@ -33,15 +40,16 @@ class AdmissionScreen extends ConsumerWidget {
                 ? 'Patient'
                 : '${data['patientName']} · ${data['bedNumber']}',
           ),
-          bottom: const TabBar(
+          bottom: TabBar(
             isScrollable: true,
             tabAlignment: TabAlignment.start,
             tabs: [
-              Tab(text: 'Vitals'),
-              Tab(text: 'Orders'),
-              Tab(text: 'Blood'),
-              Tab(text: 'Notes'),
-              Tab(text: 'Overview'),
+              const Tab(text: 'Vitals'),
+              const Tab(text: 'Orders'),
+              const Tab(text: 'Blood'),
+              if (surgery) const Tab(text: 'Surgery'),
+              const Tab(text: 'Notes'),
+              const Tab(text: 'Overview'),
             ],
           ),
         ),
@@ -54,6 +62,7 @@ class AdmissionScreen extends ConsumerWidget {
               VitalsTab(admissionId),
               OrdersTab(admissionId, active: active),
               BloodTab(admissionId, active: active),
+              if (surgery) SurgeryTab(admissionId),
               NotesTab(admissionId, active: active),
               OverviewTab(value),
             ],

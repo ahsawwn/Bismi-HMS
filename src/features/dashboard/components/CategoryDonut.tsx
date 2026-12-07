@@ -18,6 +18,9 @@ const labels: Record<string, string> = {
   lab: "Lab",
   pharmacy: "Pharmacy",
   other: "Other",
+  surgery: "Surgery",
+  ot_charges: "OT charges",
+  anesthesia: "Anesthesia",
 };
 
 export function CategoryDonut({ data }: { data: CategoryPoint[] }) {

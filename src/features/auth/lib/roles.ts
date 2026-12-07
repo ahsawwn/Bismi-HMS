@@ -23,6 +23,8 @@ export const TROLLEY_ROLES: readonly Role[] = ["admin", "reception", "pharmacy"]
 export const NIGHT_PHARMACY_ROLES: readonly Role[] = ["admin", "reception", "pharmacy"];
 /** Blood bank page: backend BLOODBANK_ROLES (lab or desk capability). */
 export const BLOODBANK_ROLES: readonly Role[] = ["admin", "reception", "lab"];
+/** Surgery / OT pages: backend OT_READ_ROLES (clinical read; nurses use the phone). */
+export const OT_ROLES: readonly Role[] = ["admin", "reception", "doctor"];
 /** Roles that work in their own shifts: backend SHIFT_ROLES (desk, pharmacy, finance). */
 export const SHIFT_ROLES: readonly Role[] = ["admin", "reception", "pharmacy", "accountant"];
 export const QUEUE_ROLES: readonly Role[] = ["admin", "reception"];
@@ -48,6 +50,7 @@ const DESK_PATHS = ["/print-inbox", "/attendance", "/roster"];
 const IPD_PATHS = ["/ipd"];
 const TROLLEY_PATHS = ["/pharmacy/trolley"];
 const BLOODBANK_PATHS = ["/blood-bank"];
+const OT_PATHS = ["/ot"];
 const NIGHT_PHARMACY_PATHS = ["/pharmacy/night"];
 const PHARMACY_PATHS = ["/pharmacy"];
 const QUEUE_PATHS = ["/queue"];
@@ -81,6 +84,7 @@ export function rolesForPath(pathname: string): readonly Role[] {
   if (matches(path, IPD_PATHS)) return CLINICAL_READ_ROLES;
   if (matches(path, TROLLEY_PATHS)) return TROLLEY_ROLES;
   if (matches(path, BLOODBANK_PATHS)) return BLOODBANK_ROLES;
+  if (matches(path, OT_PATHS)) return OT_ROLES;
   if (matches(path, NIGHT_PHARMACY_PATHS)) return NIGHT_PHARMACY_ROLES;
   if (matches(path, PHARMACY_PATHS)) return PHARMACY_ROLES;
   if (matches(path, QUEUE_PATHS)) return QUEUE_ROLES;
@@ -97,7 +101,7 @@ export function capabilityForPath(pathname: string): Capability | undefined {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (matches(path, ADMIN_PATHS)) return "admin";
   if (matches(path, FINANCE_PATHS)) return "finance";
-  if (matches(path, CLINICAL_PATHS) || matches(path, IPD_PATHS)) return "clinical_read";
+  if (matches(path, CLINICAL_PATHS) || matches(path, IPD_PATHS) || matches(path, OT_PATHS)) return "clinical_read";
   if (matches(path, LAB_ADMIN_PATHS)) return "lab";
   if (matches(path, LAB_PATHS)) return "lab_read";
   if (matches(path, DESK_PATHS)) return "desk";

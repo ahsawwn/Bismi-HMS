@@ -23,6 +23,9 @@ pub(super) fn category_label(category: &str) -> String {
         "lab" => "Lab".into(),
         "pharmacy" => "Pharmacy".into(),
         "ipd" => "IPD".into(),
+        "surgery" => "Surgery".into(),
+        "ot_charges" => "OT charges".into(),
+        "anesthesia" => "Anesthesia".into(),
         "other" => "Other".into(),
         other => other.replace('_', " "),
     }
