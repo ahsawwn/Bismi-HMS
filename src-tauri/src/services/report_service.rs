@@ -1022,21 +1022,23 @@ fn payslip_report_in(
             })?;
 
     let mut pdf = branded(db_path, "Bismi Complex - Payslip", "Payslip")?;
-    pdf.key_value("Staff", &staff.name);
-    pdf.key_value("Role", &staff.role);
-    pdf.key_value("Month", &payment.month);
-    pdf.key_value("Paid on", &payment.paid_on);
-    pdf.key_value("Method", &payment.payment_method);
+    pdf.summary_card(&[
+        ("Staff", staff.name.clone()),
+        ("Role", staff.role.replace('_', " ")),
+        ("Month", month_label(&payment.month)),
+        ("Paid on", payment.paid_on.clone()),
+        ("Method", payment.payment_method.replace('_', " ")),
+    ]);
     pdf.section("Salary");
     pdf.money_row("Monthly salary", staff.monthly_salary_paise);
-    pdf.money_row("Amount paid", payment.amount_paise);
+    pdf.money_total("Net pay", payment.amount_paise);
     if let Some(notes) = payment.notes.as_deref() {
         pdf.section("Notes");
         pdf.paragraph(notes);
     }
+    pdf.blank(2.0);
     pdf.note("No attendance, leave or advance deductions are tracked in this version.");
-    pdf.section("Acknowledgement");
-    pdf.signature_lines();
+    pdf.signatures(&[(&staff.name, "Received by"), ("", "Authorised signatory")]);
     finish_in(pdf, "payslip", output_dir)
 }
 
@@ -1062,11 +1064,9 @@ fn payroll_summary_report_in(
         "Bismi Complex - Payroll Summary",
         "Payroll summary",
     )?;
-    pdf.key_value("Month", month);
+    pdf.key_value("Month", &month_label(month));
     pdf.key_value("Period", &format!("{start} to {end}"));
     pdf.key_value("Payments", &payments.len().to_string());
-    pdf.money_row("Total paid", total);
-    pdf.note("One salary payment per staff member per month.");
     pdf.section("Payments");
     pdf.table(
         &["Staff", "Paid on", "Method", "Amount"],
@@ -1076,15 +1076,16 @@ fn payroll_summary_report_in(
                 vec![
                     payment.staff_name.clone(),
                     payment.paid_on.clone(),
-                    payment.payment_method.clone(),
+                    payment.payment_method.replace('_', " "),
                     format_pkr(payment.amount_paise),
                 ]
             })
             .collect::<Vec<_>>(),
         &[4.0, 2.0, 2.0, 2.0],
     );
-    pdf.section("Signatures");
-    pdf.signature_lines();
+    pdf.money_total("Total paid", total);
+    pdf.note("One salary payment per staff member per month.");
+    pdf.signatures(&[("", "Prepared by"), ("", "Approved by")]);
     finish_in(pdf, "payroll_summary", output_dir)
 }
 
@@ -1137,6 +1138,13 @@ fn doctor_table(rows: &[(String, i64, i64, i64)]) -> Vec<Vec<String>> {
             ]
         })
         .collect()
+}
+
+/// `2026-11` → `November 2026`; anything else unchanged.
+fn month_label(month: &str) -> String {
+    NaiveDate::parse_from_str(&format!("{month}-01"), "%Y-%m-%d")
+        .map(|date| date.format("%B %Y").to_string())
+        .unwrap_or_else(|_| month.to_owned())
 }
 
 fn parse_date(value: &str) -> Result<NaiveDate, AppError> {

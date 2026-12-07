@@ -47,12 +47,11 @@ impl PdfReport {
         for (index, (name, role)) in blocks.iter().rev().enumerate() {
             let x = right - width - index as f32 * (width + BLOCK_GAP);
             self.hairline(x, x + width, line_y, RULE, HAIRLINE_PT);
-            let mut top = line_y - 1.5;
+            // The name line is kept even when blank, so roles share a baseline.
+            let top = line_y - 1.5;
             let name = display(name);
-            if !name.trim().is_empty() {
-                self.put(&name, Face::Semibold, SIZE_BODY, x, baseline(top, SIZE_BODY), INK, 0.0);
-                top -= 4.5;
-            }
+            self.put(&name, Face::Semibold, SIZE_BODY, x, baseline(top, SIZE_BODY), INK, 0.0);
+            let top = top - 4.5;
             let role = display(role);
             self.put(&role, Face::Regular, SIZE_SMALL, x, baseline(top, SIZE_SMALL), GRAY, 0.0);
         }

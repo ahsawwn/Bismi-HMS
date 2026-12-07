@@ -3,131 +3,216 @@
     "width": 210,
     "height": 297,
     "padding": [
-      8.4,
-      8.4,
-      8.4,
-      8.4
+      15,
+      15,
+      15,
+      15
+    ],
+    "staticSchema": [
+      {
+        "name": "pageNumber",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 286
+        },
+        "width": 180,
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSans",
+        "alignment": "center",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "content": "Page {currentPage} of {totalPages}",
+        "readOnly": true
+      }
     ]
   },
   "schemas": [
     [
       {
-        "name": "hospitalName",
-        "type": "text",
-        "position": {
-          "x": 15,
-          "y": 15
-        },
-        "width": 120,
-        "height": 9,
-        "fontSize": 14,
-        "alignment": "left",
-        "lineHeight": 1.18,
-        "characterSpacing": 0,
-        "fontColor": "#111827"
-      },
-      {
         "name": "reportLabel",
         "type": "text",
         "position": {
-          "x": 140,
-          "y": 16
+          "x": 15,
+          "y": 55
         },
-        "width": 55,
-        "height": 7,
-        "fontSize": 9,
-        "alignment": "right",
-        "lineHeight": 1.18,
+        "width": 110,
+        "height": 8,
+        "fontSize": 16,
+        "fontName": "SourceSansBold",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#6B7280"
+        "fontColor": "#111827",
+        "content": ""
       },
       {
         "name": "month",
         "type": "text",
         "position": {
-          "x": 140,
-          "y": 25
+          "x": 115,
+          "y": 56
         },
-        "width": 55,
-        "height": 8,
-        "fontSize": 9,
+        "width": 80,
+        "height": 5,
+        "fontSize": 9.5,
+        "fontName": "SourceSansSemibold",
         "alignment": "right",
-        "lineHeight": 1.18,
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#111827"
+        "fontColor": "#111827",
+        "content": ""
       },
       {
         "name": "tableHeader",
         "type": "text",
         "position": {
+          "x": 16.5,
+          "y": 70
+        },
+        "width": 90,
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "content": ""
+      },
+      {
+        "name": "netHeader",
+        "type": "text",
+        "position": {
+          "x": 133.5,
+          "y": 70
+        },
+        "width": 60,
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "alignment": "right",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "content": ""
+      },
+      {
+        "name": "tableHeadRule",
+        "type": "line",
+        "position": {
           "x": 15,
-          "y": 44
+          "y": 75
         },
         "width": 180,
-        "height": 7,
-        "fontSize": 9,
-        "alignment": "left",
-        "lineHeight": 1.18,
-        "characterSpacing": 0,
-        "fontColor": "#111827"
+        "height": 0.176,
+        "color": "#9CA3AF",
+        "readOnly": true,
+        "content": ""
       },
       {
         "name": "rows",
         "type": "text",
         "position": {
-          "x": 15,
-          "y": 54
+          "x": 16.5,
+          "y": 76
         },
-        "width": 180,
-        "height": 180,
-        "fontSize": 8,
+        "width": 132,
+        "height": 155,
+        "fontSize": 9,
+        "fontName": "SourceSans",
         "alignment": "left",
-        "lineHeight": 1.18,
+        "verticalAlignment": "top",
+        "lineHeight": 1.5747039556563365,
         "characterSpacing": 0,
-        "fontColor": "#111827"
+        "fontColor": "#111827",
+        "content": ""
+      },
+      {
+        "name": "rowAmounts",
+        "type": "text",
+        "position": {
+          "x": 148.5,
+          "y": 76
+        },
+        "width": 45,
+        "height": 155,
+        "fontSize": 9,
+        "fontName": "SourceSans",
+        "alignment": "right",
+        "verticalAlignment": "top",
+        "lineHeight": 1.5747039556563365,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "content": ""
       },
       {
         "name": "totals",
         "type": "text",
         "position": {
-          "x": 15,
-          "y": 240
+          "x": 45,
+          "y": 234
         },
-        "width": 180,
-        "height": 10,
-        "fontSize": 10,
+        "width": 150,
+        "height": 5,
+        "fontSize": 9.5,
+        "fontName": "SourceSansSemibold",
         "alignment": "right",
-        "lineHeight": 1.18,
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#111827"
+        "fontColor": "#111827",
+        "content": ""
+      },
+      {
+        "name": "signatureLine",
+        "type": "line",
+        "position": {
+          "x": 135,
+          "y": 262
+        },
+        "width": 60,
+        "height": 0.176,
+        "color": "#9CA3AF",
+        "readOnly": true,
+        "content": ""
       },
       {
         "name": "signature",
         "type": "text",
         "position": {
-          "x": 145,
-          "y": 272
+          "x": 135,
+          "y": 263.5
         },
-        "width": 50,
-        "height": 7,
+        "width": 60,
+        "height": 4,
         "fontSize": 8,
-        "alignment": "center",
-        "lineHeight": 1.18,
+        "fontName": "SourceSans",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#111827"
+        "fontColor": "#6B7280",
+        "content": ""
       }
     ]
   ],
   "sampledata": [
     {
-      "hospitalName": "Bismi Complex Hospital",
-      "hospitalAddress": "Main Road, Pakistan",
-      "hospitalPhone": "+92 300 0000000",
-      "reportLabel": "PAYROLL SUMMARY",
+      "reportLabel": "Payroll summary",
       "month": "November 2026",
-      "tableHeader": "STAFF / EARNINGS / DEDUCTIONS / NET",
-      "rows": "Fatima Zahra ........ Rs 50,000 / Rs 3,500 / Rs 46,500\nAhmed Raza .......... Rs 42,000 / Rs 2,000 / Rs 40,000\nSana Iqbal .......... Rs 38,000 / Rs 1,800 / Rs 36,200",
-      "totals": "Gross Rs 130,000 · Deductions Rs 7,300 · Net Rs 122,700",
+      "tableHeader": "STAFF",
+      "netHeader": "NET",
+      "rows": "Fatima Zahra\nAhmed Raza\nSana Iqbal",
+      "rowAmounts": "Rs. 46,500.00\nRs. 40,000.00\nRs. 36,200.00",
+      "totals": "Total Rs. 122,700.00",
       "signature": "Finance officer"
     }
   ]
