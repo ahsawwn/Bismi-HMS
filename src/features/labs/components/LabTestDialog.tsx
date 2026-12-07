@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { Button } from "@/shared/components/ui/button";
-import { Checkbox } from "@/shared/components/ui/checkbox";
 import {
   Dialog,
   DialogBody,
@@ -19,14 +18,12 @@ import {
 } from "@/shared/components/ui/dialog";
 import { FormErrorBanner } from "@/shared/components/ui/form";
 import { useDirtyGuard } from "@/shared/hooks/useDirtyGuard";
-import { Label } from "@/shared/components/ui/label";
 import { useCreateLabTest, useUpdateLabTest } from "../hooks/useLabs";
 import { emptyTestForm, formToPayload, testToForm } from "../lib/lab-test-form";
 import { updateLabTestSchema, type LabTest, type UpdateLabTestInput } from "../schemas/labSchema";
 import { BasicTestFields } from "./test-editor/BasicTestFields";
-import { FormulaField } from "./test-editor/FormulaField";
-import { RangesEditor } from "./test-editor/RangesEditor";
-import { ResultTypeField } from "./test-editor/ResultTypeField";
+import { RangesSection } from "./test-editor/RangesSection";
+import { TestTypePanel } from "./test-editor/TestTypePanel";
 
 export function LabTestDialog({
   test,
@@ -40,6 +37,7 @@ export function LabTestDialog({
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlledOpen ?? internalOpen;
   const [calculated, setCalculated] = useState(false);
+  const [showRanges, setShowRanges] = useState(false);
   const { user } = useAuth();
   const canSetPrice = user?.role === "admin";
   const create = useCreateLabTest();
@@ -53,7 +51,15 @@ export function LabTestDialog({
     if (!open) return;
     form.reset(test ? testToForm(test) : emptyTestForm);
     setCalculated(Boolean(test?.formula));
+    setShowRanges(Boolean(test));
   }, [open, test, form]);
+  const results = test?.resultCount ?? 0;
+  const codeLock = results > 0
+    ? `${results} results already use this code, and formulas read it. The code can no longer change.`
+    : null;
+  const typeLock = results > 0
+    ? `Locked: ${results} existing results were recorded as this type.`
+    : null;
 
   function handleOpenChange(next: boolean) {
     if (controlledOnOpenChange) controlledOnOpenChange(next);
@@ -99,7 +105,7 @@ export function LabTestDialog({
             </Button>
           </DialogTrigger>
         )}
-        <DialogContent size="complex" {...guard.contentProps}>
+        <DialogContent size="wizard" {...guard.contentProps}>
           <DialogHeader>
             <DialogTitle>{test ? "Edit lab test" : "Add lab test"}</DialogTitle>
             <DialogDescription>
@@ -111,32 +117,23 @@ export function LabTestDialog({
           <form onSubmit={onSubmit}>
             <DialogBody className="space-y-5">
               <FormErrorBanner mutation={[create, update]} />
-              <BasicTestFields form={form} canSetPrice={canSetPrice} />
-              <Controller
-                control={form.control}
-                name="resultType"
-                render={({ field }) => <ResultTypeField value={field.value} onChange={field.onChange} />}
-              />
-              {resultType === "numeric" && (
-                <FormulaField
+              <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+                <BasicTestFields form={form} canSetPrice={canSetPrice} codeLock={codeLock} />
+                <TestTypePanel
+                  form={form}
                   calculated={calculated}
                   onCalculatedChange={setCalculated}
-                  formula={form.watch("formula")}
-                  onFormulaChange={(value) => form.setValue("formula", value || null)}
-                  ownCode={form.watch("code")}
+                  typeLock={typeLock}
+                  showActive={Boolean(test)}
                 />
-              )}
-              <RangesEditor control={form.control} numeric={resultType === "numeric"} />
-              {test && (
-                <div className="flex items-center gap-2">
-                  <Checkbox
-                    id="lab-active"
-                    checked={form.watch("active")}
-                    onCheckedChange={(checked) => form.setValue("active", checked === true)}
-                  />
-                  <Label htmlFor="lab-active">Available for new orders</Label>
-                </div>
-              )}
+              </div>
+              <RangesSection
+                control={form.control}
+                numeric={resultType === "numeric"}
+                open={showRanges}
+                onToggle={() => setShowRanges((v) => !v)}
+                title={test ? "Reference ranges" : "Add reference ranges now?"}
+              />
             </DialogBody>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={guard.requestClose}>

@@ -14,6 +14,7 @@ pub mod income_repo;
 pub mod invoice_sequence_repo;
 pub mod ipd_repo;
 pub mod iv_repo;
+pub mod lab_catalog_repo;
 pub mod lab_repo;
 pub mod notification_queue_repo;
 pub mod nursing_orders_repo;

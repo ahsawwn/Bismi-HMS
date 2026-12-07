@@ -34,7 +34,7 @@ export function FormulaField({
           checked={calculated}
           onCheckedChange={(checked) => onCalculatedChange(checked === true)}
         />
-        <Label htmlFor="lab-calculated">Calculated from other tests</Label>
+        <Label htmlFor="lab-calculated">This is a calculated test</Label>
       </div>
       {calculated && (
         <>

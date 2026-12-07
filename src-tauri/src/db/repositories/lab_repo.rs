@@ -8,7 +8,10 @@ use crate::models::lab::{
 };
 
 const TEST_COLUMNS: &str = "id, name, category, sample_type, price_paise, reference_range, \
-     unit, active, created_at, code, formula, result_type";
+     unit, active, created_at, code, formula, result_type, \
+     (SELECT COUNT(*) FROM lab_order_items u WHERE u.lab_test_id = lab_tests.id), \
+     (SELECT COUNT(*) FROM lab_order_items u WHERE u.lab_test_id = lab_tests.id \
+        AND TRIM(COALESCE(u.result_value, '')) <> '')";
 
 fn map_test(row: &Row<'_>) -> rusqlite::Result<LabTest> {
     Ok(LabTest {
@@ -24,6 +27,8 @@ fn map_test(row: &Row<'_>) -> rusqlite::Result<LabTest> {
         code: row.get(9)?,
         formula: row.get(10)?,
         result_type: row.get(11)?,
+        order_count: row.get(12)?,
+        result_count: row.get(13)?,
         ranges: Vec::new(),
     })
 }

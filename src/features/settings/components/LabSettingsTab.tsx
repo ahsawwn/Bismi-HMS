@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
-import { ArrowUpRight, FlaskConical } from "lucide-react";
+import { ArrowUpRight, FlaskConical, Sparkles } from "lucide-react";
+
+import { SeedTestsButton } from "@/features/labs/components/catalog/SeedTestsButton";
 
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/ui/card";
@@ -17,12 +19,28 @@ export function LabSettingsTab() {
             <CardTitle className="flex items-center gap-2">
               <FlaskConical className="size-4" aria-hidden="true" /> Test catalog
             </CardTitle>
-            <CardDescription>Add tests, edit reference ranges and keep prices current.</CardDescription>
+            <CardDescription>
+              Browse tests by category, edit reference ranges and formulas, and update prices in bulk.
+            </CardDescription>
           </CardHeader>
           <CardContent>
             <Button asChild variant="outline">
               <Link to="/labs/tests">Open test catalog <ArrowUpRight /></Link>
             </Button>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Sparkles className="size-4" aria-hidden="true" /> Common tests
+            </CardTitle>
+            <CardDescription>
+              For a new hospital: CBC, LFT, RFT, Lipid, TFT, Diabetes, Urine Complete, Dengue and Typhoid.
+              Existing tests are never duplicated.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <SeedTestsButton />
           </CardContent>
         </Card>
       </div>

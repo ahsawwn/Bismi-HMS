@@ -82,7 +82,43 @@ export const RANGE_PRESETS: { label: string; range: LabReferenceRange }[] = [
   { label: "Adult male", range: { ...blankRange, gender: "male", ageMinMonths: 216 } },
   { label: "Adult female", range: { ...blankRange, gender: "female", ageMinMonths: 216 } },
   { label: "Child (0-12y)", range: { ...blankRange, ageMinMonths: 0, ageMaxMonths: 144 } },
+  { label: "Neonate", range: { ...blankRange, ageMinMonths: 0, ageMaxMonths: 1 } },
 ];
+
+/** Full update payload for one test with some fields changed. */
+export function testUpdatePayload(
+  test: LabTest,
+  patch: Partial<UpdateLabTestInput>,
+  canSetPrice: boolean,
+): UpdateLabTestInput {
+  const values = { ...testToForm(test), ...patch };
+  return { ...formToPayload(values, Boolean(values.formula), canSetPrice), active: values.active };
+}
+
+/** Client-side formula check: known codes, not itself, arithmetic only, balanced brackets. */
+export function checkFormula(
+  formula: string | null | undefined,
+  knownCodes: Set<string>,
+  ownCode: string | null | undefined,
+): string | null {
+  const text = formula?.trim() ?? "";
+  if (!text) return "Enter a formula";
+  const deps = parseDependencies(text);
+  if (deps.length === 0) return "Reference at least one test as {{CODE}}";
+  const self = ownCode?.trim().toUpperCase();
+  for (const dep of deps) {
+    if (dep === self) return "A formula cannot reference its own test";
+    if (!knownCodes.has(dep)) return `Unknown dependency: ${dep}`;
+  }
+  const bare = text.replace(/\{\{\s*[A-Za-z0-9_-]+\s*\}\}/g, "1");
+  if (!/^[\d.\s+\-*/()]+$/.test(bare)) return "Only numbers, + − × ÷ and brackets are allowed";
+  let depth = 0;
+  for (const char of bare) {
+    depth += char === "(" ? 1 : char === ")" ? -1 : 0;
+    if (depth < 0) return "Brackets do not match";
+  }
+  return depth === 0 ? null : "Brackets do not match";
+}
 
 export const newRange = (): LabReferenceRange => ({ ...blankRange });
 

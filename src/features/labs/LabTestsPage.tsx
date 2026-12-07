@@ -1,30 +1,32 @@
 import { useAuthStatus } from "@/features/auth/hooks/useAuth";
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
-import { LabTestDialog } from "./components/LabTestDialog";
-import { LabTestsPanel } from "./components/LabTestsPanel";
-import { useLabTests } from "./hooks/useLabs";
 import { PageContainer } from "@/shared/components/layout/PageContainer";
+import { LabTestDialog } from "./components/LabTestDialog";
+import { LabTestsCatalog } from "./components/catalog/LabTestsCatalog";
+import { SeedTestsButton } from "./components/catalog/SeedTestsButton";
 
 export default function LabTestsPage() {
-  const tests = useLabTests();
   const auth = useAuthStatus();
   const { canViewBilling } = usePermissions();
-  const canManage = auth.data?.currentUser?.role === "admin" || auth.data?.currentUser?.role === "lab";
+  const role = auth.data?.currentUser?.role;
+  const isAdmin = role === "admin";
+  const canManage = isAdmin || role === "lab";
+  const actions = canManage ? (
+    <div className="flex flex-wrap gap-2">
+      {isAdmin && <SeedTestsButton />}
+      <LabTestDialog />
+    </div>
+  ) : undefined;
 
   return (
     <PageContainer max="wide">
       <PageHeader
         title="Test catalog"
-        description="Add tests, set reference ranges, and update results or pricing in one place."
-        action={canManage ? <LabTestDialog /> : undefined}
+        description="Tests, reference ranges, formulas and prices — pick a test to see and edit it."
+        action={actions}
       />
-      <LabTestsPanel
-        tests={tests}
-        canManage={canManage}
-        canViewBilling={canViewBilling}
-        showAddButton={false}
-      />
+      <LabTestsCatalog canManage={canManage} isAdmin={isAdmin} showPrice={canViewBilling} emptyAction={actions} />
     </PageContainer>
   );
 }

@@ -15,6 +15,7 @@ use crate::models::lab::{
 use crate::models::user::{Role, SessionUser};
 use crate::models::visit::CreateVisitCharge;
 use crate::services::events::EventBus;
+pub use crate::services::lab_catalog::{bulk_update as bulk_update_tests, delete_test, seed_common};
 pub use crate::services::lab_history::get_lab_history_for_report;
 use crate::services::lab_test_rules::{self, TestDefinition};
 use crate::services::{audit_service, doctor_scope, lab_notifications, lab_ranges, visit_service};
@@ -241,6 +242,7 @@ pub fn update_test(db_path: &Path, id: i64, input: UpdateLabTest) -> Result<LabT
             &input.ranges,
         ),
     )?;
+    crate::services::lab_catalog::check_update(&transaction, id, &input)?;
     let test = lab_repo::update_test(&transaction, id, &input)?;
     lab_ranges::replace_ranges(&transaction, test.id, &input.ranges)?;
     let test = lab_test_rules::with_ranges(&transaction, test)?;
@@ -349,8 +351,13 @@ fn validate_profile(name: &str, test_ids: &[i64], price_paise: i64) -> Result<()
             "profile name must be 1-100 characters".into(),
         ));
     }
-    if test_ids.is_empty() {
-        return Err(AppError::Validation("select at least one test".into()));
+    let mut unique = test_ids.to_vec();
+    unique.sort_unstable();
+    unique.dedup();
+    if unique.len() < 2 {
+        return Err(AppError::Validation(
+            "a profile needs at least two different tests".into(),
+        ));
     }
     if test_ids.len() > 100 {
         return Err(AppError::Validation("at most 100 tests per profile".into()));
@@ -454,7 +461,7 @@ pub fn get_order(db_path: &Path, id: i64) -> Result<LabOrder, AppError> {
 }
 
 /// Creates an order with unpaid `lab` charges. A profile with a bundle price
-/// gets one "Profile: {name}" charge and its member items carry no charge of
+/// gets one "{name} (Profile)" charge and its member items carry no charge of
 /// their own (refusing one member never voids the bundle). A profile priced 0
 /// falls back to one charge per test. A test already covered by an earlier
 /// profile is never charged twice. Individually ordered tests keep their own
@@ -495,7 +502,7 @@ pub(crate) fn create_order_in(
         let bundle_price = profile.price_paise.unwrap_or(0);
         let bundled = bundle_price > 0;
         if bundled {
-            let description = format!("Profile: {}", profile.name);
+            let description = profile_charge_description(connection, &profile.name, &member_ids, bundle_price)?;
             add_lab_charge(connection, input.visit_id, description, bundle_price)?;
         }
         for test_id in member_ids {
@@ -535,6 +542,30 @@ pub(crate) fn create_order_in(
         return Err(AppError::Validation("at most 100 tests per order".into()));
     }
     lab_repo::create_order(connection, &input, &items)
+}
+
+/// "Iron Studies (Profile) · individual total Rs 2,300.00" — the individual
+/// total only when it differs from the bundle price.
+fn profile_charge_description(
+    connection: &Connection,
+    name: &str,
+    member_ids: &[i64],
+    bundle_price: i64,
+) -> Result<String, AppError> {
+    let mut individual = 0;
+    for id in member_ids {
+        if let Some(test) = lab_repo::find_test(connection, *id)? {
+            individual += test.price_paise.unwrap_or(0);
+        }
+    }
+    Ok(if individual > 0 && individual != bundle_price {
+        format!(
+            "{name} (Profile) · individual total {}",
+            crate::reports::pdf::format_pkr(individual)
+        )
+    } else {
+        format!("{name} (Profile)")
+    })
 }
 
 fn add_lab_charge(
@@ -812,6 +843,21 @@ mod tests {
 
     fn actor(role: Role) -> SessionUser {
         SessionUser::test(role, None)
+    }
+
+    /// Profiles need two tests; this is the filler member.
+    fn second_test(path: &Path) -> i64 {
+        let conn = db::open(path).expect("connection");
+        let existing = lab_repo::list_tests(&conn, false)
+            .expect("tests")
+            .into_iter()
+            .find(|t| t.name == "ESR");
+        match existing {
+            Some(test) => test.id,
+            None => create_test(path, CreateLabTest { name: "ESR".into(), ..Default::default() })
+                .expect("second test")
+                .id,
+        }
     }
 
     fn seed_visit(path: &Path) -> i64 {
@@ -1572,7 +1618,7 @@ mod tests {
                 description: None,
                 category: None,
                 sample_type: None,
-                test_ids: vec![test.id],
+                test_ids: vec![test.id, second_test(&path)],
                 code: None,
                 price_paise: 0,
             },
@@ -1715,7 +1761,7 @@ mod tests {
                 description: None,
                 category: None,
                 sample_type: None,
-                test_ids: vec![test.id],
+                test_ids: vec![test.id, second_test(&path)],
                 code: None,
                 price_paise: 0,
             },
@@ -1751,7 +1797,7 @@ mod tests {
                 description: None,
                 category: None,
                 sample_type: None,
-                test_ids: vec![test.id],
+                test_ids: vec![test.id, second_test(&path)],
                 code: None,
                 price_paise: 0,
             },
@@ -1781,7 +1827,7 @@ mod tests {
                 description: None,
                 category: None,
                 sample_type: None,
-                test_ids: vec![test.id],
+                test_ids: vec![test.id, second_test(&path)],
                 code: None,
                 price_paise: 0,
             },
@@ -1797,7 +1843,7 @@ mod tests {
                 description: None,
                 category: None,
                 sample_type: None,
-                test_ids: vec![9_999],
+                test_ids: vec![9_999, second_test(&path)],
                 code: None,
                 price_paise: 0,
             },
@@ -1805,6 +1851,9 @@ mod tests {
         )
         .expect_err("unknown tests must be rejected");
         assert_eq!(error.code(), "NOT_FOUND");
+        let esr = second_test(&path);
+        crate::db::repositories::lab_catalog_repo::set_active(&db::open(&path).expect("conn"), esr, false)
+            .expect("deactivate filler");
 
         let visit_id = seed_visit(&path);
         let error = create_order(
@@ -1818,6 +1867,116 @@ mod tests {
         )
         .expect_err("a profile with no active tests must not be orderable");
         assert_eq!(error.code(), "VALIDATION_ERROR");
+        std::fs::remove_file(path).ok();
+    }
+
+    fn range(gender: &str, min: f64, max: f64) -> crate::models::lab::LabReferenceRange {
+        crate::models::lab::LabReferenceRange {
+            id: 0,
+            lab_test_id: 0,
+            gender: Some(gender.into()),
+            age_min_months: Some(216),
+            age_max_months: None,
+            min_value: Some(min),
+            max_value: Some(max),
+            text_range: None,
+            unit: Some("ng/mL".into()),
+            notes: None,
+            sort_order: 0,
+        }
+    }
+
+    /// Acceptance walk-through: FERR + TIBC + calculated TSAT, ordered as the
+    /// "Iron Studies" profile for one bundle charge.
+    #[test]
+    fn iron_studies_profile_bills_once_and_computes_saturation() {
+        let path = test_db_path();
+        let visit_id = seed_visit(&path);
+        db::open(&path)
+            .expect("connection")
+            .execute("UPDATE patients SET gender = 'male', age_years = 40", [])
+            .expect("male adult");
+        let admin = actor(Role::Admin);
+        let numeric = |name: &str, code: &str, price: i64, formula: Option<&str>, ranges| {
+            create_test(
+                &path,
+                CreateLabTest {
+                    name: name.into(),
+                    category: Some("Biochemistry".into()),
+                    sample_type: Some("Blood".into()),
+                    price_paise: price,
+                    code: Some(code.into()),
+                    formula: formula.map(Into::into),
+                    result_type: "numeric".into(),
+                    ranges,
+                    ..Default::default()
+                },
+            )
+            .expect("test")
+        };
+        let ferr = numeric(
+            "Serum Ferritin",
+            "FERR",
+            150_000,
+            None,
+            vec![range("male", 20.0, 250.0), range("female", 15.0, 150.0)],
+        );
+        let tibc = numeric("TIBC", "TIBC", 80_000, None, Vec::new());
+        let tsat = numeric("Transferrin Saturation", "TSAT", 0, Some("({{FERR}} / {{TIBC}}) * 100"), Vec::new());
+        let profile = create_profile_for(
+            &path,
+            CreateLabProfile {
+                name: "Iron Studies".into(),
+                code: Some("IRON".into()),
+                description: None,
+                category: None,
+                sample_type: None,
+                test_ids: vec![ferr.id, tibc.id, tsat.id],
+                price_paise: 180_000,
+            },
+            &admin,
+        )
+        .expect("profile");
+        let order = create_order(
+            &path,
+            CreateLabOrder {
+                visit_id,
+                test_ids: Vec::new(),
+                profile_ids: vec![profile.id],
+                notes: None,
+            },
+        )
+        .expect("order");
+        assert_eq!(order.items.len(), 3);
+        let conn = db::open(&path).expect("connection");
+        let charges: Vec<(String, i64)> = conn
+            .prepare("SELECT description, amount_paise FROM visit_charges WHERE visit_id = ?1")
+            .expect("prepare")
+            .query_map([visit_id], |row| Ok((row.get(0)?, row.get(1)?)))
+            .expect("query")
+            .collect::<Result<_, _>>()
+            .expect("rows");
+        assert_eq!(
+            charges,
+            vec![("Iron Studies (Profile) · individual total Rs 2,300.00".to_string(), 180_000)]
+        );
+
+        let item = |test_id: i64| order.items.iter().find(|i| i.lab_test_id == test_id).expect("item").id;
+        let value = |v: &str| RecordLabResult { result_value: Some(v.into()), result_notes: None };
+        let ferr_item = record_result(&path, item(ferr.id), value("180")).expect("ferritin");
+        let male = ferr_item.reference_range.expect("resolved range");
+        assert_eq!((male.min_value, male.max_value), (Some(20.0), Some(250.0)));
+        record_result(&path, item(tibc.id), value("300")).expect("tibc");
+        let refused = record_result(&path, item(tsat.id), value("99")).expect_err("calculated");
+        assert_eq!(refused.code(), "LAB_AUTO_COMPUTED");
+        let tsat_value: String = conn
+            .query_row(
+                "SELECT result_value FROM lab_order_items WHERE id = ?1",
+                [item(tsat.id)],
+                |row| row.get(0),
+            )
+            .expect("tsat");
+        assert_eq!(tsat_value.parse::<f64>().expect("number"), 60.0);
         std::fs::remove_file(path).ok();
     }
 }

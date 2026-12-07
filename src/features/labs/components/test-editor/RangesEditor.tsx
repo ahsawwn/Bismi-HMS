@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { RANGE_PRESETS, monthsToYears, newRange, numberOrNull, yearsToMonths } from "../../lib/lab-test-form";
 import { RANGE_GENDERS, type UpdateLabTestInput } from "../../schemas/labSchema";
 
-type RangeField = "ageMinMonths" | "ageMaxMonths" | "minValue" | "maxValue" | "textRange" | "unit";
+type RangeField = "ageMinMonths" | "ageMaxMonths" | "minValue" | "maxValue" | "textRange" | "unit" | "notes";
 
 const trimOrNull = (raw: string) => raw.trim() || null;
 
@@ -61,7 +61,7 @@ export function RangesEditor({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Label>Reference ranges</Label>
+        <Label>{fields.length > 0 ? `Reference ranges (${fields.length})` : "Reference ranges"}</Label>
         <div className="flex flex-wrap gap-1.5">
           {RANGE_PRESETS.map((preset) => (
             <Button
@@ -81,13 +81,17 @@ export function RangesEditor({
       </div>
       {fields.length === 0 ? (
         <p className="text-sm text-muted-foreground">
-          No structured ranges. The free-text reference range is shown instead.
+          No structured ranges yet. Add one with a preset, or the free-text reference range is printed.
         </p>
       ) : (
         <div className="space-y-2">
-          <p className="text-xs text-muted-foreground">Ages in years; leave blank for any.</p>
+          <div className="hidden grid-cols-8 gap-2 px-1 text-xs font-medium text-muted-foreground sm:grid">
+            <span>Gender</span><span>Age from (y)</span><span>Age to (y)</span>
+            <span className="col-span-2">{numeric ? "Min – Max" : "Accepted values"}</span>
+            <span>Unit</span><span>Notes</span><span className="sr-only">Remove</span>
+          </div>
           {fields.map((row, index) => (
-            <div key={row.id} className="grid grid-cols-2 items-center gap-2 sm:grid-cols-7">
+            <div key={row.id} className="grid grid-cols-2 items-center gap-2 rounded-md sm:grid-cols-8">
               <Controller
                 control={control}
                 name={`ranges.${index}.gender`}
@@ -123,6 +127,7 @@ export function RangesEditor({
                 </div>
               )}
               <Cell control={control} index={index} field="unit" placeholder="Unit" />
+              <Cell control={control} index={index} field="notes" placeholder="Notes" />
               <Button type="button" size="icon" variant="ghost" aria-label="Remove range" onClick={() => remove(index)}>
                 <Trash2 />
               </Button>
