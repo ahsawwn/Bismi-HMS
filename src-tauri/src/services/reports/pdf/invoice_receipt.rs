@@ -261,7 +261,7 @@ fn profile_lines(
 /// Keep the date short enough for the right column of a compact 80mm row.
 fn display_invoice_date(value: &str) -> String {
     NaiveDateTime::parse_from_str(value, "%Y-%m-%d %H:%M:%S")
-        .map(|date| date.format("%d %b %Y").to_string())
+        .map(|date| date.format("%d-%b-%Y").to_string())
         .unwrap_or_else(|_| value.to_owned())
 }
 

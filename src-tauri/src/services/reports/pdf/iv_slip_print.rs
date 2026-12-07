@@ -47,7 +47,7 @@ pub(super) fn rate_line(item: &IvSlipItem) -> Option<String> {
 
 pub fn build(slip: &IvSlip) -> ThermalDoc {
     let mut doc = ThermalDoc::new(THERMAL_WIDTH_MM);
-    doc.draw_centered(&slip.hospital_name, FONT_SMALL, false);
+    doc.draw_hospital_name(&slip.hospital_name);
     doc.draw_centered(TITLE, 10.0, true);
     doc.draw_dashed_divider();
     doc.draw_paragraph(&meta_line(slip), FONT_BODY);

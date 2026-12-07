@@ -173,7 +173,7 @@ fn build(connection: &Connection, visit_id: i64) -> Result<ThermalDoc, AppError>
 
 pub(crate) fn display_date(value: &str) -> String {
     NaiveDate::parse_from_str(value, "%Y-%m-%d")
-        .map(|date| date.format("%d %b %Y").to_string())
+        .map(|date| date.format("%d-%b-%Y").to_string())
         .unwrap_or_else(|_| value.to_owned())
 }
 
@@ -184,11 +184,11 @@ pub(crate) fn display_time(value: Option<&str>) -> String {
     if let Ok(parsed) = value.parse::<DateTime<Utc>>() {
         return parsed
             .with_timezone(&chrono::Local)
-            .format("%I:%M %p")
+            .format("%H:%M")
             .to_string();
     }
     if let Ok(parsed) = NaiveDateTime::parse_from_str(value, "%Y-%m-%d %H:%M:%S") {
-        return parsed.format("%I:%M %p").to_string();
+        return parsed.format("%H:%M").to_string();
     }
     value.to_owned()
 }

@@ -104,3 +104,12 @@ fn signature_prints_name_and_role() {
     assert!(text.iter().any(|t| t == "PMDC 12345-P"));
     assert!(text.iter().any(|t| t == "Verified by"));
 }
+
+#[test]
+fn every_signature_prints_even_when_they_wrap() {
+    let mut pdf = PdfReport::new("Three").expect("document");
+    pdf.signatures(&[("", "Surgeon"), ("", "Anaesthetist"), ("", "Nurse")]);
+    for role in ["Surgeon", "Anaesthetist", "Nurse"] {
+        assert!(pdf.captured_text().iter().any(|t| t == role), "{role}");
+    }
+}

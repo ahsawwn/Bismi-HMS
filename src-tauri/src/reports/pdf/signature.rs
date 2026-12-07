@@ -8,6 +8,8 @@ use super::PdfReport;
 
 const BLOCK_GAP: f32 = 10.0;
 const BLOCK_HEIGHT: f32 = 10.0;
+/// Blocks may narrow to this so three signatures share one row.
+const MIN_WIDTH: f32 = 45.0;
 
 impl PdfReport {
     /// One signature: a 0.5 pt line, the name (Semibold 9.5) and the role or
@@ -16,19 +18,35 @@ impl PdfReport {
         self.signatures(&[(name, role)]);
     }
 
-    /// Several signatures side by side; the last one sits at the right margin.
+    /// Several signatures side by side, the last at the right margin. More than
+    /// fit across wrap onto further rows; every block is printed.
     pub fn signatures(&mut self, blocks: &[(&str, &str)]) {
         if blocks.is_empty() {
             return;
         }
-        self.ensure_space(SIGNATURE_GAP + BLOCK_HEIGHT);
+        let room = self.content_width + BLOCK_GAP;
+        let shared = room / blocks.len() as f32 - BLOCK_GAP;
+        let (width, per_row) = if shared >= SIGNATURE_WIDTH || blocks.len() == 1 {
+            (SIGNATURE_WIDTH, blocks.len())
+        } else if shared >= MIN_WIDTH {
+            (shared, blocks.len())
+        } else {
+            (SIGNATURE_WIDTH, ((room / (SIGNATURE_WIDTH + BLOCK_GAP)).floor() as usize).max(1))
+        };
+        let rows = blocks.len().div_ceil(per_row);
+        self.ensure_space(rows as f32 * (SIGNATURE_GAP + BLOCK_HEIGHT));
+        for row in blocks.chunks(per_row) {
+            self.signature_row(row, width);
+        }
+    }
+
+    fn signature_row(&mut self, blocks: &[(&str, &str)], width: f32) {
         self.y.0 -= SIGNATURE_GAP;
         let line_y = self.y.0;
         let right = self.margin + self.content_width;
-        let per_row = ((self.content_width + BLOCK_GAP) / (SIGNATURE_WIDTH + BLOCK_GAP)).floor().max(1.0) as usize;
-        for (index, (name, role)) in blocks.iter().rev().take(per_row).enumerate() {
-            let x = right - SIGNATURE_WIDTH - index as f32 * (SIGNATURE_WIDTH + BLOCK_GAP);
-            self.hairline(x, x + SIGNATURE_WIDTH, line_y, RULE, HAIRLINE_PT);
+        for (index, (name, role)) in blocks.iter().rev().enumerate() {
+            let x = right - width - index as f32 * (width + BLOCK_GAP);
+            self.hairline(x, x + width, line_y, RULE, HAIRLINE_PT);
             let mut top = line_y - 1.5;
             let name = display(name);
             if !name.trim().is_empty() {

@@ -4,9 +4,9 @@
     "height": 100,
     "padding": [
       3,
+      6,
       3,
-      3,
-      3
+      6
     ]
   },
   "schemas": [
@@ -15,10 +15,10 @@
         "name": "hospitalName",
         "type": "text",
         "position": {
-          "x": 4,
+          "x": 6,
           "y": 3
         },
-        "width": 72,
+        "width": 68,
         "height": 4,
         "fontSize": 8,
         "fontName": "SourceSans",
@@ -33,10 +33,10 @@
         "name": "title",
         "type": "text",
         "position": {
-          "x": 4,
+          "x": 6,
           "y": 7.5
         },
-        "width": 72,
+        "width": 68,
         "height": 5,
         "fontSize": 10,
         "fontName": "SourceSansSemibold",
@@ -52,10 +52,10 @@
         "name": "divider1",
         "type": "text",
         "position": {
-          "x": 4,
+          "x": 6,
           "y": 13
         },
-        "width": 72,
+        "width": 68,
         "height": 3,
         "fontSize": 7,
         "fontName": "SourceSans",
@@ -64,17 +64,17 @@
         "lineHeight": 1.15,
         "characterSpacing": 0,
         "fontColor": "#9CA3AF",
-        "content": "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+        "content": "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
         "readOnly": true
       },
       {
         "name": "meta",
         "type": "text",
         "position": {
-          "x": 4,
+          "x": 6,
           "y": 16.5
         },
-        "width": 72,
+        "width": 68,
         "height": 4,
         "fontSize": 8,
         "fontName": "SourceSans",
@@ -89,10 +89,10 @@
         "name": "patient",
         "type": "text",
         "position": {
-          "x": 4,
+          "x": 6,
           "y": 20.5
         },
-        "width": 72,
+        "width": 68,
         "height": 5,
         "fontSize": 9,
         "fontName": "SourceSans",
@@ -112,10 +112,10 @@
         "name": "doctor",
         "type": "text",
         "position": {
-          "x": 4,
+          "x": 6,
           "y": 25.5
         },
-        "width": 72,
+        "width": 68,
         "height": 4,
         "fontSize": 8,
         "fontName": "SourceSans",
@@ -130,10 +130,10 @@
         "name": "divider2",
         "type": "text",
         "position": {
-          "x": 4,
+          "x": 6,
           "y": 30
         },
-        "width": 72,
+        "width": 68,
         "height": 3,
         "fontSize": 7,
         "fontName": "SourceSans",
@@ -142,17 +142,17 @@
         "lineHeight": 1.15,
         "characterSpacing": 0,
         "fontColor": "#9CA3AF",
-        "content": "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+        "content": "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
         "readOnly": true
       },
       {
         "name": "ivLabel",
         "type": "text",
         "position": {
-          "x": 4,
+          "x": 6,
           "y": 33.5
         },
-        "width": 72,
+        "width": 68,
         "height": 4,
         "fontSize": 8,
         "fontName": "SourceSansSemibold",
@@ -168,10 +168,10 @@
         "name": "ivItems",
         "type": "text",
         "position": {
-          "x": 4,
+          "x": 6,
           "y": 38
         },
-        "width": 72,
+        "width": 68,
         "height": 38,
         "fontSize": 8.5,
         "fontName": "SourceSans",
@@ -191,10 +191,10 @@
         "name": "divider3",
         "type": "text",
         "position": {
-          "x": 4,
+          "x": 6,
           "y": 77
         },
-        "width": 72,
+        "width": 68,
         "height": 3,
         "fontSize": 7,
         "fontName": "SourceSans",
@@ -203,17 +203,17 @@
         "lineHeight": 1.15,
         "characterSpacing": 0,
         "fontColor": "#9CA3AF",
-        "content": "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+        "content": "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
         "readOnly": true
       },
       {
         "name": "present",
         "type": "text",
         "position": {
-          "x": 4,
+          "x": 6,
           "y": 80.5
         },
-        "width": 72,
+        "width": 68,
         "height": 4,
         "fontSize": 7.5,
         "fontName": "SourceSansItalic",
@@ -229,10 +229,10 @@
         "name": "verification",
         "type": "text",
         "position": {
-          "x": 4,
+          "x": 6,
           "y": 84.5
         },
-        "width": 72,
+        "width": 68,
         "height": 4,
         "fontSize": 7.5,
         "fontName": "SourceSansSemibold",
@@ -247,10 +247,10 @@
         "name": "divider4",
         "type": "text",
         "position": {
-          "x": 4,
+          "x": 6,
           "y": 89
         },
-        "width": 72,
+        "width": 68,
         "height": 3,
         "fontSize": 7,
         "fontName": "SourceSans",
@@ -259,7 +259,7 @@
         "lineHeight": 1.15,
         "characterSpacing": 0,
         "fontColor": "#9CA3AF",
-        "content": "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+        "content": "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
         "readOnly": true
       }
     ]
@@ -267,7 +267,7 @@
   "sampledata": [
     {
       "hospitalName": "Bismi Complex Hospital",
-      "meta": "Token A-012 · 02 Dec 2026 · 10:30 AM",
+      "meta": "Token A-012 · 02-Dec-2026 · 10:30",
       "patient": "Muhammad Abdullah · 12345-1234567-1",
       "doctor": "Doctor: Dr. Ahmed Khan",
       "ivItems": "Fluid: Normal saline 0.9% (NS) 500 ml\nRate: 100 ml/hr · Duration: 4 hr\n    + KCl 10 mEq\n    + Vitamin C 500 mg\n\nFluid: Ringer lactate (RL) 1000 ml\nRate: 125 ml/hr · Duration: 8 hr",
