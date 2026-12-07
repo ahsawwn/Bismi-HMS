@@ -86,17 +86,17 @@
         "type": "text",
         "position": {
           "x": 15,
-          "y": 31
+          "y": 55
         },
         "width": 90,
         "height": 7,
-        "fontSize": 13,
-        "fontName": "SourceSansSemibold",
-        "content": "PATIENT STATEMENT",
+        "fontSize": 16,
+        "fontName": "SourceSansBold",
+        "content": "Patient statement",
         "alignment": "left",
         "verticalAlignment": "top",
         "lineHeight": 1.2,
-        "characterSpacing": 0.5,
+        "characterSpacing": 0,
         "fontColor": "#111827",
         "readOnly": true
       },
@@ -105,7 +105,7 @@
         "type": "text",
         "position": {
           "x": 95,
-          "y": 31
+          "y": 55
         },
         "width": 100,
         "height": 9,
@@ -123,7 +123,7 @@
         "type": "text",
         "position": {
           "x": 15,
-          "y": 42
+          "y": 66
         },
         "width": 20,
         "height": 4.5,
@@ -142,11 +142,11 @@
         "type": "text",
         "position": {
           "x": 36,
-          "y": 42
+          "y": 66
         },
         "width": 70,
         "height": 4.5,
-        "fontSize": 9,
+        "fontSize": 9.5,
         "fontName": "SourceSans",
         "content": "Muhammad Abdullah",
         "alignment": "left",
@@ -156,7 +156,7 @@
         "fontColor": "#111827",
         "dynamicFontSize": {
           "min": 6,
-          "max": 9,
+          "max": 9.5,
           "fit": "horizontal"
         }
       },
@@ -165,7 +165,7 @@
         "type": "text",
         "position": {
           "x": 15,
-          "y": 47
+          "y": 71
         },
         "width": 20,
         "height": 4.5,
@@ -184,11 +184,11 @@
         "type": "text",
         "position": {
           "x": 36,
-          "y": 47
+          "y": 71
         },
         "width": 70,
         "height": 4.5,
-        "fontSize": 9,
+        "fontSize": 9.5,
         "fontName": "SourceSans",
         "content": "12345-1234567-1",
         "alignment": "left",
@@ -198,7 +198,7 @@
         "fontColor": "#111827",
         "dynamicFontSize": {
           "min": 6,
-          "max": 9,
+          "max": 9.5,
           "fit": "horizontal"
         }
       },
@@ -207,7 +207,7 @@
         "type": "text",
         "position": {
           "x": 110,
-          "y": 42
+          "y": 66
         },
         "width": 20,
         "height": 4.5,
@@ -226,11 +226,11 @@
         "type": "text",
         "position": {
           "x": 131,
-          "y": 42
+          "y": 66
         },
         "width": 70,
         "height": 4.5,
-        "fontSize": 9,
+        "fontSize": 9.5,
         "fontName": "SourceSans",
         "content": "0300-1234567",
         "alignment": "left",
@@ -240,51 +240,16 @@
         "fontColor": "#111827",
         "dynamicFontSize": {
           "min": 6,
-          "max": 9,
+          "max": 9.5,
           "fit": "horizontal"
         }
-      },
-      {
-        "name": "dashedRule",
-        "type": "text",
-        "position": {
-          "x": 15,
-          "y": 55
-        },
-        "width": 180,
-        "height": 3,
-        "fontSize": 7,
-        "fontName": "SourceSans",
-        "content": "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
-        "alignment": "left",
-        "verticalAlignment": "top",
-        "lineHeight": 1.2,
-        "characterSpacing": 0,
-        "fontColor": "#9CA3AF",
-        "readOnly": true
-      },
-      {
-        "name": "summaryBox",
-        "type": "rectangle",
-        "position": {
-          "x": 15,
-          "y": 62
-        },
-        "width": 180,
-        "height": 18,
-        "borderWidth": 0,
-        "borderColor": "",
-        "color": "#F3F4F6",
-        "radius": 1.5,
-        "readOnly": true,
-        "content": ""
       },
       {
         "name": "summaryBilledLabel",
         "type": "text",
         "position": {
-          "x": 19,
-          "y": 65
+          "x": 15,
+          "y": 89
         },
         "width": 52,
         "height": 4,
@@ -302,14 +267,14 @@
         "name": "summaryBilled",
         "type": "text",
         "position": {
-          "x": 19,
-          "y": 70
+          "x": 15,
+          "y": 94
         },
         "width": 52,
-        "height": 7,
-        "fontSize": 13,
-        "fontName": "SourceSansSemibold",
-        "content": "Rs 1,500.00",
+        "height": 5,
+        "fontSize": 9.5,
+        "fontName": "SourceSans",
+        "content": "Rs. 1,500.00",
         "alignment": "left",
         "verticalAlignment": "top",
         "lineHeight": 1.2,
@@ -320,8 +285,8 @@
         "name": "summaryPaidLabel",
         "type": "text",
         "position": {
-          "x": 79,
-          "y": 65
+          "x": 75,
+          "y": 89
         },
         "width": 52,
         "height": 4,
@@ -339,14 +304,14 @@
         "name": "summaryPaid",
         "type": "text",
         "position": {
-          "x": 79,
-          "y": 70
+          "x": 75,
+          "y": 94
         },
         "width": 52,
-        "height": 7,
-        "fontSize": 13,
-        "fontName": "SourceSansSemibold",
-        "content": "Rs 500.00",
+        "height": 5,
+        "fontSize": 9.5,
+        "fontName": "SourceSans",
+        "content": "Rs. 500.00",
         "alignment": "left",
         "verticalAlignment": "top",
         "lineHeight": 1.2,
@@ -357,8 +322,8 @@
         "name": "summaryOutstandingLabel",
         "type": "text",
         "position": {
-          "x": 139,
-          "y": 65
+          "x": 135,
+          "y": 89
         },
         "width": 52,
         "height": 4,
@@ -376,14 +341,14 @@
         "name": "summaryOutstanding",
         "type": "text",
         "position": {
-          "x": 139,
-          "y": 70
+          "x": 135,
+          "y": 94
         },
         "width": 52,
-        "height": 7,
-        "fontSize": 13,
-        "fontName": "SourceSansSemibold",
-        "content": "Rs 1,000.00",
+        "height": 5,
+        "fontSize": 9.5,
+        "fontName": "SourceSans",
+        "content": "Rs. 1,000.00",
         "alignment": "left",
         "verticalAlignment": "top",
         "lineHeight": 1.2,
@@ -395,18 +360,18 @@
         "type": "text",
         "position": {
           "x": 15,
-          "y": 88
+          "y": 112
         },
         "width": 180,
-        "height": 5,
-        "fontSize": 9,
+        "height": 6,
+        "fontSize": 11,
         "fontName": "SourceSansSemibold",
         "content": "CHARGES",
         "alignment": "left",
         "verticalAlignment": "top",
         "lineHeight": 1.2,
         "characterSpacing": 0.3,
-        "fontColor": "#6B7280",
+        "fontColor": "#111827",
         "readOnly": true
       },
       {
@@ -414,7 +379,7 @@
         "type": "text",
         "position": {
           "x": 16,
-          "y": 100
+          "y": 124
         },
         "width": 103,
         "height": 4.5,
@@ -433,11 +398,11 @@
         "type": "text",
         "position": {
           "x": 16,
-          "y": 114.2
+          "y": 138.2
         },
         "width": 103,
         "height": 4.5,
-        "fontSize": 9.5,
+        "fontSize": 9,
         "fontName": "SourceSans",
         "content": "Consultation",
         "alignment": "left",
@@ -452,7 +417,7 @@
         "type": "text",
         "position": {
           "x": 121,
-          "y": 100
+          "y": 124
         },
         "width": 23,
         "height": 4.5,
@@ -471,13 +436,13 @@
         "type": "text",
         "position": {
           "x": 121,
-          "y": 114.2
+          "y": 138.2
         },
         "width": 23,
         "height": 4.5,
-        "fontSize": 9.5,
+        "fontSize": 9,
         "fontName": "SourceSans",
-        "content": "Rs 500.00",
+        "content": "Rs. 500.00",
         "alignment": "right",
         "verticalAlignment": "top",
         "lineHeight": 1.2,
@@ -490,7 +455,7 @@
         "type": "text",
         "position": {
           "x": 146,
-          "y": 100
+          "y": 124
         },
         "width": 23,
         "height": 4.5,
@@ -509,13 +474,13 @@
         "type": "text",
         "position": {
           "x": 146,
-          "y": 114.2
+          "y": 138.2
         },
         "width": 23,
         "height": 4.5,
-        "fontSize": 9.5,
+        "fontSize": 9,
         "fontName": "SourceSans",
-        "content": "Rs 0.00",
+        "content": "Rs. 0.00",
         "alignment": "right",
         "verticalAlignment": "top",
         "lineHeight": 1.2,
@@ -528,7 +493,7 @@
         "type": "text",
         "position": {
           "x": 171,
-          "y": 100
+          "y": 124
         },
         "width": 23,
         "height": 4.5,
@@ -547,13 +512,13 @@
         "type": "text",
         "position": {
           "x": 171,
-          "y": 114.2
+          "y": 138.2
         },
         "width": 23,
         "height": 4.5,
-        "fontSize": 9.5,
+        "fontSize": 9,
         "fontName": "SourceSansSemibold",
-        "content": "Rs 500.00",
+        "content": "Rs. 500.00",
         "alignment": "right",
         "verticalAlignment": "top",
         "lineHeight": 1.2,
@@ -566,11 +531,11 @@
         "type": "line",
         "position": {
           "x": 15,
-          "y": 105
+          "y": 129
         },
         "width": 180,
         "height": 0.176,
-        "color": "#374151",
+        "color": "#9CA3AF",
         "readOnly": true,
         "content": ""
       },
@@ -579,13 +544,13 @@
         "type": "rectangle",
         "position": {
           "x": 15,
-          "y": 106
+          "y": 130
         },
         "width": 180,
         "height": 6.5,
         "borderWidth": 0,
         "borderColor": "",
-        "color": "#E5E7EB",
+        "color": "",
         "radius": 0,
         "readOnly": true,
         "content": ""
@@ -595,7 +560,7 @@
         "type": "text",
         "position": {
           "x": 16,
-          "y": 107
+          "y": 131
         },
         "width": 130,
         "height": 4.5,
@@ -614,13 +579,13 @@
         "type": "text",
         "position": {
           "x": 145,
-          "y": 107
+          "y": 131
         },
         "width": 49,
         "height": 4.5,
         "fontSize": 9,
         "fontName": "SourceSansSemibold",
-        "content": "Due Rs 500.00",
+        "content": "Due Rs. 500.00",
         "alignment": "right",
         "verticalAlignment": "top",
         "lineHeight": 1.2,
@@ -633,13 +598,13 @@
         "type": "rectangle",
         "position": {
           "x": 15,
-          "y": 113
+          "y": 137
         },
         "width": 180,
         "height": 6.5,
         "borderWidth": 0,
         "borderColor": "",
-        "color": "#F9FAFB",
+        "color": "#FAFAF9",
         "radius": 0,
         "readOnly": true,
         "content": ""
@@ -649,7 +614,7 @@
         "type": "text",
         "position": {
           "x": 16,
-          "y": 125
+          "y": 149
         },
         "width": 178,
         "height": 5,
@@ -668,7 +633,7 @@
         "type": "text",
         "position": {
           "x": 16,
-          "y": 150
+          "y": 174
         },
         "width": 23,
         "height": 4.5,
@@ -687,7 +652,7 @@
         "type": "text",
         "position": {
           "x": 16,
-          "y": 157.2
+          "y": 181.2
         },
         "width": 23,
         "height": 4.5,
@@ -706,7 +671,7 @@
         "type": "text",
         "position": {
           "x": 41,
-          "y": 150
+          "y": 174
         },
         "width": 28,
         "height": 4.5,
@@ -725,7 +690,7 @@
         "type": "text",
         "position": {
           "x": 41,
-          "y": 157.2
+          "y": 181.2
         },
         "width": 28,
         "height": 4.5,
@@ -744,7 +709,7 @@
         "type": "text",
         "position": {
           "x": 71,
-          "y": 150
+          "y": 174
         },
         "width": 58,
         "height": 4.5,
@@ -763,7 +728,7 @@
         "type": "text",
         "position": {
           "x": 71,
-          "y": 157.2
+          "y": 181.2
         },
         "width": 58,
         "height": 4.5,
@@ -782,7 +747,7 @@
         "type": "text",
         "position": {
           "x": 131,
-          "y": 150
+          "y": 174
         },
         "width": 38,
         "height": 4.5,
@@ -801,7 +766,7 @@
         "type": "text",
         "position": {
           "x": 131,
-          "y": 157.2
+          "y": 181.2
         },
         "width": 38,
         "height": 4.5,
@@ -820,7 +785,7 @@
         "type": "text",
         "position": {
           "x": 171,
-          "y": 150
+          "y": 174
         },
         "width": 23,
         "height": 4.5,
@@ -839,13 +804,13 @@
         "type": "text",
         "position": {
           "x": 171,
-          "y": 157.2
+          "y": 181.2
         },
         "width": 23,
         "height": 4.5,
         "fontSize": 9,
         "fontName": "SourceSans",
-        "content": "Rs 300.00",
+        "content": "Rs. 300.00",
         "alignment": "right",
         "verticalAlignment": "top",
         "lineHeight": 1.2,
@@ -858,11 +823,11 @@
         "type": "line",
         "position": {
           "x": 15,
-          "y": 155
+          "y": 179
         },
         "width": 180,
         "height": 0.176,
-        "color": "#374151",
+        "color": "#9CA3AF",
         "readOnly": true,
         "content": ""
       },
@@ -871,7 +836,7 @@
         "type": "text",
         "position": {
           "x": 16,
-          "y": 162
+          "y": 186
         },
         "width": 120,
         "height": 3.5,
@@ -882,32 +847,19 @@
         "verticalAlignment": "top",
         "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#B91C1C",
+        "fontColor": "#6B7280",
         "readOnly": true
-      },
-      {
-        "name": "netRule",
-        "type": "line",
-        "position": {
-          "x": 15,
-          "y": 180
-        },
-        "width": 180,
-        "height": 0.176,
-        "color": "#111827",
-        "readOnly": true,
-        "content": ""
       },
       {
         "name": "netLabel",
         "type": "text",
         "position": {
-          "x": 15,
-          "y": 182
+          "x": 16,
+          "y": 206
         },
         "width": 110,
-        "height": 7,
-        "fontSize": 12,
+        "height": 5,
+        "fontSize": 9.5,
         "fontName": "SourceSansSemibold",
         "content": "Net balance due",
         "alignment": "left",
@@ -922,13 +874,13 @@
         "type": "text",
         "position": {
           "x": 125,
-          "y": 182
+          "y": 206
         },
-        "width": 70,
-        "height": 7,
-        "fontSize": 12,
+        "width": 69,
+        "height": 5,
+        "fontSize": 9.5,
         "fontName": "SourceSansSemibold",
-        "content": "Rs 1,000.00",
+        "content": "Rs. 1,000.00",
         "alignment": "right",
         "verticalAlignment": "top",
         "lineHeight": 1.2,
@@ -966,7 +918,7 @@
         "height": 4,
         "fontSize": 8,
         "fontName": "SourceSans",
-        "content": "Statement generated 02-Dec-2026 10:30 · Page 1 of 1",
+        "content": "Page 1 of 1",
         "alignment": "center",
         "verticalAlignment": "top",
         "lineHeight": 1.2,

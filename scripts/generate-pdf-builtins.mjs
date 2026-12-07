@@ -1,8 +1,9 @@
-// Regenerates the 12 embedded pdfme templates. Keep field names stable:
+// Regenerates the 13 embedded pdfme templates. Keep field names stable:
 // features pass data by these keys in shared/lib/pdf.ts.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { dayBookA4, invoiceA4, invoiceA5, shiftClosingA4 } from "./finance-builtins.mjs";
 import { ivSlipTemplate } from "./iv-slip-builtin.mjs";
 import { labReportTemplate } from "./lab-report-builtin.mjs";
 import { prescriptionTemplate } from "./prescription-builtin.mjs";
@@ -97,101 +98,17 @@ const templates = {
     footer: "Thank you",
   }),
 
-  invoice_a4: template(210, 297, [
-    rect("headerBand", 15, 15, 180, 26, "#F8FAFC"),
-    image("logo", 18, 18, 20, 20),
-    bold("hospitalName", 42, 20, 100, 9, 14),
-    text("hospitalAddress", 42, 30, 100, 6, 8),
-    text("hospitalPhone", 42, 37, 100, 6, 8),
-    right("invoiceLabel", 140, 20, 52, 7, 9, { fontColor: "#6B7280" }),
-    right("invoiceNumber", 140, 28, 52, 9, 11, {}),
-    right("visitDate", 140, 38, 52, 6, 8),
-    text("patientLabel", 15, 50, 40, 6, 8, { fontColor: "#6B7280" }),
-    bold("patientName", 15, 57, 90, 8, 10),
-    text("doctorLabel", 110, 50, 40, 6, 8, { fontColor: "#6B7280" }),
-    bold("doctorName", 110, 57, 85, 8, 10),
-    text("itemsHeader", 15, 72, 90, 7, 9, {}),
-    right("itemsAmountHeader", 110, 72, 85, 7, 9, {}),
-    text("items", 15, 81, 180, 130, 9),
-    text("profileItems", 15, 212, 180, 24, 8, { fontColor: "#4B5563" }),
-    text("paidLines", 15, 239, 110, 22, 9),
-    bold("totalLabel", 130, 239, 30, 7, 9),
-    right("total", 160, 239, 35, 7, 10),
-    bold("due", 130, 248, 65, 9, 11, { alignment: "right", fontColor: "#B91C1C" }),
-    center("footer", 15, 278, 180, 6, 7, { fontColor: "#6B7280" }),
-    center("signature", 140, 262, 55, 6, 8),
-  ], {
-    ...hospital, invoiceLabel: "INVOICE", invoiceNumber: "INV-20261129-001",
-    visitDate: "29 Nov 2026", patientLabel: "PATIENT", patientName: "Ayesha Bint Karim",
-    doctorLabel: "DOCTOR", doctorName: "Dr Naveed Ahmed", itemsHeader: "DESCRIPTION",
-    itemsAmountHeader: "AMOUNT", items: "Consultation .................................. Rs 500.00\nCBC profile .................................... Rs 800.00\nVitamin D ...................................... Rs 1,200.00",
-    profileItems: "CBC includes HB, TLC, Platelets and differential.",
-    paidLines: "Cash ........................................... Rs 1,000.00\nCard ........................................... Rs 500.00",
-    totalLabel: "TOTAL", total: "Rs 2,500.00", due: "BALANCE DUE Rs 1,000.00",
-    footer: "Bismi Complex Hospital — patient copy", signature: "Authorised signature",
-  }),
+  invoice_a4: invoiceA4,
 
-  invoice_a4_half: template(148, 210, [
-    bold("hospitalName", 10, 10, 90, 9, 12),
-    text("hospitalAddress", 10, 19, 90, 6, 7),
-    text("hospitalPhone", 10, 26, 90, 6, 7),
-    right("invoiceNumber", 95, 10, 43, 8, 9, {}),
-    right("visitDate", 95, 19, 43, 6, 7),
-    center("divider", 10, 35, 128, 4, 8, { content: "----------------------------------------------------------------", fontColor: "#9CA3AF" }),
-    bold("patientName", 10, 43, 128, 8, 10),
-    text("doctorName", 10, 52, 128, 7, 8),
-    text("items", 10, 64, 128, 90, 8),
-    text("paidLines", 10, 157, 128, 20, 8),
-    right("total", 80, 178, 58, 8, 10, {}),
-    bold("due", 10, 188, 128, 9, 10, { alignment: "center", fontColor: "#B91C1C" }),
-    center("footer", 10, 202, 128, 5, 7, { fontColor: "#6B7280" }),
-  ], {
-    ...hospital, invoiceNumber: "INV-20261129-001", visitDate: "29 Nov 2026",
-    patientName: "Ayesha Bint Karim", doctorName: "Dr Naveed Ahmed",
-    items: "Consultation ............................. Rs 500.00\nCBC profile ............................... Rs 800.00\nVitamin D ................................. Rs 1,200.00",
-    paidLines: "Cash Rs 1,000.00 · Card Rs 500.00", total: "Rs 2,500.00",
-    due: "BALANCE DUE Rs 1,000.00", footer: "Patient copy",
-  }),
+  invoice_a4_half: invoiceA5,
 
   prescription_a4: prescriptionTemplate,
 
   lab_report_a4: labReportTemplate,
 
-  day_book_a4: template(210, 297, [
-    bold("hospitalName", 15, 15, 120, 9, 14),
-    right("reportLabel", 140, 16, 55, 7, 9, { fontColor: "#6B7280" }),
-    right("businessDate", 140, 25, 55, 8, 10, {}),
-    rect("summaryBox", 15, 42, 180, 38, "#F8FAFC"),
-    text("summary", 22, 48, 166, 28, 9),
-    bold("rowsHeader", 15, 88, 180, 7, 9),
-    text("rows", 15, 98, 180, 150, 8),
-    bold("totals", 15, 252, 180, 10, 10, { alignment: "right" }),
-    center("signature", 145, 272, 50, 7, 8),
-  ], {
-    ...hospital, reportLabel: "DAY BOOK", businessDate: "29 Nov 2026",
-    summary: "Opening Rs 10,000.00   + Income Rs 45,000.00   − Expenses Rs 12,500.00   − Payroll Rs 8,000.00   = Closing Rs 34,500.00",
-    rowsHeader: "SHIFT / VOUCHER DETAILS",
-    rows: "Morning — opening Rs 10,000.00\nInvoice INV-20261129-001 — Rs 2,500.00\nExpense — electricity Rs 1,200.00",
-    totals: "Balanced", signature: "Duty manager",
-  }),
+  day_book_a4: dayBookA4,
 
-  shift_closing_a4: template(210, 297, [
-    bold("hospitalName", 15, 15, 120, 9, 14),
-    right("reportLabel", 140, 16, 55, 7, 9, { fontColor: "#6B7280" }),
-    right("shiftMeta", 140, 25, 55, 8, 9, {}),
-    rect("summaryBox", 15, 42, 180, 48, "#F8FAFC"),
-    text("summary", 22, 48, 166, 38, 9),
-    bold("rowsHeader", 15, 98, 180, 7, 9),
-    text("rows", 15, 108, 180, 130, 8),
-    bold("totals", 15, 244, 180, 10, 10, { alignment: "right" }),
-    center("signature", 145, 272, 50, 7, 8),
-  ], {
-    ...hospital, reportLabel: "SHIFT CLOSING", shiftMeta: "Morning · 29 Nov 2026",
-    summary: "Opening cash Rs 10,000.00\nActual cash Rs 34,500.00\nVariance Rs 0.00",
-    rowsHeader: "COLLECTIONS AND EXPENSES",
-    rows: "Token A-042 — Rs 500.00\nInvoice INV-20261129-001 — Rs 2,500.00\nExpense — stationary Rs 350.00",
-    totals: "Counted and verified", signature: "Shift in-charge",
-  }),
+  shift_closing_a4: shiftClosingA4,
 
   payroll_slip_a4: template(210, 297, [
     bold("hospitalName", 15, 15, 120, 9, 14),

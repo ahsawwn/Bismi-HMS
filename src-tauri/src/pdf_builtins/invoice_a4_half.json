@@ -3,10 +3,31 @@
     "width": 148,
     "height": 210,
     "padding": [
-      5.92,
-      5.92,
-      5.92,
-      5.92
+      12,
+      12,
+      12,
+      12
+    ],
+    "staticSchema": [
+      {
+        "name": "pageNumber",
+        "type": "text",
+        "position": {
+          "x": 12,
+          "y": 201
+        },
+        "width": 124,
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSans",
+        "alignment": "center",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "content": "Page {currentPage} of {totalPages}",
+        "readOnly": true
+      }
     ]
   },
   "schemas": [
@@ -15,214 +36,285 @@
         "name": "hospitalName",
         "type": "text",
         "position": {
-          "x": 10,
-          "y": 10
+          "x": 12,
+          "y": 12
         },
-        "width": 90,
-        "height": 9,
-        "fontSize": 12,
-        "alignment": "left",
-        "lineHeight": 1.18,
+        "width": 124,
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSans",
+        "alignment": "center",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#111827"
+        "fontColor": "#6B7280",
+        "content": ""
       },
       {
-        "name": "hospitalAddress",
+        "name": "invoiceTitle",
         "type": "text",
         "position": {
-          "x": 10,
-          "y": 19
+          "x": 12,
+          "y": 18
         },
-        "width": 90,
-        "height": 6,
-        "fontSize": 7,
+        "width": 60,
+        "height": 8,
+        "fontSize": 16,
+        "fontName": "SourceSansBold",
         "alignment": "left",
-        "lineHeight": 1.18,
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#111827"
-      },
-      {
-        "name": "hospitalPhone",
-        "type": "text",
-        "position": {
-          "x": 10,
-          "y": 26
-        },
-        "width": 90,
-        "height": 6,
-        "fontSize": 7,
-        "alignment": "left",
-        "lineHeight": 1.18,
-        "characterSpacing": 0,
-        "fontColor": "#111827"
+        "fontColor": "#111827",
+        "content": "Invoice",
+        "readOnly": true
       },
       {
         "name": "invoiceNumber",
         "type": "text",
         "position": {
-          "x": 95,
-          "y": 10
+          "x": 76,
+          "y": 19
         },
-        "width": 43,
-        "height": 8,
-        "fontSize": 9,
+        "width": 60,
+        "height": 5,
+        "fontSize": 9.5,
+        "fontName": "SourceSansSemibold",
         "alignment": "right",
-        "lineHeight": 1.18,
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#111827"
+        "fontColor": "#111827",
+        "content": ""
       },
       {
         "name": "visitDate",
         "type": "text",
         "position": {
-          "x": 95,
-          "y": 19
+          "x": 76,
+          "y": 24
         },
-        "width": 43,
-        "height": 6,
-        "fontSize": 7,
-        "alignment": "right",
-        "lineHeight": 1.18,
-        "characterSpacing": 0,
-        "fontColor": "#111827"
-      },
-      {
-        "name": "divider",
-        "type": "text",
-        "position": {
-          "x": 10,
-          "y": 35
-        },
-        "width": 128,
+        "width": 60,
         "height": 4,
         "fontSize": 8,
-        "alignment": "center",
-        "lineHeight": 1.18,
+        "fontName": "SourceSans",
+        "alignment": "right",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#9CA3AF",
-        "content": "----------------------------------------------------------------"
+        "fontColor": "#6B7280",
+        "content": ""
       },
       {
         "name": "patientName",
         "type": "text",
         "position": {
-          "x": 10,
-          "y": 43
+          "x": 12,
+          "y": 32
         },
-        "width": 128,
-        "height": 8,
-        "fontSize": 10,
+        "width": 124,
+        "height": 5,
+        "fontSize": 9.5,
+        "fontName": "SourceSansSemibold",
         "alignment": "left",
-        "lineHeight": 1.18,
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#111827"
+        "fontColor": "#111827",
+        "content": ""
       },
       {
         "name": "doctorName",
         "type": "text",
         "position": {
-          "x": 10,
-          "y": 52
+          "x": 12,
+          "y": 37
         },
-        "width": 128,
-        "height": 7,
+        "width": 124,
+        "height": 5,
         "fontSize": 8,
+        "fontName": "SourceSans",
         "alignment": "left",
-        "lineHeight": 1.18,
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#111827"
+        "fontColor": "#6B7280",
+        "content": ""
+      },
+      {
+        "name": "itemsHead",
+        "type": "text",
+        "position": {
+          "x": 13.5,
+          "y": 46
+        },
+        "width": 60,
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "content": "DESCRIPTION",
+        "readOnly": true
+      },
+      {
+        "name": "amountHead",
+        "type": "text",
+        "position": {
+          "x": 94.5,
+          "y": 46
+        },
+        "width": 40,
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "alignment": "right",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "content": "AMOUNT",
+        "readOnly": true
+      },
+      {
+        "name": "itemsHeadRule",
+        "type": "line",
+        "position": {
+          "x": 12,
+          "y": 51
+        },
+        "width": 124,
+        "height": 0.176,
+        "color": "#9CA3AF",
+        "readOnly": true,
+        "content": ""
       },
       {
         "name": "items",
         "type": "text",
         "position": {
-          "x": 10,
-          "y": 64
+          "x": 13.5,
+          "y": 53
         },
-        "width": 128,
-        "height": 90,
-        "fontSize": 8,
+        "width": 83,
+        "height": 100,
+        "fontSize": 9,
+        "fontName": "SourceSans",
         "alignment": "left",
-        "lineHeight": 1.18,
+        "verticalAlignment": "top",
+        "lineHeight": 1.5747039556563365,
         "characterSpacing": 0,
-        "fontColor": "#111827"
+        "fontColor": "#111827",
+        "content": ""
+      },
+      {
+        "name": "itemAmounts",
+        "type": "text",
+        "position": {
+          "x": 96.5,
+          "y": 53
+        },
+        "width": 38,
+        "height": 100,
+        "fontSize": 9,
+        "fontName": "SourceSans",
+        "alignment": "right",
+        "verticalAlignment": "top",
+        "lineHeight": 1.5747039556563365,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "content": ""
       },
       {
         "name": "paidLines",
         "type": "text",
         "position": {
-          "x": 10,
+          "x": 13.5,
           "y": 157
         },
-        "width": 128,
-        "height": 20,
-        "fontSize": 8,
+        "width": 83,
+        "height": 16,
+        "fontSize": 9,
+        "fontName": "SourceSans",
         "alignment": "left",
-        "lineHeight": 1.18,
+        "verticalAlignment": "top",
+        "lineHeight": 1.5747039556563365,
         "characterSpacing": 0,
-        "fontColor": "#111827"
+        "fontColor": "#111827",
+        "content": ""
+      },
+      {
+        "name": "paidAmounts",
+        "type": "text",
+        "position": {
+          "x": 96.5,
+          "y": 157
+        },
+        "width": 38,
+        "height": 16,
+        "fontSize": 9,
+        "fontName": "SourceSans",
+        "alignment": "right",
+        "verticalAlignment": "top",
+        "lineHeight": 1.5747039556563365,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "content": ""
       },
       {
         "name": "total",
         "type": "text",
         "position": {
-          "x": 80,
-          "y": 178
+          "x": 76,
+          "y": 174
         },
-        "width": 58,
-        "height": 8,
-        "fontSize": 10,
+        "width": 60,
+        "height": 5,
+        "fontSize": 9.5,
+        "fontName": "SourceSansSemibold",
         "alignment": "right",
-        "lineHeight": 1.18,
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#111827"
+        "fontColor": "#111827",
+        "content": ""
       },
       {
         "name": "due",
         "type": "text",
         "position": {
-          "x": 10,
-          "y": 188
+          "x": 36,
+          "y": 180
         },
-        "width": 128,
-        "height": 9,
-        "fontSize": 10,
-        "alignment": "center",
-        "lineHeight": 1.18,
+        "width": 100,
+        "height": 6,
+        "fontSize": 11,
+        "fontName": "SourceSansSemibold",
+        "alignment": "right",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#B91C1C"
-      },
-      {
-        "name": "footer",
-        "type": "text",
-        "position": {
-          "x": 10,
-          "y": 202
-        },
-        "width": 128,
-        "height": 5,
-        "fontSize": 7,
-        "alignment": "center",
-        "lineHeight": 1.18,
-        "characterSpacing": 0,
-        "fontColor": "#6B7280"
+        "fontColor": "#111827",
+        "content": ""
       }
     ]
   ],
   "sampledata": [
     {
       "hospitalName": "Bismi Complex Hospital",
-      "hospitalAddress": "Main Road, Pakistan",
-      "hospitalPhone": "+92 300 0000000",
       "invoiceNumber": "INV-20261129-001",
-      "visitDate": "29 Nov 2026",
+      "visitDate": "29-Nov-2026",
       "patientName": "Ayesha Bint Karim",
       "doctorName": "Dr Naveed Ahmed",
-      "items": "Consultation ............................. Rs 500.00\nCBC profile ............................... Rs 800.00\nVitamin D ................................. Rs 1,200.00",
-      "paidLines": "Cash Rs 1,000.00 · Card Rs 500.00",
-      "total": "Rs 2,500.00",
-      "due": "BALANCE DUE Rs 1,000.00",
-      "footer": "Patient copy"
+      "items": "Consultation\nCBC profile\nVitamin D",
+      "itemAmounts": "Rs. 500.00\nRs. 800.00\nRs. 1,200.00",
+      "paidLines": "Paid · Cash\nPaid · Card",
+      "paidAmounts": "Rs. 1,000.00\nRs. 500.00",
+      "total": "Total Rs. 2,500.00",
+      "due": "BALANCE DUE Rs. 1,000.00"
     }
   ]
 }

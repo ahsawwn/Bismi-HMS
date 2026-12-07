@@ -34,7 +34,8 @@ pub(super) fn build(db_path: &Path, range: &StatementRange) -> Result<PdfReport,
     let mut pdf = report_service::branded_with_header(db_path, &title, "Patient statement", header)?;
     let text = |value: &Option<String>| value.clone().unwrap_or_else(|| "—".into());
     pdf.key_value_wrapped("Patient", &format!("{} (#{})", data.patient_name, data.patient_id));
-    pdf.key_value("CNIC", &format!("{}   Phone: {}", text(&data.cnic), text(&data.phone)));
+    pdf.key_value("CNIC", &text(&data.cnic));
+    pdf.key_value("Phone", &text(&data.phone));
     pdf.key_value("Period", &format!("{} to {}", data.from_date, data.to_date));
     pdf.summary_card(&[
         ("Total billed", format_pkr(data.total_billed_paise)),
