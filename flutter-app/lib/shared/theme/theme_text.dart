@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_theme.dart';
@@ -21,5 +22,21 @@ TextTheme buildTextTheme(TextTheme base, AppColors c) {
     ),
     labelMedium: tone(base.labelMedium, AppText.label),
     labelSmall: tone(base.labelSmall, AppText.caption, c.mutedForeground),
+  );
+}
+
+/// Status and navigation bar icons that read on the app's own background.
+/// The bars themselves are transparent (Android 15 draws edge to edge).
+SystemUiOverlayStyle overlayStyle(AppColors c) {
+  final dark = c.brightness == Brightness.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+    statusBarBrightness: c.brightness,
+    systemNavigationBarColor: c.card,
+    systemNavigationBarDividerColor: c.border,
+    systemNavigationBarIconBrightness: dark
+        ? Brightness.light
+        : Brightness.dark,
   );
 }

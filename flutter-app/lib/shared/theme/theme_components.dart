@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_theme.dart';
+import 'page_transition.dart';
 import 'theme_text.dart';
 
 /// Component themes matching the desktop shadcn look. Material 3 stays on
@@ -20,11 +21,18 @@ ThemeData buildComponentTheme(AppColors c) {
         borderRadius: control,
         borderSide: BorderSide(color: color, width: width),
       );
+  const transitions = FadeSlidePageTransitionsBuilder();
   return base.copyWith(
     scaffoldBackgroundColor: c.background,
     splashFactory: InkRipple.splashFactory,
     materialTapTargetSize: MaterialTapTargetSize.padded,
     textTheme: text,
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: transitions,
+        TargetPlatform.iOS: transitions,
+      },
+    ),
     appBarTheme: AppBarTheme(
       toolbarHeight: 56,
       backgroundColor: c.background,
@@ -33,6 +41,7 @@ ThemeData buildComponentTheme(AppColors c) {
       scrolledUnderElevation: 0,
       surfaceTintColor: Colors.transparent,
       centerTitle: false,
+      systemOverlayStyle: overlayStyle(c),
       shape: Border(bottom: BorderSide(color: c.border)),
       titleTextStyle: font(AppText.appBar).copyWith(color: c.foreground),
     ),

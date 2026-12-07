@@ -1,8 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
+import 'app_card.dart';
 
-/// A pulsing placeholder block.
+/// A placeholder block with a light band sweeping across it every 1.2s.
 class Skeleton extends StatefulWidget {
   const Skeleton({
     super.key,
@@ -21,29 +22,42 @@ class Skeleton extends StatefulWidget {
 
 class _SkeletonState extends State<Skeleton>
     with SingleTickerProviderStateMixin {
-  late final _pulse = AnimationController(
+  late final _sweep = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..repeat(reverse: true);
+    duration: AppMotion.shimmer,
+  )..repeat();
 
   @override
   void dispose() {
-    _pulse.dispose();
+    _sweep.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => FadeTransition(
-    opacity: Tween(begin: 0.45, end: 1.0).animate(_pulse),
-    child: Container(
-      height: widget.height,
-      width: widget.width,
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(widget.radius),
-      ),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final base = scheme.surfaceContainerHighest;
+    final shine = Color.lerp(base, scheme.surfaceContainer, 0.7)!;
+    return AnimatedBuilder(
+      animation: _sweep,
+      builder: (_, _) {
+        // The band travels from just off the left edge to just off the right.
+        final x = _sweep.value * 3 - 1.5;
+        return Container(
+          height: widget.height,
+          width: widget.width,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(widget.radius),
+            gradient: LinearGradient(
+              begin: Alignment(x - 1, 0),
+              end: Alignment(x + 1, 0),
+              colors: [base, shine, base],
+            ),
+          ),
+        );
+      },
+    );
+  }
 }
 
 /// Placeholder rows shaped like the 72dp list cards.
@@ -73,7 +87,7 @@ class SkeletonTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     label: 'Loading',
-    child: Card(
+    child: AppCard(
       child: SizedBox(
         height: 72,
         child: Padding(
@@ -81,7 +95,7 @@ class SkeletonTile extends StatelessWidget {
           child: Row(
             spacing: 16,
             children: [
-              const Skeleton(height: 36, width: 44),
+              const Skeleton(height: 40, width: 40, radius: 20),
               Expanded(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
