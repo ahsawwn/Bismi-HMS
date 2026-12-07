@@ -26,7 +26,8 @@ class EmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              padding: const EdgeInsets.all(14),
+              width: 56,
+              height: 56,
               decoration: BoxDecoration(
                 color: theme.colorScheme.surfaceContainerHighest,
                 shape: BoxShape.circle,
@@ -40,12 +41,15 @@ class EmptyState extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleMedium,
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 6),
             ],
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: muted, fontSize: 13),
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 260),
+              child: Text(
+                message,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: muted, fontSize: 14, height: 1.4),
+              ),
             ),
             if (action case final action?) ...[
               const SizedBox(height: 16),

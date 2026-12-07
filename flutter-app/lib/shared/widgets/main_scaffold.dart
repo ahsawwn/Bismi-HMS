@@ -6,18 +6,11 @@ import '../../app/app.dart' show hospitalName;
 import '../../features/attendance/check_in_button.dart';
 import '../../features/notifications/notification_center_api.dart';
 import '../../features/notifications/permission_banner.dart';
+import 'app_bottom_nav.dart';
 import 'connection_banner.dart';
 import 'top_bar.dart';
 
-class NavDestination {
-  const NavDestination(this.label, this.icon, {this.badge});
-
-  final String label;
-  final IconData icon;
-
-  /// How many things wait behind this tab.
-  final Provider<int>? badge;
-}
+export 'app_bottom_nav.dart' show NavDestination;
 
 class MainScaffold extends ConsumerWidget {
   const MainScaffold({
@@ -72,31 +65,11 @@ class MainScaffold extends ConsumerWidget {
       ),
     ),
     // Pads itself above the Android system navigation.
-    bottomNavigationBar: NavigationBar(
-      selectedIndex: shell.currentIndex,
-      onDestinationSelected: (index) =>
+    bottomNavigationBar: AppBottomNav(
+      destinations: destinations,
+      currentIndex: shell.currentIndex,
+      onSelect: (index) =>
           shell.goBranch(index, initialLocation: index == shell.currentIndex),
-      destinations: [
-        for (final item in destinations)
-          NavigationDestination(
-            icon: CountBadge(item.badge, child: Icon(item.icon)),
-            label: item.label,
-          ),
-      ],
     ),
   );
-}
-
-class CountBadge extends ConsumerWidget {
-  const CountBadge(this.count, {super.key, required this.child});
-
-  final Provider<int>? count;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final count = this.count;
-    final value = count == null ? 0 : ref.watch(count);
-    return Badge.count(count: value, isLabelVisible: value > 0, child: child);
-  }
 }

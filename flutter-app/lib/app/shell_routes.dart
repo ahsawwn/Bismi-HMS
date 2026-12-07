@@ -19,10 +19,11 @@ import '../features/ward/ward_api.dart';
 import '../features/ward/ward_patients_screen.dart';
 import '../shared/widgets/main_scaffold.dart';
 
-const _profile = NavDestination('Profile', Icons.person_outline);
+const _profile = NavDestination('Profile', Icons.person_outline, Icons.person);
 final _notifications = NavDestination(
   'Notifications',
   Icons.notifications_outlined,
+  Icons.notifications,
   badge: unreadBadgeProvider,
 );
 
@@ -41,11 +42,15 @@ StatefulShellRoute _shell(Map<NavDestination, GoRoute> tabs) =>
 /// that open above them.
 final List<RouteBase> shellRoutes = [
   _shell({
-    const NavDestination('Queue', Icons.groups_outlined): GoRoute(
+    const NavDestination('Queue', Icons.groups_outlined, Icons.groups): GoRoute(
       path: '/doctor/queue',
       builder: (_, _) => const DoctorQueueScreen(),
     ),
-    const NavDestination('Patients', Icons.person_search_outlined): GoRoute(
+    const NavDestination(
+      'Patients',
+      Icons.person_search_outlined,
+      Icons.person_search,
+    ): GoRoute(
       path: '/doctor/patients',
       builder: (_, _) => const PatientsScreen(),
     ),
@@ -59,19 +64,22 @@ final List<RouteBase> shellRoutes = [
     ),
   }),
   _shell({
-    const NavDestination('Queue', Icons.science_outlined): GoRoute(
-      path: '/lab/queue',
-      builder: (_, _) => const LabQueueScreen(),
-    ),
+    const NavDestination('Queue', Icons.science_outlined, Icons.science):
+        GoRoute(path: '/lab/queue', builder: (_, _) => const LabQueueScreen()),
     NavDestination(
       'Approvals',
       Icons.print_outlined,
+      Icons.print,
       badge: pendingPrintCountProvider,
     ): GoRoute(
       path: '/lab/print-approvals',
       builder: (_, _) => const PrintApprovalsScreen(),
     ),
-    const NavDestination('Completed', Icons.task_alt): GoRoute(
+    const NavDestination(
+      'Completed',
+      Icons.task_alt_outlined,
+      Icons.task_alt,
+    ): GoRoute(
       path: '/lab/completed',
       builder: (_, _) => const LabCompletedScreen(),
     ),
@@ -85,13 +93,14 @@ final List<RouteBase> shellRoutes = [
     ),
   }),
   _shell({
-    const NavDestination('Beds', Icons.bed_outlined): GoRoute(
+    const NavDestination('Beds', Icons.bed_outlined, Icons.bed): GoRoute(
       path: '/nurse/beds',
       builder: (_, _) => const BedsScreen(),
     ),
     NavDestination(
       'Patients',
       Icons.groups_outlined,
+      Icons.groups,
       badge: needsVitalsCountProvider,
     ): GoRoute(
       path: '/nurse/patients',

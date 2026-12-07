@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'consult_controller.dart';
@@ -41,26 +42,36 @@ class _ConsultActionBarState extends State<ConsultActionBar> {
     if (at == null) return null;
     final age = DateTime.now().difference(at);
     return age.inMinutes > 0
-        ? 'Last saved ${age.inMinutes}m ago'
-        : 'Last saved ${age.inSeconds}s ago';
+        ? 'Saved ${age.inMinutes}m ago'
+        : 'Saved ${age.inSeconds}s ago';
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final busy = widget.consult.busy;
-    return Material(
-      color: theme.colorScheme.surface,
-      elevation: 8,
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        border: Border(top: BorderSide(color: theme.colorScheme.outline)),
+      ),
       child: SafeArea(
         top: false,
-        minimum: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          spacing: 6,
+          spacing: 8,
           children: [
             if (_saved case final saved?)
-              Text(saved, style: theme.textTheme.bodySmall),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                spacing: 4,
+                children: [
+                  Icon(Icons.cloud_done_outlined, size: 14, color: muted),
+                  Text(saved, style: theme.textTheme.bodySmall),
+                ],
+              ),
             Row(
               spacing: 8,
               children: [
@@ -72,7 +83,12 @@ class _ConsultActionBarState extends State<ConsultActionBar> {
                 ),
                 Expanded(
                   child: FilledButton(
-                    onPressed: busy ? null : widget.onComplete,
+                    onPressed: busy
+                        ? null
+                        : () {
+                            HapticFeedback.lightImpact();
+                            widget.onComplete();
+                          },
                     child: Text(busy ? 'Saving…' : 'Complete Consult'),
                   ),
                 ),

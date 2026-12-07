@@ -117,7 +117,7 @@ void main() {
 
     await settle();
     expect(find.textContaining('30 y · Female'), findsOneWidget);
-    await tap('Resume · T-042');
+    await tap('Resume');
     expect(find.text('Allergies: Penicillin'), findsOneWidget);
     await tester.ensureVisible(find.byKey(const ValueKey('diagnosis')));
     await tester.enterText(find.byKey(const ValueKey('diagnosis')), 'Fever');
@@ -162,7 +162,7 @@ void main() {
       find.text('Consult complete · Print IV slip at reception · T-042'),
       findsOneWidget,
     );
-    expect(find.text('Resume · T-042'), findsOneWidget);
+    expect(find.text('Resume'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     container.dispose();

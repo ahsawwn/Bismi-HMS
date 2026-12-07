@@ -3,7 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../shared/models/lab_order.dart';
+import '../../shared/theme/app_theme.dart';
 import '../../shared/time.dart';
+import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/async_list.dart';
 import '../../shared/widgets/status_badge.dart';
 import 'lab_api.dart';
@@ -18,9 +20,28 @@ class LabQueueScreen extends ConsumerWidget {
       value: ref.watch(labOrdersProvider),
       onRefresh: () => ref.refresh(labOrdersProvider.future),
       empty: (_) => 'No pending lab orders.',
-      items: (orders) => [
-        for (final group in pendingByVisit(orders)) _VisitCard(group),
-      ],
+      emptyIcon: Icons.science_outlined,
+      items: (orders) {
+        final groups = pendingByVisit(orders);
+        final started = [
+          for (final g in groups)
+            if (g.started) g,
+        ];
+        final waiting = [
+          for (final g in groups)
+            if (!g.started) g,
+        ];
+        return [
+          if (started.isNotEmpty) ...[
+            SectionHeader('In progress', count: started.length),
+            for (final group in started) _VisitCard(group),
+          ],
+          if (waiting.isNotEmpty) ...[
+            SectionHeader('Pending', count: waiting.length),
+            for (final group in waiting) _VisitCard(group),
+          ],
+        ];
+      },
     );
   }
 }
@@ -32,29 +53,77 @@ class _VisitCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final muted = scheme.onSurfaceVariant;
     void open(LabOrderSummary order) => context.push('/lab/order/${order.id}');
     final single = group.orders.length == 1;
-    return Card(
+    return AppCard(
+      onTap: () => open(group.orders.first),
+      semanticLabel: group.patientName,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          ListTile(
-            title: Text(group.patientName),
-            subtitle: Text('${group.visitText}\n${testsText(group.testCount)}'),
-            trailing: StatusBadge('Oldest: ${waitText(group.oldestAt)}'),
-            onTap: () => open(group.orders.first),
+          Padding(
+            padding: const EdgeInsets.all(AppSpace.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSpace.xs,
+              children: [
+                Row(
+                  spacing: AppSpace.sm,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        group.patientName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.rowTitle,
+                      ),
+                    ),
+                    Icon(Icons.schedule, size: 16, color: muted),
+                    Text(
+                      waitText(group.oldestAt),
+                      style: AppText.rowSubtitle.copyWith(
+                        color: muted,
+                        fontFeatures: AppText.tabular,
+                      ),
+                    ),
+                  ],
+                ),
+                Text(
+                  group.visitText,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppText.rowSubtitle.copyWith(color: muted),
+                ),
+                const SizedBox(height: AppSpace.xs),
+                Wrap(
+                  spacing: AppSpace.sm,
+                  runSpacing: AppSpace.xs,
+                  children: [
+                    StatusBadge(testsText(group.testCount)),
+                    if (group.started)
+                      StatusBadge('In progress', color: scheme.primary),
+                  ],
+                ),
+              ],
+            ),
           ),
           if (!single)
-            for (final order in group.orders)
+            for (final order in group.orders) ...[
+              const Divider(indent: AppSpace.lg),
               ListTile(
-                dense: true,
-                leading: const Icon(Icons.science_outlined),
+                minTileHeight: 52,
+                leading: const Icon(Icons.science_outlined, size: 20),
                 title: Text(
                   'Order #${order.id} · ${testsText(order.testCount)}',
+                  style: AppText.body,
                 ),
                 subtitle: Text(waitText(order.orderedAt)),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => open(order),
               ),
+            ],
         ],
       ),
     );

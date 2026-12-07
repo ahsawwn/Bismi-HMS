@@ -44,6 +44,11 @@ _QueueGroup _$QueueGroupFromJson(Map<String, dynamic> json) => _QueueGroup(
   inConsult: json['inConsult'] == null
       ? null
       : VisitToken.fromJson(json['inConsult'] as Map<String, dynamic>),
+  recentlyDone:
+      (json['recentlyDone'] as List<dynamic>?)
+          ?.map((e) => VisitToken.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const <VisitToken>[],
 );
 
 Map<String, dynamic> _$QueueGroupToJson(_QueueGroup instance) =>
@@ -52,4 +57,5 @@ Map<String, dynamic> _$QueueGroupToJson(_QueueGroup instance) =>
       'doctorName': instance.doctorName,
       'waiting': instance.waiting,
       'inConsult': instance.inConsult,
+      'recentlyDone': instance.recentlyDone,
     };

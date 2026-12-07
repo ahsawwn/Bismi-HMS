@@ -5,9 +5,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../shared/api/api_exception.dart';
 import '../../shared/models/lab_order.dart';
+import '../../shared/theme/app_theme.dart';
+import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/status_badge.dart';
 import 'lab_api.dart';
 import 'lab_groups.dart';
+import 'lab_item_parts.dart';
 import 'lab_range.dart';
 import 'refuse_button.dart';
 import 'result_drafts.dart';
@@ -35,7 +38,8 @@ class LabItemCard extends ConsumerWidget {
     final range = formatRange(item.referenceRange);
     final refused = item.refusedAt != null;
     final muted = Theme.of(context).textTheme.bodySmall;
-    return Card(
+    final scheme = Theme.of(context).colorScheme;
+    return AppCard(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 8, 8, 16),
         child: Column(
@@ -47,7 +51,10 @@ class LabItemCard extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     code == null ? item.testName : '${item.testName} ($code)',
-                    style: Theme.of(context).textTheme.titleSmall,
+                    style: AppText.rowTitle.copyWith(
+                      decoration: refused ? TextDecoration.lineThrough : null,
+                      color: refused ? scheme.onSurfaceVariant : null,
+                    ),
                   ),
                 ),
                 if (open && canRefuse(item))
@@ -57,23 +64,31 @@ class LabItemCard extends ConsumerWidget {
               ],
             ),
             if (refused)
-              Text('Refused: ${item.refusedReason ?? 'no reason given'}')
+              Row(
+                spacing: 6,
+                children: [
+                  Icon(Icons.block, size: 16, color: scheme.error),
+                  Expanded(
+                    child: Text(
+                      'Refused: ${item.refusedReason ?? 'no reason given'}',
+                      style: AppText.rowSubtitle.copyWith(color: scheme.error),
+                    ),
+                  ),
+                ],
+              )
             else ...[
               Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: open && !item.isCalculated
                     ? ResultField(item: item, drafts: drafts)
-                    : Text(
-                        value.isEmpty ? '—' : value,
-                        style: Theme.of(context).textTheme.titleMedium,
-                      ),
+                    : ReadOnlyValue(value),
               ),
               Wrap(
                 spacing: 8,
                 runSpacing: 4,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  if (item.isCalculated) const StatusBadge('🔄 Auto'),
+                  if (item.isCalculated) const StatusBadge('Auto-computed'),
                   if (item.resultType == LabResultType.numeric)
                     if (classifyResult(value, item.referenceRange)
                         case final flag?)
@@ -94,26 +109,6 @@ class LabItemCard extends ConsumerWidget {
         ),
       ),
     );
-  }
-}
-
-class FlagBadge extends StatelessWidget {
-  const FlagBadge(this.flag, {super.key});
-
-  final ResultFlag flag;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final dark = scheme.brightness == Brightness.dark;
-    return switch (flag) {
-      ResultFlag.low => StatusBadge(
-        'LOW',
-        color: dark ? Colors.blue.shade200 : Colors.blue.shade800,
-      ),
-      ResultFlag.normal => StatusBadge('NORMAL', color: scheme.onSurface),
-      ResultFlag.high => StatusBadge('HIGH', color: scheme.error),
-    };
   }
 }
 

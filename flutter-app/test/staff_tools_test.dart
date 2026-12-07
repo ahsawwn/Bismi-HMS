@@ -120,7 +120,7 @@ void main() {
         }),
       ]);
       await show(tester, const LabOrderScreen(orderId: 5));
-      expect(find.text('🔄 Auto'), findsOneWidget);
+      expect(find.text('Auto-computed'), findsOneWidget);
       expect(find.text('Waiting for: HDL, TG'), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
       // Refusing is the only way to finish once an input was refused.

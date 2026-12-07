@@ -69,6 +69,7 @@ class _LabOrderScreenState extends ConsumerState<LabOrderScreen> {
           title: 'Leave without saving?',
           message: 'Some results could not be saved and will be lost.',
           action: 'Leave',
+          destructive: true,
         );
         if (!leave || !mounted) return;
       }

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'compact_dialog.dart';
@@ -7,6 +8,9 @@ Future<bool> confirm(
   required String title,
   required String message,
   required String action,
+
+  /// Red action and a medium haptic: for log out, cancel, discard.
+  bool destructive = false,
 }) async {
   final yes = await showDialog<bool>(
     context: context,
@@ -14,7 +18,18 @@ Future<bool> confirm(
       title: title,
       content: Text(message),
       primary: FilledButton(
-        onPressed: () => Navigator.pop(context, true),
+        style: destructive
+            ? FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.error,
+                foregroundColor: Theme.of(context).colorScheme.onError,
+              )
+            : null,
+        onPressed: () {
+          destructive
+              ? HapticFeedback.mediumImpact()
+              : HapticFeedback.lightImpact();
+          Navigator.pop(context, true);
+        },
         child: Text(action),
       ),
     ),

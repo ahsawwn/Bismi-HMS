@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -53,6 +56,7 @@ class _VitalsFormState extends ConsumerState<VitalsForm> {
   }
 
   Future<void> _save() async {
+    unawaited(HapticFeedback.lightImpact());
     final values = <String, Object?>{};
     for (final field in vitalFields) {
       final value = _value(field);
@@ -107,6 +111,13 @@ class _VitalsFormState extends ConsumerState<VitalsForm> {
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
+                // Reachable with the keyboard up, when the bar may be hidden.
+                IconButton(
+                  tooltip: 'Save vitals',
+                  color: scheme.primary,
+                  onPressed: _saving ? null : _save,
+                  icon: const Icon(Icons.check),
+                ),
                 IconButton(
                   tooltip: 'Close',
                   onPressed: _saving ? null : () => Navigator.of(context).pop(),
@@ -120,28 +131,25 @@ class _VitalsFormState extends ConsumerState<VitalsForm> {
               // Room below the last field so it can scroll clear of the bar.
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
               children: [
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 4,
-                  children: [
-                    for (final field in vitalFields)
-                      SizedBox(
-                        width: 160,
-                        child: VitalInput(
-                          field: field,
-                          controller: _fields[field.key]!,
-                          value: _value(field),
-                          onChanged: () => setState(() {}),
-                        ),
-                      ),
-                  ],
-                ),
+                // One full-width row per reading.
+                for (final field in vitalFields)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: VitalInput(
+                      field: field,
+                      controller: _fields[field.key]!,
+                      value: _value(field),
+                      onChanged: () => setState(() {}),
+                    ),
+                  ),
                 TextField(
                   controller: _notes,
                   maxLength: 500,
-                  maxLines: 2,
+                  minLines: 3,
+                  maxLines: 5,
                   decoration: const InputDecoration(
                     labelText: 'Notes (optional)',
+                    alignLabelWithHint: true,
                   ),
                 ),
                 if (_error != null)

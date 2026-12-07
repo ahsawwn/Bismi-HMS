@@ -26,8 +26,12 @@ class SectionCard extends StatelessWidget {
       initiallyExpanded: true,
       maintainState: true,
       shape: const Border(),
-      title: Text(title, style: Theme.of(context).textTheme.titleSmall),
-      subtitle: summary == null ? null : Text(summary!),
+      minTileHeight: 56,
+      tilePadding: const EdgeInsets.symmetric(horizontal: 16),
+      title: Text(title, style: Theme.of(context).textTheme.titleMedium),
+      subtitle: summary == null
+          ? null
+          : Text(summary!, style: Theme.of(context).textTheme.bodySmall),
       childrenPadding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
       expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
       children: children,

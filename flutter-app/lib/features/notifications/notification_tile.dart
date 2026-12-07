@@ -1,41 +1,19 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../shared/models/app_notification.dart';
+import '../../shared/theme/app_theme.dart';
 import '../../shared/time.dart';
-import '../../shared/widgets/app_messages.dart';
-import 'notification_center_api.dart';
+import '../../shared/widgets/app_card.dart';
+import 'notification_kinds.dart';
+import 'notification_swipe.dart';
+
+export 'notification_kinds.dart';
 import 'notification_event.dart' show staffCallKind, staffCallUrgentKind;
-
-IconData notificationIcon(String kind) => switch (kind) {
-  staffCallKind => Icons.phone_in_talk_outlined,
-  staffCallUrgentKind => Icons.emergency_outlined,
-  _ when kind.startsWith('roster') => Icons.calendar_month_outlined,
-  _ when kind.startsWith('shift') => Icons.schedule,
-  _ when kind.startsWith('lab_') => Icons.science_outlined,
-  'surgery_completed' => Icons.healing_outlined,
-  _ when kind.startsWith('print_request_') => Icons.print_outlined,
-  _ => Icons.notifications_outlined,
-};
-
-/// The page a lab hand-off is about; null when there is none.
-String? notificationRoute(AppNotification row) => switch (row) {
-  AppNotification(
-    kind: 'lab_order_new',
-    payload: {'lab_order_id': final int id},
-  ) =>
-    '/lab/order/$id',
-  AppNotification(kind: 'print_request_pending') => '/lab/print-approvals',
-  AppNotification(
-    kind: 'surgery_completed',
-    payload: {'admissionId': final int id},
-  ) =>
-    '/nurse/admission/$id',
-  _ => null,
-};
 
 class NotificationTile extends ConsumerWidget {
   const NotificationTile(this.row, {super.key});
@@ -69,36 +47,92 @@ class NotificationTile extends ConsumerWidget {
           ? unawaited(context.push(route))
           : context.go(route);
     }
-    if (!row.unread) return;
-    final api = ref.read(notificationCenterApiProvider);
-    try {
-      await api.markRead(row.id);
-    } catch (error) {
-      showFailure(error);
-    }
-    if (!context.mounted) return;
-    ref.invalidate(notificationListProvider);
-    ref.invalidate(unreadCountProvider);
+    await markNotificationRead(context, ref, row);
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => Card(
-    child: ListTile(
-      leading: Icon(notificationIcon(row.kind)),
-      title: Text(
-        row.title,
-        style: row.unread ? const TextStyle(fontWeight: FontWeight.w600) : null,
-      ),
-      subtitle: Text('${row.body}\n${dateClockText(row.scheduledFor)}'),
-      trailing: row.unread
-          ? Icon(
-              Icons.circle,
-              size: 10,
-              color: Theme.of(context).colorScheme.primary,
-              semanticLabel: 'Unread',
-            )
-          : null,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final scheme = Theme.of(context).colorScheme;
+    final urgent = row.kind == staffCallUrgentKind;
+    final tile = AppCard(
       onTap: () => _open(context, ref),
-    ),
-  );
+      semanticLabel: row.unread ? 'Unread: ${row.title}' : row.title,
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.lg,
+        AppSpace.md,
+        AppSpace.md,
+        AppSpace.md,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpace.md,
+        children: [
+          CircleAvatar(
+            radius: 20,
+            backgroundColor: urgent
+                ? scheme.error.withValues(alpha: 0.12)
+                : scheme.surfaceContainerHighest,
+            child: Icon(
+              notificationIcon(row.kind),
+              size: 20,
+              color: urgent ? scheme.error : scheme.onSurfaceVariant,
+            ),
+          ),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 2,
+              children: [
+                Text(
+                  row.title,
+                  style: AppText.rowTitle.copyWith(
+                    fontWeight: row.unread ? FontWeight.w600 : FontWeight.w500,
+                  ),
+                ),
+                Text(
+                  row.body,
+                  style: AppText.rowSubtitle.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            spacing: 6,
+            children: [
+              Text(
+                dateClockText(row.scheduledFor),
+                style: AppText.caption.copyWith(
+                  color: scheme.onSurfaceVariant,
+                  fontFeatures: AppText.tabular,
+                ),
+              ),
+              if (row.unread)
+                Icon(
+                  Icons.circle,
+                  size: 10,
+                  color: scheme.primary,
+                  semanticLabel: 'Unread',
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+    if (!row.unread) return tile;
+    // Swiping marks it read without opening anything; the row stays.
+    return Dismissible(
+      key: ValueKey('swipe-${row.id}'),
+      confirmDismiss: (_) async {
+        unawaited(HapticFeedback.selectionClick());
+        await markNotificationRead(context, ref, row);
+        return false;
+      },
+      background: const SwipeReadBackground(Alignment.centerLeft),
+      secondaryBackground: const SwipeReadBackground(Alignment.centerRight),
+      child: tile,
+    );
+  }
 }

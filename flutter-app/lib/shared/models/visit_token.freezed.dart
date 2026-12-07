@@ -304,7 +304,8 @@ as String?,
 /// @nodoc
 mixin _$QueueGroup {
 
- int get doctorId; String get doctorName; List<VisitToken> get waiting; VisitToken? get inConsult;
+ int get doctorId; String get doctorName; List<VisitToken> get waiting; VisitToken? get inConsult;/// Seen today, newest first as the server sends them.
+ List<VisitToken> get recentlyDone;
 /// Create a copy of QueueGroup
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -318,20 +319,20 @@ $QueueGroupCopyWith<QueueGroup> get copyWith => _$QueueGroupCopyWithImpl<QueueGr
 @override
 bool operator ==(Object other) {
   final _this = this as QueueGroup;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is QueueGroup&&(identical(other.doctorId, _this.doctorId) || other.doctorId == _this.doctorId)&&(identical(other.doctorName, _this.doctorName) || other.doctorName == _this.doctorName)&&const DeepCollectionEquality().equals(other.waiting, _this.waiting)&&(identical(other.inConsult, _this.inConsult) || other.inConsult == _this.inConsult));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is QueueGroup&&(identical(other.doctorId, _this.doctorId) || other.doctorId == _this.doctorId)&&(identical(other.doctorName, _this.doctorName) || other.doctorName == _this.doctorName)&&const DeepCollectionEquality().equals(other.waiting, _this.waiting)&&(identical(other.inConsult, _this.inConsult) || other.inConsult == _this.inConsult)&&const DeepCollectionEquality().equals(other.recentlyDone, _this.recentlyDone));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as QueueGroup;
-  return Object.hash(runtimeType,_this.doctorId,_this.doctorName,const DeepCollectionEquality().hash(_this.waiting),_this.inConsult);
+  return Object.hash(runtimeType,_this.doctorId,_this.doctorName,const DeepCollectionEquality().hash(_this.waiting),_this.inConsult,const DeepCollectionEquality().hash(_this.recentlyDone));
 }
 
 @override
 String toString() {
   final _this = this as QueueGroup;
-  return 'QueueGroup(doctorId: ${_this.doctorId}, doctorName: ${_this.doctorName}, waiting: ${_this.waiting}, inConsult: ${_this.inConsult})';
+  return 'QueueGroup(doctorId: ${_this.doctorId}, doctorName: ${_this.doctorName}, waiting: ${_this.waiting}, inConsult: ${_this.inConsult}, recentlyDone: ${_this.recentlyDone})';
 }
 
 
@@ -342,7 +343,7 @@ abstract mixin class $QueueGroupCopyWith<$Res>  {
   factory $QueueGroupCopyWith(QueueGroup value, $Res Function(QueueGroup) _then) = _$QueueGroupCopyWithImpl;
 @useResult
 $Res call({
- int doctorId, String doctorName, List<VisitToken> waiting, VisitToken? inConsult
+ int doctorId, String doctorName, List<VisitToken> waiting, VisitToken? inConsult, List<VisitToken> recentlyDone
 });
 
 
@@ -359,13 +360,14 @@ class _$QueueGroupCopyWithImpl<$Res>
 
 /// Create a copy of QueueGroup
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? doctorId = null,Object? doctorName = null,Object? waiting = null,Object? inConsult = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? doctorId = null,Object? doctorName = null,Object? waiting = null,Object? inConsult = freezed,Object? recentlyDone = null,}) {
   return _then(QueueGroup(
 doctorId: null == doctorId ? _self.doctorId : doctorId // ignore: cast_nullable_to_non_nullable
 as int,doctorName: null == doctorName ? _self.doctorName : doctorName // ignore: cast_nullable_to_non_nullable
 as String,waiting: null == waiting ? _self.waiting : waiting // ignore: cast_nullable_to_non_nullable
 as List<VisitToken>,inConsult: freezed == inConsult ? _self.inConsult : inConsult // ignore: cast_nullable_to_non_nullable
-as VisitToken?,
+as VisitToken?,recentlyDone: null == recentlyDone ? _self.recentlyDone : recentlyDone // ignore: cast_nullable_to_non_nullable
+as List<VisitToken>,
   ));
 }
 /// Create a copy of QueueGroup
@@ -462,10 +464,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int doctorId,  String doctorName,  List<VisitToken> waiting,  VisitToken? inConsult)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int doctorId,  String doctorName,  List<VisitToken> waiting,  VisitToken? inConsult,  List<VisitToken> recentlyDone)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _QueueGroup() when $default != null:
-return $default(_that.doctorId,_that.doctorName,_that.waiting,_that.inConsult);case _:
+return $default(_that.doctorId,_that.doctorName,_that.waiting,_that.inConsult,_that.recentlyDone);case _:
   return orElse();
 
 }
@@ -483,10 +485,10 @@ return $default(_that.doctorId,_that.doctorName,_that.waiting,_that.inConsult);c
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int doctorId,  String doctorName,  List<VisitToken> waiting,  VisitToken? inConsult)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int doctorId,  String doctorName,  List<VisitToken> waiting,  VisitToken? inConsult,  List<VisitToken> recentlyDone)  $default,) {final _that = this;
 switch (_that) {
 case _QueueGroup():
-return $default(_that.doctorId,_that.doctorName,_that.waiting,_that.inConsult);case _:
+return $default(_that.doctorId,_that.doctorName,_that.waiting,_that.inConsult,_that.recentlyDone);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -503,10 +505,10 @@ return $default(_that.doctorId,_that.doctorName,_that.waiting,_that.inConsult);c
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int doctorId,  String doctorName,  List<VisitToken> waiting,  VisitToken? inConsult)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int doctorId,  String doctorName,  List<VisitToken> waiting,  VisitToken? inConsult,  List<VisitToken> recentlyDone)?  $default,) {final _that = this;
 switch (_that) {
 case _QueueGroup() when $default != null:
-return $default(_that.doctorId,_that.doctorName,_that.waiting,_that.inConsult);case _:
+return $default(_that.doctorId,_that.doctorName,_that.waiting,_that.inConsult,_that.recentlyDone);case _:
   return null;
 
 }
@@ -518,7 +520,7 @@ return $default(_that.doctorId,_that.doctorName,_that.waiting,_that.inConsult);c
 @JsonSerializable()
 
 class _QueueGroup implements QueueGroup {
-  const _QueueGroup({required this.doctorId, required this.doctorName, required  List<VisitToken> waiting, this.inConsult}): _waiting = waiting;
+  const _QueueGroup({required this.doctorId, required this.doctorName, required  List<VisitToken> waiting, this.inConsult,  List<VisitToken> recentlyDone = const <VisitToken>[]}): _waiting = waiting,_recentlyDone = recentlyDone;
   factory _QueueGroup.fromJson(Map<String, dynamic> json) => _$QueueGroupFromJson(json);
 
 @override final  int doctorId;
@@ -531,6 +533,15 @@ class _QueueGroup implements QueueGroup {
 }
 
 @override final  VisitToken? inConsult;
+/// Seen today, newest first as the server sends them.
+ final  List<VisitToken> _recentlyDone;
+/// Seen today, newest first as the server sends them.
+@override@JsonKey() List<VisitToken> get recentlyDone {
+  if (_recentlyDone is EqualUnmodifiableListView) return _recentlyDone;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_recentlyDone);
+}
+
 
 /// Create a copy of QueueGroup
 /// with the given fields replaced by the non-null parameter values.
@@ -545,18 +556,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _QueueGroup&&(identical(other.doctorId, doctorId) || other.doctorId == doctorId)&&(identical(other.doctorName, doctorName) || other.doctorName == doctorName)&&const DeepCollectionEquality().equals(other.waiting, _waiting)&&(identical(other.inConsult, inConsult) || other.inConsult == inConsult));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _QueueGroup&&(identical(other.doctorId, doctorId) || other.doctorId == doctorId)&&(identical(other.doctorName, doctorName) || other.doctorName == doctorName)&&const DeepCollectionEquality().equals(other.waiting, _waiting)&&(identical(other.inConsult, inConsult) || other.inConsult == inConsult)&&const DeepCollectionEquality().equals(other.recentlyDone, _recentlyDone));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,doctorId,doctorName,const DeepCollectionEquality().hash(_waiting),inConsult);
+    return Object.hash(runtimeType,doctorId,doctorName,const DeepCollectionEquality().hash(_waiting),inConsult,const DeepCollectionEquality().hash(_recentlyDone));
 }
 
 @override
 String toString() {
-    return 'QueueGroup(doctorId: $doctorId, doctorName: $doctorName, waiting: $waiting, inConsult: $inConsult)';
+    return 'QueueGroup(doctorId: $doctorId, doctorName: $doctorName, waiting: $waiting, inConsult: $inConsult, recentlyDone: $recentlyDone)';
 }
 
 
@@ -567,7 +578,7 @@ abstract mixin class _$QueueGroupCopyWith<$Res> implements $QueueGroupCopyWith<$
   factory _$QueueGroupCopyWith(_QueueGroup value, $Res Function(_QueueGroup) _then) = __$QueueGroupCopyWithImpl;
 @override @useResult
 $Res call({
- int doctorId, String doctorName, List<VisitToken> waiting, VisitToken? inConsult
+ int doctorId, String doctorName, List<VisitToken> waiting, VisitToken? inConsult, List<VisitToken> recentlyDone
 });
 
 
@@ -584,13 +595,14 @@ class __$QueueGroupCopyWithImpl<$Res>
 
 /// Create a copy of QueueGroup
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? doctorId = null,Object? doctorName = null,Object? waiting = null,Object? inConsult = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? doctorId = null,Object? doctorName = null,Object? waiting = null,Object? inConsult = freezed,Object? recentlyDone = null,}) {
   return _then(_QueueGroup(
 doctorId: null == doctorId ? _self.doctorId : doctorId // ignore: cast_nullable_to_non_nullable
 as int,doctorName: null == doctorName ? _self.doctorName : doctorName // ignore: cast_nullable_to_non_nullable
 as String,waiting: null == waiting ? _self._waiting : waiting // ignore: cast_nullable_to_non_nullable
 as List<VisitToken>,inConsult: freezed == inConsult ? _self.inConsult : inConsult // ignore: cast_nullable_to_non_nullable
-as VisitToken?,
+as VisitToken?,recentlyDone: null == recentlyDone ? _self._recentlyDone : recentlyDone // ignore: cast_nullable_to_non_nullable
+as List<VisitToken>,
   ));
 }
 

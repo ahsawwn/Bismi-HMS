@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../shared/models/app_notification.dart';
+import '../../shared/time.dart';
+import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_messages.dart';
 import '../../shared/widgets/async_list.dart';
 import 'notification_center_api.dart';
@@ -41,11 +43,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 8, 0),
+          padding: const EdgeInsets.fromLTRB(20, 8, 8, 0),
           child: Row(
             children: [
               Expanded(
-                child: Text(unread == 0 ? 'All read' : '$unread unread'),
+                child: Text(
+                  unread == 0 ? 'All read' : '$unread unread',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
               ),
               TextButton(
                 onPressed: _busy || unread == 0 ? null : _markAll,
@@ -62,13 +67,41 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               return ref.refresh(notificationListProvider.future);
             },
             empty: (_) => 'No notifications yet.',
+            emptyIcon: Icons.notifications_none_outlined,
             items: (rows) => [
-              for (final row in rows)
-                NotificationTile(row, key: ValueKey(row.id)),
+              for (final (day, group) in byDay(rows, DateTime.now())) ...[
+                SectionHeader(day),
+                for (final row in group)
+                  NotificationTile(row, key: ValueKey(row.id)),
+              ],
             ],
           ),
         ),
       ],
     );
   }
+}
+
+/// Rows under "Today", "Yesterday" and "Earlier", in the order received.
+List<(String, List<AppNotification>)> byDay(
+  List<AppNotification> rows,
+  DateTime now,
+) {
+  final today = isoDate(now);
+  final yesterday = isoDate(now.subtract(const Duration(days: 1)));
+  final groups = <String, List<AppNotification>>{};
+  for (final row in rows) {
+    final at = parseServerTime(row.scheduledFor);
+    final day = at == null ? '' : isoDate(at);
+    final label = day == today
+        ? 'Today'
+        : day == yesterday
+        ? 'Yesterday'
+        : 'Earlier';
+    groups.putIfAbsent(label, () => []).add(row);
+  }
+  return [
+    for (final label in const ['Today', 'Yesterday', 'Earlier'])
+      if (groups[label] case final group?) (label, group),
+  ];
 }
