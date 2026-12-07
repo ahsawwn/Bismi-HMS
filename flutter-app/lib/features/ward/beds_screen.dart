@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../shared/theme/app_theme.dart';
+import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../consult/consult_draft.dart';
 import 'vitals_badge.dart';
@@ -40,17 +42,20 @@ class BedsScreen extends ConsumerWidget {
                   ),
                 ],
               ),
-              AsyncValue(:final value?) => GridView.builder(
-                padding: const EdgeInsets.all(12),
-                physics: const AlwaysScrollableScrollPhysics(),
-                gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 200,
-                  mainAxisExtent: 120,
-                  crossAxisSpacing: 8,
-                  mainAxisSpacing: 8,
+              AsyncValue(:final value?) => LayoutBuilder(
+                builder: (context, box) => GridView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  // Two columns on a phone, three on a tablet.
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: box.maxWidth >= 600 ? 3 : 2,
+                    mainAxisExtent: 128,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                  ),
+                  itemCount: value.length,
+                  itemBuilder: (_, index) => _BedCard(value[index]),
                 ),
-                itemCount: value.length,
-                itemBuilder: (_, index) => _BedCard(value[index]),
               ),
               AsyncValue(:final error?) => ErrorView(
                 error,
@@ -77,55 +82,62 @@ class _BedCard extends StatelessWidget {
     final status = bed['status'] as String;
     final occupied = admissionId != null;
     final maintenance = !occupied && status == 'maintenance';
-    return Card(
-      color: occupied ? scheme.primaryContainer : null,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: occupied
-            ? () => context.push('/nurse/admission/$admissionId')
-            : null,
-        child: Padding(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 4,
+    // The border says the state at a glance: teal occupied, amber out of use.
+    final edge = occupied
+        ? scheme.primary
+        : maintenance
+        ? StatusTone.warning
+        : null;
+    final muted = scheme.onSurfaceVariant;
+    return AppCard(
+      borderColor: edge,
+      borderWidth: edge == null ? 1 : 1.5,
+      color: occupied ? null : scheme.surface,
+      onTap: occupied
+          ? () => context.push('/nurse/admission/$admissionId')
+          : null,
+      semanticLabel: 'Bed ${bed['bedNumber']}',
+      padding: const EdgeInsets.all(AppSpace.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpace.xs,
+        children: [
+          Row(
+            spacing: 6,
             children: [
-              Row(
-                children: [
-                  Icon(
-                    maintenance ? Icons.build_outlined : Icons.bed_outlined,
-                    size: 18,
-                    color: occupied
-                        ? scheme.onPrimaryContainer
-                        : scheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 6),
-                  Text(
-                    bed['bedNumber'] as String,
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                ],
+              Icon(
+                maintenance ? Icons.build_outlined : Icons.bed_outlined,
+                size: 20,
+                color: occupied ? scheme.primary : muted,
               ),
-              if (occupied) ...[
-                Text(
-                  bed['patientName'] as String? ?? '',
-                  maxLines: 2,
+              Expanded(
+                child: Text(
+                  bed['bedNumber'] as String,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: scheme.onPrimaryContainer,
-                    fontWeight: FontWeight.w600,
+                  style: AppText.heading.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: AppText.tabular,
                   ),
                 ),
-                const Spacer(),
-                VitalsBadge(bed['lastVitalsAt'] as String?, compact: true),
-              ] else
-                Text(
-                  maintenance ? 'Maintenance' : 'Empty',
-                  style: TextStyle(color: scheme.onSurfaceVariant),
-                ),
+              ),
             ],
           ),
-        ),
+          if (occupied) ...[
+            Text(
+              bed['patientName'] as String? ?? '',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.rowTitle.copyWith(fontSize: 14),
+            ),
+            const Spacer(),
+            VitalsBadge(bed['lastVitalsAt'] as String?, compact: true),
+          ] else
+            Text(
+              maintenance ? 'Maintenance' : 'Empty',
+              style: AppText.rowSubtitle.copyWith(color: muted),
+            ),
+        ],
       ),
     );
   }

@@ -53,6 +53,7 @@ class PrescriptionSection extends ConsumerWidget {
                 message:
                     blankToNull(row['medicineName']) ?? 'Medicine ${index + 1}',
                 action: 'Remove',
+                destructive: true,
               );
             },
             onDismissed: (_) => consult.change(

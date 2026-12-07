@@ -13,21 +13,39 @@ class ErrorCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final network = error is NetworkException;
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+      padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
       decoration: BoxDecoration(
-        color: scheme.error.withValues(alpha: 0.08),
-        border: Border.all(color: scheme.error.withValues(alpha: 0.4)),
+        color: scheme.error.withValues(alpha: 0.06),
+        border: Border.all(color: scheme.error.withValues(alpha: 0.35)),
         borderRadius: BorderRadius.circular(radiusCard),
       ),
       child: Row(
         spacing: 12,
         children: [
-          Icon(Icons.error_outline, color: scheme.error),
+          Icon(
+            network ? Icons.wifi_off_outlined : Icons.error_outline,
+            color: scheme.error,
+            size: 20,
+          ),
           Expanded(
-            child: Text(
-              errorText(error),
-              style: TextStyle(color: scheme.error, fontSize: 13),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: 2,
+              children: [
+                Text(
+                  network ? 'Connection problem' : 'Could not load',
+                  style: AppText.label.copyWith(
+                    color: scheme.error,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  errorText(error),
+                  style: AppText.rowSubtitle.copyWith(color: scheme.error),
+                ),
+              ],
             ),
           ),
           TextButton(onPressed: onRetry, child: const Text('Retry')),

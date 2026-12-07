@@ -12,6 +12,10 @@ class LabVisitGroup {
   String get visitText =>
       visitLine(visitId, orders.first.tokenLabel, orders.first.doctorName);
   String get oldestAt => orders.first.orderedAt;
+
+  /// Some order of the visit has a result or was opened at the bench.
+  bool get started =>
+      orders.any((order) => order.status == LabStatus.inProgress);
   int get testCount =>
       orders.fold(0, (total, order) => total + order.testCount);
 }

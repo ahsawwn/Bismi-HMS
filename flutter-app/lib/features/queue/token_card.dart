@@ -3,7 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../shared/models/visit_token.dart';
+import '../../shared/theme/app_theme.dart';
 import '../../shared/time.dart';
+import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_messages.dart';
 import '../../shared/widgets/confirm.dart';
 import '../../shared/widgets/token_badge.dart';
@@ -24,31 +26,72 @@ class TokenCard extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     final visit = ref.watch(visitProvider(token.visitId)).value;
     final facts = visit == null ? '' : ageGender(visit);
-    final wait = inConsult
-        ? 'In consultation'
-        : 'Waiting ${waitText(token.createdAt).toLowerCase()}';
+    final wait = switch ((inConsult, token.calledAt)) {
+      (true, final called?) => 'Called ${_ago(called)}',
+      (true, null) => 'In consultation',
+      _ => 'Waiting ${waitText(token.createdAt).toLowerCase()}',
+    };
     void open() => context.push('/doctor/visit/${token.visitId}');
-    return Card(
+    return AppCard(
+      // The patient with the doctor stands out: tinted, with a primary edge.
       color: inConsult ? scheme.secondaryContainer : null,
+      borderColor: inConsult ? scheme.primary.withValues(alpha: 0.5) : null,
+      onTap: inConsult ? null : open,
+      semanticLabel: '${token.tokenLabel}, ${token.patientName}',
       child: Column(
         children: [
-          ListTile(
-            leading: TokenBadge(token.tokenLabel),
-            title: Text(token.patientName),
-            subtitle: Text([if (facts.isNotEmpty) facts, wait].join(' · ')),
-            trailing: inConsult ? null : const Icon(Icons.chevron_right),
-            onTap: open,
+          SizedBox(
+            height: 72,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+              child: Row(
+                spacing: AppSpace.md,
+                children: [
+                  TokenBadge(token.tokenLabel, large: true),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: 2,
+                      children: [
+                        Text(
+                          token.patientName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.rowTitle,
+                        ),
+                        Text(
+                          [if (facts.isNotEmpty) facts, wait].join(' · '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppText.rowSubtitle.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (!inConsult)
+                    Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
+                ],
+              ),
+            ),
           ),
           if (inConsult)
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.lg,
+                0,
+                AppSpace.lg,
+                AppSpace.md,
+              ),
               child: Row(
-                spacing: 8,
+                spacing: AppSpace.sm,
                 children: [
                   Expanded(
                     child: FilledButton(
                       onPressed: open,
-                      child: Text('Resume · ${token.tokenLabel}'),
+                      child: const Text('Resume'),
                     ),
                   ),
                   Expanded(child: _DoneButton(token)),
@@ -58,6 +101,11 @@ class TokenCard extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  static String _ago(String stamp) {
+    final text = waitText(stamp);
+    return text == 'Just now' ? 'just now' : '$text ago';
   }
 }
 

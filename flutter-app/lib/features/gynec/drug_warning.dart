@@ -24,9 +24,7 @@ class DrugWarning extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final blocked = severity == 'contraindicated';
-    final color = blocked
-        ? Theme.of(context).colorScheme.error
-        : warningColor;
+    final color = blocked ? Theme.of(context).colorScheme.error : warningColor;
     final note = safety?['note'] as String?;
     return Container(
       padding: const EdgeInsets.all(8),

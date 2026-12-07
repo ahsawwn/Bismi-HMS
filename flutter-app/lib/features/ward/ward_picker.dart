@@ -7,7 +7,8 @@ import '../consult/consult_draft.dart';
 import 'ward_api.dart';
 import '../../shared/widgets/skeleton.dart';
 
-/// Ward selector. A nurse has one assigned ward, so it is shown but disabled.
+/// Ward selector: a row of chips that scrolls sideways. A nurse usually has
+/// one assigned ward, so it is a single selected chip.
 class WardPicker extends ConsumerWidget {
   const WardPicker({super.key});
 
@@ -15,28 +16,29 @@ class WardPicker extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final wards = ref.watch(nurseWardsProvider).value ?? const <Json>[];
     final current = ref.watch(currentWardIdProvider);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-      child: DropdownButtonFormField<int>(
-        initialValue: current,
-        decoration: const InputDecoration(
-          labelText: 'Ward',
-          prefixIcon: Icon(Icons.local_hospital_outlined),
-        ),
-        items: [
-          for (final ward in wards)
-            DropdownMenuItem(
-              value: ward['id'] as int,
-              child: Text(ward['name'] as String),
-            ),
-        ],
-        onChanged: wards.length < 2
-            ? null
-            : (id) {
-                if (id != null) {
-                  ref.read(selectedWardProvider.notifier).pick(id);
-                }
-              },
+    return SizedBox(
+      height: 56,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        itemCount: wards.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (_, index) {
+          final ward = wards[index];
+          final id = ward['id'] as int;
+          return ChoiceChip(
+            avatar: const Icon(Icons.local_hospital_outlined, size: 18),
+            label: Text(ward['name'] as String),
+            selected: id == current,
+            showCheckmark: false,
+            // One ward: nothing to switch to, but it should not look disabled.
+            onSelected: (_) {
+              if (wards.length > 1) {
+                ref.read(selectedWardProvider.notifier).pick(id);
+              }
+            },
+          );
+        },
       ),
     );
   }

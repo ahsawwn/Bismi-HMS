@@ -30,6 +30,9 @@ abstract class QueueGroup with _$QueueGroup {
     required String doctorName,
     required List<VisitToken> waiting,
     VisitToken? inConsult,
+
+    /// Seen today, newest first as the server sends them.
+    @Default(<VisitToken>[]) List<VisitToken> recentlyDone,
   }) = _QueueGroup;
 
   factory QueueGroup.fromJson(Map<String, dynamic> json) =>

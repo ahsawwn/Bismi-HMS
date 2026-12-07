@@ -150,7 +150,9 @@ void main() {
       MemorySessionStore(storedSession('lab')),
     );
     expect(find.text('Lab Patient'), findsOneWidget);
-    expect(find.text('T-004 · Dr Ayesha · Visit #12\n3 tests'), findsOneWidget);
+    expect(find.text('T-004 · Dr Ayesha · Visit #12'), findsOneWidget);
+    expect(find.text('3 tests'), findsOneWidget);
+    expect(find.text('PENDING · 1'), findsOneWidget);
     expect(find.text('Approvals'), findsOneWidget);
     await stop(tester, container);
   });

@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,6 +27,7 @@ class _CallNextButtonState extends ConsumerState<CallNextButton> {
   bool _calling = false;
 
   Future<void> _call() async {
+    unawaited(HapticFeedback.lightImpact());
     setState(() => _calling = true);
     try {
       final token = await ref
@@ -51,15 +55,18 @@ class _CallNextButtonState extends ConsumerState<CallNextButton> {
   Widget build(BuildContext context) {
     final current = widget.group.inConsult;
     final next = widget.group.waiting.firstOrNull;
-    return SafeArea(
-      top: false,
-      minimum: const EdgeInsets.all(12),
-      child: SizedBox(
-        width: double.infinity,
-        height: 48,
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        border: Border(top: BorderSide(color: scheme.outline)),
+      ),
+      child: SafeArea(
+        top: false,
+        minimum: const EdgeInsets.fromLTRB(16, 12, 16, 12),
         child: FilledButton.icon(
           onPressed: _calling || (current ?? next) == null ? null : _call,
-          icon: const Icon(Icons.campaign_outlined),
+          icon: const Icon(Icons.campaign_outlined, size: 20),
           label: Text(switch ((_calling, current, next)) {
             (true, _, _) => 'Calling…',
             (_, final token?, _) => 'Call again · ${token.tokenLabel}',

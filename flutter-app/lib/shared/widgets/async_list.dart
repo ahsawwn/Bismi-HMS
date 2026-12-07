@@ -14,12 +14,18 @@ class AsyncList<T> extends StatelessWidget {
     required this.onRefresh,
     required this.items,
     required this.empty,
+    this.header,
+    this.emptyIcon = Icons.inbox_outlined,
   });
 
   final AsyncValue<T> value;
   final Future<Object?> Function() onRefresh;
   final List<Widget> Function(T data) items;
   final String Function(T data) empty;
+
+  /// Above the rows and above the empty state, e.g. a page title.
+  final Widget? Function(T data)? header;
+  final IconData emptyIcon;
 
   Future<void> _refresh() async {
     try {
@@ -35,11 +41,17 @@ class AsyncList<T> extends StatelessWidget {
       return const SkeletonList();
     }
     final rows = value.hasValue ? items(value.value as T) : const <Widget>[];
+    final top = value.hasValue ? header?.call(value.value as T) : null;
     return RefreshIndicator(
       onRefresh: _refresh,
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
+          if (top != null)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              sliver: SliverToBoxAdapter(child: top),
+            ),
           if (value.hasError && value.hasValue)
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -52,7 +64,7 @@ class AsyncList<T> extends StatelessWidget {
               hasScrollBody: false,
               child: value.hasValue
                   ? EmptyState(
-                      icon: Icons.inbox_outlined,
+                      icon: emptyIcon,
                       message: empty(value.value as T),
                     )
                   : Padding(
@@ -65,7 +77,8 @@ class AsyncList<T> extends StatelessWidget {
             )
           else
             SliverPadding(
-              padding: const EdgeInsets.all(16),
+              // Room at the bottom for a floating button.
+              padding: EdgeInsets.fromLTRB(16, top == null ? 16 : 8, 16, 88),
               sliver: SliverList.separated(
                 itemCount: rows.length,
                 itemBuilder: (_, index) => rows[index],
