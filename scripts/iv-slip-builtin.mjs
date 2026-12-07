@@ -6,9 +6,9 @@ const SEMIBOLD = "SourceSansSemibold";
 const ITALIC = "SourceSansItalic";
 const INK = "#111827";
 const GRAY = "#6B7280";
-const X = 4;
-const W = 72;
-const DASHES = "- ".repeat(56).trim();
+const X = 6; // 6 mm sides keep text inside the printable strip (docs/pdf-design-system.md)
+const W = 68;
+const DASHES = "- ".repeat(52).trim();
 
 const text = (name, y, height, fontSize, fontName, extra = {}) => ({
   name, type: "text", position: { x: X, y }, width: W, height, fontSize, fontName,
@@ -22,7 +22,7 @@ const dashed = (name, y) =>
 const center = { alignment: "center" };
 
 export const ivSlipTemplate = {
-  basePdf: { width: 80, height: 100, padding: [3, 3, 3, 3] },
+  basePdf: { width: 80, height: 100, padding: [3, 6, 3, 6] },
   schemas: [[
     text("hospitalName", 3, 4, 8, REGULAR, { ...center, fontColor: GRAY }),
     fixed("title", 7.5, 5, 10, SEMIBOLD, "IV MEDICATION SLIP", center),
@@ -40,7 +40,7 @@ export const ivSlipTemplate = {
   ]],
   sampledata: [{
     hospitalName: "Bismi Complex Hospital",
-    meta: "Token A-012 · 02 Dec 2026 · 10:30 AM",
+    meta: "Token A-012 · 02-Dec-2026 · 10:30",
     patient: "Muhammad Abdullah · 12345-1234567-1",
     doctor: "Doctor: Dr. Ahmed Khan",
     ivItems: [

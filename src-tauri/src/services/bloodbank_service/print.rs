@@ -17,7 +17,7 @@ use crate::models::patient::Patient;
 use crate::reports::pdf::PdfReport;
 use crate::services::report_service;
 use crate::services::reports::escpos_writer::EscPos;
-use crate::services::reports::pdf::pdf_thermal::{receipt_path, ThermalDoc, FONT_BODY, FONT_SMALL, THERMAL_WIDTH_MM};
+use crate::services::reports::pdf::pdf_thermal::{receipt_path, ThermalDoc, FONT_BODY, THERMAL_WIDTH_MM};
 use crate::services::reports::thermal_style::ThermalStyle;
 
 pub const ISSUE_WARNING: &str = "Administer within 4 hours of issue. Do not refrigerate after issue.";
@@ -95,7 +95,7 @@ fn build_crossmatch(db_path: &Path, request_id: i64) -> Result<PdfReport, AppErr
                 row.bag_number.clone(),
                 row.unit_blood_group.clone(),
                 row.expiry_on.clone(),
-                row.method.clone().unwrap_or_default(),
+                row.method.clone().unwrap_or_default().replace('_', " "),
                 if row.released_at.is_some() { format!("{} (released)", row.compatibility) } else { row.compatibility.to_uppercase() },
                 format!("{}\n{}", row.cross_matched_by_name, local(Some(&row.cross_matched_at))),
                 match &row.verified_by_name {
@@ -164,7 +164,7 @@ fn unit_line(unit: &CrossMatch) -> String {
 
 fn build_slip(slip: &Slip) -> ThermalDoc {
     let mut doc = ThermalDoc::new(THERMAL_WIDTH_MM);
-    doc.draw_centered(&slip.hospital, FONT_SMALL, false);
+    doc.draw_hospital_name(&slip.hospital);
     doc.draw_centered("BLOOD ISSUE SLIP", 10.0, true);
     doc.draw_dashed_divider();
     for line in slip_lines(slip) {
@@ -176,8 +176,12 @@ fn build_slip(slip: &Slip) -> ThermalDoc {
     }
     doc.draw_dashed_divider();
     doc.draw_paragraph(&format!("Issued by: {}", slip.issued_by), FONT_BODY);
-    doc.draw_bold_paragraph(ISSUE_WARNING, FONT_BODY);
-    doc.draw_dashed_divider();
+    // The warning is the slip's banner: bold, framed by solid rules.
+    doc.blank(1.0);
+    doc.draw_solid_divider();
+    doc.draw_bold_paragraph(ISSUE_WARNING, 9.0);
+    doc.blank(2.0);
+    doc.draw_solid_divider();
     doc
 }
 

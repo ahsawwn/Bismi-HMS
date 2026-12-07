@@ -19,10 +19,10 @@ use crate::models::user::SessionUser;
 use crate::reports::pdf::PdfReport;
 use crate::services::report_service;
 use crate::services::reports::escpos_writer::EscPos;
-use crate::services::reports::pdf::pdf_thermal::{receipt_path, ThermalDoc, FONT_BODY, FONT_SMALL, THERMAL_WIDTH_MM};
+use crate::services::reports::pdf::pdf_thermal::{receipt_path, ThermalDoc, FONT_BODY, THERMAL_WIDTH_MM};
 use crate::services::reports::thermal_style::ThermalStyle;
 
-/// SQLite UTC stamp → local "06 Dec 2026 10:30 AM".
+/// SQLite UTC stamp → local "06-Dec-2026 10:30".
 fn local(stamp: Option<&str>) -> String {
     stamp
         .and_then(|value| NaiveDateTime::parse_from_str(value, "%Y-%m-%d %H:%M:%S").ok())
@@ -220,13 +220,7 @@ struct Slip {
 fn clock(minutes: i64) -> String {
     let minutes = minutes.rem_euclid(1440);
     let (hours, mins) = (minutes / 60, minutes % 60);
-    let (twelve, suffix) = match hours {
-        0 => (12, "AM"),
-        1..=11 => (hours, "AM"),
-        12 => (12, "PM"),
-        _ => (hours - 12, "PM"),
-    };
-    format!("{twelve}:{mins:02} {suffix}")
+    format!("{hours:02}:{mins:02}")
 }
 
 fn slip(db_path: &Path, surgery_id: i64) -> Result<Slip, AppError> {
@@ -267,7 +261,7 @@ fn slip(db_path: &Path, surgery_id: i64) -> Result<Slip, AppError> {
 
 fn build_slip(slip: &Slip) -> ThermalDoc {
     let mut doc = ThermalDoc::new(THERMAL_WIDTH_MM);
-    doc.draw_centered(&slip.hospital, FONT_SMALL, false);
+    doc.draw_hospital_name(&slip.hospital);
     doc.draw_centered("OT BOOKING SLIP", 10.0, true);
     doc.draw_dashed_divider();
     for line in &slip.lines {

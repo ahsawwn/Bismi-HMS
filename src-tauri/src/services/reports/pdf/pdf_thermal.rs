@@ -3,15 +3,20 @@
 //! printpdf 0.7 needs the page height before drawing starts and exposes no text
 //! measurement or `set_page_size`. This module therefore records top-based
 //! drawing operations during a first pass, then replays them into a document
-//! sized to the actual content height. Widths use the standard Helvetica AFM
-//! advance table so right-aligned money lines really line up on the paper.
+//! sized to the actual content height. Text is Source Sans 3, measured from the
+//! font's own advances, so right-aligned money lines really line up on paper.
+//! Strings go through the same typography pass as A4 (dates, `Rs.`).
 
+use std::io::Cursor;
 use std::path::{Path, PathBuf};
 
 use chrono::Local;
-use printpdf::{BuiltinFont, IndirectFontRef, Line, Mm, PdfDocument, Point};
+use printpdf::{Color, IndirectFontRef, Line, Mm, PdfDocument, Point, Rgb};
 
 use crate::errors::AppError;
+use crate::reports::pdf::fonts::{font_bytes, text_width_mm};
+use crate::reports::pdf::style::Face;
+use crate::reports::pdf::typography::display;
 
 pub const THERMAL_WIDTH_MM: f32 = 80.0;
 /// 80mm printers usually have an unprintable 4-5mm strip on each side. 6mm
@@ -24,9 +29,11 @@ pub const FONT_TITLE: f32 = 11.0;
 pub const FONT_SUBTITLE: f32 = 8.5;
 pub const FONT_BODY: f32 = 8.0;
 pub const FONT_SMALL: f32 = 6.5;
+pub const FONT_HOSPITAL: f32 = 8.0;
+const GRAY: (f32, f32, f32) = (0.42, 0.447, 0.502);
 
 const POINT_TO_MM: f32 = 25.4 / 72.0;
-/// Tight but leaves enough room for Helvetica ascenders so rules never touch
+/// Tight but leaves enough room for Source Sans ascenders so rules never touch
 /// the line above them.
 const LINE_GAP_MM: f32 = 0.9;
 const MIN_HEIGHT_MM: f32 = 40.0;
@@ -42,17 +49,6 @@ pub fn receipt_path(db_path: &Path, prefix: &str, id: i64) -> Result<PathBuf, Ap
     Ok(directory.join(format!("{prefix}_{id}_{stamp}.pdf")))
 }
 
-/// Helvetica advance widths (units per 1000 em) for ASCII 32..=126.
-#[rustfmt::skip]
-const HELVETICA_WIDTHS: [u16; 95] = [
-    278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278,
-    556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556,
-    1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778,
-    667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556,
-    333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556,
-    556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584,
-];
-
 #[derive(Clone, Debug)]
 enum Op {
     Text {
@@ -60,6 +56,7 @@ enum Op {
         y_mm: f32,
         size: f32,
         bold: bool,
+        gray: bool,
         value: String,
     },
     Rule {
@@ -75,6 +72,7 @@ pub struct ThermalDoc {
     ops: Vec<Op>,
     current_y_mm: f32,
     page_height_mm: f32,
+    gray_next: bool,
 }
 
 impl ThermalDoc {
@@ -83,11 +81,19 @@ impl ThermalDoc {
             ops: Vec::new(),
             current_y_mm: THERMAL_MARGIN_MM,
             page_height_mm: min_height_mm.max(MIN_HEIGHT_MM),
+            gray_next: false,
         }
     }
 
     pub fn draw_centered(&mut self, text: &str, font_size: f32, bold: bool) {
         self.push_text(text, font_size, bold, None);
+    }
+
+    /// The hospital name, 8 pt gray, centred: thermal slips are not on letterhead.
+    pub fn draw_hospital_name(&mut self, name: &str) {
+        self.gray_next = true;
+        self.push_text(name, FONT_HOSPITAL, false, None);
+        self.gray_next = false;
     }
 
     pub fn draw_double_divider(&mut self) {
@@ -143,14 +149,14 @@ impl ThermalDoc {
         let y_mm = self.current_y_mm;
         let column = THERMAL_CONTENT_WIDTH_MM / 2.0;
         self.push_text_at(
-            &truncate_to_width(left, font_size, column),
+            &truncate_to_width(&display(left), font_size, bold, column),
             font_size,
             bold,
             THERMAL_MARGIN_MM,
             y_mm,
         );
-        let right_text = truncate_to_width(right, font_size, column);
-        let x = (THERMAL_WIDTH_MM - THERMAL_MARGIN_MM - measured_width_mm(&right_text, font_size))
+        let right_text = truncate_to_width(&display(right), font_size, bold, column);
+        let x = (THERMAL_WIDTH_MM - THERMAL_MARGIN_MM - measured_width_mm(&right_text, font_size, bold))
             .max(THERMAL_MARGIN_MM + column);
         self.push_text_at(&right_text, font_size, bold, x, y_mm);
         self.advance(font_size);
@@ -190,6 +196,7 @@ impl ThermalDoc {
 
     fn wrap(&mut self, text: &str, font_size: f32, bold: bool, indent_mm: f32) {
         let available = THERMAL_CONTENT_WIDTH_MM - indent_mm;
+        let text = display(text);
         let mut line = String::new();
         for word in text.split_whitespace() {
             let candidate = if line.is_empty() {
@@ -197,7 +204,7 @@ impl ThermalDoc {
             } else {
                 format!("{line} {word}")
             };
-            if !line.is_empty() && measured_width_mm(&candidate, font_size) > available {
+            if !line.is_empty() && measured_width_mm(&candidate, font_size, bold) > available {
                 self.push_text(&line, font_size, bold, Some(THERMAL_MARGIN_MM + indent_mm));
                 line = word.to_owned();
             } else {
@@ -226,8 +233,8 @@ impl ThermalDoc {
             .max(self.current_y_mm + THERMAL_MARGIN_MM);
         let (document, page, layer) =
             PdfDocument::new("Bismi receipt", Mm(THERMAL_WIDTH_MM), Mm(height), "Content");
-        let regular = document.add_builtin_font(BuiltinFont::Helvetica)?;
-        let bold = document.add_builtin_font(BuiltinFont::HelveticaBold)?;
+        let regular = document.add_external_font(Cursor::new(font_bytes(Face::Regular)))?;
+        let bold = document.add_external_font(Cursor::new(font_bytes(Face::Bold)))?;
         let layer_ref = document.get_page(page).get_layer(layer);
         for op in self.ops {
             match op {
@@ -236,9 +243,12 @@ impl ThermalDoc {
                     y_mm,
                     size,
                     bold: use_bold,
+                    gray,
                     value,
                 } => {
                     let font: &IndirectFontRef = if use_bold { &bold } else { &regular };
+                    let (r, g, b) = if gray { GRAY } else { (0.0, 0.0, 0.0) };
+                    layer_ref.set_fill_color(Color::Rgb(Rgb::new(r, g, b, None)));
                     layer_ref.use_text(value, size, Mm(x_mm), Mm(height - y_mm), font);
                 }
                 Op::Rule {
@@ -256,12 +266,13 @@ impl ThermalDoc {
     /// Writes one line at an explicit position without moving the cursor.
     fn push_text_at(&mut self, text: &str, size: f32, bold: bool, x_mm: f32, y_mm: f32) {
         let available = (THERMAL_WIDTH_MM - THERMAL_MARGIN_MM - x_mm).max(10.0);
-        let value = truncate_to_width(text, size, available);
+        let value = truncate_to_width(&display(text), size, bold, available);
         self.ops.push(Op::Text {
             x_mm,
             y_mm,
             size,
             bold,
+            gray: self.gray_next,
             value,
         });
     }
@@ -269,14 +280,14 @@ impl ThermalDoc {
     fn push_text(&mut self, text: &str, size: f32, bold: bool, x_mm: Option<f32>) {
         let start = x_mm.unwrap_or(THERMAL_MARGIN_MM);
         let available = (THERMAL_WIDTH_MM - THERMAL_MARGIN_MM - start).max(10.0);
-        let value = truncate_to_width(text, size, available);
-        let x = x_mm.unwrap_or_else(|| (THERMAL_WIDTH_MM - measured_width_mm(&value, size)) / 2.0);
+        let value = truncate_to_width(&display(text), size, bold, available);
+        let x = x_mm.unwrap_or_else(|| (THERMAL_WIDTH_MM - measured_width_mm(&value, size, bold)) / 2.0);
         self.push_text_at(&value, size, bold, x, self.current_y_mm);
         self.advance(size);
     }
 
     /// A rule sits on the text baseline's Y, but glyphs rise above the
-    /// baseline. 14pt Helvetica bold caps reach ~3.6mm, so 4mm keeps the
+    /// baseline. 14pt bold caps reach ~3.3mm, so 4mm keeps the
     /// framing rule clear of the token number instead of striking it through.
     const RULE_CLEARANCE_MM: f32 = 4.0;
 
@@ -335,16 +346,9 @@ fn draw_rule(layer: &printpdf::PdfLayerReference, y_mm: f32, double: bool, solid
     }
 }
 
-/// Helvetica advance width in millimetres at the requested point size.
-fn measured_width_mm(text: &str, size: f32) -> f32 {
-    let units: u32 = text
-        .chars()
-        .map(|character| match character as u32 {
-            32..=126 => HELVETICA_WIDTHS[(character as usize) - 32] as u32,
-            _ => 556,
-        })
-        .sum();
-    units as f32 / 1000.0 * size * POINT_TO_MM
+/// Source Sans 3 advance width in millimetres at the requested point size.
+fn measured_width_mm(text: &str, size: f32, bold: bool) -> f32 {
+    text_width_mm(text, if bold { Face::Bold } else { Face::Regular }, size, 0.0)
 }
 
 /// A right-aligned value is placed at `edge - width` and re-checked against
@@ -352,14 +356,14 @@ fn measured_width_mm(text: &str, size: f32) -> f32 {
 /// Without this slack the last character of a CNIC or phone became ".".
 const FIT_TOLERANCE_MM: f32 = 0.05;
 
-fn truncate_to_width(text: &str, size: f32, max_width_mm: f32) -> String {
-    if measured_width_mm(text, size) <= max_width_mm + FIT_TOLERANCE_MM {
+fn truncate_to_width(text: &str, size: f32, bold: bool, max_width_mm: f32) -> String {
+    if measured_width_mm(text, size, bold) <= max_width_mm + FIT_TOLERANCE_MM {
         return text.to_owned();
     }
     let mut value = String::new();
     for character in text.chars() {
         let next = format!("{value}{character}");
-        if measured_width_mm(&next, size) > max_width_mm - measured_width_mm(".", size) {
+        if measured_width_mm(&next, size, bold) > max_width_mm - measured_width_mm(".", size, bold) {
             break;
         }
         value = next;
@@ -369,141 +373,5 @@ fn truncate_to_width(text: &str, size: f32, max_width_mm: f32) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn thermal_doc_produces_an_80mm_page() {
-        let mut doc = ThermalDoc::new(75.0);
-        doc.draw_double_divider();
-        doc.draw_centered("BISMI COMPLEX HOSPITAL", FONT_TITLE, true);
-        doc.draw_double_divider();
-        doc.draw_row("Token No.", "T-042", FONT_BODY, true);
-        doc.draw_item_row("Consultation fee", "1", "Rs 500.00");
-        doc.draw_paragraph("Please wait until called.", FONT_BODY);
-        let bytes = doc.into_bytes().expect("bytes");
-        assert!(bytes.starts_with(b"%PDF"));
-        let text = String::from_utf8_lossy(&bytes);
-        // printpdf writes the MediaBox in points: 80 mm = 226.7717 pt.
-        assert!(text.contains("/MediaBox[0 0 226.77"));
-    }
-
-    #[test]
-    fn widths_and_truncation_stay_inside_the_paper() {
-        assert!(
-            measured_width_mm("iiiiiiiiii", FONT_BODY) < measured_width_mm("WWWWWWWWWW", FONT_BODY)
-        );
-        let short = truncate_to_width(
-            "A very long patient name that will not fit",
-            FONT_BODY,
-            20.0,
-        );
-        assert!(measured_width_mm(&short, FONT_BODY) <= 20.0);
-    }
-
-    #[test]
-    fn row_shares_a_baseline_and_stays_inside_the_printable_area() {
-        let mut doc = ThermalDoc::new(50.0);
-        doc.draw_row("Date", "2026-11-29", FONT_SMALL, false);
-        let lines: Vec<_> = doc
-            .ops
-            .iter()
-            .filter_map(|op| match op {
-                Op::Text {
-                    x_mm,
-                    y_mm,
-                    size,
-                    value,
-                    ..
-                } => Some((*x_mm, *y_mm, *size, value.clone())),
-                _ => None,
-            })
-            .collect();
-        assert_eq!(lines.len(), 2);
-        assert_eq!(lines[0].1, lines[1].1);
-        for (x, _, size, value) in &lines {
-            assert!(*x >= THERMAL_MARGIN_MM);
-            assert!(*x + measured_width_mm(value, *size) <= THERMAL_WIDTH_MM - THERMAL_MARGIN_MM);
-        }
-    }
-
-    #[test]
-    fn right_aligned_values_that_fit_are_never_cut() {
-        for value in ["42101-1234567-1", "0300-1234567", "06 Dec 2026", "Rs 1,234.56"] {
-            let mut doc = ThermalDoc::new(50.0);
-            doc.draw_row("CNIC", value, FONT_SMALL, false);
-            let printed: Vec<String> = doc
-                .ops
-                .iter()
-                .filter_map(|op| match op {
-                    Op::Text { value, .. } => Some(value.clone()),
-                    _ => None,
-                })
-                .collect();
-            assert_eq!(printed[1], value);
-        }
-    }
-
-    #[test]
-    fn section_rule_sits_below_its_label() {
-        let mut doc = ThermalDoc::new(50.0);
-        doc.draw_section("Patient");
-        let label_y = match &doc.ops[0] {
-            Op::Text { y_mm, .. } => *y_mm,
-            _ => panic!("section label missing"),
-        };
-        let rule_y = match &doc.ops[1] {
-            Op::Rule { y_mm, .. } => *y_mm,
-            _ => panic!("section rule missing"),
-        };
-        assert!(rule_y > label_y + 1.0);
-    }
-
-    #[test]
-    fn no_rule_crosses_text_glyphs() {
-        let mut doc = ThermalDoc::new(50.0);
-        doc.draw_double_divider();
-        doc.draw_centered("BISMI COMPLEX HOSPITAL", FONT_TITLE, true);
-        doc.draw_double_divider();
-        doc.draw_section("Your token");
-        doc.draw_emphasis("T-001", 14.0, true);
-        doc.draw_row("Date", "28 Nov 2026", FONT_SMALL, false);
-        doc.draw_section("Patient");
-        doc.draw_label_value("Name", "John Doe", FONT_BODY);
-        doc.draw_solid_divider();
-
-        let spans: Vec<(f32, f32)> = doc
-            .ops
-            .iter()
-            .filter_map(|op| match op {
-                Op::Text { y_mm, size, .. } => Some((
-                    // Helvetica cap height ~0.72em above the baseline; the
-                    // descender reaches ~0.21em below it.
-                    y_mm - 0.72 * size * POINT_TO_MM,
-                    y_mm + 0.21 * size * POINT_TO_MM,
-                )),
-                _ => None,
-            })
-            .collect();
-        for op in &doc.ops {
-            if let Op::Rule { y_mm, .. } = op {
-                for (top, bottom) in &spans {
-                    assert!(
-                        *y_mm <= *top || *y_mm >= *bottom,
-                        "rule at {y_mm} crosses text spanning {top}..{bottom}"
-                    );
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn saves_to_disk() {
-        let mut doc = ThermalDoc::new(50.0);
-        doc.draw_centered("Bismi", FONT_TITLE, true);
-        let path = std::env::temp_dir().join(format!("bismi-thermal-{}.pdf", std::process::id()));
-        doc.save(&path).expect("save");
-        assert!(std::fs::metadata(&path).expect("metadata").len() > 100);
-        std::fs::remove_file(path).ok();
-    }
-}
+#[path = "pdf_thermal_tests.rs"]
+mod tests;
