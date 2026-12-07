@@ -15,6 +15,11 @@ export function formatMoney(paise: number): string {
   return `Rs ${pkrFormatter.format(paise / 100)}`;
 }
 
+/** `formatMoney` as printed on PDFs: `Rs. 1,234.50` (docs/pdf-design-system.md). */
+export function formatPdfMoney(paise: number): string {
+  return formatMoney(paise).replace(/^Rs /, "Rs. ");
+}
+
 /** `"2026-11"` -> `"November 2026"`. */
 export function formatMonth(month: string): string {
   const [year, monthNumber] = month.split("-").map(Number);

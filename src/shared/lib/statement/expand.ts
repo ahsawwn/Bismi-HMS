@@ -1,7 +1,6 @@
 import type { Font, Template } from "@pdfme/common";
-import { format } from "date-fns";
 
-import { formatMoney } from "../utils";
+import { formatPdfMoney } from "../utils";
 import { RxCanvas } from "../prescription/canvas";
 import { dayLabel } from "../prescription/data";
 import { headerFields, statementDataSchema, type StatementData } from "./data";
@@ -14,7 +13,7 @@ const SECTION_GAP = 4;
 const LAYOUT = /^(showHospitalHeader|header(Name|Tagline|Rule)|sectionLabel|charge(Head|Cell)|pay(Head|Cell)|visit(Band|Text|Balance)|rowBand|emptyText|reversalNote|net(Rule|Label|Value)|continuedLabel|pageFooter)/;
 
 function drawFirstPage(canvas: RxCanvas, template: Template, data: StatementData): void {
-  const fields = headerFields(data, formatMoney);
+  const fields = headerFields(data, formatPdfMoney);
   for (const schema of template.schemas.flat()) {
     if (LAYOUT.test(schema.name)) continue;
     canvas.draw(schema.name, fields[schema.name] ?? String(schema.content ?? ""));
@@ -54,15 +53,15 @@ async function drawCharges(canvas: RxCanvas, data: StatementData): Promise<void>
   for (const visit of data.visits) {
     const rows = visit.charges.map((charge) => ({
       Description: charge.description,
-      Amount: formatMoney(charge.amountPaise),
-      Paid: formatMoney(charge.paidPaise),
-      Balance: formatMoney(charge.balancePaise),
+      Amount: formatPdfMoney(charge.amountPaise),
+      Paid: formatPdfMoney(charge.paidPaise),
+      Balance: formatPdfMoney(charge.balancePaise),
     }));
     // A visit heading never sits alone at the bottom of a page.
     const first = rows.length ? await rowHeight(canvas, "charge", rows[0]) : 0;
     ensureRoom(canvas, band + first, "charge", CHARGE_COLUMNS);
     const heading = [visit.label, dayLabel(visit.businessDate), visit.doctorName].filter(Boolean).join(" · ");
-    const due = visit.balancePaise > 0 ? `Due ${formatMoney(visit.balancePaise)}` : "Paid";
+    const due = visit.balancePaise > 0 ? `Due ${formatPdfMoney(visit.balancePaise)}` : "Paid";
     drawVisitHeading(canvas, heading, due);
     for (const [index, values] of rows.entries()) {
       const height = await rowHeight(canvas, "charge", values);
@@ -88,7 +87,7 @@ async function drawPayments(canvas: RxCanvas, data: StatementData): Promise<void
       Method: payment.method,
       Charge: payment.chargeDescription,
       Reference: payment.reference ?? "—",
-      Amount: formatMoney(payment.amountPaise),
+      Amount: formatPdfMoney(payment.amountPaise),
     };
     const height = await rowHeight(canvas, "pay", values, payment.reversal ? note.height : 0);
     ensureRoom(canvas, height, "pay", PAYMENT_COLUMNS);
@@ -101,22 +100,22 @@ async function drawPayments(canvas: RxCanvas, data: StatementData): Promise<void
 }
 
 function drawNet(canvas: RxCanvas, outstandingPaise: number): void {
-  const rule = canvas.style("netRule");
   const value = canvas.style("netValue");
-  const offset = value.position.y - rule.position.y;
+  // Older templates draw a rule above the figure; the design system has none.
+  const offset = canvas.has("netRule") ? value.position.y - canvas.style("netRule").position.y : 0;
   canvas.y += SECTION_GAP;
   if (!canvas.fits(offset + value.height)) canvas.newPage();
   canvas.draw("netRule", "", { y: canvas.y });
   canvas.draw("netLabel", String(canvas.style("netLabel").content ?? "Net balance due"), { y: canvas.y + offset });
-  canvas.draw("netValue", formatMoney(outstandingPaise), { y: canvas.y + offset });
+  canvas.draw("netValue", formatPdfMoney(outstandingPaise), { y: canvas.y + offset });
   canvas.y += offset + value.height;
 }
 
+/** "Page X of Y" only: no generation stamp (docs/pdf-design-system.md). */
 function drawFooters(canvas: RxCanvas): void {
-  const generated = format(new Date(), "dd-MMM-yyyy HH:mm");
   const total = canvas.pages.length;
   canvas.pages.forEach((_, page) => {
-    canvas.draw("pageFooter", `Statement generated ${generated} · Page ${page + 1} of ${total}`, {}, page);
+    canvas.draw("pageFooter", `Page ${page + 1} of ${total}`, {}, page);
   });
 }
 

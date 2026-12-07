@@ -80,6 +80,9 @@ impl PdfReport {
     pub fn summary_card(&mut self, rows: &[(&str, String)]) {
         let columns = if rows.len() == 3 { 3 } else { 2 };
         let cell = self.content_width / columns as f32;
+        if !self.at_page_top() {
+            self.y.0 -= 3.0;
+        }
         for chunk in rows.chunks(columns) {
             let values: Vec<Vec<String>> = chunk
                 .iter()
