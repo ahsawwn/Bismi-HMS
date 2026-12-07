@@ -4,6 +4,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { dayBookA4, invoiceA4, invoiceA5, shiftClosingA4 } from "./finance-builtins.mjs";
+import { externalLabA4, payrollSlipA4, payrollSummaryA4 } from "./hr-builtins.mjs";
 import { ivSlipTemplate } from "./iv-slip-builtin.mjs";
 import { labReportTemplate } from "./lab-report-builtin.mjs";
 import { prescriptionTemplate } from "./prescription-builtin.mjs";
@@ -110,75 +111,15 @@ const templates = {
 
   shift_closing_a4: shiftClosingA4,
 
-  payroll_slip_a4: template(210, 297, [
-    bold("hospitalName", 15, 15, 120, 9, 14),
-    right("reportLabel", 140, 16, 55, 7, 9, { fontColor: "#6B7280" }),
-    right("month", 140, 25, 55, 8, 9, {}),
-    rect("staffBox", 15, 42, 180, 34, "#F8FAFC"),
-    bold("staffName", 22, 48, 110, 9, 11),
-    text("staffMeta", 22, 59, 160, 8, 8),
-    bold("earningsHeader", 15, 86, 80, 7, 9),
-    bold("deductionsHeader", 115, 86, 80, 7, 9),
-    text("earnings", 15, 96, 80, 100, 9),
-    text("deductions", 115, 96, 80, 100, 9),
-    bold("netLabel", 15, 205, 80, 8, 10),
-    right("netPay", 100, 205, 95, 9, 13, {}),
-    text("notes", 15, 222, 180, 20, 8),
-    center("signature", 145, 272, 50, 7, 8),
-  ], {
-    ...hospital, reportLabel: "PAYSLIP", month: "November 2026",
-    staffName: "Fatima Zahra", staffMeta: "Nurse · Employee ID 012",
-    earningsHeader: "EARNINGS", deductionsHeader: "DEDUCTIONS",
-    earnings: "Basic salary ...... Rs 45,000.00\nAllowance ......... Rs 5,000.00",
-    deductions: "Provident fund .... Rs 2,000.00\nAdvance ........... Rs 1,500.00",
-    netLabel: "NET PAY", netPay: "Rs 46,500.00",
-    notes: "Payment made by bank transfer.", signature: "Authorised signatory",
-  }),
+  payroll_slip_a4: payrollSlipA4,
 
-  payroll_summary_a4: template(210, 297, [
-    bold("hospitalName", 15, 15, 120, 9, 14),
-    right("reportLabel", 140, 16, 55, 7, 9, { fontColor: "#6B7280" }),
-    right("month", 140, 25, 55, 8, 9, {}),
-    bold("tableHeader", 15, 44, 180, 7, 9),
-    text("rows", 15, 54, 180, 180, 8),
-    bold("totals", 15, 240, 180, 10, 10, { alignment: "right" }),
-    center("signature", 145, 272, 50, 7, 8),
-  ], {
-    ...hospital, reportLabel: "PAYROLL SUMMARY", month: "November 2026",
-    tableHeader: "STAFF / EARNINGS / DEDUCTIONS / NET",
-    rows: "Fatima Zahra ........ Rs 50,000 / Rs 3,500 / Rs 46,500\nAhmed Raza .......... Rs 42,000 / Rs 2,000 / Rs 40,000\nSana Iqbal .......... Rs 38,000 / Rs 1,800 / Rs 36,200",
-    totals: "Gross Rs 130,000 · Deductions Rs 7,300 · Net Rs 122,700",
-    signature: "Finance officer",
-  }),
+  payroll_summary_a4: payrollSummaryA4,
 
   iv_order_80mm: ivSlipTemplate,
 
   patient_statement_a4: statementTemplate,
 
-  external_lab_a4: template(210, 297, [
-    bold("hospitalName", 15, 15, 120, 9, 14),
-    right("reportLabel", 140, 16, 55, 7, 9, { fontColor: "#6B7280" }),
-    right("reportDate", 140, 25, 55, 8, 9, {}),
-    bold("patientName", 15, 45, 110, 8, 11),
-    text("patientMeta", 125, 45, 70, 8, 8, { alignment: "right" }),
-    text("referredBy", 15, 56, 180, 7, 8),
-    center("divider", 15, 67, 180, 4, 8, { content: "------------------------------------------------------------------------", fontColor: "#9CA3AF" }),
-    bold("testHeader", 15, 76, 90, 7, 9),
-    bold("resultHeader", 110, 76, 45, 7, 9, { alignment: "right" }),
-    bold("refHeader", 160, 76, 35, 7, 9),
-    text("tests", 15, 86, 90, 130, 8),
-    right("results", 110, 86, 45, 130, 8),
-    text("refRanges", 160, 86, 35, 130, 7),
-    text("summary", 15, 222, 180, 24, 9),
-    center("signature", 145, 272, 50, 7, 8),
-  ], {
-    ...hospital, reportLabel: "EXTERNAL LAB", reportDate: "29 Nov 2026",
-    patientName: "Ayesha Bint Karim", patientMeta: "Age 32 · MRN 0042",
-    referredBy: "Referred by Dr Naveed Ahmed", testHeader: "TEST", resultHeader: "RESULT", refHeader: "REF RANGE",
-    tests: "Thyroid profile\nT3\nT4\nTSH", results: "1.2 ng/mL\n9.8 µg/dL\n3.1 mIU/L",
-    refRanges: "0.8-2.0\n5.0-12.0\n0.4-4.0", summary: "Within normal limits.",
-    signature: "Lab consultant",
-  }),
+  external_lab_a4: externalLabA4,
 };
 
 for (const [kind, value] of Object.entries(templates)) {

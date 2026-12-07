@@ -3,258 +3,310 @@
     "width": 210,
     "height": 297,
     "padding": [
-      8.4,
-      8.4,
-      8.4,
-      8.4
+      15,
+      15,
+      15,
+      15
+    ],
+    "staticSchema": [
+      {
+        "name": "pageNumber",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 286
+        },
+        "width": 180,
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSans",
+        "alignment": "center",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "content": "Page {currentPage} of {totalPages}",
+        "readOnly": true
+      }
     ]
   },
   "schemas": [
     [
       {
-        "name": "hospitalName",
-        "type": "text",
-        "position": {
-          "x": 15,
-          "y": 15
-        },
-        "width": 120,
-        "height": 9,
-        "fontSize": 14,
-        "alignment": "left",
-        "lineHeight": 1.18,
-        "characterSpacing": 0,
-        "fontColor": "#111827"
-      },
-      {
         "name": "reportLabel",
         "type": "text",
         "position": {
-          "x": 140,
-          "y": 16
+          "x": 15,
+          "y": 55
         },
-        "width": 55,
-        "height": 7,
-        "fontSize": 9,
-        "alignment": "right",
-        "lineHeight": 1.18,
+        "width": 110,
+        "height": 8,
+        "fontSize": 16,
+        "fontName": "SourceSansBold",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#6B7280"
+        "fontColor": "#111827",
+        "content": ""
       },
       {
         "name": "reportDate",
         "type": "text",
         "position": {
-          "x": 140,
-          "y": 25
+          "x": 115,
+          "y": 56
         },
-        "width": 55,
-        "height": 8,
-        "fontSize": 9,
+        "width": 80,
+        "height": 5,
+        "fontSize": 9.5,
+        "fontName": "SourceSansSemibold",
         "alignment": "right",
-        "lineHeight": 1.18,
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#111827"
+        "fontColor": "#111827",
+        "content": ""
       },
       {
         "name": "patientName",
         "type": "text",
         "position": {
           "x": 15,
-          "y": 45
+          "y": 69
         },
         "width": 110,
-        "height": 8,
-        "fontSize": 11,
+        "height": 5,
+        "fontSize": 9.5,
+        "fontName": "SourceSansSemibold",
         "alignment": "left",
-        "lineHeight": 1.18,
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#111827"
+        "fontColor": "#111827",
+        "content": ""
       },
       {
         "name": "patientMeta",
         "type": "text",
         "position": {
           "x": 125,
-          "y": 45
+          "y": 69
         },
         "width": 70,
-        "height": 8,
+        "height": 5,
         "fontSize": 8,
+        "fontName": "SourceSans",
         "alignment": "right",
-        "lineHeight": 1.18,
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#111827"
+        "fontColor": "#6B7280",
+        "content": ""
       },
       {
         "name": "referredBy",
         "type": "text",
         "position": {
           "x": 15,
-          "y": 56
+          "y": 75
         },
         "width": 180,
-        "height": 7,
+        "height": 5,
         "fontSize": 8,
+        "fontName": "SourceSans",
         "alignment": "left",
-        "lineHeight": 1.18,
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#111827"
-      },
-      {
-        "name": "divider",
-        "type": "text",
-        "position": {
-          "x": 15,
-          "y": 67
-        },
-        "width": 180,
-        "height": 4,
-        "fontSize": 8,
-        "alignment": "center",
-        "lineHeight": 1.18,
-        "characterSpacing": 0,
-        "fontColor": "#9CA3AF",
-        "content": "------------------------------------------------------------------------"
+        "fontColor": "#6B7280",
+        "content": ""
       },
       {
         "name": "testHeader",
         "type": "text",
         "position": {
-          "x": 15,
-          "y": 76
+          "x": 16.5,
+          "y": 89
         },
-        "width": 90,
-        "height": 7,
-        "fontSize": 9,
+        "width": 80,
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
         "alignment": "left",
-        "lineHeight": 1.18,
-        "characterSpacing": 0,
-        "fontColor": "#111827"
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "content": ""
       },
       {
         "name": "resultHeader",
         "type": "text",
         "position": {
-          "x": 110,
-          "y": 76
+          "x": 106,
+          "y": 89
         },
-        "width": 45,
-        "height": 7,
-        "fontSize": 9,
+        "width": 47.5,
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
         "alignment": "right",
-        "lineHeight": 1.18,
-        "characterSpacing": 0,
-        "fontColor": "#111827"
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "content": ""
       },
       {
         "name": "refHeader",
         "type": "text",
         "position": {
           "x": 160,
-          "y": 76
+          "y": 89
         },
         "width": 35,
-        "height": 7,
-        "fontSize": 9,
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
         "alignment": "left",
-        "lineHeight": 1.18,
-        "characterSpacing": 0,
-        "fontColor": "#111827"
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#6B7280",
+        "content": ""
+      },
+      {
+        "name": "tableRule",
+        "type": "line",
+        "position": {
+          "x": 15,
+          "y": 94
+        },
+        "width": 180,
+        "height": 0.176,
+        "color": "#9CA3AF",
+        "readOnly": true,
+        "content": ""
       },
       {
         "name": "tests",
         "type": "text",
         "position": {
-          "x": 15,
-          "y": 86
+          "x": 16.5,
+          "y": 96
         },
-        "width": 90,
-        "height": 130,
-        "fontSize": 8,
+        "width": 88,
+        "height": 140,
+        "fontSize": 9,
+        "fontName": "SourceSans",
         "alignment": "left",
-        "lineHeight": 1.18,
+        "verticalAlignment": "top",
+        "lineHeight": 1.5747039556563365,
         "characterSpacing": 0,
-        "fontColor": "#111827"
+        "fontColor": "#111827",
+        "content": ""
       },
       {
         "name": "results",
         "type": "text",
         "position": {
-          "x": 110,
-          "y": 86
+          "x": 106,
+          "y": 96
         },
-        "width": 45,
-        "height": 130,
-        "fontSize": 8,
+        "width": 47.5,
+        "height": 140,
+        "fontSize": 9,
+        "fontName": "SourceSans",
         "alignment": "right",
-        "lineHeight": 1.18,
+        "verticalAlignment": "top",
+        "lineHeight": 1.5747039556563365,
         "characterSpacing": 0,
-        "fontColor": "#111827"
+        "fontColor": "#111827",
+        "content": ""
       },
       {
         "name": "refRanges",
         "type": "text",
         "position": {
           "x": 160,
-          "y": 86
+          "y": 96
         },
         "width": 35,
-        "height": 130,
-        "fontSize": 7,
+        "height": 140,
+        "fontSize": 9,
+        "fontName": "SourceSans",
         "alignment": "left",
-        "lineHeight": 1.18,
+        "verticalAlignment": "top",
+        "lineHeight": 1.5747039556563365,
         "characterSpacing": 0,
-        "fontColor": "#111827"
+        "fontColor": "#6B7280",
+        "content": ""
       },
       {
         "name": "summary",
         "type": "text",
         "position": {
-          "x": 15,
-          "y": 222
+          "x": 16.5,
+          "y": 232
         },
-        "width": 180,
-        "height": 24,
-        "fontSize": 9,
+        "width": 177,
+        "height": 20,
+        "fontSize": 9.5,
+        "fontName": "SourceSans",
         "alignment": "left",
-        "lineHeight": 1.18,
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#111827"
+        "fontColor": "#111827",
+        "content": ""
+      },
+      {
+        "name": "signatureLine",
+        "type": "line",
+        "position": {
+          "x": 135,
+          "y": 262
+        },
+        "width": 60,
+        "height": 0.176,
+        "color": "#9CA3AF",
+        "readOnly": true,
+        "content": ""
       },
       {
         "name": "signature",
         "type": "text",
         "position": {
-          "x": 145,
-          "y": 272
+          "x": 135,
+          "y": 263.5
         },
-        "width": 50,
-        "height": 7,
+        "width": 60,
+        "height": 4,
         "fontSize": 8,
-        "alignment": "center",
-        "lineHeight": 1.18,
+        "fontName": "SourceSans",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
         "characterSpacing": 0,
-        "fontColor": "#111827"
+        "fontColor": "#6B7280",
+        "content": ""
       }
     ]
   ],
   "sampledata": [
     {
-      "hospitalName": "Bismi Complex Hospital",
-      "hospitalAddress": "Main Road, Pakistan",
-      "hospitalPhone": "+92 300 0000000",
-      "reportLabel": "EXTERNAL LAB",
-      "reportDate": "29 Nov 2026",
+      "reportLabel": "External lab",
+      "reportDate": "29-Nov-2026",
       "patientName": "Ayesha Bint Karim",
       "patientMeta": "Age 32 · MRN 0042",
       "referredBy": "Referred by Dr Naveed Ahmed",
       "testHeader": "TEST",
       "resultHeader": "RESULT",
-      "refHeader": "REF RANGE",
+      "refHeader": "REFERENCE",
       "tests": "Thyroid profile\nT3\nT4\nTSH",
-      "results": "1.2 ng/mL\n9.8 µg/dL\n3.1 mIU/L",
-      "refRanges": "0.8-2.0\n5.0-12.0\n0.4-4.0",
+      "results": "\n1.2 ng/mL\n9.8 µg/dL\n3.1 mIU/L",
+      "refRanges": "\n0.8 - 2.0\n5.0 - 12.0\n0.4 - 4.0",
       "summary": "Within normal limits.",
       "signature": "Lab consultant"
     }
