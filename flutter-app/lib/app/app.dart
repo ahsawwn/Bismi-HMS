@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/notifications/alerts_controller.dart';
 import '../features/shared/event_stream.dart';
 import '../shared/theme/app_theme.dart';
+import '../shared/theme/theme_text.dart';
 import 'router.dart';
 
 const hospitalName = 'Bismi Complex Hospital';
@@ -25,6 +26,16 @@ class BismiStaffApp extends ConsumerWidget {
       darkTheme: buildTheme(AppColors.dark),
       themeMode: ThemeMode.system,
       routerConfig: ref.watch(routerProvider),
+      // Pages without an app bar (sign-in, splash) still get status bar icons
+      // that read on the background.
+      builder: (context, child) => AnnotatedRegion(
+        value: overlayStyle(
+          Theme.of(context).brightness == Brightness.dark
+              ? AppColors.dark
+              : AppColors.light,
+        ),
+        child: child ?? const SizedBox.shrink(),
+      ),
     );
   }
 }
