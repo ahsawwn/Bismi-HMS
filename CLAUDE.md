@@ -35,14 +35,21 @@ cd flutter-app && flutter run         # dev, on a connected phone
 cd flutter-app && flutter test        # tests (and `flutter analyze`)
 ```
 
-Both apps share visual language: teal primary, 8/6/4 radius, Source Sans on PDFs only,
-Inter/Roboto on screens. Flutter colours are the sRGB of the `globals.css` oklch tokens
-(`shared/theme/app_theme.dart`); component themes in `theme_components.dart` keep Material 3 on
-but drop its tint, scrolled-under shift and sparkle ripple. Shared pieces: `AsyncList` (skeleton →
-rows/empty/`ErrorCard` + Retry), `SkeletonList`, `EmptyState` (icon, title, message, action),
-`CompactDialog` (320dp, stacked actions; `confirm`/`askReason` use it), `StickyActionBar` (forms;
-scroll content pads 80 at the bottom), top bar `ConnectionDot` (green/amber/red) + `ProfileAvatar`.
-The nurse Patients tab badge counts overdue vitals (`needsVitalsCountProvider`).
+Flutter theme matches desktop: teal primary, 12/8/6 radius, system fonts, tabular money.
+Source Sans stays on PDFs. Rules, tokens and samples: `docs/mobile-design-system.md`.
+
+- **Tokens.** Colours are the sRGB of the `globals.css` oklch tokens (`shared/theme/app_theme.dart`,
+  `StatusTone` for bright dots/borders); `AppSpace`, `AppText`, `AppMotion` in `tokens.dart`.
+  Component themes (`theme_components.dart`) keep Material 3 on but drop its tint, scrolled-under
+  shift and sparkle ripple, and build text styles from `bodyMedium` so they keep the font family.
+- **Shared pieces.** `AppCard` (tappable: 0.98 press + light haptic, no ripple), `SectionHeader`,
+  `CountPill`, `AppBottomNav` (custom; each `NavDestination` names an outlined and a filled icon),
+  `AsyncList` (skeleton → rows/empty/`ErrorCard` + Retry, optional `header`), shimmer `SkeletonList`,
+  `EmptyState`, `CompactDialog` (320dp; `confirm(destructive: true)` = red + medium haptic),
+  `StickyActionBar` (scroll content pads 80), top bar `ConnectionDot` + `ProfileAvatar`.
+- **Motion.** Pages fade + slide 200ms (`page_transition.dart`); no bounce. Status bar icons follow
+  the theme (`overlayStyle`), also on pages without an app bar.
+- The nurse Patients tab badge counts overdue vitals (`needsVitalsCountProvider`).
 
 ## Flutter doctor workflow
 
