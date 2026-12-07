@@ -40,10 +40,30 @@ export const labTestSchema = z.object({
   code: z.string().nullable(),
   formula: z.string().nullable(),
   resultType: z.enum(RESULT_TYPES),
+  /** Order items using the test, and how many carry a result (code/type lock). */
+  orderCount: z.number().int().min(0).default(0),
+  resultCount: z.number().int().min(0).default(0),
   ranges: z.array(labReferenceRangeSchema).default([]),
 });
 
 export type LabTest = z.infer<typeof labTestSchema>;
+
+export const BULK_ACTIONS = ["set_price", "adjust_price", "set_category", "deactivate", "activate"] as const;
+export const bulkLabTestUpdateSchema = z.object({
+  testIds: z.array(idSchema).min(1).max(500),
+  action: z.enum(BULK_ACTIONS),
+  pricePaise: moneyPaiseSchema.nullable().optional(),
+  percent: z.number().int().min(-90).max(500).nullable().optional(),
+  category: z.string().max(100).nullable().optional(),
+});
+export type BulkLabTestUpdate = z.infer<typeof bulkLabTestUpdateSchema>;
+export const bulkLabTestResultSchema = z.object({ updated: z.number().int() });
+export const labSeedResultSchema = z.object({
+  testsAdded: z.number().int(),
+  profilesAdded: z.number().int(),
+  duplicatesSkipped: z.number().int(),
+});
+export type LabSeedResult = z.infer<typeof labSeedResultSchema>;
 
 const labTestFields = {
   name: z.string().min(1).max(100),
@@ -93,7 +113,7 @@ const labProfileFields = {
   category: z.string().max(100).nullable(),
   sampleType: z.string().max(100).nullable(),
   pricePaise: moneyPaiseSchema,
-  testIds: z.array(idSchema).min(1).max(100),
+  testIds: z.array(idSchema).min(2, "Pick at least two tests").max(100),
 };
 export const createLabProfileSchema = z.object(labProfileFields);
 export const updateLabProfileSchema = createLabProfileSchema.extend({ active: z.boolean() });

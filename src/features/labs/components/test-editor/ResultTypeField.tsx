@@ -13,17 +13,21 @@ const LABELS: Record<ResultType, string> = {
 export function ResultTypeField({
   value,
   onChange,
+  lockReason,
 }: {
   value: ResultType;
   onChange: (value: ResultType) => void;
+  /** Set when results exist: the type can no longer change. */
+  lockReason?: string | null;
 }) {
   return (
     <div className="flex flex-col gap-1.5">
       <Label>Result type</Label>
       <RadioGroup
+        disabled={Boolean(lockReason)}
         value={value}
         onValueChange={(next) => onChange(next as ResultType)}
-        className="flex flex-wrap gap-4"
+        className="flex flex-col gap-2.5"
       >
         {RESULT_TYPES.map((type) => (
           <div key={type} className="flex items-center gap-2">
@@ -34,6 +38,7 @@ export function ResultTypeField({
           </div>
         ))}
       </RadioGroup>
+      {lockReason && <p className="text-xs text-muted-foreground">{lockReason}</p>}
     </div>
   );
 }

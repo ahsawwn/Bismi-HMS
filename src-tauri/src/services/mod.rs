@@ -16,6 +16,7 @@ pub mod invoice_service;
 pub mod ipd_service;
 pub mod iv_service;
 pub mod lan_guard;
+pub mod lab_catalog;
 pub mod lab_formula;
 pub mod lab_history;
 pub mod lab_intake_service;

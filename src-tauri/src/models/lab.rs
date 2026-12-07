@@ -17,6 +17,9 @@ pub struct LabTest {
     pub code: Option<String>,
     pub formula: Option<String>,
     pub result_type: String,
+    /// Order items that use this test, and how many carry a result.
+    pub order_count: i64,
+    pub result_count: i64,
     #[serde(default)]
     pub ranges: Vec<LabReferenceRange>,
 }
@@ -306,4 +309,34 @@ pub struct ReportLabHistory {
     pub enabled: bool,
     pub count: u8,
     pub tests: Vec<TestHistory>,
+}
+
+/// One catalog edit applied to many tests at once.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BulkLabTestUpdate {
+    pub test_ids: Vec<i64>,
+    /// `set_price` | `adjust_price` | `set_category` | `deactivate` | `activate`
+    pub action: String,
+    #[serde(default)]
+    pub price_paise: Option<i64>,
+    /// Whole percent for `adjust_price`, e.g. 10 or -5.
+    #[serde(default)]
+    pub percent: Option<i64>,
+    #[serde(default)]
+    pub category: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BulkLabTestResult {
+    pub updated: i64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LabSeedResult {
+    pub tests_added: i64,
+    pub profiles_added: i64,
+    pub duplicates_skipped: i64,
 }

@@ -4,6 +4,7 @@ use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::lab::{
+    BulkLabTestResult, BulkLabTestUpdate, LabSeedResult,
     CreateLabOrder, CreateLabProfile, CreateLabTest, LabOrder, LabOrderItem, LabOrderSummary,
     LabProfile, LabTest, RecordLabResult, ReportLabHistory, RefuseLabItem, SetLabOrderStatus, SetLabTestPrice,
     UpdateLabProfile, UpdateLabTest,
@@ -45,6 +46,29 @@ pub fn set_lab_test_price(
 ) -> Result<LabTest, AppError> {
     auth::require_any(&state, &auth::ADMIN_ONLY)?;
     lab_service::set_price(&state.db_path, id, input)
+}
+
+/// Deletes a test nothing uses; anything else must be deactivated.
+#[tauri::command]
+pub fn delete_lab_test(id: i64, state: State<'_, AppState>) -> Result<bool, AppError> {
+    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    lab_service::delete_test(&state.db_path, id, &actor)
+}
+
+/// Category and active changes for lab staff; price actions stay admin-only in the service.
+#[tauri::command]
+pub fn bulk_update_lab_tests(
+    input: BulkLabTestUpdate,
+    state: State<'_, AppState>,
+) -> Result<BulkLabTestResult, AppError> {
+    let actor = auth::require_any(&state, &auth::LAB_ROLES)?;
+    lab_service::bulk_update_tests(&state.db_path, input, &actor)
+}
+
+#[tauri::command]
+pub fn seed_common_lab_tests(state: State<'_, AppState>) -> Result<LabSeedResult, AppError> {
+    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    lab_service::seed_common(&state.db_path, &actor)
 }
 
 #[tauri::command]

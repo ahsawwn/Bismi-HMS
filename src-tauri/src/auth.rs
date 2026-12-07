@@ -135,7 +135,9 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "get_prescription" | "create_prescription" | "update_prescription"
         | "delete_prescription" | "create_iv_recording" => &PRESCRIBER_ROLES,
 
+        "delete_lab_test" | "seed_common_lab_tests" => &ADMIN_ONLY,
         "create_lab_test" | "update_lab_test" | "create_lab_profile" | "update_lab_profile"
+        | "bulk_update_lab_tests"
         | "create_lab_intake" | "set_lab_order_status" | "record_lab_result" | "refuse_lab_item" => {
             &LAB_ROLES
         }

@@ -274,6 +274,9 @@ pub fn call(
             arg_i64(&args, "id")?,
             parse(&args)?,
         )),
+        "delete_lab_test" => ok(lab_service::delete_test(db, arg_i64(&args, "id")?, user)),
+        "bulk_update_lab_tests" => ok(lab_service::bulk_update_tests(db, parse(&args)?, user)),
+        "seed_common_lab_tests" => ok(lab_service::seed_common(db, user)),
         "list_lab_profiles" => ok(lab_service::list_profiles_for(db, user)),
         "get_lab_profile" => ok(lab_service::get_profile_for(
             db,
