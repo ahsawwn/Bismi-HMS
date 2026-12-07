@@ -26,7 +26,7 @@ import { VisitChooser } from "./schedule/VisitChooser";
 
 const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
 
-function defaults(surgery: Surgery | undefined, doctorId: number | null): ScheduleForm {
+function defaults(surgery: Surgery | undefined, doctorId: number | null, procedure = ""): ScheduleForm {
   return {
     otRoomId: surgery?.otRoomId ?? 0,
     scheduledDate: surgery?.scheduledDate ?? tomorrow(),
@@ -37,7 +37,7 @@ function defaults(surgery: Surgery | undefined, doctorId: number | null): Schedu
     anesthetistId: surgery?.anesthetistId ?? null,
     scrubNurseId: surgery?.scrubNurseId ?? null,
     circulatingNurseId: surgery?.circulatingNurseId ?? null,
-    procedureName: surgery?.procedureName ?? "",
+    procedureName: surgery?.procedureName ?? procedure,
     diagnosis: surgery?.diagnosis ?? "",
     anesthesiaType: (surgery?.anesthesiaType as ScheduleForm["anesthesiaType"]) ?? null,
     preOpNotes: surgery?.preOpNotes ?? "",
@@ -49,8 +49,12 @@ function defaults(surgery: Surgery | undefined, doctorId: number | null): Schedu
 }
 
 /** Book a surgery (from the OT page or a visit) or edit one before it starts. */
-export function ScheduleSurgeryDialog({ visitId: fixedVisit, surgery, onClose }: {
+export function ScheduleSurgeryDialog({ visitId: fixedVisit, surgery, onClose, initialProcedure, stayOnPage }: {
   visitId?: number; surgery?: Surgery; onClose: () => void;
+  /** Pre-filled procedure, e.g. a C-section referred from an obstetric consult. */
+  initialProcedure?: string;
+  /** Keep the caller's screen (an open consult) instead of opening the surgery. */
+  stayOnPage?: boolean;
 }) {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -58,7 +62,7 @@ export function ScheduleSurgeryDialog({ visitId: fixedVisit, surgery, onClose }:
   const [visitId, setVisitId] = useState<number | null>(fixedVisit ?? surgery?.visitId ?? null);
   const form = useForm<ScheduleForm>({
     resolver: zodResolver(surgery ? (planFormSchema as never) : scheduleFormSchema),
-    defaultValues: defaults(surgery, user?.doctorId ?? null),
+    defaultValues: defaults(surgery, user?.doctorId ?? null, initialProcedure),
   });
   const mutation = useSurgeryMutation(
     (values: ScheduleForm) => (surgery ? updateSurgery(surgery.id, values as PlanForm) : scheduleSurgery(visitId ?? 0, values)),
@@ -67,7 +71,7 @@ export function ScheduleSurgeryDialog({ visitId: fixedVisit, surgery, onClose }:
   const guard = useGuardedClose(form.formState.isDirty, onClose);
   const submit = form.handleSubmit((values) =>
     mutation.mutate(values, {
-      onSuccess: (detail) => { onClose(); if (!surgery) void navigate(`/ot/surgery/${detail.surgery.id}`); },
+      onSuccess: (detail) => { onClose(); if (!surgery && !stayOnPage) void navigate(`/ot/surgery/${detail.surgery.id}`); },
     }),
   );
   const planControl = form.control as unknown as Control<PlanForm>;

@@ -2,12 +2,17 @@ import { Users } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
+import { hasCapability } from "@/features/auth/lib/permissions";
+import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { PageContainer } from "@/shared/components/layout/PageContainer";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import { PatientBillingTab } from "@/features/patient-billing/components/PatientBillingTab";
 import { PatientBloodTab } from "@/features/bloodbank/components/PatientBloodTab";
+import { ObstetricTab } from "@/features/gynec/components/ObstetricTab";
+import { PregnancyBanner } from "@/features/gynec/components/PregnancyBanner";
+import { usePregnancies } from "@/features/gynec/hooks/useGynec";
 import { IvTab } from "./components/detail/IvTab";
 import { LabsTab } from "./components/detail/LabsTab";
 import { NotesTab } from "./components/detail/NotesTab";
@@ -24,16 +29,20 @@ export default function PatientDetailPage() {
   return <PatientDetail key={id} patientId={Number(id)} />;
 }
 
-const TABS = ["overview", "visits", "billing", "prescriptions", "labs", "iv", "blood", "notes"];
+const TABS = ["overview", "visits", "billing", "prescriptions", "labs", "iv", "blood", "obstetric", "notes"];
 
 function PatientDetail({ patientId }: { patientId: number }) {
   const { canViewBilling } = usePermissions();
   const patient = usePatient(patientId);
   const history = usePatientHistory(patientId);
+  const { user } = useAuth();
+  const pregnancies = usePregnancies(patientId, hasCapability(user, "clinical_read"));
+  const hasObstetric = (pregnancies.data?.length ?? 0) > 0;
   const navigate = useNavigate();
   const { tab: param } = useParams();
   // The tab lives in the URL, so /patients/:id/billing can be linked to.
-  const tab = param && TABS.includes(param) && (param !== "billing" || canViewBilling) ? param : "overview";
+  const allowed = (name: string) => (name !== "billing" || canViewBilling) && (name !== "obstetric" || hasObstetric);
+  const tab = param && TABS.includes(param) && allowed(param) ? param : "overview";
   const setTab = (next: string) =>
     void navigate(next === "overview" ? `/patients/${patientId}` : `/patients/${patientId}/${next}`, { replace: true });
 
@@ -59,6 +68,7 @@ function PatientDetail({ patientId }: { patientId: number }) {
   return (
     <PageContainer max="wide">
       <PatientHeader patient={patient.data} onOpenBilling={() => setTab("billing")} />
+      <PregnancyBanner pregnancies={pregnancies.data ?? []} onOpen={() => setTab("obstetric")} />
       <PatientStats history={history.data} />
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList className="flex h-auto flex-wrap gap-1">
@@ -69,6 +79,7 @@ function PatientDetail({ patientId }: { patientId: number }) {
           <TabsTrigger value="labs">Labs</TabsTrigger>
           <TabsTrigger value="iv">IV Orders</TabsTrigger>
           <TabsTrigger value="blood">Blood</TabsTrigger>
+          {hasObstetric && <TabsTrigger value="obstetric">Obstetric</TabsTrigger>}
           <TabsTrigger value="notes">Notes</TabsTrigger>
         </TabsList>
         <TabsContent value="overview">
@@ -94,6 +105,11 @@ function PatientDetail({ patientId }: { patientId: number }) {
         <TabsContent value="blood">
           <PatientBloodTab patientId={patientId} />
         </TabsContent>
+        {hasObstetric && (
+          <TabsContent value="obstetric">
+            <ObstetricTab patientId={patientId} bloodGroup={patient.data.bloodGroup ?? null} />
+          </TabsContent>
+        )}
         <TabsContent value="notes">
           <NotesTab patient={patient.data} />
         </TabsContent>

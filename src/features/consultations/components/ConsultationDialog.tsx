@@ -14,6 +14,7 @@ import {
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { useGuardedClose } from "@/shared/hooks/useGuardedClose";
 import { useKeepFocusVisible } from "@/shared/hooks/useKeepFocusVisible";
+import { ObstetricSection } from "@/features/gynec/components/ObstetricSection";
 import { useConsultationAutosave } from "../hooks/useConsultationAutosave";
 import { useConsultation, useSaveConsultation } from "../hooks/useConsultations";
 import { fromConsultation, toConsultationInput } from "../lib/consultationForm";
@@ -97,6 +98,11 @@ export function ConsultationDialog({
   });
   useKeepFocusVisible(open);
   const guard = useGuardedClose(form.formState.isDirty && !locked, () => onOpenChange(false));
+  const suggestComplaint = (text: string) => {
+    const current = form.getValues("chiefComplaints")?.trim();
+    if (current?.includes(text)) return;
+    form.setValue("chiefComplaints", current ? `${text}\n${current}` : text, { shouldDirty: true });
+  };
 
   if (!open) return null;
 
@@ -128,7 +134,13 @@ export function ConsultationDialog({
                     Completed {completedAt}. This consultation is read-only.
                   </p>
                 )}
-                <ConsultationFields form={form} disabled={locked || manualSaving} />
+                <ConsultationFields
+                  form={form}
+                  disabled={locked || manualSaving}
+                  beforeDiagnosis={
+                    <ObstetricSection visitId={visitId} disabled={locked} onSuggestComplaint={suggestComplaint} />
+                  }
+                />
               </form>
             )}
           </DialogBody>

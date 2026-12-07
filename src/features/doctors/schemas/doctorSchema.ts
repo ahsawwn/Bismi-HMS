@@ -11,6 +11,7 @@ export const doctorSchema = z.object({
   onDuty: z.boolean(),
   createdAt: z.string(),
   pmdcNumber: z.string().nullable(),
+  specialtyDetail: z.string().nullable().optional().default(null),
 });
 
 export type Doctor = z.infer<typeof doctorSchema>;
@@ -18,6 +19,8 @@ export type Doctor = z.infer<typeof doctorSchema>;
 const doctorFields = z.object({
   name: z.string().min(1, "Name is required").max(100),
   specialty: z.string().max(100).nullable(),
+  /** Sub-category, e.g. "Gynecologist", "Obstetrician", "Both". */
+  specialtyDetail: z.string().trim().max(100).nullable(),
   defaultFeePaise: moneyPaiseSchema,
 });
 

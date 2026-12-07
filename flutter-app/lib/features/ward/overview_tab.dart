@@ -5,6 +5,7 @@ import '../../shared/time.dart';
 import '../../shared/widgets/app_messages.dart';
 import '../../shared/widgets/confirm.dart';
 import '../consult/consult_draft.dart';
+import '../gynec/pregnancy_tile.dart';
 import '../patients/patient_header.dart';
 import 'vitals_badge.dart';
 import 'ward_api.dart';
@@ -36,6 +37,7 @@ class OverviewTab extends ConsumerWidget {
           title: Text(doctor == null ? 'No admitting doctor' : 'Dr $doctor'),
           subtitle: const Text('Admitting doctor'),
         ),
+        PregnancyTile(detail['admissionId'] as int),
         ListTile(
           leading: const Icon(Icons.monitor_heart_outlined),
           title: const Text('Vitals'),

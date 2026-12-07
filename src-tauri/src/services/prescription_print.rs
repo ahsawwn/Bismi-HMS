@@ -13,6 +13,7 @@ use crate::db::{
 use crate::errors::AppError;
 use crate::models::user::SessionUser;
 use crate::services::doctor_scope;
+use crate::services::gynec_service::prescription::{for_prescription, PrescriptionObstetrics};
 
 #[cfg(test)]
 #[path = "prescription_print_tests.rs"]
@@ -50,6 +51,8 @@ pub struct PrescriptionPrint {
     pub follow_up_on: Option<String>,
     pub investigations: Vec<String>,
     pub items: Vec<PrescriptionPrintItem>,
+    /// Present only while the patient has an active pregnancy.
+    pub obstetrics: Option<PrescriptionObstetrics>,
 }
 
 fn blank_to_none(value: Option<String>) -> Option<String> {
@@ -107,6 +110,8 @@ fn model(connection: &Connection, visit_id: i64) -> Result<PrescriptionPrint, Ap
     let hospital = settings_repo::get(connection, "hospital.name")?.unwrap_or_default();
     let age = visit.patient_age.or(patient.as_ref().and_then(|value| value.age_years));
     let p = detail.prescription;
+    let names: Vec<String> = items.iter().map(|item| item.medicine_name.clone()).collect();
+    let obstetrics = for_prescription(connection, visit.patient_id, visit_id, &names, p.follow_up_on.as_deref())?;
     Ok(PrescriptionPrint {
         prescription_id: p.id,
         visit_id,
@@ -126,6 +131,7 @@ fn model(connection: &Connection, visit_id: i64) -> Result<PrescriptionPrint, Ap
         follow_up_on: blank_to_none(p.follow_up_on),
         investigations,
         items,
+        obstetrics,
     })
 }
 

@@ -497,6 +497,7 @@ mod tests {
                 name: "Dr. Rao".into(),
                 specialty: None,
                 default_fee_paise: 30_000,
+                specialty_detail: None,
             },
         )
         .expect("doctor");
@@ -580,7 +581,7 @@ mod tests {
         let connection = db::open(&path).expect("open");
         let doctor = doctor_repo::create(
             &connection,
-            &CreateDoctor { name: "Dr. Rao".into(), specialty: None, default_fee_paise: 0 },
+            &CreateDoctor { name: "Dr. Rao".into(), specialty: None, default_fee_paise: 0, specialty_detail: None },
         )
         .expect("doctor");
         let visit = create(

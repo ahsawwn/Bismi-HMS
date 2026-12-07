@@ -12,6 +12,7 @@ pub fn list(db_path: &Path) -> Result<Vec<Doctor>, AppError> {
 pub fn create(db_path: &Path, input: CreateDoctor) -> Result<Doctor, AppError> {
     validate_name(&input.name)?;
     validate_specialty(input.specialty.as_deref())?;
+    validate_specialty(input.specialty_detail.as_deref())?;
     if input.default_fee_paise < 0 {
         return Err(AppError::Validation(
             "default fee cannot be negative".into(),
@@ -24,6 +25,7 @@ pub fn update(db_path: &Path, id: i64, input: UpdateDoctor) -> Result<Doctor, Ap
     require_id(id)?;
     validate_name(&input.name)?;
     validate_specialty(input.specialty.as_deref())?;
+    validate_specialty(input.specialty_detail.as_deref())?;
     if input.default_fee_paise < 0 {
         return Err(AppError::Validation(
             "default fee cannot be negative".into(),
@@ -130,6 +132,7 @@ mod tests {
                 name: "Dr. Rao".into(),
                 specialty: Some("General".into()),
                 default_fee_paise: 30_000,
+                specialty_detail: None,
             },
         )
         .expect("create");
@@ -145,6 +148,7 @@ mod tests {
                 default_fee_paise: 35_000,
                 active: false,
                 pmdc_number: Some(" 12345-P ".into()),
+                specialty_detail: None,
             },
         )
         .expect("update");

@@ -19,6 +19,19 @@ export const prescriptionPrintItemSchema = z.object({
   notes: optional,
 });
 
+/** Present while the patient has an active pregnancy (gynec_service::prescription). */
+export const prescriptionObstetricsSchema = z.object({
+  obstetricCode: text,
+  gestation: optional,
+  edd: optional,
+  pregnancyCautions: z.preprocess(fromJson, z.array(z.string())),
+  nextAncOn: optional,
+  ultrasoundAdvised: optional,
+});
+export type PrescriptionObstetrics = z.infer<typeof prescriptionObstetricsSchema>;
+const fromJsonObject = (value: unknown) =>
+  typeof value === "string" ? (value.trim() ? (JSON.parse(value) as unknown) : null) : (value ?? null);
+
 /** `get_prescription_print_data`: the newest prescription on a visit. No prices. */
 export const prescriptionPrintSchema = z.object({
   prescriptionId: z.coerce.number().int(),
@@ -39,6 +52,7 @@ export const prescriptionPrintSchema = z.object({
   followUpOn: optional,
   investigations: z.preprocess(fromJson, z.array(z.string())),
   items: z.preprocess(fromJson, z.array(prescriptionPrintItemSchema)),
+  obstetrics: z.preprocess(fromJsonObject, prescriptionObstetricsSchema.nullable()),
 });
 export type PrescriptionPrint = z.infer<typeof prescriptionPrintSchema>;
 export type PrescriptionPrintItem = z.infer<typeof prescriptionPrintItemSchema>;

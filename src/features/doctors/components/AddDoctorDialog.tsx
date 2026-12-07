@@ -14,7 +14,7 @@ import { useCreateDoctor } from "../hooks/useDoctors";
 import { createDoctorSchema, type CreateDoctorInput } from "../schemas/doctorSchema";
 import { FieldError, FormErrorBanner } from "@/shared/components/ui/form";
 
-const defaults: CreateDoctorInput = { name: "", specialty: null, defaultFeePaise: 0 };
+const defaults: CreateDoctorInput = { name: "", specialty: null, specialtyDetail: null, defaultFeePaise: 0 };
 
 
 export function AddDoctorDialog() {
@@ -66,6 +66,11 @@ export function AddDoctorDialog() {
                 <Label htmlFor="doctor-specialty">Specialty (optional)</Label>
                 <Input id="doctor-specialty" placeholder="General physician" {...register("specialty")} />
                 <FieldError message={formState.errors.specialty?.message} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="doctor-specialty-detail">Specialty sub-category (optional)</Label>
+                <Input id="doctor-specialty-detail" placeholder="e.g. Gynecologist, Obstetrician, Both"
+                  {...register("specialtyDetail", { setValueAs: (value: string | null) => value?.trim() || null })} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="doctor-fee">Default fee (PKR)</Label>

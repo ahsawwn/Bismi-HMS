@@ -515,6 +515,23 @@ fn build_prescription(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
         ("Visit", format!("#{} · {}", visit.id, local_stamp(&visit.created_at))),
     ]);
     let prescriptions = prescription_repo::list_for_visit(&connection, visit_id)?;
+    let names: Vec<String> = prescriptions
+        .iter()
+        .flat_map(|p| p.items.iter().map(|item| item.medicine_name.clone()))
+        .collect();
+    let follow_up = prescriptions.first().and_then(|p| p.prescription.follow_up_on.clone());
+    let obstetrics = crate::services::gynec_service::prescription::for_prescription(
+        &connection,
+        visit.patient_id,
+        visit_id,
+        &names,
+        follow_up.as_deref(),
+    )?;
+    if let Some(ob) = &obstetrics {
+        let gestation = ob.gestation.as_deref().unwrap_or("—");
+        pdf.key_value("Gravida/Para", &ob.obstetric_code);
+        pdf.key_value("Gestation", &format!("{gestation} · EDD {}", ob.edd.as_deref().unwrap_or("—")));
+    }
     if prescriptions.is_empty() {
         pdf.section("Note");
         pdf.paragraph_wrapped("No prescription recorded.");
@@ -575,6 +592,20 @@ fn build_prescription(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
             &rows,
             &[3.0, 2.0, 2.0, 1.0, 4.0],
         );
+    }
+    if let Some(ob) = &obstetrics {
+        if !ob.pregnancy_cautions.is_empty() {
+            pdf.section("Pregnancy cautions");
+            for line in &ob.pregnancy_cautions {
+                pdf.paragraph_wrapped(&format!("! {line}"));
+            }
+        }
+        if let Some(next) = follow_up_label(ob.next_anc_on.as_deref()) {
+            pdf.paragraph_wrapped(&format!("Next ANC visit: {next}"));
+        }
+        if let Some(scan) = &ob.ultrasound_advised {
+            pdf.paragraph_wrapped(&format!("Ultrasound advised: {scan}"));
+        }
     }
     pdf.signature_lines();
     Ok(pdf)
@@ -1232,6 +1263,7 @@ mod tests {
                 name: "Dr. Rao".into(),
                 specialty: Some("General".into()),
                 default_fee_paise: 30_000,
+                specialty_detail: None,
             },
         )
         .expect("doctor");
@@ -1421,6 +1453,7 @@ mod tests {
                 name: "Dr. Rao".into(),
                 specialty: None,
                 default_fee_paise: 30_000,
+                specialty_detail: None,
             },
         )
         .expect("doctor");

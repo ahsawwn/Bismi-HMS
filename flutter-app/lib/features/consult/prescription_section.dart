@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../shared/widgets/confirm.dart';
+import '../gynec/gynec_api.dart';
 import 'consult_api.dart';
 import 'consult_controller.dart';
 import 'consult_draft.dart';
@@ -21,6 +22,11 @@ class PrescriptionSection extends ConsumerWidget {
     final names = patientId == null
         ? null
         : ref.watch(medicineNamesProvider(patientId)).value;
+    final gynec = ref.watch(gynecContextProvider(consult.visitId)).value;
+    final pregnancy = gynec?['enabled'] == true
+        ? gynec!['activePregnancy'] as Json?
+        : null;
+    final weeks = (pregnancy?['gestation'] as Json?)?['weeks'] as int?;
     final rows = consult.draft.medicines;
     final scheme = Theme.of(context).colorScheme;
     return SectionCard(
@@ -60,6 +66,8 @@ class PrescriptionSection extends ConsumerWidget {
               row: row,
               locked: locked,
               names: names ?? const [],
+              pregnant: pregnancy != null,
+              pregnancyWeeks: weeks,
               onChanged: (key, value) =>
                   consult.change((_) => row[key] = value),
             ),

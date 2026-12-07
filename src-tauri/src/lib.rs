@@ -60,6 +60,9 @@ use crate::commands::notifications::{
     mark_doctor_notification_read, mark_notification_read, notification_unread_count,
     set_notification_listener,
 };
+use crate::commands::gynec::{
+    get_gynec_context, create_pregnancy, update_pregnancy, close_pregnancy, record_delivery, get_active_pregnancy, list_pregnancies, get_obstetric_record, get_admission_pregnancy, record_anc_visit, create_ultrasound_report, update_ultrasound_report, sign_ultrasound_report, reopen_ultrasound_report, add_ultrasound_images, remove_ultrasound_image, get_ultrasound_report, list_ultrasounds, get_ultrasound_image, generate_ultrasound_report, check_drug_pregnancy_safety, check_drugs_pregnancy_safety,
+};
 use crate::commands::bloodbank::{
     get_bloodbank_dashboard, get_bloodbank_settings, list_blood_units, blood_inventory_summary, blood_low_stock, blood_expiring_soon, receive_blood_units, discard_blood_unit, return_blood_unit, list_blood_requests, list_request_cross_matches, create_blood_request, cancel_blood_request, get_match_candidates, match_blood_units, verify_crossmatch, issue_blood_units, get_visit_blood, get_patient_blood, get_admission_blood, start_transfusion, end_transfusion, list_transfusions, review_transfusion_reaction, generate_crossmatch_report, generate_transfusion_record, generate_blood_issue_slip_pdf, print_blood_issue_slip,
 };
@@ -411,6 +414,28 @@ pub fn run() {
             update_iv_status,
             list_admission_notes,
             add_admission_note,
+            get_gynec_context,
+            create_pregnancy,
+            update_pregnancy,
+            close_pregnancy,
+            record_delivery,
+            get_active_pregnancy,
+            list_pregnancies,
+            get_obstetric_record,
+            get_admission_pregnancy,
+            record_anc_visit,
+            create_ultrasound_report,
+            update_ultrasound_report,
+            sign_ultrasound_report,
+            reopen_ultrasound_report,
+            add_ultrasound_images,
+            remove_ultrasound_image,
+            get_ultrasound_report,
+            list_ultrasounds,
+            get_ultrasound_image,
+            generate_ultrasound_report,
+            check_drug_pregnancy_safety,
+            check_drugs_pregnancy_safety,
             get_bloodbank_dashboard,
             get_bloodbank_settings,
             list_blood_units,

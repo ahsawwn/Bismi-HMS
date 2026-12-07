@@ -242,6 +242,41 @@ Migration 036 (v40).
   visit `VisitSurgeryCard`, Settings → OT; Flutter nurse admission "Surgery" tab (shown when the
   stay has one) with elapsed timer and the post-op round sheet.
 
+## Gynec / OB workflow
+
+Gynec/OB workflow gated by doctor specialty. Pregnancy records link to visits via ANC. US reports
+signed + locked. Migration 037 (v41).
+
+- **Gate.** No new role: `gynec_service::access::is_gynec_specialty` matches "gyn"/"obst" in
+  `doctors.specialty` or the new `doctors.specialty_detail` (Settings → Doctors). Writes need
+  `GYNEC_WRITE_ROLES` (consult) **and** a gynec doctor (admin passes) → `GYNEC_SPECIALTY_REQUIRED`
+  (403). `get_gynec_context(visitId).enabled` decides whether the consult shows "Obstetric / Gynec"
+  (desktop between examination and diagnosis; Flutter the same). A consult never needs a pregnancy.
+- **Pregnancies.** EDD = LMP + 280 (`dates.rs`); a scan EDD (`edd_by_scan`, also set when the first
+  obstetric dating scan is signed) wins for gestation. One active per patient (partial unique
+  index); never deleted (trigger) — `record_delivery` closes as `delivered`, `close_pregnancy` as
+  `miscarried|terminated|transferred`. `anc_visits` is one row per pregnancy per visit (upsert,
+  gestation stamped at save).
+- **Ultrasound.** Draft → `sign_ultrasound_report` (findings + impression required) → trigger
+  refuses every edit (`ULTRASOUND_SIGNED`) until `reopen_ultrasound_report` (signer or admin, reason,
+  audited). Obstetric scan types need a pregnancy. Images: ≤4 JPG/PNG (sniffed, ≤5 MB) as files in
+  `us-images/{patient_id}/` beside the database, relative paths in `image_paths` — never BLOBs.
+  Hadlock GA per measurement and the EFW centile (`biometry.rs` ↔ `features/gynec/lib/biometry.ts`)
+  are display-only. Paper: Ultrasound Report, A4 printpdf, 55 mm letterhead gap, first 2 images
+  (`reports/pdf/image.rs`), `generate_ultrasound_report` / `GET /api/ultrasound-report/{id}`.
+- **Drugs.** `common_drugs` (brand, generic, FDA category, `late_pregnancy_category` from 28 weeks,
+  note; 67 seeded). Matched by brand prefix or generic word (`drugs.rs`). D/X → contraindicated,
+  C → caution, A/B → safe, unmatched → unknown. Consult UI warns gynec doctors per medicine row
+  (`check_drugs_pregnancy_safety`); both prescription engines print "Gravida/Para", gestation,
+  "Pregnancy cautions", next ANC (= follow-up) and "Ultrasound advised" whenever the patient has an
+  active pregnancy (`gynec_service::prescription::for_prescription`).
+- **Reads:** `GYNEC_READ_ROLES` (clinical read, nursing — nurses only for patients admitted on their
+  ward); `get_admission_pregnancy` feeds the Flutter nurse overview. UI: consult `ObstetricSection`,
+  patient "Obstetric" tab (shown with ≥1 record) + pregnancy/high-risk strip, `UltrasoundDialog`,
+  `DeliveryDialog` (links a C-section's OT record); OT booking takes `initialProcedure`/`stayOnPage`.
+- Not built: pdfme `ultrasound_a4` template (printpdf only), image upload on the phone, a drug
+  catalogue editor.
+
 ## Architecture
 
 ```
@@ -511,7 +546,7 @@ is in `src/features/auth/lib/roles.ts`. Never change role definitions casually.
 The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL_READ_ROLES`,
 `PRESCRIBER_ROLES`, `LAB_ROLES`, `LAB_READ_ROLES`, `PHARMACY_ROLES`, `TROLLEY_ROLES`, `SHIFT_ROLES`, `QUEUE_ROLES`, `CONSULT_ROLES`,
 `NURSING_ROLES`, `NURSING_READ_ROLES`, `NURSING_NOTE_ROLES`, `CALL_ROLES`, `BLOODBANK_ROLES`,
-`BLOOD_VISIT_READ_ROLES`, `BLOOD_REQUEST_ROLES`, `BLOOD_CANCEL_ROLES`, `TRANSFUSION_ROLES`, the `OT_*_ROLES` and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
+`BLOOD_VISIT_READ_ROLES`, `BLOOD_REQUEST_ROLES`, `BLOOD_CANCEL_ROLES`, `TRANSFUSION_ROLES`, the `OT_*_ROLES`, the `GYNEC_*_ROLES` and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 
 ## Code conventions
 
@@ -625,6 +660,7 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 | Flutter routes and bottom nav per role | `flutter-app/lib/app/shell_routes.dart` |
 | Blood bank (matrix, cross-match, issue, transfusion, PDFs, worker) | `src-tauri/src/services/bloodbank_service.rs` (+ `bloodbank_service/`); SQL `db/repositories/blood_unit_repo.rs`, `blood_request_repo.rs`, `cross_match_repo.rs`; UI `src/features/bloodbank/`; Flutter `features/ward/blood_tab.dart` |
 | OT (rooms, booking, checklist, notes, sign, rounds, PDFs) | `src-tauri/src/services/ot_service.rs` (+ `ot_service/`); SQL `db/repositories/ot_repo.rs`, `ot_checklist_repo.rs`, `ot_extra_repo.rs`; UI `src/features/ot/`; Flutter `features/ward/surgery_tab.dart` |
+| Gynec / OB (pregnancy, ANC, ultrasound, images, delivery, drug advice, US PDF) | `src-tauri/src/services/gynec_service.rs` (+ `gynec_service/`: `access.rs`, `dates.rs`, `ultrasound.rs`, `images.rs`, `delivery.rs`, `drugs.rs`, `prescription.rs`, `biometry.rs`, `print.rs`); SQL `db/repositories/gynec_repo.rs`, `ultrasound_repo.rs`; UI `src/features/gynec/`; Flutter `features/gynec/` |
 | Flutter sign-in / server address | `flutter-app/lib/features/auth/`, `features/connect/` |
 
 ## Common pitfalls
@@ -742,6 +778,10 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 
 28. **Blood compatibility matrix is a hard safety requirement — any change needs unit tests passing.**
     `compat_tests.rs` covers every recipient × donor × component. Never check compatibility only in the UI.
+
+29. **Pregnancy-unsafe drug warnings are advisory, not blocking — doctors can override, but the
+    prescription PDF prints the warning.** Never make `check_drug*` refuse a prescription, and keep
+    `drugs.rs` the only place a category becomes a severity.
 
 ## Known limitations
 

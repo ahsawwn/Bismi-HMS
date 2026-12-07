@@ -1,3 +1,4 @@
+import { Fragment, type ReactNode } from "react";
 import { Controller, type UseFormReturn } from "react-hook-form";
 
 import { Label } from "@/shared/components/ui/label";
@@ -19,14 +20,19 @@ const TEXT_FIELDS = [
 export function ConsultationFields({
   form,
   disabled,
+  beforeDiagnosis,
 }: {
   form: UseFormReturn<SaveConsultationInput>;
   disabled: boolean;
+  /** Specialty block (Obstetric / Gynec) placed between examination and diagnosis. */
+  beforeDiagnosis?: ReactNode;
 }) {
   return (
     <fieldset className="space-y-4" disabled={disabled}>
       {TEXT_FIELDS.map((field) => (
-        <div key={field.name} className="flex flex-col gap-1.5">
+        <Fragment key={field.name}>
+        {field.name === "diagnosis" && beforeDiagnosis}
+        <div className="flex flex-col gap-1.5">
           <Label htmlFor={`consultation-${field.name}`}>{field.label}</Label>
           {"hint" in field && <p className="text-xs text-muted-foreground">{field.hint}</p>}
           <Textarea
@@ -40,6 +46,7 @@ export function ConsultationFields({
             </FormMessage>
           )}
         </div>
+        </Fragment>
       ))}
       <Controller
         control={form.control}

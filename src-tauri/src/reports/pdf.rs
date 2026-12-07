@@ -8,6 +8,7 @@ use printpdf::{
 
 use crate::errors::AppError;
 
+mod image;
 mod text;
 
 use text::{chars_per_line, wrap_text};

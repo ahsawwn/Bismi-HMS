@@ -12,6 +12,8 @@ pub struct Doctor {
     pub created_at: String,
     /// Printed under the signature on prescriptions.
     pub pmdc_number: Option<String>,
+    /// Sub-category, e.g. "Gynecologist", "Obstetrician", "Both".
+    pub specialty_detail: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -20,6 +22,8 @@ pub struct CreateDoctor {
     pub name: String,
     pub specialty: Option<String>,
     pub default_fee_paise: i64,
+    #[serde(default)]
+    pub specialty_detail: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -31,4 +35,6 @@ pub struct UpdateDoctor {
     pub active: bool,
     #[serde(default)]
     pub pmdc_number: Option<String>,
+    #[serde(default)]
+    pub specialty_detail: Option<String>,
 }

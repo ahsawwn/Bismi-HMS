@@ -93,7 +93,11 @@ export function createDoctorColumns(
     {
       accessorKey: "specialty",
       header: "Specialty",
-      cell: ({ row }) => row.getValue<string | null>("specialty") ?? "—",
+      cell: ({ row }) => {
+        const detail = row.original.specialtyDetail;
+        const specialty = row.getValue<string | null>("specialty") ?? "—";
+        return detail ? `${specialty} · ${detail}` : specialty;
+      },
     },
     {
       accessorKey: "defaultFeePaise",

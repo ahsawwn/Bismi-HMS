@@ -8,6 +8,7 @@ pub mod daily_records;
 pub mod dashboard;
 pub mod doctors;
 pub mod expenses;
+pub mod gynec;
 pub mod income;
 pub mod invoices;
 pub mod ipd;

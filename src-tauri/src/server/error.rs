@@ -54,7 +54,8 @@ impl From<AppError> for ApiError {
             "UNAUTHORIZED" | "SESSION_EXPIRED" | "INVALID_CREDENTIALS" | "INVALID_PASSWORD" => {
                 StatusCode::UNAUTHORIZED
             }
-            "FORBIDDEN" | "ACCOUNT_INACTIVE" | "LAN_ONLY" | "OTP_SELF_ISSUE" | "NO_WARD_ASSIGNED" => {
+            "FORBIDDEN" | "ACCOUNT_INACTIVE" | "LAN_ONLY" | "OTP_SELF_ISSUE" | "NO_WARD_ASSIGNED"
+            | "GYNEC_SPECIALTY_REQUIRED" => {
                 StatusCode::FORBIDDEN
             }
             "NOT_FOUND" => StatusCode::NOT_FOUND,
@@ -96,7 +97,12 @@ impl From<AppError> for ApiError {
             | "NIGHT_ITEM_EXISTS"
             | "NIGHT_CYCLE_OPEN"
             | "NIGHT_CYCLE_ALREADY_RAN"
-            | "IV_STATUS_INVALID" => StatusCode::CONFLICT,
+            | "IV_STATUS_INVALID"
+            | "PREGNANCY_ALREADY_ACTIVE"
+            | "PREGNANCY_NOT_ACTIVE"
+            | "ULTRASOUND_SIGNED"
+            | "ULTRASOUND_NOT_SIGNED"
+            | "TOO_MANY_IMAGES" => StatusCode::CONFLICT,
             "VALIDATION_ERROR"
             | "INVALID_ARGUMENT"
             | "SHIFT_CLOSED"
@@ -140,7 +146,11 @@ impl From<AppError> for ApiError {
             | "IV_NOT_ON_ADMISSION"
             | "STAFF_LINK_REQUIRED"
             | "WARD_ASSIGNMENT_REQUIRED"
-            | "DOCTOR_LINK_REQUIRED" => StatusCode::BAD_REQUEST,
+            | "DOCTOR_LINK_REQUIRED"
+            | "LMP_IN_FUTURE"
+            | "PATIENT_NOT_FEMALE"
+            | "PREGNANCY_REQUIRED"
+            | "ULTRASOUND_INCOMPLETE" => StatusCode::BAD_REQUEST,
             _ => StatusCode::INTERNAL_SERVER_ERROR,
         };
         let mut api = Self::new(status, error.code(), error.to_string());

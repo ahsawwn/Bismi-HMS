@@ -93,14 +93,23 @@ export async function expandPrescription(
   const canvas = new RxCanvas(template, font);
   drawFirstPage(canvas, template, data);
   canvas.y = canvas.style("sectionLabel").position.y;
+  const ob = data.obstetrics;
+  const obLine = ob && [`Gravida/Para: ${ob.obstetricCode}`, ob.gestation && `Gestation: ${ob.gestation}`,
+    ob.edd && `EDD: ${dayLabel(ob.edd)}`].filter(Boolean).join("   ·   ");
+  await section(canvas, "OBSTETRIC:", "complaintsText", obLine || null);
   await section(canvas, "CHIEF COMPLAINTS:", "complaintsText", data.complaints);
   await section(canvas, "DIAGNOSIS:", "diagnosisText", data.diagnosis);
   drawRx(canvas);
   await drawMedicines(canvas, data.items);
   canvas.y += SECTION_GAP + 1;
+  const cautions = (ob?.pregnancyCautions ?? []).map((line) => `!  ${line}`).join("\n");
+  await section(canvas, "PREGNANCY CAUTIONS:", "listText", cautions || null);
   const list = data.investigations.map((name) => `•  ${name}`).join("\n");
   await section(canvas, "INVESTIGATIONS ADVISED:", "listText", list || null);
   await section(canvas, "ADVICE:", "adviceText", data.advice);
+  const plan = [ob?.nextAncOn && `Next ANC visit: ${dayLabel(ob.nextAncOn)}`,
+    ob?.ultrasoundAdvised && `Ultrasound advised: ${ob.ultrasoundAdvised}`].filter(Boolean).join("\n");
+  await section(canvas, "ANTENATAL PLAN:", "listText", plan || null);
   drawFollowUp(canvas, data.followUpOn);
   drawSignature(canvas, data);
   drawFooters(canvas);

@@ -34,7 +34,7 @@ fn prints_the_newest_prescription_with_signature_details_and_no_money() {
     .expect("patient");
     let doctor = doctor_service::create(
         &path,
-        CreateDoctor { name: "Dr Rx".into(), specialty: Some("Medicine".into()), default_fee_paise: 70_000 },
+        CreateDoctor { name: "Dr Rx".into(), specialty: Some("Medicine".into()), default_fee_paise: 70_000, specialty_detail: None },
     )
     .expect("doctor");
     doctor_service::update(
@@ -46,6 +46,7 @@ fn prints_the_newest_prescription_with_signature_details_and_no_money() {
             default_fee_paise: 70_000,
             active: true,
             pmdc_number: Some("98765-P".into()),
+            specialty_detail: None,
         },
     )
     .expect("pmdc");

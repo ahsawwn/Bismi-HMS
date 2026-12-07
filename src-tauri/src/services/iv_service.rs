@@ -216,6 +216,7 @@ mod tests {
                 name: "Dr IV".into(),
                 specialty: None,
                 default_fee_paise: 0,
+                specialty_detail: None,
             },
         )
         .expect("doctor");
