@@ -423,6 +423,25 @@ Lab reports show prior results for numeric and pos-neg tests. Priors up to 5 yea
   `lab.prior_results_count` (1–10, default 3), read through `get_print_preferences`.
 - **Never on the lab entry screens** (web or Flutter): history would bias the technician.
 
+## Lab tests + profiles
+
+Lab tests + profiles: two-pane detail UI, formula validation, bundle pricing savings shown.
+
+- **Catalog** (`/labs/tests`, `features/labs/components/catalog/`): category tabs with counts (fixed list in
+  `lib/lab-catalog.ts`; stored values matched loosely, "urinalysis" → Urine), search, filter chips, test
+  cards left and `TestDetailPanel` right (Basic / Reference ranges inline / Formula / Preview).
+- **Locks** (`services/lab_catalog.rs::check_update`, called from `update_test`): once a test has a
+  result its code (`LAB_CODE_LOCKED`) and result type (`LAB_RESULT_TYPE_LOCKED`) are frozen; a code
+  another formula uses is frozen too (`LAB_CODE_REFERENCED`). `LabTest.orderCount/resultCount` drive the UI.
+- **Delete** (`delete_lab_test`, admin) only for a test no order, profile or formula uses; else deactivate.
+- **Bulk** (`bulk_update_lab_tests`, `LAB_ROLES`): set/adjust price (admin only, whole rupees),
+  category, activate/deactivate; audited `lab.test.bulk`.
+- **Seed** (`seed_common_lab_tests`, admin): reruns migration 010's SQL plus a Urine Complete profile;
+  codes and names already present are skipped, and a seeded formula whose input was skipped is dropped.
+- **Profiles** need ≥2 tests. A priced profile books one charge
+  `"{name} (Profile) · individual total Rs …"`; admins must price above 0 and confirm a bundle dearer
+  than its tests. Cards show strikethrough sum, bundle price and "Saves Rs X (N%)".
+
 ## Emergency trolley
 
 Emergency trolley is a third inventory stream with strict batch/expiry tracking. All restocks require

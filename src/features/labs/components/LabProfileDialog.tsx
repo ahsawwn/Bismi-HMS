@@ -1,11 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
 import { Layers3 } from "lucide-react";
-import { toast } from "sonner";
 
-import { useAuth } from "@/features/auth/providers/AuthProvider";
-import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import {
@@ -21,12 +15,12 @@ import {
 import { FormErrorBanner } from "@/shared/components/ui/form";
 import { useDirtyGuard } from "@/shared/hooks/useDirtyGuard";
 import { Label } from "@/shared/components/ui/label";
-import { useCreateLabProfile, useLabTests, useUpdateLabProfile } from "../hooks/useLabs";
-import { emptyProfileForm, formToProfilePayload, profileToForm } from "../lib/lab-profile-form";
-import { updateLabProfileSchema, type LabProfile, type UpdateLabProfileInput } from "../schemas/labSchema";
+import type { LabProfile } from "../schemas/labSchema";
 import { ProfileBasicFields } from "./profile-editor/ProfileBasicFields";
+import { CostlyBundleConfirm } from "./profile-editor/CostlyBundleConfirm";
 import { ProfilePricing } from "./profile-editor/ProfilePricing";
 import { ProfileTestPicker } from "./profile-editor/ProfileTestPicker";
+import { useProfileEditor } from "./profile-editor/useProfileEditor";
 
 export function LabProfileDialog({
   profile,
@@ -37,59 +31,10 @@ export function LabProfileDialog({
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
-  const [internalOpen, setInternalOpen] = useState(false);
-  const open = controlledOpen ?? internalOpen;
-  const { canViewBilling } = usePermissions();
-  const { user } = useAuth();
-  const canSetPrice = user?.role === "admin";
-  const { data: tests = [] } = useLabTests();
-  const create = useCreateLabProfile();
-  const update = useUpdateLabProfile();
-  const form = useForm<UpdateLabProfileInput>({
-    resolver: zodResolver(updateLabProfileSchema),
-    defaultValues: emptyProfileForm,
-  });
-
-  useEffect(() => {
-    if (open) form.reset(profile ? profileToForm(profile) : emptyProfileForm);
-  }, [open, profile, form]);
-
-  const testIds = form.watch("testIds");
-  const testsSumPaise = useMemo(() => {
-    const selected = new Set(testIds);
-    return tests.reduce((sum, test) => sum + (selected.has(test.id) ? (test.pricePaise ?? 0) : 0), 0);
-  }, [tests, testIds]);
-
-  function handleOpenChange(next: boolean) {
-    if (controlledOnOpenChange) controlledOnOpenChange(next);
-    else setInternalOpen(next);
-    if (!next) {
-      create.reset();
-      update.reset();
-    }
-  }
-
-  const callbacks = (message: string) => ({
-    onSuccess: () => {
-      toast.success(message);
-      handleOpenChange(false);
-    },
-    onError: (error: Error) => toast.error(error.message),
-  });
-
-  const onSubmit = form.handleSubmit((values) => {
-    const fields = formToProfilePayload(values, canSetPrice);
-    if (profile) {
-      update.mutate(
-        { id: profile.id, input: { ...fields, active: values.active } },
-        callbacks("Lab profile updated"),
-      );
-    } else {
-      create.mutate(fields, callbacks("Lab profile added"));
-    }
-  });
-
-  const saving = create.isPending || update.isPending;
+  const {
+    open, handleOpenChange, form, tests, testIds, testsSumPaise, canSetPrice, canViewBilling,
+    create, update, onSubmit, save, priceError, pending, setPending, saving,
+  } = useProfileEditor(profile, controlledOpen, controlledOnOpenChange);
 
   const guard = useDirtyGuard(form, () => handleOpenChange(false));
 
@@ -103,11 +48,11 @@ export function LabProfileDialog({
             </Button>
           </DialogTrigger>
         )}
-        <DialogContent {...guard.contentProps}>
+        <DialogContent size="complex" {...guard.contentProps}>
           <DialogHeader>
             <DialogTitle>{profile ? "Edit lab profile" : "Add lab profile"}</DialogTitle>
             <DialogDescription>
-              A profile bundles several tests so they can be ordered together.
+              Bundles two or more tests into one order line with a single bundle charge.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={onSubmit}>
@@ -127,6 +72,7 @@ export function LabProfileDialog({
                   pricePaise={form.watch("pricePaise")}
                   onPriceChange={(paise) => form.setValue("pricePaise", paise)}
                   canSetPrice={canSetPrice}
+                  error={priceError}
                 />
               )}
               {profile && (
@@ -152,6 +98,16 @@ export function LabProfileDialog({
         </DialogContent>
       </Dialog>
       {guard.confirm}
+      <CostlyBundleConfirm
+        open={pending !== null}
+        sumPaise={testsSumPaise}
+        pricePaise={pending?.pricePaise ?? 0}
+        onCancel={() => setPending(null)}
+        onConfirm={() => {
+          if (pending) save(pending);
+          setPending(null);
+        }}
+      />
     </>
   );
 }

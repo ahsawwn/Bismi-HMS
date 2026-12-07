@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { X } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { Checkbox } from "@/shared/components/ui/checkbox";
@@ -52,7 +53,7 @@ export function ProfileTestPicker({
         placeholder="Search by name or code…"
         aria-label="Search tests"
       />
-      <div className="max-h-64 space-y-1 overflow-y-auto rounded-md border p-2">
+      <div className="max-h-56 space-y-1 overflow-y-auto rounded-md border p-2">
         {available.map((test) => (
           <label
             key={test.id}
@@ -84,11 +85,31 @@ export function ProfileTestPicker({
           <p className="py-4 text-center text-sm text-muted-foreground">No active tests found.</p>
         )}
       </div>
-      {error && (
-        <FormMessage>
-          Select at least one test
-        </FormMessage>
+      {selectedIds.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 pt-1" aria-label="Selected tests">
+          {selectedIds.map((id) => {
+            const test = tests.find((t) => t.id === id);
+            if (!test) return null;
+            return (
+              <Badge key={id} variant="secondary" className="gap-1.5 py-1 pr-1">
+                <span>{test.code ?? test.name}</span>
+                {showPrices && test.pricePaise != null && (
+                  <span className="tabular text-muted-foreground">{formatMoney(test.pricePaise)}</span>
+                )}
+                <button
+                  type="button"
+                  aria-label={`Remove ${test.name}`}
+                  className="rounded p-0.5 hover:bg-background"
+                  onClick={() => toggle(id, false)}
+                >
+                  <X className="size-3" />
+                </button>
+              </Badge>
+            );
+          })}
+        </div>
       )}
+      {error && <FormMessage>Pick at least two tests</FormMessage>}
     </div>
   );
 }
