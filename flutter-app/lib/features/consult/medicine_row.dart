@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../gynec/drug_warning.dart';
 import 'consult_draft.dart';
 import 'text_section.dart';
 
@@ -14,6 +15,8 @@ class MedicineRow extends StatefulWidget {
     required this.locked,
     required this.names,
     required this.onChanged,
+    this.pregnant = false,
+    this.pregnancyWeeks,
   });
 
   final int number;
@@ -21,6 +24,10 @@ class MedicineRow extends StatefulWidget {
   final bool locked;
   final List<String> names;
   final void Function(String key, Object? value) onChanged;
+
+  /// An active pregnancy in a gynec consult turns on drug advice.
+  final bool pregnant;
+  final int? pregnancyWeeks;
 
   @override
   State<MedicineRow> createState() => _MedicineRowState();
@@ -107,6 +114,11 @@ class _MedicineRowState extends State<MedicineRow> {
             ),
           ],
         ),
+        if (widget.pregnant)
+          DrugWarning(
+            name: widget.row['medicineName'] as String?,
+            weeks: widget.pregnancyWeeks,
+          ),
       ],
     ),
   );

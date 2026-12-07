@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'consult_controller.dart';
+import '../gynec/obstetric_section.dart';
 import 'follow_up_section.dart';
 import 'iv_section.dart';
 import 'lab_section.dart';
@@ -35,12 +36,10 @@ class ConsultForm extends StatelessWidget {
             title: 'Patient',
             children: [PatientBlock(visitId: consult.visitId)],
           ),
-          for (final field in const [
-            'chiefComplaints',
-            'examinationNotes',
-            'diagnosis',
-          ])
+          for (final field in const ['chiefComplaints', 'examinationNotes'])
             TextSection(consult, field, locked: locked),
+          ObstetricSection(visitId: consult.visitId, locked: completed),
+          TextSection(consult, 'diagnosis', locked: locked),
           PrescriptionSection(consult, locked: locked),
           LabSection(consult, locked: locked),
           IvSection(consult, locked: locked),

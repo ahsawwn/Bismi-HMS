@@ -243,6 +243,19 @@ Reception captures the patient and optional **Reception notes** (`visits.notes`,
 - **Dialogs**: form dialogs use `useGuardedClose` — overlay clicks never close them, Esc/Cancel ask "Unsaved changes?" when dirty, fields are disabled while a manual save runs.
 - **PDF**: the prescription and print-packet builders print a `Follow-up: 28 Nov 2025` line only when `follow_up_on` is set.
 
+## Gynec / OB commands
+
+Specialty-gated in `gynec_service::access` (doctor specialty or sub-category contains gyn/obst;
+admin passes). Same service for Tauri and HTTP.
+
+| Command | Capability | Notes |
+| --- | --- | --- |
+| `get_gynec_context`, `get_active_pregnancy`, `list_pregnancies`, `get_obstetric_record`, `get_ultrasound_report`, `list_ultrasounds`, `get_ultrasound_image`, `generate_ultrasound_report` | `GYNEC_READ_ROLES` (clinical read, nursing) | doctors via `doctor_scope::read_scope`; nurses only for patients admitted on their ward |
+| `create_pregnancy`, `update_pregnancy`, `close_pregnancy`, `record_delivery`, `record_anc_visit`, `create/update/sign/reopen_ultrasound_report`, `add_ultrasound_images`, `remove_ultrasound_image` | `GYNEC_WRITE_ROLES` (consult) | plus gynec specialty (`GYNEC_SPECIALTY_REQUIRED`); visit writes keep `ensure_visit_access` |
+| `get_admission_pregnancy` | `NURSING_ROLES` | ward-scoped, read-only |
+| `check_drug_pregnancy_safety`, `check_drugs_pregnancy_safety` | `GYNEC_DRUG_ROLES` | advisory; never blocks a prescription |
+| `GET /api/ultrasound-report/{id}` | `GYNEC_READ_ROLES` | LAN download of the A4 report |
+
 ## Request flow
 
 ```text

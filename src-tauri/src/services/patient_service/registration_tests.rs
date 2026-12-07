@@ -310,6 +310,7 @@ fn history_reads_every_visit_and_hides_money_from_clinical_roles() {
             name: "Dr Ahmed".into(),
             specialty: None,
             default_fee_paise: 0,
+            specialty_detail: None,
         },
     )
     .expect("doctor");

@@ -6,6 +6,7 @@ pub mod consultation;
 pub mod daily_record;
 pub mod dashboard;
 pub mod doctor;
+pub mod gynec;
 pub mod expense;
 pub mod income;
 pub mod ipd;

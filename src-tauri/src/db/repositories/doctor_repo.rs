@@ -4,7 +4,7 @@ use crate::errors::AppError;
 use crate::models::doctor::{CreateDoctor, Doctor, UpdateDoctor};
 
 const COLUMNS: &str =
-    "id, name, specialty, default_fee_paise, active, on_duty, created_at, pmdc_number";
+    "id, name, specialty, default_fee_paise, active, on_duty, created_at, pmdc_number, specialty_detail";
 
 fn map_row(row: &Row<'_>) -> rusqlite::Result<Doctor> {
     Ok(Doctor {
@@ -16,6 +16,7 @@ fn map_row(row: &Row<'_>) -> rusqlite::Result<Doctor> {
         on_duty: row.get::<_, i64>(5)? != 0,
         created_at: row.get(6)?,
         pmdc_number: row.get(7)?,
+        specialty_detail: row.get(8)?,
     })
 }
 
@@ -52,8 +53,8 @@ pub fn find_by_id(connection: &Connection, id: i64) -> Result<Option<Doctor>, Ap
 
 pub fn create(connection: &Connection, input: &CreateDoctor) -> Result<Doctor, AppError> {
     connection.execute(
-        "INSERT INTO doctors (name, specialty, default_fee_paise) VALUES (?1, ?2, ?3)",
-        params![input.name, input.specialty, input.default_fee_paise],
+        "INSERT INTO doctors (name, specialty, default_fee_paise, specialty_detail) VALUES (?1, ?2, ?3, ?4)",
+        params![input.name, input.specialty, input.default_fee_paise, input.specialty_detail],
     )?;
     find_by_id(connection, connection.last_insert_rowid())?
         .ok_or_else(|| AppError::NotFound("created doctor".into()))
@@ -62,7 +63,7 @@ pub fn create(connection: &Connection, input: &CreateDoctor) -> Result<Doctor, A
 pub fn update(connection: &Connection, id: i64, input: &UpdateDoctor) -> Result<Doctor, AppError> {
     connection.execute(
         "UPDATE doctors SET name = ?2, specialty = ?3, default_fee_paise = ?4, active = ?5, \
-         pmdc_number = ?6 WHERE id = ?1",
+         pmdc_number = ?6, specialty_detail = ?7 WHERE id = ?1",
         params![
             id,
             input.name,
@@ -70,6 +71,7 @@ pub fn update(connection: &Connection, id: i64, input: &UpdateDoctor) -> Result<
             input.default_fee_paise,
             i64::from(input.active),
             input.pmdc_number,
+            input.specialty_detail,
         ],
     )?;
     find_by_id(connection, id)?.ok_or_else(|| AppError::NotFound(format!("doctor {id}")))

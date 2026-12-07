@@ -133,7 +133,7 @@ export function PrescriptionDialog({
                   </div>
                 )}
                 <PrescriptionNotesFields form={form} consultation={consultNotes} loading={consultation.isPending && consultation.fetchStatus !== "idle"} />
-                <PrescriptionItemsFields form={form} />
+                <PrescriptionItemsFields form={form} visitId={visitId} />
               </fieldset>
             </DialogBody>
             <DialogFooter>

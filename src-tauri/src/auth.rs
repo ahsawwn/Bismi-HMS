@@ -58,6 +58,12 @@ pub const OT_SURGEON_ROLES: [Capability; 1] = [Capability::Consult];
 pub const OT_CHECKLIST_ROLES: [Capability; 2] = [Capability::Consult, Capability::Nursing];
 /// Post-op rounds: ward nurses (and admin).
 pub const OT_ROUND_ROLES: [Capability; 1] = [Capability::Nursing];
+/// Obstetric / gynec reads: clinical readers and ward nurses (ward-scoped in gynec_service).
+pub const GYNEC_READ_ROLES: [Capability; 2] = [Capability::ClinicalRead, Capability::Nursing];
+/// Obstetric writes: doctors (gynec specialty enforced in gynec_service::access) and admin.
+pub const GYNEC_WRITE_ROLES: [Capability; 1] = [Capability::Consult];
+/// Pregnancy drug advice: anyone who writes or reads prescriptions.
+pub const GYNEC_DRUG_ROLES: [Capability; 3] = [Capability::Consult, Capability::Prescriber, Capability::ClinicalRead];
 
 /// HTTP command names resolve to the same capability groups used by Tauri
 /// commands. Unknown names are rejected by the dispatcher rather than opening
@@ -215,6 +221,15 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         "start_surgery" | "save_operative_notes" | "complete_surgery" | "sign_surgery" | "reopen_surgery" => &OT_SURGEON_ROLES,
         "update_surgical_checklist" => &OT_CHECKLIST_ROLES,
         "add_post_op_round" | "list_admission_surgeries" => &OT_ROUND_ROLES,
+        // Gynec / OB (specialty gate, signed-report lock and nurse ward scope in gynec_service).
+        "get_gynec_context" | "get_active_pregnancy" | "list_pregnancies" | "get_obstetric_record"
+        | "get_ultrasound_report" | "list_ultrasounds" | "get_ultrasound_image"
+        | "generate_ultrasound_report" => &GYNEC_READ_ROLES,
+        "create_pregnancy" | "update_pregnancy" | "close_pregnancy" | "record_delivery" | "record_anc_visit"
+        | "create_ultrasound_report" | "update_ultrasound_report" | "sign_ultrasound_report"
+        | "reopen_ultrasound_report" | "add_ultrasound_images" | "remove_ultrasound_image" => &GYNEC_WRITE_ROLES,
+        "get_admission_pregnancy" => &NURSING_ROLES,
+        "check_drug_pregnancy_safety" | "check_drugs_pregnancy_safety" => &GYNEC_DRUG_ROLES,
         // The doctor's phone patient lookup (reads follow doctor_scope::read_scope).
         "lookup_patients" | "get_patient_lookup" => &CONSULT_ROLES,
         _ => return None,

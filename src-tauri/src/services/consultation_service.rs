@@ -254,6 +254,7 @@ mod tests {
                 name: "Dr. Rao".into(),
                 specialty: Some("General".into()),
                 default_fee_paise: 30_000,
+                specialty_detail: None,
             },
         )
         .expect("doctor");
@@ -365,6 +366,7 @@ mod tests {
                 name: "Dr. Other".into(),
                 specialty: None,
                 default_fee_paise: 0,
+                specialty_detail: None,
             },
         )
         .expect("other doctor");

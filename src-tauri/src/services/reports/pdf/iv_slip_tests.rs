@@ -73,7 +73,7 @@ fn one_slip_lists_every_iv_order_with_a_stable_code_and_no_prices() {
     .expect("patient");
     let doctor = doctor_service::create(
         &path,
-        crate::models::doctor::CreateDoctor { name: "Dr Slip".into(), specialty: None, default_fee_paise: 90_000 },
+        crate::models::doctor::CreateDoctor { name: "Dr Slip".into(), specialty: None, default_fee_paise: 90_000, specialty_detail: None },
     )
     .expect("doctor");
     let shift = shift_service::open(

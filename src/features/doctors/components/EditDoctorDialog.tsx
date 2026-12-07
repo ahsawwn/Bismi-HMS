@@ -17,6 +17,7 @@ function toValues(doctor: Doctor): UpdateDoctorInput {
   return {
     name: doctor.name,
     specialty: doctor.specialty,
+    specialtyDetail: doctor.specialtyDetail ?? null,
     defaultFeePaise: doctor.defaultFeePaise,
     active: doctor.active,
     pmdcNumber: doctor.pmdcNumber,
@@ -64,6 +65,12 @@ export function EditDoctorDialog({ doctor, onOpenChange }: { doctor: Doctor; onO
               <div className="space-y-2">
                 <Label htmlFor="edit-doctor-specialty">Specialty</Label>
                 <Input id="edit-doctor-specialty" {...register("specialty")} />
+                <p className="text-xs text-muted-foreground">Gynecology or Obstetrics turns on the obstetric consult workflow.</p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-doctor-specialty-detail">Specialty sub-category</Label>
+                <Input id="edit-doctor-specialty-detail" placeholder="e.g. Gynecologist, Obstetrician, Both"
+                  {...register("specialtyDetail", { setValueAs: (value: string | null) => value?.trim() || null })} />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="edit-doctor-pmdc">PMDC number</Label>

@@ -14,7 +14,7 @@ use crate::models::shift::{CloseShift, OpenShift};
 use crate::models::payment::ReversePayment;
 use crate::models::user::SessionUser;
 use crate::services::{
-    attendance_service, audit_service, backup_service, bloodbank_service as blood, ot_service as ot, consultation_service, daily_record_service,
+    attendance_service, audit_service, backup_service, bloodbank_service as blood, ot_service as ot, gynec_service as gynec, consultation_service, daily_record_service,
     lan_guard,
     dashboard_service, doctor_service, expense_service, income_service, invoice_service,
     ipd_service, iv_service, lab_intake_service, lab_service, notification_center_service,
@@ -584,6 +584,67 @@ pub fn call(
             arg_i64(&args, "transfusionId")?,
             arg_optional_string(&args, "notes")?.as_deref(),
         )),
+
+        // Gynec / OB.
+        "get_gynec_context" => ok(gynec::consult_context(db, user, arg_i64(&args, "visitId")?)),
+        "create_pregnancy" => ok(gynec::create_pregnancy(db, user, parse(&args)?)),
+        "update_pregnancy" => ok(gynec::update_pregnancy(db, user, arg_i64(&args, "pregnancyId")?, parse(&args)?)),
+        "close_pregnancy" => ok(gynec::close_pregnancy(db, user, arg_i64(&args, "pregnancyId")?, parse(&args)?)),
+        "record_delivery" => ok(gynec::record_delivery(db, user, arg_i64(&args, "pregnancyId")?, parse(&args)?)),
+        "get_active_pregnancy" => ok(gynec::get_active_pregnancy(db, user, arg_i64(&args, "patientId")?)),
+        "list_pregnancies" => ok(gynec::list_pregnancies(db, user, arg_i64(&args, "patientId")?)),
+        "get_obstetric_record" => ok(gynec::obstetric_record(db, user, arg_i64(&args, "patientId")?)),
+        "get_admission_pregnancy" => ok(gynec::admission_pregnancy(db, user, arg_i64(&args, "admissionId")?)),
+        "record_anc_visit" => ok(gynec::record_anc_visit(
+            db,
+            user,
+            arg_i64(&args, "pregnancyId")?,
+            arg_i64(&args, "visitId")?,
+            parse(&args)?,
+        )),
+        "create_ultrasound_report" => ok(gynec::create_ultrasound_report(db, user, parse(&args)?)),
+        "update_ultrasound_report" => ok(gynec::update_ultrasound_report(db, user, arg_i64(&args, "reportId")?, parse(&args)?)),
+        "sign_ultrasound_report" => ok(gynec::sign_ultrasound_report(db, user, arg_i64(&args, "reportId")?)),
+        "reopen_ultrasound_report" => ok(gynec::reopen_ultrasound_report(
+            db,
+            user,
+            arg_i64(&args, "reportId")?,
+            &arg_string(&args, "reason")?,
+        )),
+        "add_ultrasound_images" => ok(gynec::add_ultrasound_images(
+            db,
+            user,
+            arg_i64(&args, "reportId")?,
+            serde_json::from_value(arg(&args, "images")?)?,
+        )),
+        "remove_ultrasound_image" => ok(gynec::remove_ultrasound_image(
+            db,
+            user,
+            arg_i64(&args, "reportId")?,
+            arg_i64(&args, "index")?.max(0) as usize,
+        )),
+        "get_ultrasound_report" => ok(gynec::get_ultrasound_report(db, user, arg_i64(&args, "reportId")?)),
+        "list_ultrasounds" => ok(gynec::list_ultrasounds(db, user, arg_i64(&args, "patientId")?)),
+        "get_ultrasound_image" => ok(gynec::ultrasound_image(
+            db,
+            user,
+            arg_i64(&args, "reportId")?,
+            arg_i64(&args, "index")?.max(0) as usize,
+        )),
+        "generate_ultrasound_report" => {
+            let id = arg_i64(&args, "reportId")?;
+            gynec::get_ultrasound_report(db, user, id)?;
+            ok(gynec::ultrasound_report_pdf(db, id).map(|path| path.to_string_lossy().into_owned()))
+        }
+        "check_drug_pregnancy_safety" => ok(gynec::check_drug_pregnancy_safety(
+            db,
+            &arg_string(&args, "drugName")?,
+            arg_optional_i64(&args, "pregnancyWeeks")?,
+        )),
+        "check_drugs_pregnancy_safety" => {
+            let names: Vec<String> = serde_json::from_value(arg(&args, "drugNames")?)?;
+            ok(gynec::check_drugs_pregnancy_safety(db, &names, arg_optional_i64(&args, "pregnancyWeeks")?))
+        }
 
         // Duty rosters (notifications go through enqueue_and_broadcast).
         "list_roster" => ok(roster_service::list_range(

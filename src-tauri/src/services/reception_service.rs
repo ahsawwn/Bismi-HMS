@@ -147,6 +147,7 @@ mod tests {
                 name: "Dr Ahmed".into(),
                 specialty: Some("General Medicine".into()),
                 default_fee_paise: 50_000,
+                specialty_detail: None,
             },
         )
         .expect("doctor");

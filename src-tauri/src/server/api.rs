@@ -17,7 +17,7 @@ use crate::models::session::LoginResponse;
 use crate::models::user::{AuthStatus, ChangePassword, LoginInput, SessionUser, SetupAdmin};
 use crate::services::reports::pdf::{invoice_receipt, iv_slip, token_slip};
 use crate::services::{
-    auth_service, bloodbank_service, ot_service, patient_summary_service, pdf_save_service, queue_service, report_service,
+    auth_service, bloodbank_service, gynec_service, ot_service, patient_summary_service, pdf_save_service, queue_service, report_service,
     session_service,
 };
 
@@ -115,6 +115,7 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/thermal/blood-issue/{request_id}", get(blood_issue_slip_download))
         .route("/thermal/ot-booking/{surgery_id}", get(ot_booking_slip_download))
         .route("/ot/operative-notes/{surgery_id}", get(operative_notes_download))
+        .route("/ultrasound-report/{report_id}", get(ultrasound_report_download))
         .route("/ot/checklist/{surgery_id}", get(surgical_checklist_download))
         .route("/blood/crossmatch-report/{request_id}", get(crossmatch_report_download))
         .route("/blood/transfusion-record/{id}", get(transfusion_record_download))
@@ -333,6 +334,17 @@ async fn ot_booking_slip_download(
 ) -> Result<Response, ApiError> {
     ot_reader(&state, &headers, surgery_id)?;
     pdf_response(ot_service::booking_slip_bytes(&state.db_path, surgery_id)?, &format!("ot-booking-{surgery_id}.pdf"))
+}
+
+/// A4 ultrasound report for LAN clients; the patient read scope applies.
+async fn ultrasound_report_download(
+    State(state): State<AppState>,
+    Path(report_id): Path<i64>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    let user = session_service::authorize(&state.db_path, bearer(&headers)?, &auth::GYNEC_READ_ROLES)?;
+    gynec_service::get_ultrasound_report(&state.db_path, &user, report_id)?;
+    pdf_response(gynec_service::ultrasound_report_bytes(&state.db_path, report_id)?, &format!("ultrasound-{report_id}.pdf"))
 }
 
 async fn operative_notes_download(

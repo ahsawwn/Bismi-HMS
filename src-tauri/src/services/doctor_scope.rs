@@ -124,6 +124,7 @@ pub fn linked_doctor_for_visit(db_path: &std::path::Path, visit_id: i64) -> Sess
             name: "Dr. Scope".into(),
             specialty: None,
             default_fee_paise: 0,
+            specialty_detail: None,
         },
     )
     .expect("doctor");

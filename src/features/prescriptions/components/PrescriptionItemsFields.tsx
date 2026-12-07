@@ -1,6 +1,8 @@
-import { useFieldArray, type UseFormReturn } from "react-hook-form";
+import { useFieldArray, useWatch, type UseFormReturn } from "react-hook-form";
 import { Plus, Trash2 } from "lucide-react";
 
+import { DrugSafetyNote } from "@/features/gynec/components/DrugSafetyNote";
+import { usePregnancyDrugWarnings } from "@/features/gynec/hooks/usePregnancyDrugWarnings";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
@@ -8,9 +10,12 @@ import { emptyItem, emptyToNull, numberOrNull } from "../lib/prescriptionForm";
 import type { CreatePrescriptionInput } from "../schemas/prescriptionSchema";
 import { FormMessage } from "@/shared/components/ui/form";
 
-export function PrescriptionItemsFields({ form }: { form: UseFormReturn<CreatePrescriptionInput> }) {
+/** `visitId` turns on pregnancy drug advice for a gynec consult (advisory, never blocking). */
+export function PrescriptionItemsFields({ form, visitId }: { form: UseFormReturn<CreatePrescriptionInput>; visitId?: number }) {
   const { fields, append, remove } = useFieldArray({ control: form.control, name: "items" });
   const errors = form.formState.errors.items;
+  const items = useWatch({ control: form.control, name: "items" }) ?? [];
+  const warnings = usePregnancyDrugWarnings(visitId, items.map((item) => item?.medicineName ?? ""));
 
   return (
     <div className="space-y-2">
@@ -86,6 +91,7 @@ export function PrescriptionItemsFields({ form }: { form: UseFormReturn<CreatePr
               aria-label={`Medicine ${n} instructions`}
               {...form.register(`items.${index}.instructions`, { setValueAs: emptyToNull })}
             />
+            <DrugSafetyNote safety={warnings.lookup(items[index]?.medicineName)} />
           </div>
         );
       })}

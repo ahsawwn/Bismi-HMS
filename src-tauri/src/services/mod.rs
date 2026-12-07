@@ -9,6 +9,7 @@ pub mod dashboard_service;
 pub mod doctor_scope;
 pub mod doctor_service;
 pub mod expense_service;
+pub mod gynec_service;
 pub mod fcm_client;
 pub mod income_service;
 pub mod invoice_service;
