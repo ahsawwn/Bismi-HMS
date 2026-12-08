@@ -27,6 +27,8 @@ export const BLOODBANK_ROLES: readonly Role[] = ["admin", "reception", "lab"];
 export const OT_ROLES: readonly Role[] = ["admin", "reception", "doctor"];
 /** Roles that work in their own shifts: backend SHIFT_ROLES (desk, pharmacy, finance). */
 export const SHIFT_ROLES: readonly Role[] = ["admin", "reception", "pharmacy", "accountant"];
+/** Tasks page: backend TASK_CREATE_ROLES (consult or desk); phones work tasks in the app. */
+export const TASK_ROLES: readonly Role[] = ["admin", "reception", "doctor"];
 export const QUEUE_ROLES: readonly Role[] = ["admin", "reception"];
 export const DOCTOR_QUEUE_ROLES: readonly Role[] = ["admin", "doctor"];
 
@@ -51,6 +53,7 @@ const IPD_PATHS = ["/ipd"];
 const TROLLEY_PATHS = ["/pharmacy/trolley"];
 const BLOODBANK_PATHS = ["/blood-bank"];
 const OT_PATHS = ["/ot"];
+const TASK_PATHS = ["/tasks"];
 const NIGHT_PHARMACY_PATHS = ["/pharmacy/night"];
 const PHARMACY_PATHS = ["/pharmacy"];
 const QUEUE_PATHS = ["/queue"];
@@ -85,6 +88,7 @@ export function rolesForPath(pathname: string): readonly Role[] {
   if (matches(path, TROLLEY_PATHS)) return TROLLEY_ROLES;
   if (matches(path, BLOODBANK_PATHS)) return BLOODBANK_ROLES;
   if (matches(path, OT_PATHS)) return OT_ROLES;
+  if (matches(path, TASK_PATHS)) return TASK_ROLES;
   if (matches(path, NIGHT_PHARMACY_PATHS)) return NIGHT_PHARMACY_ROLES;
   if (matches(path, PHARMACY_PATHS)) return PHARMACY_ROLES;
   if (matches(path, QUEUE_PATHS)) return QUEUE_ROLES;

@@ -68,7 +68,10 @@ fn staff_call(event: &AppEvent) -> Option<(i64, i64)> {
             notification_id,
             kind,
             ..
-        } if kind == "staff_call" || kind == "staff_call_urgent" => {
+        } if matches!(
+            kind.as_str(),
+            "staff_call" | "staff_call_urgent" | "task_urgent" | "task_broadcast"
+        ) => {
             Some((*user_id, *notification_id))
         }
         _ => None,

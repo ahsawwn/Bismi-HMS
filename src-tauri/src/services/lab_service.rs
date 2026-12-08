@@ -29,7 +29,7 @@ pub fn list_tests(db_path: &Path, active_only: bool) -> Result<Vec<LabTest>, App
 
 /// Doctors and lab staff work on tests and results, never on billing amounts.
 fn hides_prices(actor: &SessionUser) -> bool {
-    matches!(actor.role, Role::Doctor | Role::Lab | Role::Nurse)
+    matches!(actor.role, Role::Doctor | Role::Lab | Role::Nurse | Role::Cleaner)
 }
 
 fn redact_test(mut test: LabTest, actor: &SessionUser) -> LabTest {

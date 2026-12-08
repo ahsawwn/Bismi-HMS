@@ -42,3 +42,4 @@ pub mod tokens;
 pub mod users;
 pub mod visits;
 pub mod roster;
+pub mod tasks;

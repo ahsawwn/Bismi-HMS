@@ -284,6 +284,40 @@ signed + locked. Migration 037 (v41).
 - Not built: pdfme `ultrasound_a4` template (printpdf only), image upload on the phone, a drug
   catalogue editor.
 
+## Staff tasks
+
+Tasks: broadcast to role/group/individual, first-to-accept wins (atomic UPDATE). Cleaner role added.
+Migration 038 (v42).
+
+- **Tables.** `staff_tasks` (status `open → assigned → in_progress → completed`, or `cancelled` /
+  `expired`), append-only `staff_task_events`, `staff_task_recipients` (who was offered it, so
+  "Task taken by …" reaches exactly them), `staff_groups` + `staff_group_members`. Role groups
+  (All Nurses/Cleaners/Lab Techs/Receptionists, seeded) have no member rows: members are the active
+  users of that role when the task is sent. Stamps are UTC `YYYY-MM-DD HH:MM:SS`.
+- **Accept** (`task_repo::accept`) is one UPDATE whose WHERE carries `status = 'open'`, not expired
+  and the eligibility rule (`task_repo/lists.rs::ELIGIBLE`: direct user, my role, a role group of my
+  role, a custom group I am in, or broadcast — never to admins, never the creator). A loser gets
+  `TASK_ALREADY_TAKEN` (409); never eligible `TASK_NOT_YOURS` (403); finished/expired `TASK_NOT_ACTIVE`.
+  Start/complete are compare-and-set on the assignee. Cancel: creator or admin, reason required.
+  Reassign: admin only; old assignee is told, new one gets it as accepted.
+- **Targets.** `role` takes `nurse|cleaner|lab|reception`; `broadcast` = every active non-admin.
+  No recipient ⇒ `NO_TASK_RECIPIENTS`. Optional visit and bed links; expiry 1 min–7 days.
+- **Notifications** (after commit, failures only logged): offer `task_broadcast`, or `task_urgent`
+  for urgent (rings CallKit like `staff_call_urgent`, push wake fires for both offer kinds);
+  `task_taken` (taken, cancelled, unassigned); `task_update` to the creator (accepted, completed,
+  expired). Worker `task_service::worker` (every minute, from app setup) expires overdue open tasks.
+- **Roles:** create + target lists `TASK_CREATE_ROLES` (consult, desk); work/list/cancel `ALL_ROLES`
+  (checked in the service); reassign and all-tasks list admin. **Cleaner** profile = `authenticated`
+  only: phone-only (`PhoneOnlyNotice` on desktop), no clinical data, no money.
+- **UI.** Desktop `/tasks` (admin, reception, doctor; `features/tasks/`): My tasks, All tasks (admin,
+  role filter), Create / Cancel / Reassign / detail with history. Flutter `features/tasks/`: Tasks tab
+  for doctor, lab, nurse and cleaner (Open for me / My Tasks / Created; Accept, Start, Complete with
+  notes; expiry countdown); cleaner shell = Tasks, Notifications, Profile; nurse Beds shows
+  "Open tasks (N)" and a bed-linked task opens `/nurse/beds?focus={bedId}`. Reception has no phone
+  shell, so its tasks are desktop-only.
+- Not built (v2): dependencies/chaining, recurring tasks, SLAs/escalation, group editing UI,
+  cleaner ward assignment.
+
 ## Architecture
 
 ```
@@ -554,7 +588,7 @@ on active session. Migration 032 (v36). Details and diagram: `docs/architecture.
   role, variance, filters and CSV. Code: `shift_service/oversight.rs`,
   `shift_session_repo/oversight.rs`, `src/features/shifts/ShiftsPage.tsx`.
 
-## Role matrix (7 roles)
+## Role matrix (8 roles)
 
 The canonical roles are in `src-tauri/src/auth.rs`. The frontend mirror (route gating only)
 is in `src/features/auth/lib/roles.ts`. Never change role definitions casually.
@@ -567,12 +601,13 @@ is in `src/features/auth/lib/roles.ts`. Never change role definitions casually.
 | lab | Lab orders/results/refusals, test catalog, and lab-led patient intake with a billing handoff to reception. **No money.** | `/labs` |
 | pharmacy | Pharmacy items, stock movements, low-stock, emergency trolley, own shift (OTP close) | `/pharmacy` |
 | accountant | Dashboard, invoices, income, expenses, payroll, daily records, reports, own shift (OTP close) | `/dashboard` |
-| nurse | Phone only, own ward: beds, admitted patients, vitals, doctor's orders (read), IV running/complete, nursing notes, call doctor/staff, attendance. **No money.** | phone `/nurse/beds` |
+| nurse | Phone only, own ward: beds, admitted patients, vitals, doctor's orders (read), IV running/complete, nursing notes, call doctor/staff, tasks, attendance. **No money.** | phone `/nurse/beds` |
+| cleaner | Phone only: staff tasks (accept/start/complete), notifications, profile. **No clinical data, no money.** | phone `/cleaner/tasks` |
 
 The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL_READ_ROLES`,
 `PRESCRIBER_ROLES`, `LAB_ROLES`, `LAB_READ_ROLES`, `PHARMACY_ROLES`, `TROLLEY_ROLES`, `SHIFT_ROLES`, `QUEUE_ROLES`, `CONSULT_ROLES`,
 `NURSING_ROLES`, `NURSING_READ_ROLES`, `NURSING_NOTE_ROLES`, `CALL_ROLES`, `BLOODBANK_ROLES`,
-`BLOOD_VISIT_READ_ROLES`, `BLOOD_REQUEST_ROLES`, `BLOOD_CANCEL_ROLES`, `TRANSFUSION_ROLES`, the `OT_*_ROLES`, the `GYNEC_*_ROLES` and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
+`BLOOD_VISIT_READ_ROLES`, `BLOOD_REQUEST_ROLES`, `BLOOD_CANCEL_ROLES`, `TRANSFUSION_ROLES`, the `OT_*_ROLES`, the `GYNEC_*_ROLES`, `TASK_CREATE_ROLES` and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
 
 ## Code conventions
 
@@ -688,6 +723,7 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 | Blood bank (matrix, cross-match, issue, transfusion, PDFs, worker) | `src-tauri/src/services/bloodbank_service.rs` (+ `bloodbank_service/`); SQL `db/repositories/blood_unit_repo.rs`, `blood_request_repo.rs`, `cross_match_repo.rs`; UI `src/features/bloodbank/`; Flutter `features/ward/blood_tab.dart` |
 | OT (rooms, booking, checklist, notes, sign, rounds, PDFs) | `src-tauri/src/services/ot_service.rs` (+ `ot_service/`); SQL `db/repositories/ot_repo.rs`, `ot_checklist_repo.rs`, `ot_extra_repo.rs`; UI `src/features/ot/`; Flutter `features/ward/surgery_tab.dart` |
 | Gynec / OB (pregnancy, ANC, ultrasound, images, delivery, drug advice, US PDF) | `src-tauri/src/services/gynec_service.rs` (+ `gynec_service/`: `access.rs`, `dates.rs`, `ultrasound.rs`, `images.rs`, `delivery.rs`, `drugs.rs`, `prescription.rs`, `biometry.rs`, `print.rs`); SQL `db/repositories/gynec_repo.rs`, `ultrasound_repo.rs`; UI `src/features/gynec/`; Flutter `features/gynec/` |
+| Staff tasks (accept race, targets, notifications, expiry worker) | `src-tauri/src/services/task_service.rs` (+ `task_service/`); SQL `db/repositories/task_repo.rs` (+ `task_repo/`); UI `src/features/tasks/`; Flutter `flutter-app/lib/features/tasks/` |
 | Flutter sign-in / server address | `flutter-app/lib/features/auth/`, `features/connect/` |
 
 ## Common pitfalls
@@ -823,6 +859,10 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
     `users.doctor_id` is the visit's doctor, once per order, never the actor. Lab orders have no
     `requested_by`; the visit's doctor is the orderer. Desktop opens `/visits/{id}` (Labs card),
     Flutter `/doctor/patient/{id}?tab=labs`.
+
+32. **accept_task MUST be a single UPDATE with WHERE status='open' — never SELECT then UPDATE.**
+    Eligibility and expiry live in the same statement (`task_repo::accept`); a lost race is read
+    back only to word the error. `task_service/tests.rs` races two threads on one task.
 
 ## Known limitations
 

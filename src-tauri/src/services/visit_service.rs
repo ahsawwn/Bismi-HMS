@@ -79,7 +79,7 @@ pub fn get_for(
 }
 
 fn is_clinical(role: Role) -> bool {
-    matches!(role, Role::Doctor | Role::Lab | Role::Nurse)
+    matches!(role, Role::Doctor | Role::Lab | Role::Nurse | Role::Cleaner)
 }
 
 /// Test fixture: no shift gate. Commands use `create_as`.

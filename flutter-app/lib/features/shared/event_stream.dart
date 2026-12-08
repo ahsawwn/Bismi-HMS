@@ -10,6 +10,7 @@ import '../lab/lab_api.dart';
 import '../notifications/notification_center_api.dart';
 import '../print_approvals/print_approvals_api.dart';
 import '../queue/queue_api.dart';
+import '../tasks/task_api.dart';
 
 const _reconnectDelay = Duration(seconds: 5);
 
@@ -36,6 +37,7 @@ final eventStreamProvider = Provider<void>((ref) {
     ref.invalidate(doctorQueueProvider);
     ref.invalidate(labOrdersProvider);
     ref.invalidate(pendingPrintsProvider);
+    ref.invalidate(myTasksProvider);
     ref.invalidate(notificationListProvider);
     ref.invalidate(unreadCountProvider);
   }

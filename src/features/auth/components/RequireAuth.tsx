@@ -27,8 +27,8 @@ export function RequireAuth() {
   if (auth.mustChangePassword && location.pathname !== "/change-password") {
     return <Navigate to="/change-password" replace />;
   }
-  // Nurses work on the phone app only; the desktop has no nurse screens.
-  if (auth.user.role === "nurse" && location.pathname !== "/change-password") {
+  // Nurses and cleaners work on the phone app only; the desktop has no screens for them.
+  if ((auth.user.role === "nurse" || auth.user.role === "cleaner") && location.pathname !== "/change-password") {
     return <PhoneOnlyNotice />;
   }
 

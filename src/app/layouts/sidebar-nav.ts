@@ -13,6 +13,7 @@ import {
   FlaskConical,
   Gauge,
   HandCoins,
+  ListChecks,
   Layers3,
   LayoutDashboard,
   ListOrdered,
@@ -157,6 +158,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         roles: ["admin", "lab"],
       },
     ],
+  },
+  {
+    label: "Tasks",
+    icon: ListChecks,
+    roles: ["admin", "reception", "doctor"],
+    items: [{ to: "/tasks", label: "Tasks", shortLabel: "Tasks", icon: ListChecks }],
   },
   {
     label: "Surgery / OT",

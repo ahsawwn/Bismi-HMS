@@ -60,3 +60,4 @@ pub mod trolley_activity_repo;
 pub mod trolley_batch_repo;
 pub mod trolley_repo;
 pub mod trolley_stock_repo;
+pub mod task_repo;

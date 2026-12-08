@@ -4,6 +4,9 @@ import '../../shared/api/sse.dart';
 
 const staffCallKind = 'staff_call';
 const staffCallUrgentKind = 'staff_call_urgent';
+
+/// An urgent staff task rings exactly like an urgent call.
+const taskUrgentKind = 'task_urgent';
 const _callingSuffix = ' is calling you';
 const _urgentPrefix = 'URGENT: ';
 const _urgentSuffix = ' needs help';
@@ -26,8 +29,9 @@ class NotificationEvent {
   /// Either kind of staff call.
   bool get isStaffCall => kind == staffCallKind || kind == staffCallUrgentKind;
 
-  /// Only urgent calls ring full screen; a normal call is a notification.
-  bool get rings => kind == staffCallUrgentKind;
+  /// Only urgent calls and urgent tasks ring full screen; the rest are
+  /// notifications.
+  bool get rings => kind == staffCallUrgentKind || kind == taskUrgentKind;
 
   /// "Dr Ayesha is calling you" and "URGENT: Dr Ayesha needs help" become
   /// "Dr Ayesha".

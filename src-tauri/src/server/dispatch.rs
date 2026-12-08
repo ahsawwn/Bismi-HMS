@@ -27,7 +27,7 @@ use crate::services::{
         invoice_receipt as invoice_receipt_service, iv_slip, token_slip as token_slip_service,
     },
     role_service, salary_service, search_service, settings_service, shift_definition_service,
-    shift_service, staff_service, user_service, visit_service,
+    shift_service, staff_service, task_service, user_service, visit_service,
 };
 
 use super::error::ApiError;
@@ -387,6 +387,36 @@ pub fn call(
             user,
             parse(&args)?,
         )),
+        // Staff tasks (accept is one conditional UPDATE inside task_service).
+        "create_task" => ok(task_service::create_task(db, &state.events, user, parse(&args)?)),
+        "list_task_targets" => ok(task_service::target_options(db, user)),
+        "accept_task" => ok(task_service::accept_task(db, &state.events, user, arg_i64(&args, "taskId")?)),
+        "start_task" => ok(task_service::start_task(db, user, arg_i64(&args, "taskId")?)),
+        "complete_task" => ok(task_service::complete_task(
+            db,
+            &state.events,
+            user,
+            arg_i64(&args, "taskId")?,
+            arg_optional_string(&args, "notes")?,
+        )),
+        "cancel_task" => ok(task_service::cancel_task(
+            db,
+            &state.events,
+            user,
+            arg_i64(&args, "taskId")?,
+            &arg_string(&args, "reason")?,
+        )),
+        "reassign_task" => ok(task_service::reassign_task(
+            db,
+            &state.events,
+            user,
+            arg_i64(&args, "taskId")?,
+            arg_i64(&args, "newUserId")?,
+        )),
+        "get_task" => ok(task_service::get_task(db, user, arg_i64(&args, "taskId")?)),
+        "list_my_tasks" => ok(task_service::list_my_tasks(db, user)),
+        "list_created_tasks" => ok(task_service::list_created_tasks(db, user)),
+        "list_all_tasks" => ok(task_service::list_all_tasks(db, user, optional_struct(&args, "filter")?)),
         "lookup_patients" => ok(patient_lookup_service::lookup_patients(
             db,
             user,
