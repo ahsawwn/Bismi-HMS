@@ -9,12 +9,13 @@ use crate::commands::users::ResetUserPassword;
 use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::attendance::{CheckOut, CreateShiftCloseOtp};
+use crate::models::qr_attendance::{IssueQrToken, ListOverrides};
 use crate::models::role::Capability;
 use crate::models::shift::{CloseShift, OpenShift};
 use crate::models::payment::ReversePayment;
 use crate::models::user::SessionUser;
 use crate::services::{
-    attendance_service, audit_service, backup_service, bloodbank_service as blood, ot_service as ot, gynec_service as gynec, consultation_service, daily_record_service,
+    attendance_service, qr_attendance_service, audit_service, backup_service, bloodbank_service as blood, ot_service as ot, gynec_service as gynec, consultation_service, daily_record_service,
     lan_guard,
     dashboard_service, doctor_service, expense_service, income_service, invoice_service,
     ipd_service, iv_service, lab_intake_service, lab_service, notification_center_service,
@@ -1017,7 +1018,7 @@ pub fn call(
         }
         "close_shift" => {
             let input: CloseShift = parse(&args)?;
-            ok(shift_service::close(db, input, user, client_ip))
+            ok(shift_service::close_notifying(db, Some(&state.events), input, user, client_ip))
         }
         "resume_orphaned_shift" => ok(shift_service::resume_orphaned_shift(
             db,
@@ -1050,6 +1051,27 @@ pub fn call(
         "create_shift_close_otp" => {
             let input: CreateShiftCloseOtp = parse(&args)?;
             ok(otp_service::create_shift_close_otp(db, user, input.user_id))
+        }
+        // QR attendance (station codes, scans, admin overrides).
+        "issue_attendance_qr" => {
+            let input: IssueQrToken = parse(&args)?;
+            ok(qr_attendance_service::issue_qr_token(db, user, &input.device_id))
+        }
+        "scan_attendance_qr" => ok(qr_attendance_service::scan(db, Some(&state.events), user, parse(&args)?, client_ip)),
+        "get_my_attendance_state" => ok(qr_attendance_service::attendance_state(db, user.id)),
+        "get_attendance_qr_settings" => ok(qr_attendance_service::settings(db)),
+        "request_attendance_override" => {
+            ok(qr_attendance_service::request_override(db, &state.events, user, parse(&args)?))
+        }
+        "cancel_attendance_override" => {
+            ok(qr_attendance_service::cancel_override(db, user, arg_i64(&args, "id")?))
+        }
+        "list_attendance_overrides" => {
+            let query: ListOverrides = parse(&args).unwrap_or_default();
+            ok(qr_attendance_service::list_overrides(db, query))
+        }
+        "decide_attendance_override" => {
+            ok(qr_attendance_service::decide_override(db, &state.events, user, parse(&args)?, client_ip))
         }
         "list_shifts" => ok(shift_service::list(db)),
         "delete_shift" => ok(shift_service::delete(

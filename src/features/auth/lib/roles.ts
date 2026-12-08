@@ -50,7 +50,8 @@ const LAB_ADMIN_PATHS = [
   "/labs/tests",
   "/labs/profiles",
 ];
-const DESK_PATHS = ["/print-inbox", "/attendance", "/roster"];
+/** `/attendance-qr` is the attendance station (fullscreen, outside MainLayout). */
+const DESK_PATHS = ["/print-inbox", "/attendance", "/attendance-qr", "/roster"];
 const IPD_PATHS = ["/ipd"];
 const TROLLEY_PATHS = ["/pharmacy/trolley"];
 const BLOODBANK_PATHS = ["/blood-bank"];

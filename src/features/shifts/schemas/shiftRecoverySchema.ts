@@ -19,6 +19,8 @@ export const closeOrphanedShiftSchema = z.object({
   shiftId: idSchema,
   closingCashPaise: z.number().int().min(0).nullable(),
   otpCode: z.string().trim().nullable(),
+  /** The attendance station's 6-digit code (QR attendance on). */
+  qrCode: z.string().trim().nullable().optional(),
   adminOverride: z.boolean(),
   notes: z.string().trim().max(200).nullable(),
 });

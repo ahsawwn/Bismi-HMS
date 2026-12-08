@@ -77,30 +77,43 @@ export const closeShiftSchema = z.object({
   shiftId: idSchema,
   actualCashPaise: moneyPaiseSchema,
   notes: z.string().nullable(),
-  /** Reception-issued 6-digit code; the backend requires it for non-admins. */
+  /** Reception-issued 6-digit OTP: only while QR attendance is off or its OTP fallback is on. */
   otpCode: z
     .string()
     .trim()
     .regex(/^\d{6}$/, "Enter the 6-digit code from reception")
     .nullable()
     .optional(),
+  /** The attendance station's 6-digit code; required for non-admins while QR attendance is on. */
+  qrCode: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Enter the 6-digit code shown under the QR at reception")
+    .nullable()
+    .optional(),
 });
 
 export type CloseShiftInput = z.infer<typeof closeShiftSchema>;
 
-/** Form variant: rupees as typed, and the code is required up front for non-admins. */
-export function closeShiftFormSchema(needsOtp: boolean) {
-  const form = closeShiftSchema.pick({ notes: true, otpCode: true }).extend({
+/** How a non-admin proves they are at reception when closing. */
+export type CloseProof = "qr" | "otp" | null;
+
+/** Form variant: rupees as typed, and the proof is required up front for non-admins. */
+export function closeShiftFormSchema(proof: CloseProof) {
+  const form = closeShiftSchema.pick({ notes: true, otpCode: true, qrCode: true }).extend({
     actualCashRupees: z
       .string()
       .refine((value) => value.trim() !== "" && Number(value) >= 0, "Enter the cash you counted"),
   });
   return form.superRefine((values, ctx) => {
-    if (needsOtp && !values.otpCode) {
+    if (proof === "otp" && !values.otpCode) {
+      ctx.addIssue({ code: "custom", path: ["otpCode"], message: "Enter the 6-digit code from reception" });
+    }
+    if (proof === "qr" && !values.qrCode) {
       ctx.addIssue({
         code: "custom",
-        path: ["otpCode"],
-        message: "Enter the 6-digit code from reception",
+        path: ["qrCode"],
+        message: "Enter the 6-digit code shown under the QR at reception",
       });
     }
   });

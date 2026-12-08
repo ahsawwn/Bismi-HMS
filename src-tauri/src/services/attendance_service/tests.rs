@@ -6,6 +6,7 @@ use crate::models::attendance::AttendanceRange;
 use crate::models::role::RoleProfile;
 use crate::models::shift::{CloseShift, OpenShift};
 use crate::models::user::CreateUser;
+use crate::db::repositories::user_repo;
 use crate::services::{lan_guard, otp_service, shift_service};
 
 fn db_path(name: &str) -> PathBuf {
@@ -15,6 +16,8 @@ fn db_path(name: &str) -> PathBuf {
         .as_nanos();
     let path = std::env::temp_dir().join(format!("bch-attendance-{name}-{nanos}.db"));
     db::run_migrations(&path).expect("migrations");
+    // These tests cover the OTP path, which is the one used while QR attendance is off.
+    crate::db::repositories::settings_repo::set(&db::open(&path).expect("db"), "qr_attendance.enabled", "false").expect("qr off");
     path
 }
 
@@ -181,6 +184,7 @@ fn close_input(shift_id: i64, otp_code: Option<&str>) -> CloseShift {
         actual_cash_paise: 0,
         notes: None,
         otp_code: otp_code.map(Into::into),
+        qr_code: None,
     }
 }
 

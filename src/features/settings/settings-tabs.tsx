@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import {
   BadgeCheck, Banknote, BedDouble, Building2, Database, Droplet, FileUp, FlaskConical, Globe2, HandCoins, History, Info,
   Layers3, LayoutTemplate, MonitorDown, MoonStar, Pill, Scissors, Printer, ShieldCheck, Stethoscope,
-  TestTubes, UserRound, UsersRound, type LucideIcon,
+  TestTubes, UserCheck, UserRound, UsersRound, type LucideIcon,
 } from "lucide-react";
 
 import { RolesSettings } from "@/features/roles/components/RolesSettings";
@@ -12,6 +12,7 @@ import { ImportPatientsTab } from "@/features/patients/components/import/ImportP
 import { StaffTable } from "@/features/staff/components/StaffTable";
 import { UsersTable } from "@/features/users/components/UsersTable";
 import { AboutSettingsTab } from "./components/AboutSettingsTab";
+import { AttendanceSettingsTab } from "./components/AttendanceSettingsTab";
 import { AuditLogTable } from "./components/AuditLogTable";
 import { BloodBankSettingsTab } from "./components/BloodBankSettingsTab";
 import { OtSettingsTab } from "./components/OtSettingsTab";
@@ -103,6 +104,8 @@ export const SETTINGS_TABS: SettingsTab[] = [
     "Indoor bed inventory used by the IPD board.", <WardsBedsSettingsTab />),
   tab("shifts", "Operations", "Shift Types", Banknote, "Shift types",
     "Labels and ordering for the operating day.", <ShiftDefinitions />),
+  tab("attendance", "Operations", "Attendance", UserCheck, "Attendance",
+    "QR check-in at reception, code timings and this PC's station name.", <AttendanceSettingsTab />),
 
   tab("data-import", "System", "Data Import", FileUp, "Data import",
     "Bring paper patient records in from a CSV file.", <ImportPatientsTab />),

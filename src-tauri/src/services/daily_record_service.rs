@@ -424,6 +424,7 @@ mod tests {
                 actual_cash_paise: 35_000,
                 notes: None,
                 otp_code: None,
+                qr_code: None,
             },
             "manager-1",
         )
@@ -710,6 +711,7 @@ mod tests {
                 actual_cash_paise: 10_000,
                 notes: None,
                 otp_code: None,
+                qr_code: None,
             },
             "manager",
         )

@@ -259,12 +259,35 @@ void main() {
       'checkInAt': '2026-12-01 04:14:00',
       'checkOutAt': null,
     };
+    Map<String, Object?> state({
+      required bool checkedIn,
+      bool qr = false,
+      bool paused = false,
+      int worked = 0,
+      List<String> choices = const ['check_in'],
+    }) => {
+      'checkedIn': checkedIn,
+      'paused': paused,
+      'checkInAt': checkedIn ? '2026-12-01 04:14:00' : null,
+      'shiftId': null,
+      'shiftState': null,
+      'worked': {'workedMinutes': worked, 'isCheckedIn': checkedIn},
+      'choices': choices,
+      'pendingOverride': null,
+      'qrEnabled': qr,
+    };
 
-    testWidgets('check in, then on duty', (tester) async {
-      server.routes['/get_my_attendance'] = (200, null);
+    testWidgets('QR off: check in, then on duty', (tester) async {
+      server.routes['/get_my_attendance_state'] = (
+        200,
+        state(checkedIn: false),
+      );
       server.routes['/check_in'] = (200, record);
       await show(tester, const Scaffold(body: CheckInButton()));
-      server.routes['/get_my_attendance'] = (200, record);
+      server.routes['/get_my_attendance_state'] = (
+        200,
+        state(checkedIn: true, choices: ['pause', 'check_out']),
+      );
       await tester.tap(find.text('Check In'));
       await settle(tester);
       expect(sent('/check_in'), hasLength(1));
@@ -273,8 +296,31 @@ void main() {
       await stop(tester);
     });
 
-    testWidgets('a wrong code can be retried', (tester) async {
-      server.routes['/get_my_attendance'] = (200, record);
+    testWidgets('QR on: worked time and scan actions on the card', (
+      tester,
+    ) async {
+      server.routes['/get_my_attendance_state'] = (
+        200,
+        state(
+          checkedIn: true,
+          qr: true,
+          worked: 492,
+          choices: ['pause', 'check_out'],
+        ),
+      );
+      await show(tester, const Scaffold(body: AttendanceCard()));
+      expect(find.textContaining('Worked today: 8h 12m'), findsOneWidget);
+      expect(find.text('Pause'), findsOneWidget);
+      expect(find.text('End Shift'), findsOneWidget);
+      expect(sent('/check_in'), isEmpty);
+      await stop(tester);
+    });
+
+    testWidgets('QR off: a wrong OTP can be retried', (tester) async {
+      server.routes['/get_my_attendance_state'] = (
+        200,
+        state(checkedIn: true, choices: ['pause', 'check_out']),
+      );
       server.routes['/check_out'] = (
         400,
         {'code': 'OTP_INVALID', 'message': 'That code is wrong.'},

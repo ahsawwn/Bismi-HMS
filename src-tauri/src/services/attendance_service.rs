@@ -1,46 +1,86 @@
-//! Staff attendance. Check-in is free; check-out (and a non-admin shift close,
-//! which checks the closer out) needs a reception-issued OTP.
+//! Staff attendance pairs (`attendance`) and the append-only timeline
+//! (`attendance_events`) worked time is computed from. While QR attendance is
+//! on, check-in, check-out, pause and shift close go through
+//! `qr_attendance_service` (the reception PC's code proves presence); the
+//! plain commands here stay for QR-off installs, the attendance station host
+//! itself and the OTP fallback.
 
 use std::net::IpAddr;
 use std::path::Path;
 
-use chrono::{Local, NaiveDate};
+use chrono::Local;
 use rusqlite::Connection;
 
-use crate::db::{self, repositories::attendance_repo, repositories::user_repo};
+use crate::db::{self, repositories::attendance_event_repo, repositories::attendance_repo};
 use crate::errors::AppError;
-use crate::models::attendance::{Attendance, AttendanceRange, AttendanceRecord, AttendanceRosterRow};
+use crate::models::attendance::Attendance;
 use crate::models::user::SessionUser;
-use crate::services::otp_service;
+use crate::services::{lan_guard, otp_service, qr_attendance_service as qr};
+
+mod board;
+mod worked;
+pub use board::{list_for_date_range, roster};
+pub use worked::worked_today_in;
 
 #[cfg(test)]
 mod tests;
-
-const MAX_RANGE_DAYS: i64 = 366;
 
 pub fn today() -> String {
     Local::now().format("%Y-%m-%d").to_string()
 }
 
-fn parse_date(value: &str, field: &str) -> Result<NaiveDate, AppError> {
-    NaiveDate::parse_from_str(value.trim(), "%Y-%m-%d")
-        .map_err(|_| AppError::Validation(format!("{field} must be a YYYY-MM-DD date")))
-}
 
 /// Only one open attendance at a time; after checking out, staff on a split
 /// shift may check in again the same day.
+/// Without a code this works only while QR attendance is off, for an admin,
+/// or on the attendance station host itself (loopback: it is at reception).
 pub fn check_in(db_path: &Path, user: &SessionUser, ip: IpAddr) -> Result<Attendance, AppError> {
     let mut connection = db::open(db_path)?;
+    let settings = qr::settings_in(&connection)?;
+    let at_station = ip.is_loopback() || ip == lan_guard::loopback();
+    if settings.enabled && user.role != crate::models::role::RoleProfile::Admin && !at_station {
+        return Err(qr::required());
+    }
     let transaction = connection.transaction()?;
-    if attendance_repo::find_open(&transaction, user.id)?.is_some() {
+    let attendance = check_in_in(&transaction, user.id, ip, "manual", None)?;
+    transaction.commit()?;
+    Ok(attendance)
+}
+
+/// Opens the attendance pair and writes the `check_in` event.
+pub fn check_in_in(
+    connection: &Connection,
+    user_id: i64,
+    ip: IpAddr,
+    method: &str,
+    qr_token_id: Option<i64>,
+) -> Result<Attendance, AppError> {
+    if attendance_repo::find_open(connection, user_id)?.is_some() {
         return Err(AppError::Domain {
             code: "ALREADY_CHECKED_IN",
             message: "You are already checked in.".into(),
         });
     }
-    let attendance = attendance_repo::check_in(&transaction, user.id, &today(), &ip.to_string())?;
-    transaction.commit()?;
+    let attendance = attendance_repo::check_in(connection, user_id, &today(), &ip.to_string())?;
+    record_event(connection, user_id, "check_in", method, qr_token_id, None, None)?;
     Ok(attendance)
+}
+
+/// One `attendance_events` row; `note` goes into the JSON metadata.
+pub fn record_event(
+    connection: &Connection,
+    user_id: i64,
+    event_type: &str,
+    method: &str,
+    qr_token_id: Option<i64>,
+    shift_id: Option<i64>,
+    note: Option<&str>,
+) -> Result<i64, AppError> {
+    let metadata = note.map(|note| serde_json::json!({ "notes": note }).to_string());
+    attendance_event_repo::insert(
+        connection,
+        &attendance_event_repo::NewEvent { user_id, event_type, method, qr_token_id, shift_id, metadata },
+    )
 }
 
 pub fn check_out(
@@ -60,25 +100,31 @@ fn check_out_inner(
     ip: IpAddr,
 ) -> Result<Attendance, AppError> {
     let mut connection = db::open(db_path)?;
+    qr::ensure_otp_allowed(&qr::settings_in(&connection)?)?;
     let transaction = connection.transaction()?;
-    let open =
-        attendance_repo::find_open(&transaction, user_id)?.ok_or_else(|| AppError::Domain {
-            code: "NOT_CHECKED_IN",
-            message: "You are not checked in.".into(),
-        })?;
+    let open = require_open(&transaction, user_id)?;
     let otp_id = otp_service::consume_in(&transaction, user_id, otp_code)?;
-    let attendance = attendance_repo::check_out(&transaction, open.id, &ip.to_string(), otp_id)?;
+    let attendance = attendance_repo::check_out(&transaction, open.id, &ip.to_string(), Some(otp_id))?;
+    record_event(&transaction, user_id, "check_out", "otp", None, None, None)?;
     transaction.commit()?;
     Ok(attendance)
 }
 
-/// Used by shift close: checks the closer out (if they are in) with the OTP
-/// that authorised the close. Not being checked in is not an error there.
+pub fn require_open(connection: &Connection, user_id: i64) -> Result<Attendance, AppError> {
+    attendance_repo::find_open(connection, user_id)?.ok_or_else(|| AppError::Domain {
+        code: "NOT_CHECKED_IN",
+        message: "You are not checked in.".into(),
+    })
+}
+
+/// Closes the open pair (no event: the caller writes `check_out` or
+/// `shift_close`). Shift close uses it with the OTP that authorised it, if
+/// any. Not being checked in is not an error there.
 pub fn check_out_in(
     connection: &Connection,
     user_id: i64,
     ip: IpAddr,
-    otp_id: i64,
+    otp_id: Option<i64>,
 ) -> Result<Option<Attendance>, AppError> {
     match attendance_repo::find_open(connection, user_id)? {
         Some(open) => Ok(Some(attendance_repo::check_out(
@@ -99,51 +145,4 @@ pub fn get_today(db_path: &Path, user_id: i64) -> Result<Option<Attendance>, App
         return Ok(Some(open));
     }
     attendance_repo::find_latest_on(&connection, user_id, &today())
-}
-
-pub fn list_for_date_range(
-    db_path: &Path,
-    range: AttendanceRange,
-) -> Result<Vec<AttendanceRecord>, AppError> {
-    let from = parse_date(&range.from, "from")?;
-    let to = parse_date(&range.to, "to")?;
-    if to < from {
-        return Err(AppError::Validation("to must not be before from".into()));
-    }
-    if (to - from).num_days() > MAX_RANGE_DAYS {
-        return Err(AppError::Validation(
-            "Choose a range of one year or less".into(),
-        ));
-    }
-    let connection = db::open(db_path)?;
-    attendance_repo::list_range(
-        &connection,
-        &from.format("%Y-%m-%d").to_string(),
-        &to.format("%Y-%m-%d").to_string(),
-    )
-}
-
-/// Today's board for reception: every active user with their latest record.
-pub fn roster(db_path: &Path) -> Result<Vec<AttendanceRosterRow>, AppError> {
-    let connection = db::open(db_path)?;
-    let date = today();
-    let mut rows = Vec::new();
-    for user in user_repo::list(&connection)?
-        .into_iter()
-        .filter(|user| user.active)
-    {
-        let attendance = match attendance_repo::find_open(&connection, user.id)? {
-            Some(open) => Some(open),
-            None => attendance_repo::find_latest_on(&connection, user.id, &date)?,
-        };
-        rows.push(AttendanceRosterRow {
-            user_id: user.id,
-            username: user.username,
-            full_name: user.full_name,
-            role_code: user.role_code,
-            role_label: user.role_label,
-            attendance,
-        });
-    }
-    Ok(rows)
 }

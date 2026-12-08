@@ -28,7 +28,9 @@ mod recovery;
 mod state;
 pub mod worker;
 
-pub use close::{auto_close_stale_shifts, close};
+pub use close::auto_close_stale_shifts;
+#[cfg(test)]
+pub use close::close;
 #[cfg(test)]
 pub use open::open_for_test;
 #[cfg(test)]
@@ -44,7 +46,10 @@ pub use oversight::{
     cashier_for, force_close_shift, force_pause_shift, force_resume_shift, list_active_shifts,
     list_shifts_range,
 };
+pub use close::close_notifying;
+pub(crate) use close::close_in;
 pub use pause::{pause_shift, resume_shift};
+pub(crate) use pause::{pause_in, resume_in};
 pub use recover::{close_orphaned_shift, resume_orphaned_shift};
 pub use recovery::{pause_after_logout, pause_signed_out_shifts, state_of};
 #[cfg(test)]
@@ -162,6 +167,29 @@ fn validate_money(value: i64, label: &str) -> Result<(), AppError> {
         Err(AppError::Validation(format!("{label} cannot be negative")))
     } else {
         Ok(())
+    }
+}
+
+/// How an attendance-affecting shift action was authorised, for the owner's
+/// `attendance_events` row. Default: `manual`, or `admin_override` when an
+/// admin acts on someone else's shift.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Mark {
+    pub method: Option<&'static str>,
+    pub qr_token_id: Option<i64>,
+}
+
+impl Mark {
+    pub fn qr(method: &'static str, token_id: i64) -> Self {
+        Self { method: Some(method), qr_token_id: Some(token_id) }
+    }
+
+    pub fn with_method(method: &'static str) -> Self {
+        Self { method: Some(method), qr_token_id: None }
+    }
+
+    pub fn method_for(self, forced: bool) -> &'static str {
+        self.method.unwrap_or(if forced { "admin_override" } else { "manual" })
     }
 }
 

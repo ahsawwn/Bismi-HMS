@@ -14,6 +14,8 @@ const IP: IpAddr = IpAddr::V4(Ipv4Addr::LOCALHOST);
 fn test_db() -> PathBuf {
     let path = std::env::temp_dir().join(format!("bismi-recovery-{}.db", uuid::Uuid::new_v4()));
     db::run_migrations(&path).expect("migrations");
+    // These tests cover the OTP path, which is the one used while QR attendance is off.
+    crate::db::repositories::settings_repo::set(&db::open(&path).expect("db"), "qr_attendance.enabled", "false").expect("qr off");
     path
 }
 
@@ -67,6 +69,7 @@ fn close_input(shift_id: i64, cash: Option<i64>, otp: Option<&str>, admin_overri
         shift_id,
         closing_cash_paise: cash,
         otp_code: otp.map(Into::into),
+        qr_code: None,
         admin_override,
         notes: Some("Left without closing".into()),
     }

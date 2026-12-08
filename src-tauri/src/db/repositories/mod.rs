@@ -1,3 +1,5 @@
+pub mod attendance_event_repo;
+pub mod attendance_override_repo;
 pub mod attendance_repo;
 pub mod audit_repo;
 pub mod backup_repo;
@@ -64,3 +66,4 @@ pub mod task_repo;
 pub mod today_repo;
 pub mod chat_repo;
 pub mod document_repo;
+pub mod qr_attendance_repo;

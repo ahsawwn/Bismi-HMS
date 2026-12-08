@@ -16,6 +16,8 @@ import '../features/patients/patient_history_screen.dart';
 import '../features/patients/patients_screen.dart';
 import '../features/print_approvals/print_approvals_api.dart';
 import '../features/print_approvals/print_approvals_screen.dart';
+import '../features/attendance/attendance_scan_screen.dart';
+import '../features/attendance/attendance_state.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/queue/doctor_queue_screen.dart';
 import '../features/tasks/task_api.dart';
@@ -220,6 +222,21 @@ final List<RouteBase> shellRoutes = [
   for (final role in ['doctor', 'lab', 'nurse', 'cleaner'])
     _chatThreadRoute(role),
   for (final role in ['doctor', 'lab', 'nurse']) _profilePage(role),
+  // Attendance QR scanner, for every role (outside the tab shells).
+  for (final role in [
+    'doctor',
+    'lab',
+    'nurse',
+    'cleaner',
+    'admin',
+    'reception',
+  ])
+    GoRoute(
+      path: '/$role/attendance/scan',
+      builder: (_, state) => AttendanceScanScreen(
+        preset: AttendanceAction.fromWire(state.uri.queryParameters['action']),
+      ),
+    ),
   GoRoute(
     path: '/nurse/admission/:admissionId',
     builder: (_, state) => AdmissionScreen(

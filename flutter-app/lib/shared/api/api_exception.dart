@@ -1,10 +1,13 @@
 /// The server answered with an error (`{code, message}`).
 class ApiException implements Exception {
-  const ApiException(this.code, this.message, {this.status});
+  const ApiException(this.code, this.message, {this.status, this.data});
 
   final String code;
   final String message;
   final int? status;
+
+  /// Structured detail some refusals carry (the JSON `data` field).
+  final Object? data;
 
   /// The bearer token is no longer accepted. A wrong password is also a 401
   /// (`INVALID_CREDENTIALS`) and must not end the session.

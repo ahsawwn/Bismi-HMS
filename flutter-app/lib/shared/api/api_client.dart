@@ -133,7 +133,12 @@ class ApiClient {
 
   ApiException _apiException(int? status, Object? body) {
     if (body case {'code': String code, 'message': String message}) {
-      return ApiException(code, message, status: status);
+      return ApiException(
+        code,
+        message,
+        status: status,
+        data: (body as Map)['data'],
+      );
     }
     return ApiException(
       'HTTP_ERROR',

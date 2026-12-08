@@ -65,7 +65,7 @@ pub fn check_out(
     connection: &Connection,
     id: i64,
     ip: &str,
-    otp_id: i64,
+    otp_id: Option<i64>,
 ) -> Result<Attendance, AppError> {
     connection.execute(
         "UPDATE attendance SET check_out_at = datetime('now'), check_out_ip = ?2, \

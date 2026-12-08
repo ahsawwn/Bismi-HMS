@@ -1,4 +1,5 @@
 pub mod attendance;
+pub mod qr_attendance;
 pub mod audit_log;
 pub mod backup;
 pub mod bloodbank;

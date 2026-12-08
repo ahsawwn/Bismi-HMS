@@ -126,7 +126,7 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "list_outstanding_patients" | "generate_patient_statement_pdf"
         | "get_patient_statement_data"
         | "get_shift_close_summary" => &FINANCE_ROLES,
-        // Non-admins need a reception-issued OTP to close; enforced in shift_service.
+        // Non-admins need the attendance station's QR (or an OTP fallback); enforced in shift_service.
         "open_shift" | "close_shift" | "pause_shift" | "resume_shift" | "get_cashier_shift"
         | "resume_orphaned_shift" | "close_orphaned_shift" => &SHIFT_ROLES,
         "list_active_shifts" | "list_shifts_range" | "force_pause_shift" | "force_resume_shift"
@@ -194,6 +194,11 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
 
         "list_doctors" | "change_password" | "check_in" | "check_out"
         | "get_my_attendance" | "get_my_roster" | "get_today_roster" => &ALL_ROLES,
+        // QR attendance: anyone scans; the station issues codes; admins decide overrides.
+        "scan_attendance_qr" | "get_my_attendance_state" | "get_attendance_qr_settings"
+        | "request_attendance_override" | "cancel_attendance_override" => &ALL_ROLES,
+        "issue_attendance_qr" => &DESK_ROLES,
+        "list_attendance_overrides" | "decide_attendance_override" => &ADMIN_ONLY,
         "list_on_duty_doctors" => &DESK_ROLES,
         "set_doctor_duty" => &DUTY_ROLES,
         "list_doctor_notifications" | "mark_doctor_notification_read" => &DOCTOR_READ_ROLES,

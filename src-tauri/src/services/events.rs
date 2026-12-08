@@ -36,6 +36,14 @@ pub enum AppEvent {
         group_id: i64,
         message_id: i64,
     },
+    /// An attendance-station code was spent; the station that issued it shows
+    /// a fresh one at once. Sent only to the login that issued the code.
+    #[serde(rename_all = "camelCase")]
+    AttendanceQrUsed {
+        user_id: i64,
+        device_id: String,
+        token_id: i64,
+    },
 }
 
 impl AppEvent {
@@ -45,6 +53,7 @@ impl AppEvent {
             Self::Notification { .. } => "notification",
             Self::ChatMessage { .. } => "chat_message",
             Self::ChatUpdate { .. } => "chat_update",
+            Self::AttendanceQrUsed { .. } => "attendance_qr_used",
         }
     }
 
@@ -53,7 +62,8 @@ impl AppEvent {
         match self {
             Self::Notification { user_id: target, .. }
             | Self::ChatMessage { user_id: target, .. }
-            | Self::ChatUpdate { user_id: target, .. } => *target == user_id,
+            | Self::ChatUpdate { user_id: target, .. }
+            | Self::AttendanceQrUsed { user_id: target, .. } => *target == user_id,
         }
     }
 }
