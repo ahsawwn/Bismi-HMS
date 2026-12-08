@@ -9,6 +9,7 @@ import { AdminNoShiftBanner } from "@/features/shifts/components/AdminNoShiftBan
 import { OpenShiftGate, OpenShiftGateSkeleton } from "@/features/shifts/components/OpenShiftGate";
 import { PausedShiftBanner } from "@/features/shifts/components/PausedShiftBanner";
 import { ShiftBar } from "@/features/shifts/components/ShiftBar";
+import { ShiftRecoveryScreen } from "@/features/shifts/components/recovery/ShiftRecoveryScreen";
 import { useCurrentShift } from "@/features/shifts/hooks/useShifts";
 import { RouteSkeleton } from "@/shared/components/layout/RouteSkeleton";
 import { Button } from "@/shared/components/ui/button";
@@ -33,6 +34,12 @@ export function MainLayout() {
         <ChangeServerLink />
       </div>
     );
+  }
+
+  // Own shift open but nobody working in it (state from the server, the same
+  // predicate open_shift refuses with): resume or close before anything else.
+  if (shift.data?.own && shift.data.state === "orphaned") {
+    return <ShiftRecoveryScreen shift={shift.data} />;
   }
 
   // Shift holders (desk, pharmacy, finance) work in their own shifts: no shift

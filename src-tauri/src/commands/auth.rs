@@ -5,7 +5,7 @@ use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::session::LoginResponse;
 use crate::models::user::{AuthStatus, ChangePassword, LoginInput, SessionUser, SetupAdmin};
-use crate::services::{auth_service, lan_guard, session_service};
+use crate::services::{auth_service, lan_guard, session_service, shift_service};
 
 #[tauri::command]
 pub fn get_auth_status(state: State<'_, AppState>) -> Result<AuthStatus, AppError> {
@@ -48,7 +48,11 @@ pub fn login(input: LoginInput, state: State<'_, AppState>) -> Result<LoginRespo
 
 #[tauri::command]
 pub fn logout(state: State<'_, AppState>) -> Result<bool, AppError> {
+    let user = auth::current_session(&state)?;
     auth::clear_session(&state)?;
+    if let Some(user) = user {
+        shift_service::pause_after_logout(&state.db_path, &user);
+    }
     Ok(true)
 }
 

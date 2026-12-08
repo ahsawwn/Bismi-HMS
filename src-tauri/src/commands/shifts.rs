@@ -4,7 +4,7 @@ use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::shift::{
-    ActiveShiftRow, CashierShift, CloseShift, CreateShiftDefinition, ForceShiftAction, OpenShift,
+    ActiveShiftRow, CashierShift, CloseOrphanedShift, CloseShift, CreateShiftDefinition, ForceShiftAction, OpenShift,
     PauseShift, ResumeShift, Shift, ShiftContext, ShiftDefinition, ShiftHistoryRow,
     ShiftRangeQuery, ShiftState, ShiftWorkQuery, ShiftWorkRow, UpdateShiftDefinition,
 };
@@ -153,4 +153,20 @@ pub fn force_resume_shift(input: ForceShiftAction, state: State<'_, AppState>) -
 pub fn force_close_shift(input: ForceShiftAction, state: State<'_, AppState>) -> Result<Shift, AppError> {
     let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
     shift_service::force_close_shift(&state.db_path, input, &actor)
+}
+
+/// Recovery dialog: a new session in the caller's paused or orphaned shift.
+#[tauri::command]
+pub fn resume_orphaned_shift(shift_id: i64, state: State<'_, AppState>) -> Result<Shift, AppError> {
+    let actor = auth::require_any(&state, &auth::SHIFT_ROLES)?;
+    shift_service::resume_orphaned_shift(&state.db_path, &state.events, shift_id, &actor)
+}
+
+/// Recovery dialog: close with a cash count (owner + OTP, or admin), or an
+/// admin closing without one.
+#[tauri::command]
+pub fn close_orphaned_shift(input: CloseOrphanedShift, state: State<'_, AppState>) -> Result<Shift, AppError> {
+    let actor = auth::require_any(&state, &auth::SHIFT_ROLES)?;
+    let ip = session_service::client_ip(&state)?;
+    shift_service::close_orphaned_shift(&state.db_path, &state.events, input, &actor, ip)
 }

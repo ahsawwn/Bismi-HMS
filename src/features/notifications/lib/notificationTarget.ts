@@ -14,6 +14,7 @@ const PAGES: Record<string, string> = {
   print_request_pending: "/lab/print-approvals",
   lab_order_new: "/labs",
   night_pharmacy: "/pharmacy/night",
+  shift_recovered: "/shifts",
   blood_request: "/blood-bank/requests",
   transfusion_reaction: "/blood-bank/reactions",
   surgery_completed: "/ot",

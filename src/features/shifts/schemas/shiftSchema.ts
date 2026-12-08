@@ -55,6 +55,8 @@ export const shiftContextSchema = shiftSchema
   })
   .extend({
     status: z.enum(["open", "paused"]),
+    /** Server-derived (`shift_service::state_of`), same predicate as open_shift. */
+    state: z.enum(["active", "paused", "orphaned"]),
     own: z.boolean(),
     workedMinutes: z.number().int().min(0),
     pauseCount: z.number().int().min(0),

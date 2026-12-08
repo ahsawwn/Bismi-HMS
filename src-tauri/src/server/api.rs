@@ -19,7 +19,7 @@ use crate::models::user::{AuthStatus, ChangePassword, LoginInput, SessionUser, S
 use crate::services::reports::pdf::{invoice_receipt, iv_slip, token_slip};
 use crate::services::{
     auth_service, bloodbank_service, gynec_service, ot_service, patient_summary_service, pdf_save_service, queue_service, report_service,
-    session_service,
+    session_service, shift_service,
 };
 
 use super::auth::{bearer, lan_only, require_auth, AuthUser, ClientIp};
@@ -221,8 +221,9 @@ pub async fn logout(
     headers: HeaderMap,
 ) -> Result<Json<bool>, ApiError> {
     let token = bearer(&headers)?.to_owned();
-    session_service::authorize(&state.db_path, &token, &auth::ALL_ROLES)?;
+    let user = session_service::authorize(&state.db_path, &token, &auth::ALL_ROLES)?;
     session_service::revoke_token(&state.db_path, &token)?;
+    shift_service::pause_after_logout(&state.db_path, &user);
     Ok(Json(true))
 }
 

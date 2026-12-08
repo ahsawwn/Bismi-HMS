@@ -35,6 +35,15 @@ pub enum AppError {
 
     #[error("{message}")]
     Domain { code: &'static str, message: String },
+
+    /// A domain error whose JSON `data` tells the client what to do next
+    /// (e.g. `SHIFT_ALREADY_OPEN` names the shift and its state).
+    #[error("{message}")]
+    WithData {
+        code: &'static str,
+        message: String,
+        data: serde_json::Value,
+    },
 }
 
 impl AppError {
@@ -49,6 +58,19 @@ impl AppError {
             Self::InvariantViolated(_) => "INVARIANT_VIOLATED",
             Self::PatientMatch { code, .. } => code,
             Self::Domain { code, .. } => code,
+            Self::WithData { code, .. } => code,
+        }
+    }
+
+    pub fn with_data(code: &'static str, message: impl Into<String>, data: serde_json::Value) -> Self {
+        Self::WithData { code, message: message.into(), data }
+    }
+
+    /// Structured detail attached to the error, if any.
+    pub fn data(&self) -> Option<&serde_json::Value> {
+        match self {
+            Self::WithData { data, .. } => Some(data),
+            _ => None,
         }
     }
 }
@@ -60,6 +82,8 @@ struct ErrorBody<'a> {
     /// Same spelling as the HTTP body; the SPA reads `patientIds` on both doors.
     #[serde(rename = "patientIds", skip_serializing_if = "Option::is_none")]
     patient_ids: Option<&'a [i64]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    data: Option<&'a serde_json::Value>,
 }
 
 impl Serialize for AppError {
@@ -75,6 +99,7 @@ impl Serialize for AppError {
             code: self.code(),
             message: &self.to_string(),
             patient_ids,
+            data: self.data(),
         }
         .serialize(serializer)
     }

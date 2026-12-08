@@ -68,11 +68,10 @@ pub fn open_at(db_path: &Path, input: OpenShift, now: NaiveDateTime) -> Result<S
         }
     };
     shift_definition_service::ensure_active(&transaction, &input.shift_type)?;
-    if shift_repo::open_for_user(&transaction, user_id)?.is_some() {
-        return Err(AppError::Domain {
-            code: "SHIFT_ALREADY_OPEN",
-            message: "You already have a shift open. Resume or close it before opening another".into(),
-        });
+    // Same predicate as the gate (`context_for`): any open row blocks, and
+    // the error says which state it is in so the client shows that dialog.
+    if let Some(existing) = shift_repo::open_for_user(&transaction, user_id)? {
+        return Err(super::recovery::already_open(&transaction, &existing)?);
     }
     daily_record_repo::assert_not_finalized(&transaction, &input.business_date)?;
     let stamp = late::stamp(&transaction, user_id, &input.business_date, now)?;

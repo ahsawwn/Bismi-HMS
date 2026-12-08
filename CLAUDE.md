@@ -700,6 +700,35 @@ on active session. Migration 032 (v36). Details and diagram: `docs/architecture.
   role, variance, filters and CSV. Code: `shift_service/oversight.rs`,
   `shift_session_repo/oversight.rs`, `src/features/shifts/ShiftsPage.tsx`.
 
+### Shift states and recovery
+
+Stuck open-shift fix: one state predicate, logout pauses, orphaned shifts get a recovery screen.
+No schema change. Full diagram and incident notes: `docs/architecture.md` → Shift lifecycle.
+
+```
+ none/closed ──open_shift──▶ ACTIVE ──pause | logout | expiry sweep──▶ PAUSED
+                               ▲  └────── resume / resume_orphaned ◀────┘
+                               │  session gone, not paused
+                               └── resume_orphaned ── ORPHANED
+ ACTIVE | PAUSED | ORPHANED ──close (cash + OTP, or admin) / admin close without cash──▶ CLOSED
+```
+
+- **`state_of`** (`shift_service/recovery.rs`): open row → `active` (running session) | `paused`
+  (`paused_at`) | `orphaned` (neither). `get_current_shift` returns it as `state`; `open_shift`
+  refuses any open row with `SHIFT_ALREADY_OPEN` + `data {existing_shift_id, state, opened_at,
+  business_date, can_resume, can_close}` (`AppError::WithData`; `ApiError.data` in the SPA).
+- **Logout pauses** (`pause_after_logout`, IPC and HTTP logout, after the token is revoked):
+  `pause_reason = 'logged_out'`, session ended `paused`, audit `shift.pause` — only once the user
+  has no other live sign-in. The 5-min worker pauses running shifts whose owner is signed in
+  nowhere (`session_expired`). Nothing is ever auto-closed by this.
+- **Recovery** (`recover.rs`, `SHIFT_ROLES`, owner or admin, never on an `active` shift):
+  `resume_orphaned_shift(shiftId)`; `close_orphaned_shift` with `closingCashPaise` (normal close,
+  OTP unless admin) or without (admin + `adminOverride` + notes → force close). Audit
+  `shift.recovered` (starting state), notification `shift_recovered` to every other active admin.
+- **SPA.** Login, logout and expiry clear every non-auth query (`resetSessionQueries`): cached
+  answers belong to one user. `MainLayout` shows `ShiftRecoveryScreen` for an orphaned own shift;
+  `OpenShiftForm` re-reads shifts on `SHIFT_ALREADY_OPEN` instead of only toasting it.
+
 ## Role matrix (8 roles)
 
 The canonical roles are in `src-tauri/src/auth.rs`. The frontend mirror (route gating only)
@@ -793,6 +822,8 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 | Shift sessions (`shift_sessions`, `v_user_working_hours`; migration `032_shift_sessions.sql`) | SQL `db/repositories/shift_session_repo.rs` (+ `/work.rs`), `shift_repo.rs` (+ `/lifecycle.rs`) |
 | Shift open / pause / resume / close / auto-close / gate | `src-tauri/src/services/shift_service.rs` + `shift_service/` (`open.rs`, `pause.rs`, `close.rs`, `gate.rs`, `late.rs`, `state.rs`, `worker.rs`) |
 | ShiftBar, pause dialog, resume button | `src/features/shifts/components/` |
+| Shift state predicate, logout pause, recovery (`state_of`, `resume_orphaned_shift`, `close_orphaned_shift`) | `services/shift_service/recovery.rs`, `recover.rs`, `recovery_tests.rs`; SQL `shift_repo/recovery.rs`; UI `features/shifts/components/recovery/` (`ShiftRecoveryScreen`, `AdminCloseWithoutCashDialog`), `api/shiftRecoveryApi.ts`, `hooks/useShiftRecovery.ts` |
+| Session-scoped query cache (`resetSessionQueries`) | `src/features/auth/hooks/useAuth.ts`, `providers/AuthProvider.tsx` |
 | Admin shift oversight (`/shifts`, force actions, cashier fallback) | `services/shift_service/oversight.rs`, `gate.rs`; UI `src/features/shifts/ShiftsPage.tsx` + `components/oversight/` |
 | Attendance shifts table, admin force actions, shift history PDF | `features/attendance/components/ShiftWorkSection.tsx`, `AdminShiftActions.tsx`; Rust `report_service/shift_history.rs` |
 | Theme tokens / utilities | `src/styles/globals.css` |
@@ -979,6 +1010,16 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 32. **accept_task MUST be a single UPDATE with WHERE status='open' — never SELECT then UPDATE.**
     Eligibility and expiry live in the same statement (`task_repo::accept`); a lost race is read
     back only to word the error. `task_service/tests.rs` races two threads on one task.
+
+33. **Frontend shift gate and backend open_shift validation must use the same state predicates.
+    Mismatch = stuck users.** Both go through `shift_service::state_of` / `open_for_user`; the
+    gate reads `ShiftContext.state`, never its own guess. Client caches are per user too: never
+    render a query answer cached under a previous login (`resetSessionQueries`).
+
+34. **Logout must pause the shift, not leave it dangling.** `pause_after_logout` on every logout
+    path (skipped while another sign-in of that user is live); expiry is the worker's
+    `session_expired` sweep. A dangling running session also lets the admin cashier fallback post
+    money into a drawer nobody is at.
 
 ## Known limitations
 

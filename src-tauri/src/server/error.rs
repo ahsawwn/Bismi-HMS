@@ -69,6 +69,7 @@ impl From<AppError> for ApiError {
             | "USERNAME_TAKEN"
             | "PAYMENT_ALREADY_EXISTS"
             | "SHIFT_ALREADY_OPEN"
+            | "SHIFT_ACTIVE"
             | "SHIFT_ALREADY_CLOSED"
             | "DAY_FINALIZED"
             | "ALREADY_FINALIZED"
@@ -162,7 +163,10 @@ impl From<AppError> for ApiError {
             _ => StatusCode::INTERNAL_SERVER_ERROR,
         };
         let mut api = Self::new(status, error.code(), error.to_string());
-        api.data = error.patient_ids().map(|ids| json!({ "patientIds": ids }));
+        api.data = error
+            .patient_ids()
+            .map(|ids| json!({ "patientIds": ids }))
+            .or_else(|| error.data().map(|data| json!({ "data": data })));
         api
     }
 }
@@ -178,6 +182,9 @@ impl IntoResponse for ApiError {
         let mut body = json!({ "code": self.code, "message": self.message });
         if let Some(ids) = self.data.as_ref().and_then(|data| data.get("patientIds")) {
             body["patientIds"] = ids.clone();
+        }
+        if let Some(data) = self.data.as_ref().and_then(|data| data.get("data")) {
+            body["data"] = data.clone();
         }
         (self.status, Json(body)).into_response()
     }

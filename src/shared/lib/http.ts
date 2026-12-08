@@ -20,6 +20,7 @@ function errorFrom(payload: unknown, status: number): CommandError {
       code,
       message,
       ...(patientIds && patientIds.length > 0 ? { patientIds } : {}),
+      ...(isRecord(payload.data) ? { data: payload.data } : {}),
     };
   }
   return { code: "HTTP_ERROR", message: `HTTP ${status}` };
