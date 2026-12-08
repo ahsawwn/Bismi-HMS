@@ -14,6 +14,9 @@ IconData notificationIcon(String kind) => switch (kind) {
   _ => Icons.notifications_outlined,
 };
 
+/// Lab results on one of this doctor's visits are ready.
+const labResultsForDoctorKind = 'lab_result_ready_for_doctor';
+
 /// The page a lab hand-off is about; null when there is none.
 String? notificationRoute(AppNotification row) => switch (row) {
   AppNotification(
@@ -22,6 +25,12 @@ String? notificationRoute(AppNotification row) => switch (row) {
   ) =>
     '/lab/order/$id',
   AppNotification(kind: 'print_request_pending') => '/lab/print-approvals',
+  // The phone never opens report PDFs: the record's Labs tab shows the results.
+  AppNotification(
+    kind: labResultsForDoctorKind,
+    payload: {'patient_id': final int id},
+  ) =>
+    '/doctor/patient/$id?tab=labs',
   AppNotification(
     kind: 'surgery_completed',
     payload: {'admissionId': final int id},

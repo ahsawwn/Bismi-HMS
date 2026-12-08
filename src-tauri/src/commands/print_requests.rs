@@ -3,7 +3,9 @@ use tauri::State;
 use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
-use crate::models::print_request::{PrintRequest, RejectPrintRequest, RequestPrint};
+use crate::models::print_request::{
+    PrintRequest, ReadyPrescription, RejectPrintRequest, RequestPrint,
+};
 use crate::services::{print_delivery, print_request_service, report_service};
 
 #[tauri::command]
@@ -58,6 +60,14 @@ pub fn mark_printed(id: i64, state: State<'_, AppState>) -> Result<PrintRequest,
 pub fn list_print_inbox(state: State<'_, AppState>) -> Result<Vec<PrintRequest>, AppError> {
     auth::require_any(&state, &auth::DESK_ROLES)?;
     print_request_service::list_inbox(&state.db_path)
+}
+
+#[tauri::command]
+pub fn list_ready_prescriptions(
+    state: State<'_, AppState>,
+) -> Result<Vec<ReadyPrescription>, AppError> {
+    auth::require_any(&state, &auth::DESK_ROLES)?;
+    print_request_service::list_ready_prescriptions(&state.db_path)
 }
 
 #[tauri::command]

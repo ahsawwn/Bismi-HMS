@@ -424,6 +424,18 @@ pub fn visit_id_for(connection: &Connection, id: i64) -> Result<Option<i64>, App
         .optional()?)
 }
 
+/// The doctor of the order's visit, if the visit has one.
+pub fn visit_doctor_id_for(connection: &Connection, id: i64) -> Result<Option<i64>, AppError> {
+    Ok(connection
+        .query_row(
+            "SELECT v.doctor_id FROM lab_orders o JOIN visits v ON v.id = o.visit_id WHERE o.id = ?1",
+            params![id],
+            |row| row.get::<_, Option<i64>>(0),
+        )
+        .optional()?
+        .flatten())
+}
+
 /// One row for `lab_order_items`. `charge_id` is the item's own unpaid charge
 /// (so a refusal can void exactly that charge); it is `None` for members of a
 /// bundle-priced profile, which share the profile's single charge.

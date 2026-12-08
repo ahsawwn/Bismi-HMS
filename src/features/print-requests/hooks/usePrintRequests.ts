@@ -6,6 +6,7 @@ import {
   isDesktopPrintAvailable,
   listPendingPrintRequests,
   listPrintInbox,
+  listReadyPrescriptions,
   markPrinted,
   openPrintRequest,
   pollPrintRequest,
@@ -21,6 +22,7 @@ export const printRequestKeys = {
   all: ["print-requests"] as const,
   pending: () => [...printRequestKeys.all, "pending"] as const,
   inbox: () => [...printRequestKeys.all, "inbox"] as const,
+  readyPrescriptions: () => [...printRequestKeys.all, "ready-prescriptions"] as const,
   detail: (id: number) => [...printRequestKeys.all, "detail", id] as const,
   desktopPrint: () => [...printRequestKeys.all, "desktop-print"] as const,
 };
@@ -43,6 +45,15 @@ export function usePrintInbox(intervalMs = 10_000) {
   return useQuery({
     queryKey: printRequestKeys.inbox(),
     queryFn: listPrintInbox,
+    refetchInterval: intervalMs,
+  });
+}
+
+/** Prescriptions reception can print without the doctor pressing "Send Rx". */
+export function useReadyPrescriptions(intervalMs = 10_000) {
+  return useQuery({
+    queryKey: printRequestKeys.readyPrescriptions(),
+    queryFn: listReadyPrescriptions,
     refetchInterval: intervalMs,
   });
 }

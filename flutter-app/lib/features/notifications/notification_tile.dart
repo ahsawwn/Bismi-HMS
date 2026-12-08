@@ -42,8 +42,10 @@ class NotificationTile extends ConsumerWidget {
       );
     }
     if (notificationRoute(row) case final route?) {
-      // An order opens above the tabs, so Back returns here; approvals is a tab.
-      route.startsWith('/lab/order/') || route.startsWith('/nurse/admission/')
+      // Orders and records open above the tabs, so Back returns here; approvals is a tab.
+      route.startsWith('/lab/order/') ||
+              route.startsWith('/nurse/admission/') ||
+              route.startsWith('/doctor/patient/')
           ? unawaited(context.push(route))
           : context.go(route);
     }

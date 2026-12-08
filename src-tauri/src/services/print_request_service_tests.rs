@@ -324,3 +324,6 @@ fn approval_flow_enforces_state_and_reason() {
     assert_eq!(rejected.reason.as_deref(), Some("Results not verified"));
     assert!(list_pending(&path).expect("list").is_empty());
 }
+
+#[path = "print_request_service_ready_tests.rs"]
+mod ready;

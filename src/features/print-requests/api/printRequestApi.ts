@@ -12,9 +12,11 @@ import { idSchema } from "@/shared/schemas/primitives";
 import { downloadBlob } from "../lib/download";
 import {
   printRequestSchema,
+  readyPrescriptionSchema,
   rejectPrintRequestSchema,
   requestPrintSchema,
   type PrintRequest,
+  type ReadyPrescription,
   type RejectPrintRequestInput,
   type RequestPrintInput,
 } from "../schemas/printRequestSchema";
@@ -55,6 +57,11 @@ export function listPendingPrintRequests(): Promise<PrintRequest[]> {
 
 export function listPrintInbox(): Promise<PrintRequest[]> {
   return apiCall("GET", "/list_print_inbox", undefined, listSchema);
+}
+
+/** Finished consults (no lab order still in the lab) whose prescription was never sent. */
+export function listReadyPrescriptions(): Promise<ReadyPrescription[]> {
+  return apiCall("GET", "/list_ready_prescriptions", undefined, z.array(readyPrescriptionSchema));
 }
 
 /**

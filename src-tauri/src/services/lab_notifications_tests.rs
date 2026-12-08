@@ -298,3 +298,86 @@ fn a_failed_notification_does_not_fail_the_order() {
         .expect("rename");
     assert_eq!(lab.order(1).status, "ordered");
 }
+
+const DOCTOR: i64 = 7;
+
+/// Links login 7 to a doctor and makes that doctor the visit's.
+fn with_visit_doctor(lab: &Lab) {
+    let connection = db::open(&lab.path).expect("open");
+    connection
+        .execute("INSERT INTO doctors (name) VALUES ('Dr Doc')", [])
+        .expect("doctor");
+    let doctor_id = connection.last_insert_rowid();
+    connection
+        .execute(
+            "UPDATE users SET doctor_id = ?1 WHERE id = ?2",
+            [doctor_id, DOCTOR],
+        )
+        .expect("link");
+    connection
+        .execute(
+            "UPDATE visits SET doctor_id = ?1 WHERE id = ?2",
+            [doctor_id, lab.visit_id],
+        )
+        .expect("visit doctor");
+}
+
+#[test]
+fn the_visits_doctor_hears_once_when_results_are_ready() {
+    let lab = Lab::new();
+    with_visit_doctor(&lab);
+    let order = lab.order(2);
+    lab.result(&order.items[0], "12");
+    lab.result(&order.items[1], "7");
+    assert!(lab.rows(RESULTS_FOR_DOCTOR).is_empty(), "still open");
+
+    lab.status(&order, "completed");
+    let rows = lab.rows(RESULTS_FOR_DOCTOR);
+    assert_eq!(lab.told(RESULTS_FOR_DOCTOR), vec![DOCTOR]);
+    assert_eq!(rows[0].1, "Lab results ready · Ayesha");
+    assert_eq!(rows[0].2, "2 tests complete · tap to view");
+    let payload: String = db::open(&lab.path)
+        .expect("open")
+        .query_row(
+            "SELECT payload FROM notification_queue WHERE kind = ?1",
+            [RESULTS_FOR_DOCTOR],
+            |r| r.get(0),
+        )
+        .expect("payload");
+    let payload: serde_json::Value = serde_json::from_str(&payload).expect("json");
+    assert_eq!(payload["visit_id"], lab.visit_id);
+    assert_eq!(payload["lab_order_id"], order.id);
+
+    lab.status(&order, "in_progress");
+    lab.status(&order, "completed");
+    assert_eq!(lab.rows(RESULTS_FOR_DOCTOR).len(), 1, "once per order");
+}
+
+#[test]
+fn a_doctor_who_completes_the_order_is_not_told() {
+    let lab = Lab::new();
+    with_visit_doctor(&lab);
+    let order = lab.order(1);
+    lab.result(&order.items[0], "12");
+    let doctor = SessionUser::test_as(DOCTOR, "doc", "doc", Role::Doctor, None);
+    let input = SetLabOrderStatus {
+        status: "completed".into(),
+    };
+    lab_service::set_order_status_for(&lab.path, &lab.bus, order.id, input, &doctor)
+        .expect("status");
+    assert!(lab.rows(RESULTS_FOR_DOCTOR).is_empty());
+    assert_eq!(
+        lab.told(REPORT_READY),
+        vec![ADMIN, DESK_A, DESK_B],
+        "reception still is"
+    );
+}
+
+#[test]
+fn a_visit_without_a_doctor_tells_no_doctor() {
+    let lab = Lab::new();
+    let order = lab.order(1);
+    lab.result(&order.items[0], "12");
+    lab.status(&order, "completed");
+    assert!(lab.rows(RESULTS_FOR_DOCTOR).is_empty());
+}

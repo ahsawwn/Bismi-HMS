@@ -136,7 +136,8 @@ pub fn create_order_for(
 }
 
 /// Runs a lab write and, when it made the order's report ready (the status flip,
-/// or the last result of an order already completed), notifies reception.
+/// or the last result of an order already completed), notifies reception and the
+/// visit's doctor.
 fn notifying_when_ready<T>(
     db_path: &Path,
     events: &EventBus,
@@ -148,7 +149,10 @@ fn notifying_when_ready<T>(
     let written = write()?;
     if !was_ready {
         match lab_notifications::find_ready(db_path, order_id) {
-            Ok(Some(order)) => lab_notifications::report_ready(db_path, events, &order, actor),
+            Ok(Some(order)) => {
+                lab_notifications::report_ready(db_path, events, &order, actor);
+                lab_notifications::results_ready_for_doctor(db_path, events, &order, actor);
+            }
             Ok(None) => {}
             // The write is committed; failing it now would make the client retry.
             Err(error) => lab_notifications::log(Err(error)),
