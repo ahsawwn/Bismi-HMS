@@ -18,6 +18,24 @@ pub enum AppEvent {
         body: String,
         kind: String,
     },
+    /// A new chat message, one event per member except the sender. Never a
+    /// `notification_queue` row: chat stays out of the bell and push wake.
+    #[serde(rename_all = "camelCase")]
+    ChatMessage {
+        user_id: i64,
+        group_id: i64,
+        group_name: String,
+        message_id: i64,
+        sender_name: String,
+        body_preview: String,
+    },
+    /// A message was edited or deleted; members refetch the thread.
+    #[serde(rename_all = "camelCase")]
+    ChatUpdate {
+        user_id: i64,
+        group_id: i64,
+        message_id: i64,
+    },
 }
 
 impl AppEvent {
@@ -25,15 +43,17 @@ impl AppEvent {
     pub fn name(&self) -> &'static str {
         match self {
             Self::Notification { .. } => "notification",
+            Self::ChatMessage { .. } => "chat_message",
+            Self::ChatUpdate { .. } => "chat_update",
         }
     }
 
     /// A client only receives events addressed to its own user.
     pub fn is_for(&self, user_id: i64) -> bool {
         match self {
-            Self::Notification {
-                user_id: target, ..
-            } => *target == user_id,
+            Self::Notification { user_id: target, .. }
+            | Self::ChatMessage { user_id: target, .. }
+            | Self::ChatUpdate { user_id: target, .. } => *target == user_id,
         }
     }
 }

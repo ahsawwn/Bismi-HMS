@@ -55,7 +55,8 @@ impl From<AppError> for ApiError {
                 StatusCode::UNAUTHORIZED
             }
             "FORBIDDEN" | "ACCOUNT_INACTIVE" | "LAN_ONLY" | "OTP_SELF_ISSUE" | "NO_WARD_ASSIGNED"
-            | "GYNEC_SPECIALTY_REQUIRED" | "TASK_NOT_YOURS" => {
+            | "GYNEC_SPECIALTY_REQUIRED" | "TASK_NOT_YOURS" | "CHAT_NOT_MEMBER"
+            | "CHAT_NOT_SENDER" => {
                 StatusCode::FORBIDDEN
             }
             "NOT_FOUND" => StatusCode::NOT_FOUND,
@@ -104,7 +105,12 @@ impl From<AppError> for ApiError {
             | "ULTRASOUND_NOT_SIGNED"
             | "TOO_MANY_IMAGES"
             | "TASK_ALREADY_TAKEN"
-            | "TASK_NOT_ACTIVE" => StatusCode::CONFLICT,
+            | "TASK_NOT_ACTIVE"
+            | "CHAT_EDIT_WINDOW"
+            | "CHAT_DELETE_WINDOW"
+            | "CHAT_MESSAGE_DELETED"
+            | "CHAT_GROUP_NAME_TAKEN"
+            | "CHAT_ROLE_GROUP" => StatusCode::CONFLICT,
             "VALIDATION_ERROR"
             | "INVALID_ARGUMENT"
             | "SHIFT_CLOSED"

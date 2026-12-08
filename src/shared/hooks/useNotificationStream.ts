@@ -29,6 +29,11 @@ interface StreamHandlers {
   staleKeys: (kind: string) => readonly (readonly string[])[];
   /** Opens the notification, or undefined when it leads nowhere. Must be stable. */
   opener: (kind: string, notificationId: number) => (() => void) | undefined;
+  /**
+   * Chat SSE events (`chat_message`, `chat_update`) and reconnects (`null`).
+   * Chat never touches the bell: these events are not notifications. Must be stable.
+   */
+  onChat?: (event: string, data: unknown) => void;
 }
 
 /**
@@ -37,7 +42,7 @@ interface StreamHandlers {
  * EventSource reconnect handles drops. Polling in the notification hooks
  * stays on as a fallback when the stream cannot connect.
  */
-export function useNotificationStream(enabled: boolean, { staleKeys, opener }: StreamHandlers) {
+export function useNotificationStream(enabled: boolean, { staleKeys, opener, onChat }: StreamHandlers) {
   const queryClient = useQueryClient();
 
   useEffect(() => {
@@ -63,8 +68,23 @@ export function useNotificationStream(enabled: boolean, { staleKeys, opener }: S
         opened = true;
         failures = 0;
         void refresh();
+        onChat?.("resync", null);
       });
-      source.addEventListener("resync", () => void refresh());
+      source.addEventListener("resync", () => {
+        void refresh();
+        onChat?.("resync", null);
+      });
+      for (const name of ["chat_message", "chat_update"]) {
+        source.addEventListener(name, (message) => {
+          let data: unknown = null;
+          try {
+            data = JSON.parse(String(message.data));
+          } catch {
+            // malformed push: the handler still refetches
+          }
+          onChat?.(name, data);
+        });
+      }
       source.addEventListener("notification", (message) => {
         void refresh();
         let data: unknown = null;
@@ -93,5 +113,5 @@ export function useNotificationStream(enabled: boolean, { staleKeys, opener }: S
       cancelled = true;
       source?.close();
     };
-  }, [enabled, queryClient, staleKeys, opener]);
+  }, [enabled, queryClient, staleKeys, opener, onChat]);
 }

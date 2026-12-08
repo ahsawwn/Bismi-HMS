@@ -2,6 +2,8 @@ import { useCallback } from "react";
 import { toast } from "sonner";
 
 import { useAuth } from "@/features/auth/providers/AuthProvider";
+import { chatKeys } from "@/features/chat/hooks/useChat";
+import { chatEventSchema } from "@/features/chat/schemas/chatSchema";
 import { labKeys } from "@/features/labs/hooks/useLabs";
 import { hasTarget } from "@/features/notifications/lib/notificationTarget";
 import { openNotification } from "@/features/notifications/lib/openNotification";
@@ -17,6 +19,25 @@ function staleKeys(kind: string): readonly (readonly string[])[] {
   if (kind.startsWith("print_request_")) return [printRequestKeys.all];
   if (kind.startsWith("task_")) return [taskKeys.all];
   return [];
+}
+
+/**
+ * Chat pushes refetch the chat lists and, unless that thread is open, show a
+ * quiet toast "Group · Sender: preview" that opens it. Never the bell.
+ */
+function onChat(event: string, data: unknown) {
+  void queryClient.invalidateQueries({ queryKey: chatKeys.all });
+  if (event !== "chat_message") return;
+  const parsed = chatEventSchema.safeParse(data);
+  if (!parsed.success) return;
+  const { groupId, groupName, senderName, bodyPreview } = parsed.data;
+  const location = router.state.location;
+  const openGroup = new URLSearchParams(location.search).get("group");
+  if (location.pathname === "/chat" && (openGroup === String(groupId) || openGroup === null)) return;
+  toast(`${groupName} · ${senderName}`, {
+    description: bodyPreview,
+    action: { label: "Open", onClick: () => void router.navigate(`/chat?group=${groupId}`) },
+  });
 }
 
 /** One SSE connection per signed-in session (see useNotificationStream). */
@@ -35,6 +56,6 @@ export function NotificationStream() {
         : undefined,
     [role],
   );
-  useNotificationStream(user !== null, { staleKeys, opener });
+  useNotificationStream(user !== null, { staleKeys, opener, onChat });
   return null;
 }

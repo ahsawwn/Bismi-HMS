@@ -5,6 +5,7 @@ import '../../shared/api/api_client.dart';
 import '../../shared/api/api_exception.dart';
 import '../../shared/api/sse.dart';
 import '../../shared/time.dart';
+import 'chat_notifications.dart';
 import 'notification_event.dart';
 
 /// Older missed calls stay in the unread list instead of ringing late.
@@ -22,6 +23,7 @@ class EventListener {
     required this.onEvent,
     required this.lastSeenId,
     required this.saveLastSeenId,
+    this.onChat,
     this.wakeId,
     this.wait = Future<void>.delayed,
   });
@@ -31,6 +33,9 @@ class EventListener {
   final Future<void> Function(NotificationEvent event) onEvent;
   final Future<void> Function(int id) saveLastSeenId;
   final Future<void> Function(Duration delay) wait;
+
+  /// Chat messages: a quiet notification, never the ringer or catch-up.
+  final Future<void> Function(ChatEvent event)? onChat;
 
   /// The call a push woke the phone for. It rings whatever the phone's clock
   /// says: the push itself expires after a minute.
@@ -71,6 +76,7 @@ class EventListener {
 
   Future<void> _handle(SseEvent event) async {
     if (event.name == 'ready' || event.name == 'resync') return _catchUp();
+    if (ChatEvent.fromSse(event) case final chat?) return onChat?.call(chat);
     final notification = NotificationEvent.fromSse(event);
     if (notification == null) return;
     await _saw(notification.id);

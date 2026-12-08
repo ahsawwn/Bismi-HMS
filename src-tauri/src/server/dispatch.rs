@@ -27,7 +27,7 @@ use crate::services::{
         invoice_receipt as invoice_receipt_service, iv_slip, token_slip as token_slip_service,
     },
     role_service, salary_service, search_service, settings_service, shift_definition_service,
-    shift_service, staff_service, task_service, user_service, visit_service,
+    shift_service, staff_service, task_service, chat_service, user_service, visit_service,
 };
 
 use super::error::ApiError;
@@ -417,6 +417,38 @@ pub fn call(
         "list_my_tasks" => ok(task_service::list_my_tasks(db, user)),
         "list_created_tasks" => ok(task_service::list_created_tasks(db, user)),
         "list_all_tasks" => ok(task_service::list_all_tasks(db, user, optional_struct(&args, "filter")?)),
+        // Chat (membership, sender and edit/delete windows inside chat_service).
+        "list_chat_groups" => ok(chat_service::list_my_groups(db, user)),
+        "list_chat_messages" => ok(chat_service::list_messages(
+            db,
+            user,
+            arg_i64(&args, "groupId")?,
+            arg_optional_i64(&args, "beforeId")?,
+            arg_optional_i64(&args, "limit")?,
+        )),
+        "send_chat_message" => ok(chat_service::send_message(
+            db,
+            &state.events,
+            user,
+            arg_i64(&args, "groupId")?,
+            &arg_string(&args, "body")?,
+            arg_optional_i64(&args, "replyToId")?,
+        )),
+        "edit_chat_message" => ok(chat_service::edit_message(
+            db,
+            &state.events,
+            user,
+            arg_i64(&args, "messageId")?,
+            &arg_string(&args, "body")?,
+        )),
+        "delete_chat_message" => ok(chat_service::delete_message(db, &state.events, user, arg_i64(&args, "messageId")?)),
+        "mark_chat_read" => ok(chat_service::mark_read(db, user, arg_i64(&args, "groupId")?, arg_i64(&args, "messageId")?)),
+        "chat_unread_counts" => ok(chat_service::unread_counts(db, user)),
+        "list_chat_members" => ok(chat_service::list_members(db, user, arg_i64(&args, "groupId")?)),
+        "list_chat_users" => ok(chat_service::user_options(db)),
+        "create_chat_group" => ok(chat_service::create_custom_group(db, user, parse(&args)?)),
+        "add_chat_member" => ok(chat_service::add_member(db, user, arg_i64(&args, "groupId")?, arg_i64(&args, "userId")?)),
+        "remove_chat_member" => ok(chat_service::remove_member(db, user, arg_i64(&args, "groupId")?, arg_i64(&args, "userId")?)),
         "lookup_patients" => ok(patient_lookup_service::lookup_patients(
             db,
             user,

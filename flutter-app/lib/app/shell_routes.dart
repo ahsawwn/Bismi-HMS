@@ -1,6 +1,9 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/chat/chat_api.dart';
+import '../features/chat/chat_list_screen.dart';
+import '../features/chat/chat_thread_screen.dart';
 import '../features/consult/consult_screen.dart';
 import '../features/lab/lab_completed_screen.dart';
 import '../features/lab/lab_order_screen.dart';
@@ -44,6 +47,36 @@ final _alerts = NavDestination(
   badge: unreadBadgeProvider,
 );
 
+final _chat = NavDestination(
+  'Chat',
+  Icons.forum_outlined,
+  Icons.forum,
+  badge: chatBadgeProvider,
+);
+
+GoRoute _chatRoute(String role) => GoRoute(
+  path: '/$role/chat',
+  builder: (_, _) => ChatListScreen(role: role),
+);
+
+/// Full-screen thread above the shell (also opened from a chat notification).
+GoRoute _chatThreadRoute(String role) => GoRoute(
+  path: '/$role/chat/:groupId',
+  builder: (_, state) => ChatThreadScreen(
+    groupId: int.parse(state.pathParameters['groupId']!),
+    title: state.extra as String?,
+  ),
+);
+
+/// Shells that give their Profile tab to Chat open Profile from the avatar.
+GoRoute _profilePage(String role) => GoRoute(
+  path: '/$role/profile',
+  builder: (_, _) => Scaffold(
+    appBar: AppBar(title: const Text('Profile')),
+    body: const ProfileScreen(),
+  ),
+);
+
 GoRoute _tasksRoute(String role) =>
     GoRoute(path: '/$role/tasks', builder: (_, _) => const TasksScreen());
 
@@ -75,13 +108,10 @@ final List<RouteBase> shellRoutes = [
       builder: (_, _) => const PatientsScreen(),
     ),
     _tasks: _tasksRoute('doctor'),
+    _chat: _chatRoute('doctor'),
     _notifications: GoRoute(
       path: '/doctor/notifications',
       builder: (_, _) => const NotificationsScreen(),
-    ),
-    _profile: GoRoute(
-      path: '/doctor/profile',
-      builder: (_, _) => const ProfileScreen(),
     ),
   }),
   _shell({
@@ -105,13 +135,10 @@ final List<RouteBase> shellRoutes = [
       builder: (_, _) => const LabCompletedScreen(),
     ),
     _tasks: _tasksRoute('lab'),
+    _chat: _chatRoute('lab'),
     _alerts: GoRoute(
       path: '/lab/notifications',
       builder: (_, _) => const NotificationsScreen(),
-    ),
-    _profile: GoRoute(
-      path: '/lab/profile',
-      builder: (_, _) => const ProfileScreen(),
     ),
   }),
   _shell({
@@ -131,17 +158,15 @@ final List<RouteBase> shellRoutes = [
       builder: (_, _) => const WardPatientsScreen(),
     ),
     _tasks: _tasksRoute('nurse'),
+    _chat: _chatRoute('nurse'),
     _notifications: GoRoute(
       path: '/nurse/notifications',
       builder: (_, _) => const NotificationsScreen(),
     ),
-    _profile: GoRoute(
-      path: '/nurse/profile',
-      builder: (_, _) => const ProfileScreen(),
-    ),
   }),
   _shell({
     _tasks: _tasksRoute('cleaner'),
+    _chat: _chatRoute('cleaner'),
     _notifications: GoRoute(
       path: '/cleaner/notifications',
       builder: (_, _) => const NotificationsScreen(),
@@ -151,6 +176,9 @@ final List<RouteBase> shellRoutes = [
       builder: (_, _) => const ProfileScreen(),
     ),
   }),
+  for (final role in ['doctor', 'lab', 'nurse', 'cleaner'])
+    _chatThreadRoute(role),
+  for (final role in ['doctor', 'lab', 'nurse']) _profilePage(role),
   GoRoute(
     path: '/nurse/admission/:admissionId',
     builder: (_, state) => AdmissionScreen(

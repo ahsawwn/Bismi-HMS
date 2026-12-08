@@ -85,7 +85,10 @@ mod tests {
             notification_id,
             kind,
             ..
-        } = receiver.try_recv().expect("broadcast");
+        } = receiver.try_recv().expect("broadcast")
+        else {
+            panic!("expected a notification event");
+        };
         assert_eq!(
             (user_id, notification_id, kind.as_str()),
             (2, created.id, STAFF_CALL_KIND)

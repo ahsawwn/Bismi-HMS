@@ -71,3 +71,4 @@ pub mod roster_service;
 pub mod night_pharmacy_service;
 pub mod trolley_service;
 pub mod task_service;
+pub mod chat_service;

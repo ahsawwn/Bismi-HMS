@@ -242,6 +242,11 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "complete_task" | "cancel_task" => &ALL_ROLES,
         "create_task" | "list_task_targets" => &TASK_CREATE_ROLES,
         "reassign_task" | "list_all_tasks" => &ADMIN_ONLY,
+        // Chat: every signed-in role; membership, sender and windows are
+        // checked in chat_service.
+        "list_chat_groups" | "list_chat_messages" | "send_chat_message" | "edit_chat_message"
+        | "delete_chat_message" | "mark_chat_read" | "chat_unread_counts" | "list_chat_members"
+        | "list_chat_users" | "create_chat_group" | "add_chat_member" | "remove_chat_member" => &ALL_ROLES,
         // The doctor's phone patient lookup (reads follow doctor_scope::read_scope).
         "lookup_patients" | "get_patient_lookup" => &CONSULT_ROLES,
         _ => return None,
@@ -340,6 +345,7 @@ mod tests {
         assert_eq!(capabilities_for("accept_task"), Some(&ALL_ROLES[..]));
         assert_eq!(capabilities_for("create_task"), Some(&TASK_CREATE_ROLES[..]));
         assert_eq!(capabilities_for("reassign_task"), Some(&ADMIN_ONLY[..]));
+        assert_eq!(capabilities_for("send_chat_message"), Some(&ALL_ROLES[..]));
         assert_eq!(capabilities_for("drop_database"), None);
     }
 
