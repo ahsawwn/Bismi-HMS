@@ -9,6 +9,7 @@ import '../../shared/api/api_client.dart';
 import '../../shared/api/session_holder.dart';
 import '../../shared/api/session_store.dart';
 import '../connect/server_url.dart';
+import 'chat_notifications.dart';
 import 'event_listener.dart';
 import 'notification_channels.dart';
 import 'notification_event.dart';
@@ -37,6 +38,7 @@ Future<void> listenerServiceMain(ServiceInstance service) async {
   final listener = _ListenerService(service);
   service.on(stopCommand).listen((_) => unawaited(listener.stop()));
   service.on(reloadCommand).listen((_) => unawaited(listener.reload()));
+  service.on(chatFocusCommand).listen(listener.focusChat);
   await setUpNotificationChannels();
   await listener.start();
 }
@@ -51,6 +53,12 @@ class _ListenerService {
   ApiClient? _client;
   int _generation = 0;
   bool _stopping = false;
+
+  /// The chat thread on screen; its messages need no notification.
+  int? _focusedChat;
+
+  void focusChat(Map<String, dynamic>? data) =>
+      _focusedChat = data?['groupId'] as int?;
 
   Future<void> start() async {
     _ringer.listen();
@@ -97,6 +105,7 @@ class _ListenerService {
       onEvent: _deliver,
       lastSeenId: prefs.getInt(seenKey),
       saveLastSeenId: (id) => prefs.setInt(seenKey, id),
+      onChat: _deliverChat,
       wakeId: wakeId,
     );
     _client = client;
@@ -119,6 +128,15 @@ class _ListenerService {
     } on Exception catch (error) {
       // One bad notification must not end the stream.
       debugPrint('notification ${event.id} failed: $error');
+    }
+  }
+
+  Future<void> _deliverChat(ChatEvent event) async {
+    if (event.groupId == _focusedChat) return;
+    try {
+      await showChatNotification(event);
+    } on Exception catch (error) {
+      debugPrint('chat notification ${event.groupId} failed: $error');
     }
   }
 

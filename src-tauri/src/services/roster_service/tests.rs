@@ -182,7 +182,10 @@ fn shift_reminder_is_sent_once_for_a_shift_thirty_minutes_away() {
         kind,
         title,
         ..
-    } = receiver.try_recv().expect("pushed");
+    } = receiver.try_recv().expect("pushed")
+    else {
+        panic!("expected a notification event");
+    };
     assert_eq!(
         (user_id, kind.as_str(), title.as_str()),
         (101, "shift_reminder", "Shift starts in 30 minutes")

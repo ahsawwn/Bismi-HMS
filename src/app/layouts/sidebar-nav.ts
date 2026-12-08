@@ -15,6 +15,7 @@ import {
   HandCoins,
   ListChecks,
   Layers3,
+  MessagesSquare,
   LayoutDashboard,
   ListOrdered,
   Moon,
@@ -164,6 +165,12 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     icon: ListChecks,
     roles: ["admin", "reception", "doctor"],
     items: [{ to: "/tasks", label: "Tasks", shortLabel: "Tasks", icon: ListChecks }],
+  },
+  {
+    label: "Chat",
+    icon: MessagesSquare,
+    roles: ["admin", "reception", "doctor", "lab", "pharmacy", "accountant"],
+    items: [{ to: "/chat", label: "Chat", shortLabel: "Chat", icon: MessagesSquare }],
   },
   {
     label: "Surgery / OT",

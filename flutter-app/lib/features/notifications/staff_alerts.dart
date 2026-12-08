@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart' as permissions;
 import 'package:permission_handler/permission_handler.dart' show Permission;
 
+import 'chat_notifications.dart';
 import 'listener_service.dart';
 import 'notification_channels.dart';
 import 'push_wake.dart';
@@ -35,7 +36,8 @@ class AndroidStaffAlerts implements StaffAlerts {
 
   /// Before `runApp`: the service refuses to start without its channel.
   static Future<void> setUp() async {
-    await setUpNotificationChannels();
+    await setUpNotificationChannels(onTap: onNotificationTapped);
+    await readChatLaunch();
     await PushWake.setUp();
     await FlutterBackgroundService().configure(
       iosConfiguration: IosConfiguration(autoStart: false),

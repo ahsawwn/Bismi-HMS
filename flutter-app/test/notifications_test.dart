@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:bismi_staff/shared/widgets/top_bar.dart';
 import 'package:bismi_staff/app/app.dart';
 import 'package:bismi_staff/features/notifications/event_listener.dart';
 import 'package:bismi_staff/features/notifications/notification_event.dart';
@@ -268,7 +269,8 @@ void main() {
         await tester.pump(const Duration(milliseconds: 500));
       }
 
-      await tap(find.text('Profile'));
+      // Doctors' fifth tab is Chat; Profile opens from the top-bar avatar.
+      await tap(find.byType(ProfileAvatar));
       await tester.drag(find.byType(ListView), const Offset(0, -600));
       await tester.pump();
       await tap(find.text('Log out'));

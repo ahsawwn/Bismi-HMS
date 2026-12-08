@@ -75,6 +75,11 @@ use crate::commands::nursing::{
     list_admission_notes, list_nurse_wards, list_vitals, list_ward_admissions, list_ward_beds,
     record_vitals, update_iv_status,
 };
+use crate::commands::chat::{
+    add_chat_member, chat_unread_counts, create_chat_group, delete_chat_message, edit_chat_message,
+    list_chat_groups, list_chat_members, list_chat_messages, list_chat_users, mark_chat_read,
+    remove_chat_member, send_chat_message,
+};
 use crate::commands::tasks::{
     accept_task, cancel_task, complete_task, create_task, get_task, list_all_tasks,
     list_created_tasks, list_my_tasks, list_task_targets, reassign_task, start_task,
@@ -437,6 +442,18 @@ pub fn run() {
             list_my_tasks,
             list_created_tasks,
             list_all_tasks,
+            list_chat_groups,
+            list_chat_messages,
+            send_chat_message,
+            edit_chat_message,
+            delete_chat_message,
+            mark_chat_read,
+            chat_unread_counts,
+            list_chat_members,
+            list_chat_users,
+            create_chat_group,
+            add_chat_member,
+            remove_chat_member,
             list_admission_notes,
             add_admission_note,
             get_gynec_context,

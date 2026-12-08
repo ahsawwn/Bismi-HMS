@@ -30,7 +30,13 @@ class MainScaffold extends ConsumerWidget {
   void _openNotifications() =>
       _openTab((item) => item.badge == unreadBadgeProvider);
 
-  void _openProfile() => _openTab((item) => item.label == 'Profile');
+  /// The Profile tab, or (in shells whose fifth tab is Chat) the Profile page.
+  void _openProfile(BuildContext context) {
+    final index = destinations.indexWhere((item) => item.label == 'Profile');
+    if (index >= 0) return shell.goBranch(index);
+    final role = GoRouterState.of(context).matchedLocation.split('/')[1];
+    context.push('/$role/profile');
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) => Scaffold(
@@ -49,7 +55,7 @@ class MainScaffold extends ConsumerWidget {
             child: const Icon(Icons.notifications_outlined),
           ),
         ),
-        ProfileAvatar(onTap: _openProfile),
+        ProfileAvatar(onTap: () => _openProfile(context)),
         const SizedBox(width: 4),
       ],
     ),

@@ -16,12 +16,15 @@ const signedOutNotificationId = 2147483002;
 
 final _plugin = FlutterLocalNotificationsPlugin();
 
-/// Runs in both the UI and the service isolate.
-Future<void> setUpNotificationChannels() async {
+/// Runs in both the UI and the service isolate; only the UI passes [onTap].
+Future<void> setUpNotificationChannels({
+  DidReceiveNotificationResponseCallback? onTap,
+}) async {
   await _plugin.initialize(
     settings: const InitializationSettings(
       android: AndroidInitializationSettings('ic_notification'),
     ),
+    onDidReceiveNotificationResponse: onTap,
   );
   final android = _plugin
       .resolvePlatformSpecificImplementation<

@@ -41,3 +41,4 @@ pub mod roster;
 pub mod night_pharmacy;
 pub mod trolley;
 pub mod task;
+pub mod chat;

@@ -54,6 +54,8 @@ const TROLLEY_PATHS = ["/pharmacy/trolley"];
 const BLOODBANK_PATHS = ["/blood-bank"];
 const OT_PATHS = ["/ot"];
 const TASK_PATHS = ["/tasks"];
+/** Chat: every signed-in role (membership is checked in chat_service). */
+const CHAT_PATHS = ["/chat"];
 const NIGHT_PHARMACY_PATHS = ["/pharmacy/night"];
 const PHARMACY_PATHS = ["/pharmacy"];
 const QUEUE_PATHS = ["/queue"];
@@ -89,6 +91,7 @@ export function rolesForPath(pathname: string): readonly Role[] {
   if (matches(path, BLOODBANK_PATHS)) return BLOODBANK_ROLES;
   if (matches(path, OT_PATHS)) return OT_ROLES;
   if (matches(path, TASK_PATHS)) return TASK_ROLES;
+  if (matches(path, CHAT_PATHS)) return ALL_ROLES;
   if (matches(path, NIGHT_PHARMACY_PATHS)) return NIGHT_PHARMACY_ROLES;
   if (matches(path, PHARMACY_PATHS)) return PHARMACY_ROLES;
   if (matches(path, QUEUE_PATHS)) return QUEUE_ROLES;

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../auth/auth_controller.dart';
 import '../auth/auth_state.dart';
+import '../chat/chat_api.dart';
 import '../lab/lab_api.dart';
 import '../notifications/notification_center_api.dart';
 import '../print_approvals/print_approvals_api.dart';
@@ -40,12 +42,25 @@ final eventStreamProvider = Provider<void>((ref) {
     ref.invalidate(myTasksProvider);
     ref.invalidate(notificationListProvider);
     ref.invalidate(unreadCountProvider);
+    ref.invalidate(chatGroupsProvider);
+  }
+
+  /// Chat events refresh only chat: the open thread merges the newest page.
+  void chat(String data) {
+    ref.invalidate(chatGroupsProvider);
+    try {
+      if (jsonDecode(data) case {'groupId': final int groupId}) {
+        ref.read(chatPulseProvider.notifier).bump(groupId);
+      }
+    } on FormatException {
+      // The group list refresh above still shows it.
+    }
   }
 
   void start() {
     stop();
     subscription = client.events().listen(
-      (_) => refresh(),
+      (event) => event.name.startsWith('chat_') ? chat(event.data) : refresh(),
       onError: (_) {},
       onDone: () => retry = Timer(_reconnectDelay, start),
     );

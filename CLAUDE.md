@@ -318,6 +318,40 @@ Migration 038 (v42).
 - Not built (v2): dependencies/chaining, recurring tasks, SLAs/escalation, group editing UI,
   cleaner ward assignment.
 
+## Chat
+
+Chat: group messages over LAN, SSE real-time, no external delivery. Role groups auto-created.
+Migration 039 (v43).
+
+- **Groups are `staff_groups`.** Role groups (All Nurses/Cleaners/Lab Techs/Receptionists from 038,
+  All Doctors/All Admins from 039) have no member rows: members are the active logins whose role
+  profile matches (`chat_repo::MEMBER`), so a new nurse is in "All Nurses" at once, with no user hook.
+  Custom and ward groups use `staff_group_members`. Anyone creates a custom group (and manages it);
+  role/ward groups are admin-only. Add/remove: admin or creator (any member may leave); role groups
+  refuse it (`CHAT_ROLE_GROUP`).
+- **Rules (`chat_service`, every read and write).** Member only (`CHAT_NOT_MEMBER`, 403); edit = sender
+  within 15 min (`CHAT_EDIT_WINDOW`), delete = sender within 1 min (`CHAT_DELETE_WINDOW`), soft delete
+  (body and quote come back empty, "Message deleted"). Triggers enforce the same windows, freeze
+  sender/group/time and refuse hard deletes — never loosen them. Body ≤ 4000 chars; replies only within
+  the group. Read marks only move forward; unread = live messages from others after the mark.
+- **Real-time.** `AppEvent::ChatMessage` (SSE `chat_message`: groupId, groupName, messageId,
+  senderName, bodyPreview) to every member except the sender; `chat_update` on edit/delete. **Never a
+  `notification_queue` row**: chat stays out of the bell, push wake and the call ringer.
+- **Commands** (all `ALL_ROLES`): `list_chat_groups`, `list_chat_messages` (50, `beforeId` = older),
+  `send_chat_message`, `edit_chat_message`, `delete_chat_message`, `mark_chat_read`,
+  `chat_unread_counts`, `list_chat_members`, `list_chat_users`, `create_chat_group`,
+  `add_chat_member`, `remove_chat_member`. `message_attachments` exists but is unused (v2).
+- **Desktop** `/chat?group=` (`features/chat/`): rail + thread, runs per sender within 5 min, day
+  separators, hover actions, Enter sends; sidebar badge = total unread. SSE chat events refetch chat and
+  toast "Group · Sender" unless that thread is open.
+- **Flutter** `features/chat/`: Chat tab for doctor, lab, nurse and cleaner. Doctor and nurse give their
+  Profile tab to Chat (Profile opens from the avatar, `/{role}/profile`); lab keeps six tabs; cleaner is
+  Tasks · Chat · Notifications · Profile. Thread `/{role}/chat/{groupId}` full screen, long-press
+  Reply/Copy/Edit/Delete, tap a quote to jump. The listener service shows a quiet `bismi_general`
+  notification per group (payload `chat:{id}`, tap opens the thread) unless that thread is on screen
+  (`chatFocus` command). Missed chat while offline is not caught up — the unread badge shows it.
+- Not built (v2): attachments, typing indicators, @mentions, read receipts, calls.
+
 ## Architecture
 
 ```
@@ -607,7 +641,7 @@ is in `src/features/auth/lib/roles.ts`. Never change role definitions casually.
 The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL_READ_ROLES`,
 `PRESCRIBER_ROLES`, `LAB_ROLES`, `LAB_READ_ROLES`, `PHARMACY_ROLES`, `TROLLEY_ROLES`, `SHIFT_ROLES`, `QUEUE_ROLES`, `CONSULT_ROLES`,
 `NURSING_ROLES`, `NURSING_READ_ROLES`, `NURSING_NOTE_ROLES`, `CALL_ROLES`, `BLOODBANK_ROLES`,
-`BLOOD_VISIT_READ_ROLES`, `BLOOD_REQUEST_ROLES`, `BLOOD_CANCEL_ROLES`, `TRANSFUSION_ROLES`, the `OT_*_ROLES`, the `GYNEC_*_ROLES`, `TASK_CREATE_ROLES` and `ALL_ROLES`. The per-command table is in `docs/architecture.md`.
+`BLOOD_VISIT_READ_ROLES`, `BLOOD_REQUEST_ROLES`, `BLOOD_CANCEL_ROLES`, `TRANSFUSION_ROLES`, the `OT_*_ROLES`, the `GYNEC_*_ROLES`, `TASK_CREATE_ROLES` and `ALL_ROLES` (chat uses `ALL_ROLES` + membership checks). The per-command table is in `docs/architecture.md`.
 
 ## Code conventions
 
@@ -724,6 +758,7 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 | OT (rooms, booking, checklist, notes, sign, rounds, PDFs) | `src-tauri/src/services/ot_service.rs` (+ `ot_service/`); SQL `db/repositories/ot_repo.rs`, `ot_checklist_repo.rs`, `ot_extra_repo.rs`; UI `src/features/ot/`; Flutter `features/ward/surgery_tab.dart` |
 | Gynec / OB (pregnancy, ANC, ultrasound, images, delivery, drug advice, US PDF) | `src-tauri/src/services/gynec_service.rs` (+ `gynec_service/`: `access.rs`, `dates.rs`, `ultrasound.rs`, `images.rs`, `delivery.rs`, `drugs.rs`, `prescription.rs`, `biometry.rs`, `print.rs`); SQL `db/repositories/gynec_repo.rs`, `ultrasound_repo.rs`; UI `src/features/gynec/`; Flutter `features/gynec/` |
 | Staff tasks (accept race, targets, notifications, expiry worker) | `src-tauri/src/services/task_service.rs` (+ `task_service/`); SQL `db/repositories/task_repo.rs` (+ `task_repo/`); UI `src/features/tasks/`; Flutter `flutter-app/lib/features/tasks/` |
+| Chat (groups, membership rule, edit/delete windows, SSE events) | `src-tauri/src/services/chat_service.rs` (+ `chat_service/`); SQL `db/repositories/chat_repo.rs` (+ `chat_repo/groups.rs`); UI `src/features/chat/`; Flutter `flutter-app/lib/features/chat/`, `features/notifications/chat_notifications.dart` |
 | Flutter sign-in / server address | `flutter-app/lib/features/auth/`, `features/connect/` |
 
 ## Common pitfalls
