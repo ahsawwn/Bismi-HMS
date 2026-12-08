@@ -4,6 +4,9 @@ use crate::models::role::Capability;
 use crate::models::user::SessionUser;
 use crate::services::{lan_guard, session_service};
 
+pub mod permissions;
+pub use permissions::require_with;
+
 /// Capability groups mirror the editable permission sets in `role_permissions`.
 /// A command maps to one group; a role's stored permissions decide membership.
 pub const ALL_ROLES: [Capability; 1] = [Capability::Authenticated];
@@ -265,6 +268,11 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         "delete_document" => &ADMIN_ONLY,
         // The doctor's phone patient lookup (reads follow doctor_scope::read_scope).
         "lookup_patients" | "get_patient_lookup" => &CLINICAL_READ_ROLES,
+        // Permissions layer: anyone reads the catalogue and their own set
+        // (others' only for admins, in permission_service); changes are admin-only.
+        "list_permissions" | "get_user_permissions" => &ALL_ROLES,
+        "list_role_default_permissions" | "list_permission_audit" | "grant_permission"
+        | "revoke_user_grant" | "revoke_role_default" | "restore_role_default" => &ADMIN_ONLY,
         _ => return None,
     };
     Some(capabilities)

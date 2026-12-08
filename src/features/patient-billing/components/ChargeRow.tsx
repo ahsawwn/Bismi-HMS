@@ -2,6 +2,8 @@ import { Ban, Eye, HandCoins, MoreHorizontal } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { ChargeStatusBadge } from "@/features/payments/components/ChargeBalance";
+import { deniedMessage } from "@/features/permissions/components/RequirePermission";
+import { usePermission } from "@/features/permissions/hooks/usePermission";
 import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { formatDisplayDate } from "@/shared/components/ui/date-picker";
@@ -28,6 +30,7 @@ export function ChargeRow({
   onToggle: (checked: boolean) => void;
   actions: ChargeActions;
 }) {
+  const canVoid = usePermission("void_charge").allowed;
   const navigate = useNavigate();
   const voided = charge.status === "voided";
   const collectable = isCollectable(charge);
@@ -71,8 +74,13 @@ export function ChargeRow({
               <Eye /> View visit
             </DropdownMenuItem>
             {actions.canCollect && !voided && (
-              <DropdownMenuItem variant="destructive" onSelect={() => actions.onVoid(charge)}>
-                <Ban /> Void
+              <DropdownMenuItem
+                variant="destructive"
+                disabled={!canVoid}
+                title={canVoid ? undefined : deniedMessage("void a charge")}
+                onSelect={() => actions.onVoid(charge)}
+              >
+                <Ban /> Void{!canVoid && <span className="ml-auto text-xs">No permission</span>}
               </DropdownMenuItem>
             )}
           </DropdownMenuContent>

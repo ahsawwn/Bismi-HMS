@@ -45,7 +45,7 @@ pub fn update_patient(
     input: DeskPatientUpdate,
     state: State<'_, AppState>,
 ) -> Result<Patient, AppError> {
-    let actor = auth::require_any(&state, &auth::DESK_ROLES)?;
+    let actor = auth::require_with(&state, &auth::DESK_ROLES, "edit_patients")?;
     patient_service::update(&state.db_path, &actor, id, input)
 }
 

@@ -17,6 +17,7 @@ import {
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/ui/card";
 import { useBackupDatabase, useRestoreDatabase } from "../hooks/useSettings";
+import { RequirePermission } from "@/features/permissions/components/RequirePermission";
 
 const filters = [{ name: "SQLite database", extensions: ["db"] }];
 
@@ -71,9 +72,11 @@ export function BackupPanel() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button onClick={() => void handleBackup()} loading={backup.isPending}>
-            <DatabaseBackup /> {backup.isPending ? "Creating…" : "Create backup"}
-          </Button>
+          <RequirePermission permission="backup_restore" action="back up the database">
+            <Button onClick={() => void handleBackup()} loading={backup.isPending}>
+              <DatabaseBackup /> {backup.isPending ? "Creating…" : "Create backup"}
+            </Button>
+          </RequirePermission>
         </CardContent>
       </Card>
 
@@ -86,9 +89,11 @@ export function BackupPanel() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Button variant="outline" onClick={() => void handlePickRestore()} loading={restore.isPending}>
-            <Upload /> Choose backup file
-          </Button>
+          <RequirePermission permission="backup_restore" action="restore the database">
+            <Button variant="outline" onClick={() => void handlePickRestore()} loading={restore.isPending}>
+              <Upload /> Choose backup file
+            </Button>
+          </RequirePermission>
         </CardContent>
       </Card>
 

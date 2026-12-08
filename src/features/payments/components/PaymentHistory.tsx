@@ -11,6 +11,7 @@ import { useChargeState } from "../hooks/usePayments";
 import { methodLabel } from "../lib/methods";
 import type { Payment } from "../schemas/paymentSchema";
 import { ReversePaymentDialog } from "./ReversePaymentDialog";
+import { RequirePermission } from "@/features/permissions/components/RequirePermission";
 
 /** All payments and reversals of one charge, with who and when. */
 export function PaymentHistory({ chargeId }: { chargeId: number }) {
@@ -52,14 +53,13 @@ export function PaymentHistory({ chargeId }: { chargeId: number }) {
               <span className="text-destructive">Reversed: {payment.reversedReason}</span>
             )}
             {canCollect && !reversal && !payment.reversedAt && (
-              <Button
-                size="sm"
-                variant="ghost"
-                className="ml-auto h-7"
-                onClick={() => setReversing(payment)}
-              >
-                <Undo2 /> Reverse
-              </Button>
+              <span className="ml-auto">
+                <RequirePermission permission="reverse_payment" action="reverse a payment">
+                  <Button size="sm" variant="ghost" className="h-7" onClick={() => setReversing(payment)}>
+                    <Undo2 /> Reverse
+                  </Button>
+                </RequirePermission>
+              </span>
             )}
           </li>
         );

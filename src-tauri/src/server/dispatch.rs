@@ -27,7 +27,7 @@ use crate::services::{
     reports::pdf::{
         invoice_receipt as invoice_receipt_service, iv_slip, token_slip as token_slip_service,
     },
-    role_service, salary_service, search_service, settings_service, shift_definition_service,
+    permission_service, role_service, salary_service, search_service, settings_service, shift_definition_service,
     shift_service, staff_service, task_service, chat_service, document_service, user_service, visit_service,
 };
 
@@ -49,6 +49,10 @@ pub fn call(
     if !permitted {
         return Err(ApiError::forbidden());
     }
+    // Second gate: the same permission the Tauri command checks (auth::permissions).
+    if let Some(permission) = auth::permissions::permission_for(command) {
+        permission_service::require(&state.db_path, user, permission)?;
+    }
     let args = with_aliases(args);
     let db = &state.db_path;
 
@@ -66,6 +70,15 @@ pub fn call(
                 &user.username,
             ))
         }
+        // Permissions layer (admin-only changes; reads scoped in the service).
+        "list_permissions" => ok(permission_service::list(db)),
+        "get_user_permissions" => ok(permission_service::for_user(db, user, arg_i64(&args, "userId")?)),
+        "list_role_default_permissions" => ok(permission_service::role_defaults(db)),
+        "list_permission_audit" => ok(permission_service::audit(db, parse(&args)?)),
+        "grant_permission" => ok(permission_service::grant(db, user, parse(&args)?)),
+        "revoke_user_grant" => ok(permission_service::revoke_user_grant(db, user, parse(&args)?)),
+        "revoke_role_default" => ok(permission_service::revoke_role_default(db, user, parse(&args)?)),
+        "restore_role_default" => ok(permission_service::restore_role_default(db, user, parse(&args)?)),
         "list_audit_log" => ok(audit_service::list(db)),
         "search_audit_log" => ok(audit_service::search(db, parse(&args)?)),
         "list_settings" => ok(settings_service::all(db)),
@@ -1422,6 +1435,9 @@ fn snake_to_camel(value: &str) -> String {
     }
     out
 }
+
+#[cfg(test)]
+mod permission_tests;
 
 #[cfg(test)]
 mod tests {

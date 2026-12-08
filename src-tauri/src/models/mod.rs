@@ -22,6 +22,7 @@ pub mod patient;
 pub mod patient_billing;
 pub mod payment;
 pub mod pdf_template;
+pub mod permission;
 pub mod pharmacy;
 pub mod prescription;
 pub mod print_request;

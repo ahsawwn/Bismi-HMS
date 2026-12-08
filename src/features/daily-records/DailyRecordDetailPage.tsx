@@ -28,6 +28,7 @@ import {
   useDailyRecord, useFinalizeDailyRecord, useReopenDailyRecord, useUpdateDailyRecordNotes,
 } from "./hooks/useDailyRecords";
 import { PageContainer } from "@/shared/components/layout/PageContainer";
+import { RequirePermission } from "@/features/permissions/components/RequirePermission";
 
 function TotalCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
@@ -309,9 +310,11 @@ export default function DailyRecordDetailPage() {
                   onChange={(event) => setFinalizedBy(event.target.value)}
                 />
               </div>
-              <Button onClick={handleFinalize} disabled={finalize.isPending || !finalizedBy.trim()}>
-                Finalize day <span className="ml-1 text-xs opacity-70">(Ctrl+Enter)</span>
-              </Button>
+              <RequirePermission permission="finalize_day" action="finalize the day book">
+                <Button onClick={handleFinalize} disabled={finalize.isPending || !finalizedBy.trim()}>
+                  Finalize day <span className="ml-1 text-xs opacity-70">(Ctrl+Enter)</span>
+                </Button>
+              </RequirePermission>
             </>
           )}
           {finalized && (

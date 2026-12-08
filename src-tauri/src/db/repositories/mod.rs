@@ -34,6 +34,7 @@ pub mod patient_search_repo;
 pub mod patient_billing_repo;
 pub mod payment_repo;
 pub mod pdf_template_repo;
+pub mod permission_repo;
 pub mod pharmacy_repo;
 pub mod prescription_repo;
 pub mod print_request_repo;

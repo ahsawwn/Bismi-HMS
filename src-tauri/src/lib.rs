@@ -148,6 +148,10 @@ use crate::commands::reports::{
     generate_shift_history_report,
     generate_payslip_report, generate_shift_report,
 };
+use crate::commands::permissions::{
+    get_user_permissions, grant_permission, list_permission_audit, list_permissions,
+    list_role_default_permissions, restore_role_default, revoke_role_default, revoke_user_grant,
+};
 use crate::commands::roles::{create_role, list_role_profiles, list_roles, update_role};
 use crate::commands::search::global_search;
 use crate::commands::settings::{
@@ -223,6 +227,14 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            list_permissions,
+            get_user_permissions,
+            list_role_default_permissions,
+            list_permission_audit,
+            grant_permission,
+            revoke_user_grant,
+            revoke_role_default,
+            restore_role_default,
             get_auth_status,
             restore_session,
             check_in,

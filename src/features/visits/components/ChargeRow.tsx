@@ -10,6 +10,7 @@ import { Button } from "@/shared/components/ui/button";
 import type { VisitCharge } from "../schemas/visitSchema";
 import { CollectPaymentDialog } from "./CollectPaymentDialog";
 import { DeleteChargeButton } from "./DeleteChargeButton";
+import { RequirePermission } from "@/features/permissions/components/RequirePermission";
 
 /** One charge: what is paid, what is owed, and its payment history. */
 export function ChargeRow({
@@ -48,15 +49,17 @@ export function ChargeRow({
             </Button>
           )}
           {canCollect && canEdit && (
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              title="Void charge"
-              aria-label={`Void ${charge.description}`}
-              onClick={() => setDialog("void")}
-            >
-              <Ban />
-            </Button>
+            <RequirePermission permission="void_charge" action="void a charge">
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                title="Void charge"
+                aria-label={`Void ${charge.description}`}
+                onClick={() => setDialog("void")}
+              >
+                <Ban />
+              </Button>
+            </RequirePermission>
           )}
           {canDelete && canEdit && <DeleteChargeButton charge={charge} />}
         </div>

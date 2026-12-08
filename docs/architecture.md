@@ -139,6 +139,61 @@ Every authorized call re-reads the user and its role permissions, then checks bo
 
 Consequences worth stating plainly: **doctor and lab profiles can never receive `finance`, `desk` or `admin`**, even if a client sends those flags. `list_expenses` and `create_visit` return `FORBIDDEN` for those profiles, and clinical DTOs omit invoice numbers, totals and charges entirely. Frontend paths combine the fixed profile with live capabilities: `/queue` needs desk, `/doctor/queue` needs queue, and `/settings` needs admin.
 
+## Permissions layer
+
+Migration 042 (v46). Roles stay exactly as above; permissions are a **second, additive gate**. A wired
+command runs the capability (role) check first, then the permission check, and **both must pass**.
+Never replace a `require_any` with a permission check.
+
+```
+            ┌─ users.role ─▶ roles.profile ─▶ role_default_permissions ─┐
+ SessionUser┤                                                           ├─▶ has_permission?
+            └─ users.id ───────────────────▶ user_permissions (grants) ─┘
+            (profile = admin ⇒ always true; never stored, never revocable)
+```
+
+- **Tables.** `permissions` (fixed catalogue of 60, by category, `sensitive` flag), `user_permissions`
+  (per-user grants), `role_default_permissions` (keyed by role *profile*, not role code),
+  `permission_audit` (append-only by trigger; each row names one user **or** one role).
+- **Check.** `permission_service::has_in` → admin ⇒ true; else one query: a user grant or the profile's
+  default. `require` returns `PERMISSION_DENIED` (403) with the permission's wording.
+- **Wiring.** `auth::permissions::permission_for(command)` is the table; the HTTP dispatcher applies it
+  after the capability check, and the Tauri commands call `auth::require_with(state, CAPS, "perm")`.
+  Wired today: `record_payment` (+ `collect_bulk_payments`), `void_charge`, `reverse_payment`,
+  `finalize_day` (finalize/reopen day), `cross_match` (`match_blood_units`), `verify_crossmatch`,
+  `manage_users` (user CRUD + reset password), `manage_settings` (`set_setting`, PDF engine/template
+  writes), `manage_permissions`, `backup_restore`, `export_data` (generated PDF reports),
+  `edit_patients` (`update_patient`). `delete_patients` is seeded but there is no patient delete
+  command. The other permissions are catalogue only until wired.
+- **Seed = today's behaviour.** A wired permission is a default for every profile whose capability
+  ceiling reaches its command (test `seeded_defaults_keep_every_role_able_to_do_what_it_does_today`),
+  so the upgrade changes nothing. Add a command to `permission_for` only together with its defaults.
+- **What a grant can and cannot do.** Because both gates must pass, a grant never lifts a user past
+  their role's capabilities or profile ceiling (a doctor can never reach money). Grants matter where
+  the role already reaches the command: after a role default is revoked, a grant gives it back to
+  named people.
+- **Commands.** `list_permissions`, `get_user_permissions(userId)` (own, or anyone's for admin) —
+  all roles. Admin + `manage_permissions`: `grant_permission`, `revoke_user_grant` (user grants only),
+  `revoke_role_default`, `restore_role_default` (refused for admin: `ADMIN_IMPLICIT`). Admin:
+  `list_role_default_permissions`, `list_permission_audit(userId?, permission?, dateFrom?, dateTo?)`.
+  Every change writes `permission_audit` and `audit_log` (`permission.granted|revoked`).
+- **Effect is immediate.** Checks read the database per call; the next action after a revoke fails.
+
+Examples:
+
+- *Give one reception user something extra:* Settings → Permissions → User overrides → pick the user →
+  Grant new permission → pick it, add a note → Grant.
+- *Take payments away from every reception login except the head cashier:* Role defaults → Reception →
+  untick "Record payments" → confirm twice; then User overrides → head cashier → grant `record_payment`.
+
+**Warning:** revoking a role default affects **every** user of that profile at once (custom role codes
+on the same profile included). The UI asks twice; prefer user overrides for exceptions.
+
+UI: `src/features/permissions/` (`usePermission`, `<RequirePermission>` — shows the action disabled
+with a tooltip, never hidden), Settings → Permissions (`/settings/permissions`). Flutter:
+`features/permissions/` (`myPermissionsProvider`, `hasPermissionProvider`, `PermissionGate`),
+Profile → My permissions.
+
 ## Authentication and sessions
 
 - `GET /api/auth/status` is a public liveness probe whose body is exactly `{"ok":true}` (no IP, version or schema). `GET /api/auth/session` (LAN-only) and `get_auth_status` report `hasUsers`, `currentUser`, and `mustChangePassword`; setup/login/logout/change-password/restore have dedicated routes on both doors.
