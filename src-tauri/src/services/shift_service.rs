@@ -23,6 +23,8 @@ mod late;
 mod open;
 mod oversight;
 mod pause;
+mod recover;
+mod recovery;
 mod state;
 pub mod worker;
 
@@ -43,6 +45,8 @@ pub use oversight::{
     list_shifts_range,
 };
 pub use pause::{pause_shift, resume_shift};
+pub use recover::{close_orphaned_shift, resume_orphaned_shift};
+pub use recovery::{pause_after_logout, pause_signed_out_shifts, state_of};
 #[cfg(test)]
 pub use state::active;
 pub use state::{get_active_shift_for_user, get_shift_state, list_work};
@@ -53,6 +57,8 @@ mod delete_tests;
 mod gate_tests;
 #[cfg(test)]
 mod oversight_tests;
+#[cfg(test)]
+mod recovery_tests;
 #[cfg(test)]
 mod tests;
 
@@ -88,7 +94,9 @@ pub fn context_for(db_path: &Path, user: &SessionUser) -> Result<Option<ShiftCon
         return Ok(None);
     };
     let (worked_minutes, pause_count) = shift_session_repo::totals_for_shift(&connection, shift.id)?;
+    let state = state_of(&connection, &shift)?.to_owned();
     Ok(Some(ShiftContext {
+        state,
         own: shift.user_id == Some(user.id),
         id: shift.id,
         shift_type: shift.shift_type,

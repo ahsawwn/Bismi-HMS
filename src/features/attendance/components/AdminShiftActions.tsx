@@ -20,6 +20,7 @@ function contextOf(shift: ShiftWorkRow): ShiftContext {
     businessDate: shift.businessDate,
     openedAt: shift.openedAt,
     status: shift.status === "paused" ? "paused" : "open",
+    state: shift.status === "paused" ? "paused" : "active",
     own: false,
     pausedAt: null,
     pauseReason: null,

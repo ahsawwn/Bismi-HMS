@@ -127,7 +127,8 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "get_patient_statement_data"
         | "get_shift_close_summary" => &FINANCE_ROLES,
         // Non-admins need a reception-issued OTP to close; enforced in shift_service.
-        "open_shift" | "close_shift" | "pause_shift" | "resume_shift" | "get_cashier_shift" => &SHIFT_ROLES,
+        "open_shift" | "close_shift" | "pause_shift" | "resume_shift" | "get_cashier_shift"
+        | "resume_orphaned_shift" | "close_orphaned_shift" => &SHIFT_ROLES,
         "list_active_shifts" | "list_shifts_range" | "force_pause_shift" | "force_resume_shift"
         | "force_close_shift" => &ADMIN_ONLY,
         "get_current_shift" | "get_shift_state" | "list_shift_work" | "list_shift_definitions" | "get_pdf_template"

@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { SESSION_EXPIRED_EVENT } from "@/shared/lib/api";
-import { authKeys, useAuthStatus } from "../hooks/useAuth";
+import { authKeys, resetSessionQueries, useAuthStatus } from "../hooks/useAuth";
 import type { AuthStatus, SessionUser } from "../schemas/authSchema";
 
 interface AuthContextValue {
@@ -32,6 +32,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queryClient.setQueryData<AuthStatus>(authKeys.status(), (current) =>
         current ? { ...current, currentUser: null, mustChangePassword: false } : current,
       );
+      // After the shell has unmounted, so nothing refetches without a token.
+      window.setTimeout(() => resetSessionQueries(queryClient), 0);
     };
     window.addEventListener(SESSION_EXPIRED_EVENT, onExpired);
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired);

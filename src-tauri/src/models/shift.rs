@@ -37,6 +37,10 @@ pub struct ShiftContext {
     /// open | paused. A clinical role sees the newest open shift in the
     /// hospital; a shift-holding role sees only its own.
     pub status: String,
+    /// active | paused | orphaned (open, not paused, no running session).
+    /// Derived by `shift_service::state_of`, the same predicate `open_shift`
+    /// refuses with, so the gate and the server never disagree.
+    pub state: String,
     pub own: bool,
     pub paused_at: Option<String>,
     pub pause_reason: Option<String>,
@@ -88,6 +92,21 @@ pub struct PauseShift {
 #[serde(rename_all = "camelCase")]
 pub struct ResumeShift {
     pub shift_id: i64,
+}
+
+/// Closing a paused or orphaned shift from the recovery dialog. With a cash
+/// count it is a normal close (owner + OTP, or admin); without one only an
+/// admin may close it, with `notes` as the reason.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CloseOrphanedShift {
+    pub shift_id: i64,
+    pub closing_cash_paise: Option<i64>,
+    #[serde(default)]
+    pub otp_code: Option<String>,
+    #[serde(default)]
+    pub admin_override: bool,
+    pub notes: Option<String>,
 }
 
 /// One shift on the attendance and shift-history views. Money-free.

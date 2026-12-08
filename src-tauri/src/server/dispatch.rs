@@ -1019,6 +1019,19 @@ pub fn call(
             let input: CloseShift = parse(&args)?;
             ok(shift_service::close(db, input, user, client_ip))
         }
+        "resume_orphaned_shift" => ok(shift_service::resume_orphaned_shift(
+            db,
+            &state.events,
+            arg_i64(&args, "shiftId")?,
+            user,
+        )),
+        "close_orphaned_shift" => ok(shift_service::close_orphaned_shift(
+            db,
+            &state.events,
+            parse(&args)?,
+            user,
+            client_ip,
+        )),
 
         // Attendance and shift-close OTPs.
         "check_in" => ok(attendance_service::check_in(db, user, client_ip)),

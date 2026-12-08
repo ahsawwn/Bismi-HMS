@@ -6,7 +6,9 @@ use crate::models::payment::CASH;
 use crate::models::shift::{OpenShift, Shift};
 
 mod lifecycle;
+mod recovery;
 pub use lifecycle::*;
+pub use recovery::*;
 
 const COLUMNS: &str = "id, shift_type, business_date, opened_at, opened_by, opening_cash_paise, \
      closed_at, closed_by, closing_cash_expected_paise, closing_cash_actual_paise, notes, user_id, \

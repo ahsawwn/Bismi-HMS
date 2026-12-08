@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
 import { changePassword, getAuthStatus, login, logout, setupAdmin } from "../api/authApi";
 import { readCachedAuthStatus } from "../lib/cachedSession";
@@ -18,9 +18,40 @@ export function useAuthStatus() {
   });
 }
 
+/**
+ * Every cached query belongs to the signed-in user (their shift, their queue,
+ * their money views). Drop all of it when the user changes, so the next login
+ * never renders the previous session's answers — e.g. a cached "no shift"
+ * showing "Open a shift" to someone the server says already has one.
+ */
+export function resetSessionQueries(queryClient: QueryClient) {
+  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== authKeys.all[0] });
+}
+
 function useInvalidateAuth() {
   const queryClient = useQueryClient();
   return () => queryClient.invalidateQueries({ queryKey: authKeys.all });
+}
+
+/** Login: the signed-in shell is not mounted yet, so clear first. */
+function useStartSession() {
+  const queryClient = useQueryClient();
+  return () => {
+    resetSessionQueries(queryClient);
+    return queryClient.invalidateQueries({ queryKey: authKeys.all });
+  };
+}
+
+/**
+ * Logout: wait until auth says signed out (the shell unmounts), then clear.
+ * Clearing first would make the still-mounted shell refetch without a token.
+ */
+function useEndSession() {
+  const queryClient = useQueryClient();
+  return async () => {
+    await queryClient.invalidateQueries({ queryKey: authKeys.all });
+    resetSessionQueries(queryClient);
+  };
 }
 
 export function useSetupAdmin() {
@@ -29,12 +60,12 @@ export function useSetupAdmin() {
 }
 
 export function useLogin() {
-  const invalidate = useInvalidateAuth();
+  const invalidate = useStartSession();
   return useMutation({ mutationFn: login, onSuccess: invalidate });
 }
 
 export function useLogout() {
-  const invalidate = useInvalidateAuth();
+  const invalidate = useEndSession();
   return useMutation({ mutationFn: logout, onSuccess: invalidate });
 }
 

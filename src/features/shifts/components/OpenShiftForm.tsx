@@ -8,7 +8,9 @@ import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { Button } from "@/shared/components/ui/button";
 import { Label } from "@/shared/components/ui/label";
 import { MoneyInput, moneyInputOptions } from "@/shared/components/ui/money-input";
-import { useOpenShift, useShiftDefinitions } from "../hooks/useShifts";
+import { useOpenShift, useShiftDefinitions, shiftKeys } from "../hooks/useShifts";
+import { alreadyOpenShift } from "../api/shiftRecoveryApi";
+import { useQueryClient } from "@tanstack/react-query";
 import { openShiftSchema, type OpenShiftInput } from "../schemas/shiftSchema";
 import { ShiftTypePicker } from "./ShiftTypePicker";
 import { ControlledDatePicker } from "@/shared/components/ui/controlled-date-picker";
@@ -24,6 +26,7 @@ const defaults: OpenShiftInput = {
 /** Shift type, business date and opening cash. Used by the gate and the admin banner. */
 export function OpenShiftForm({ onOpened }: { onOpened?: () => void }) {
   const openShift = useOpenShift();
+  const queryClient = useQueryClient();
   const definitions = useShiftDefinitions();
   const { canViewBilling } = usePermissions();
   const [submitted, setSubmitted] = useState(false);
@@ -53,6 +56,14 @@ export function OpenShiftForm({ onOpened }: { onOpened?: () => void }) {
       },
       onError: (error) => {
         setSubmitted(false);
+        // The server already holds a shift for this user: never just show the
+        // refusal. Re-read the shift so the layout shows its real state
+        // (running, paused → resume/close, orphaned → recovery screen).
+        if (alreadyOpenShift(error)) {
+          toast.info(error.message);
+          void queryClient.invalidateQueries({ queryKey: shiftKeys.all });
+          return;
+        }
         toast.error(error.message);
       },
     });

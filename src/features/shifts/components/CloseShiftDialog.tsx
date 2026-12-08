@@ -15,6 +15,7 @@ import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { MoneyInput, paiseFromRupees } from "@/shared/components/ui/money-input";
 import { useCloseShift } from "../hooks/useShifts";
+import { useCloseOrphanedShift } from "../hooks/useShiftRecovery";
 import {
   closeShiftFormSchema,
   type CloseShiftFormValues,
@@ -26,13 +27,18 @@ import { FormMessage } from "@/shared/components/ui/form";
 /**
  * Close-shift form. Admin closes directly; reception (and anyone else allowed
  * to close) must enter a code another staff member generated for them.
+ * `recover` closes through `close_orphaned_shift` (audited as a recovery).
  */
-export function CloseShiftDialog({ shift, onDone }: { shift: ShiftContext; onDone: () => void }) {
+export function CloseShiftDialog({
+  shift, onDone, recover = false,
+}: { shift: ShiftContext; onDone: () => void; recover?: boolean }) {
   const { user } = useAuth();
   const needsOtp = user?.role !== "admin";
   // The drawer summary is a finance read; pharmacy closes without it.
   const showsCash = canAccess(user?.role, FINANCE_ROLES);
-  const closeShift = useCloseShift();
+  const plainClose = useCloseShift();
+  const recoveryClose = useCloseOrphanedShift();
+  const closeShift = recover ? recoveryClose : plainClose;
   const form = useForm<CloseShiftFormValues>({
     resolver: zodResolver(closeShiftFormSchema(needsOtp)),
     defaultValues: {
@@ -44,23 +50,33 @@ export function CloseShiftDialog({ shift, onDone }: { shift: ShiftContext; onDon
   const { register, formState, control } = form;
   const counted = useWatch({ control, name: "actualCashRupees" });
 
-  const onSubmit = form.handleSubmit((values) =>
-    closeShift.mutate(
-      {
-        shiftId: shift.id,
-        actualCashPaise: paiseFromRupees(values.actualCashRupees),
-        notes: values.notes,
-        otpCode: values.otpCode,
+  const onSubmit = form.handleSubmit((values) => {
+    const cash = paiseFromRupees(values.actualCashRupees);
+    const callbacks = {
+      onSuccess: () => {
+        toast.success("Shift closed");
+        onDone();
       },
-      {
-        onSuccess: () => {
-          toast.success("Shift closed");
-          onDone();
+      onError: (error: Error) => toast.error(error.message),
+    };
+    if (recover) {
+      recoveryClose.mutate(
+        {
+          shiftId: shift.id,
+          closingCashPaise: cash,
+          otpCode: values.otpCode ?? null,
+          adminOverride: false,
+          notes: values.notes,
         },
-        onError: (error) => toast.error(error.message),
-      },
-    )
-  );
+        callbacks,
+      );
+    } else {
+      plainClose.mutate(
+        { shiftId: shift.id, actualCashPaise: cash, notes: values.notes, otpCode: values.otpCode },
+        callbacks,
+      );
+    }
+  });
 
   return (
     <AlertDialogContent>

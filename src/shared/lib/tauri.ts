@@ -4,6 +4,8 @@ export interface CommandError {
   code: string;
   message: string;
   patientIds?: number[];
+  /** Structured detail from `AppError::WithData` (e.g. SHIFT_ALREADY_OPEN). */
+  data?: Record<string, unknown>;
 }
 
 export type CommandResult<T> =
@@ -29,6 +31,7 @@ function normalizeError(error: unknown): CommandError {
       code: typeof code === "string" ? code : "UNKNOWN_ERROR",
       message: typeof message === "string" ? message : "Unexpected Tauri error",
       ...(patientIds && patientIds.length > 0 ? { patientIds } : {}),
+      ...(isRecord(error.data) ? { data: error.data } : {}),
     };
   }
 

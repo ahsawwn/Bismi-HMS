@@ -131,7 +131,7 @@ Every authorized call re-reads the user and its role permissions, then checks bo
 | `set_doctor_duty` | `duty` |
 | Doctor notifications | `doctor_read` |
 | `request_print` | `print_request` |
-| `open_shift`, `pause_shift`, `resume_shift`, `close_shift` (non-admins must pass a shift-close OTP; only their own shift) | `desk`, `pharmacy` or `finance` (`SHIFT_ROLES`) |
+| `open_shift`, `pause_shift`, `resume_shift`, `close_shift`, `resume_orphaned_shift`, `close_orphaned_shift` (non-admins must pass a shift-close OTP; only their own shift; cashless recovery close admin only) | `desk`, `pharmacy` or `finance` (`SHIFT_ROLES`) |
 | `get_shift_state` (owner, admin or finance), `list_shift_work` (admins all, others their own) | `authenticated` |
 | `list_doctors`, `change_password`, `list_shift_definitions`, `check_in`, `check_out` (needs OTP), `get_my_attendance`, `get_my_roster`, `get_today_roster`, notification center reads | `authenticated` |
 
@@ -349,21 +349,52 @@ Migration `032_shift_sessions.sql` (version 36) made shifts per user. A **shift*
 working period with its own cash drawer; a **session** (`shift_sessions`) is one unbroken stretch
 of work inside it. Pause ends the running session, resume starts the next one, close ends the
 last. Code: `services/shift_service.rs` (+ `shift_service/`: `open.rs`, `pause.rs`, `close.rs`,
-`gate.rs`, `late.rs`, `state.rs`, `worker.rs`); SQL in `db/repositories/shift_repo.rs` and
-`shift_session_repo.rs`.
+`gate.rs`, `late.rs`, `state.rs`, `worker.rs`, `recovery.rs`, `recover.rs`); SQL in
+`db/repositories/shift_repo.rs` (+ `shift_repo/recovery.rs`) and `shift_session_repo.rs`.
 
 ```
-                open_shift (no OTP)                     pause_shift (no OTP)
-  no shift ───────────────────────────▶  open  ──────────────────────────────▶  paused
-     ▲        new shift row + session 1   │  ▲     running session ends 'paused'     │
-     │        late_minutes from roster    │  └────────────────────────────────────────┘
-     │                                    │         resume_shift (no OTP): new session
-     │                                    │
-     │      close_shift: OTP for the owner, none for an admin (forced when not theirs)
-     │      running session ends 'closed'; total_worked_minutes = Σ session minutes
-     └──────────────────────────────── closed ◀──── open | paused
-                                       abandoned ◀── auto_close_stale_shifts (> 12 h, no OTP)
+                 open_shift                 pause_shift / logout* / worker**
+  no shift ─────────────────────▶ ACTIVE ─────────────────────────────────────▶ PAUSED
+  (or only      new row +          │  ▲   running session ends 'paused'           │  │
+  closed rows)  session 1          │  └──── resume_shift | resume_orphaned_shift ─┘  │
+     ▲                             │        (new session, paused_at cleared)         │
+     │                             │ session ended with no pause                     │
+     │                             ▼ (crash, manual DB edit — integrity hole)        │
+     │                         ORPHANED ── resume_orphaned_shift ──▶ ACTIVE          │
+     │                             │                                                 │
+     │  close_shift | close_orphaned_shift: cash count + owner's OTP, or admin       │
+     │  close_orphaned_shift without cash: admin only, reason = notes (forced)       │
+     └────────────────────── CLOSED ◀──────────── ACTIVE | PAUSED | ORPHANED ◀───────┘
+                             ABANDONED ◀── auto_close_stale_shifts (> 12 h, no OTP)
+
+   *  logout pauses with pause_reason 'logged_out' once the user is signed in nowhere else
+   ** the 5-min worker pauses running shifts whose owner has no live sign-in: 'session_expired'
 ```
+
+**One predicate.** `shift_service::state_of` maps an open row to `active` (a running session),
+`paused` (`paused_at` set) or `orphaned` (neither). `get_current_shift` returns it as
+`ShiftContext.state`, and `open_shift` refuses any open row with `SHIFT_ALREADY_OPEN` carrying
+`data: { existing_shift_id, state, opened_at, business_date, can_resume, can_close }`
+(`AppError::WithData`, sent as `data` on both IPC and HTTP). The gate therefore never offers
+"Open a shift" to a user the server would refuse; when it somehow does (a stale client), the
+form re-reads the shift on that error instead of only showing it.
+
+**Stuck-shift incident (Dec 2026).** Reception signed out, signed back in, saw "Open a shift",
+and was refused. The server's gate and open checks were identical (`closed_at IS NULL AND
+user_id = ?`) and the database was healthy; the causes were (1) the SPA query cache was not
+scoped to the signed-in user — logout invalidated only `auth`, so the next login could render the
+previous session's cached `get_current_shift` (e.g. an admin's `null`) until the 30 s refetch —
+and the open form only toasted the refusal; (2) logout left the shift running with nobody signed
+in, so the next login (and the admin cashier fallback) saw a drawer still "active". Fix: the cache
+is cleared on login, logout and expiry (`resetSessionQueries`), logout/expiry pause the shift,
+the refusal is structured, and orphaned shifts get `ShiftRecoveryScreen`.
+
+**Recovery.** `resume_orphaned_shift(shiftId)` and `close_orphaned_shift({shiftId,
+closingCashPaise, otpCode, adminOverride, notes})` (`SHIFT_ROLES`; owner or admin; refused with
+`SHIFT_ACTIVE` for a running shift; never a second running session — `SESSION_ALREADY_RUNNING`).
+Both audit `shift.recovered` with the starting state and notify every other active admin
+(`shift_recovered`, payload `shift_id`, `action`, `previous_state`; opens `/shifts`). A cash close
+reuses `close` (OTP rules unchanged); a cashless close reuses `force_close_shift` (admin only).
 
 - **Who works in shifts.** `SHIFT_ROLES` = desk, pharmacy or finance capability (admin, reception,
   pharmacy, accountant). Doctors and lab never open one; their shell follows the newest open
@@ -398,8 +429,15 @@ last. Code: `services/shift_service.rs` (+ `shift_service/`: `open.rs`, `pause.r
   admin or the sweep closes it.
 - **Day book unchanged.** It sums payments by `payments.shift_id → business_date`; sessions are
   never read for money.
-- **UI.** `MainLayout`: a shift holder with no shift sees `OpenShiftGate`; a paused one sees
-  `PausedShiftBanner` app-wide (reads work; writes are refused by the server with the message
+- **Sign-out.** IPC `logout` and `POST /api/auth/logout` call `shift_service::pause_after_logout`
+  after revoking the token: the running session ends `paused` (note "Paused: signed out"), the
+  shift gets `pause_reason = 'logged_out'`, audit `shift.pause`. Skipped while the user still has
+  another live sign-in (a phone sign-out never pauses the desk). Failures are logged; logout
+  itself never fails. `session_expired` comes from the worker sweep (`pause_signed_out_shifts`).
+  `shift_sessions.ended_reason` keeps its CHECK list: these sessions end as `paused`.
+- **UI.** `MainLayout`: an orphaned own shift shows `ShiftRecoveryScreen` (Resume · Close with cash
+  count · admin: Close without cash); a shift holder with no shift sees `OpenShiftGate`; a paused one sees
+  `PausedShiftBanner` app-wide (says "because you signed out" for `logged_out`) (reads work; writes are refused by the server with the message
   above). `ShiftBar`: "{type} shift · worked HH:MM · Pause | Close". `/attendance` → Shifts
   (`list_shift_work`; admins all, others their own) and Reports → Shift history
   (`generate_shift_history_report`, admin).
