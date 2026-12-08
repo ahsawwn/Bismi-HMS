@@ -19,6 +19,12 @@
     <!-- Without it the plugin leaves Android's phone system alone. With it, showing a
          call twice (staff_call.dart) registers it twice and one copy rings forever. -->
     <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" tools:node="remove"/>
+    <!-- open_filex asks for media/storage reads; saved PDFs live in app-private
+         cache and open through its FileProvider, so none of these are needed. -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" tools:node="remove"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" tools:node="remove"/>
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" tools:node="remove"/>
     <!-- The LAN server is plain HTTP unless TLS is set up (docs/lan-setup.md).
          Backups are off so the session never leaves the phone. -->
     <application

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../call_staff/call_context.dart';
 import '../call_staff/call_fab.dart';
+import '../documents/documents_tab.dart';
 import 'blood_tab.dart';
 import 'notes_tab.dart';
 import 'orders_tab.dart';
@@ -16,7 +17,7 @@ import '../../shared/widgets/error_card.dart';
 import '../../shared/widgets/skeleton.dart';
 
 /// One admitted patient, nurse view: Vitals (default), Orders, Blood,
-/// Surgery (only when this stay has one), Notes, Overview.
+/// Surgery (only when this stay has one), Notes, Overview, Documents.
 class AdmissionScreen extends ConsumerWidget {
   const AdmissionScreen({super.key, required this.admissionId});
 
@@ -32,7 +33,7 @@ class AdmissionScreen extends ConsumerWidget {
         false;
     return DefaultTabController(
       key: ValueKey(surgery),
-      length: surgery ? 6 : 5,
+      length: surgery ? 7 : 6,
       child: Scaffold(
         appBar: AppBar(
           title: Text(
@@ -50,6 +51,7 @@ class AdmissionScreen extends ConsumerWidget {
               if (surgery) const Tab(text: 'Surgery'),
               const Tab(text: 'Notes'),
               const Tab(text: 'Overview'),
+              const Tab(text: 'Documents'),
             ],
           ),
         ),
@@ -65,6 +67,7 @@ class AdmissionScreen extends ConsumerWidget {
               if (surgery) SurgeryTab(admissionId),
               NotesTab(admissionId, active: active),
               OverviewTab(value),
+              DocumentsTab(value['patientId'] as int),
             ],
           ),
           AsyncValue(:final error?) => ErrorView(

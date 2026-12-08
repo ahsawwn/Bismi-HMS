@@ -27,7 +27,7 @@ use crate::services::{
         invoice_receipt as invoice_receipt_service, iv_slip, token_slip as token_slip_service,
     },
     role_service, salary_service, search_service, settings_service, shift_definition_service,
-    shift_service, staff_service, task_service, chat_service, user_service, visit_service,
+    shift_service, staff_service, task_service, chat_service, document_service, user_service, visit_service,
 };
 
 use super::error::ApiError;
@@ -418,6 +418,12 @@ pub fn call(
         "list_created_tasks" => ok(task_service::list_created_tasks(db, user)),
         "list_all_tasks" => ok(task_service::list_all_tasks(db, user, optional_struct(&args, "filter")?)),
         // Chat (membership, sender and edit/delete windows inside chat_service).
+        "save_generated_pdf" => ok(document_service::save_generated(db, user, &arg_bytes(&args, "bytes")?, &parse(&args)?)),
+        "list_patient_documents" => ok(document_service::list_patient_documents(
+            db, user, arg_i64(&args, "patientId")?, arg_optional_string(&args, "kind")?.as_deref(),
+        )),
+        "list_visit_documents" => ok(document_service::list_visit_documents(db, user, arg_i64(&args, "visitId")?)),
+        "delete_document" => ok(document_service::delete_document(db, user, arg_i64(&args, "documentId")?)),
         "list_chat_groups" => ok(chat_service::list_my_groups(db, user)),
         "list_chat_messages" => ok(chat_service::list_messages(
             db,

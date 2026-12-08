@@ -80,6 +80,10 @@ use crate::commands::chat::{
     list_chat_groups, list_chat_members, list_chat_messages, list_chat_users, mark_chat_read,
     remove_chat_member, send_chat_message,
 };
+use crate::commands::documents::{
+    delete_document, get_document_path, list_patient_documents, list_visit_documents, save_generated_pdf,
+    save_generated_pdf_file,
+};
 use crate::commands::tasks::{
     accept_task, cancel_task, complete_task, create_task, get_task, list_all_tasks,
     list_created_tasks, list_my_tasks, list_task_targets, reassign_task, start_task,
@@ -443,6 +447,12 @@ pub fn run() {
             list_created_tasks,
             list_all_tasks,
             list_chat_groups,
+            save_generated_pdf,
+            save_generated_pdf_file,
+            list_patient_documents,
+            list_visit_documents,
+            get_document_path,
+            delete_document,
             list_chat_messages,
             send_chat_message,
             edit_chat_message,

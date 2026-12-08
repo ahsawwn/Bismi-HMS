@@ -352,6 +352,40 @@ Migration 039 (v43).
   (`chatFocus` command). Missed chat while offline is not caught up — the unread badge shows it.
 - Not built (v2): attachments, typing indicators, @mentions, read receipts, calls.
 
+## Documents library
+
+All generated PDFs save to documents/patients/{id}/ and register in saved_documents. Old PDFs are
+overwritten on regeneration of the same kind+ref+date. Migration 040 (v44).
+
+- **Layout.** `documents/patients/{patient_id}/{YYYY-MM-DD}_{kind}_{ref}.pdf` beside the database
+  (`ref` = `visit-142`, `order-38`, `surgery-5`, `us-9`, `request-3`, `transfusion-4`, `patient-42`;
+  date = host local day). `saved_documents.file_path` is relative to `documents/patients/`, unique;
+  a regeneration rewrites the file and refreshes the row (`document_repo::upsert`). Never bytes in the DB.
+- **Server decides where.** Clients send only `kind` + `refTable` + `refId`
+  (`document_service::save_generated`); patient and visit come from the reference row. A walk-in visit
+  with no patient record is refused (`NO_PATIENT_RECORD`). Kinds are a fixed list (`document_service/kinds.rs`
+  ↔ `shared/lib/documents.ts`).
+- **Money kinds** (invoices, receipt, token, statement, patient summary, visit packet) are saved, listed and
+  opened only by desk/finance logins; reads use `gynec_service::access::ensure_patient_read` (doctor scope,
+  nurse ward scope). `DOCUMENT_ROLES` = desk, finance, clinical read, lab read, nursing; delete admin-only
+  (file + row, audited `document.delete`).
+- **Filing never blocks a print.** Every patient PDF opener passes a `DocumentRef` (`renderAndSavePdf`,
+  `openPdfBytes/openPdfBlob(…, doc)`, `openHostPdf(path, doc)`); `fileDocument` runs in the background and
+  only logs failures. Desktop IPC sends bytes to `save_generated_pdf` or a host path under the data folder to
+  `save_generated_pdf_file` (host only); HTTP clients POST the raw PDF to `/api/documents/save?kind=&refTable=&refId=`
+  (26 MB limit). Rust-built direct prints of print requests are filed by re-running the read-only builder.
+- **Reads.** `list_patient_documents`, `list_visit_documents`, desktop `get_document_path` (opener capability
+  allows `documents/patients/*/*.pdf`); REST `GET /api/patients/{id}/documents`, `/api/visits/{id}/documents`,
+  `/api/documents/{id}/download`, `DELETE /api/documents/{id}`.
+- **UI.** Desktop patient "Documents" tab (`features/documents/`: DataTable, kind facet, visit search, row opens)
+  and `VisitDocumentsCard`. Flutter `features/documents/`: Documents tab on the doctor's patient record and the
+  nurse admission page, and a list in the visit sheet; opens via `open_filex` from `cache/pdf/{doc_id}.pdf`
+  (re-downloaded when the size changed; offline + uncached ⇒ "Not available offline — reconnect to download").
+  The cache is cleared on logout (`clearPdfs`) — patient PDFs never outlive the session. Lab has no patient
+  page on the phone, so no Documents tab there.
+- **Backup** copies `documents/` next to the database copy as `{backup}_documents/` (`backup_service::copy_documents`).
+- Not built (v2): sharing (WhatsApp/email), OCR, finance reports (no patient) are not filed.
+
 ## Architecture
 
 ```
@@ -641,7 +675,7 @@ is in `src/features/auth/lib/roles.ts`. Never change role definitions casually.
 The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL_READ_ROLES`,
 `PRESCRIBER_ROLES`, `LAB_ROLES`, `LAB_READ_ROLES`, `PHARMACY_ROLES`, `TROLLEY_ROLES`, `SHIFT_ROLES`, `QUEUE_ROLES`, `CONSULT_ROLES`,
 `NURSING_ROLES`, `NURSING_READ_ROLES`, `NURSING_NOTE_ROLES`, `CALL_ROLES`, `BLOODBANK_ROLES`,
-`BLOOD_VISIT_READ_ROLES`, `BLOOD_REQUEST_ROLES`, `BLOOD_CANCEL_ROLES`, `TRANSFUSION_ROLES`, the `OT_*_ROLES`, the `GYNEC_*_ROLES`, `TASK_CREATE_ROLES` and `ALL_ROLES` (chat uses `ALL_ROLES` + membership checks). The per-command table is in `docs/architecture.md`.
+`BLOOD_VISIT_READ_ROLES`, `BLOOD_REQUEST_ROLES`, `BLOOD_CANCEL_ROLES`, `TRANSFUSION_ROLES`, the `OT_*_ROLES`, the `GYNEC_*_ROLES`, `TASK_CREATE_ROLES`, `DOCUMENT_ROLES` and `ALL_ROLES` (chat uses `ALL_ROLES` + membership checks). The per-command table is in `docs/architecture.md`.
 
 ## Code conventions
 
@@ -759,6 +793,7 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 | Gynec / OB (pregnancy, ANC, ultrasound, images, delivery, drug advice, US PDF) | `src-tauri/src/services/gynec_service.rs` (+ `gynec_service/`: `access.rs`, `dates.rs`, `ultrasound.rs`, `images.rs`, `delivery.rs`, `drugs.rs`, `prescription.rs`, `biometry.rs`, `print.rs`); SQL `db/repositories/gynec_repo.rs`, `ultrasound_repo.rs`; UI `src/features/gynec/`; Flutter `features/gynec/` |
 | Staff tasks (accept race, targets, notifications, expiry worker) | `src-tauri/src/services/task_service.rs` (+ `task_service/`); SQL `db/repositories/task_repo.rs` (+ `task_repo/`); UI `src/features/tasks/`; Flutter `flutter-app/lib/features/tasks/` |
 | Chat (groups, membership rule, edit/delete windows, SSE events) | `src-tauri/src/services/chat_service.rs` (+ `chat_service/`); SQL `db/repositories/chat_repo.rs` (+ `chat_repo/groups.rs`); UI `src/features/chat/`; Flutter `flutter-app/lib/features/chat/`, `features/notifications/chat_notifications.dart` |
+| Documents library (save, list, download, money filter, backup copy) | `src-tauri/src/services/document_service.rs` (+ `document_service/kinds.rs`); SQL `db/repositories/document_repo.rs`; REST `server/document_routes.rs`; SPA `shared/lib/documents.ts`, `src/features/documents/`; Flutter `flutter-app/lib/features/documents/` |
 | Flutter sign-in / server address | `flutter-app/lib/features/auth/`, `features/connect/` |
 
 ## Common pitfalls

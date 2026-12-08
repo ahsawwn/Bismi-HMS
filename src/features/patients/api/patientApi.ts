@@ -1,8 +1,7 @@
-import { openPath } from "@tauri-apps/plugin-opener";
 import { z } from "zod";
 
 import { apiCall, apiDownload } from "@/shared/lib/api";
-import { openPdfBlob } from "@/shared/lib/pdf";
+import { openHostPdf, openPdfBlob } from "@/shared/lib/pdf";
 import { getServerUrl } from "@/shared/lib/serverConfig";
 import { isTauri } from "@/shared/lib/tauri";
 import {
@@ -77,11 +76,12 @@ export function importPatients(rows: ImportPatientRow[], dryRun: boolean) {
 
 /** The desktop opens the generated file; browsers download the same sheet. */
 export async function printPatientSummary(patientId: number): Promise<void> {
+  const doc = { kind: "patient_summary", refTable: "patient", refId: patientId } as const;
   if (isTauri() && (await getServerUrl()) === null) {
     const path = await apiCall("POST", "/generate_patient_summary", { patientId }, z.string().min(1));
-    await openPath(path);
+    await openHostPdf(path, doc);
     return;
   }
   const blob = await apiDownload(`/patient-summary/${patientId}`);
-  await openPdfBlob(blob, `patient-${patientId}-summary.pdf`);
+  await openPdfBlob(blob, `patient-${patientId}-summary.pdf`, doc);
 }

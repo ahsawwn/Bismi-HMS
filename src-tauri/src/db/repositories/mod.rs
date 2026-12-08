@@ -62,3 +62,4 @@ pub mod trolley_repo;
 pub mod trolley_stock_repo;
 pub mod task_repo;
 pub mod chat_repo;
+pub mod document_repo;

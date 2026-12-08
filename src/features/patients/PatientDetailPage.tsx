@@ -10,6 +10,7 @@ import { Skeleton } from "@/shared/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import { PatientBillingTab } from "@/features/patient-billing/components/PatientBillingTab";
 import { PatientBloodTab } from "@/features/bloodbank/components/PatientBloodTab";
+import { PatientDocumentsTab } from "@/features/documents/components/PatientDocumentsTab";
 import { ObstetricTab } from "@/features/gynec/components/ObstetricTab";
 import { PregnancyBanner } from "@/features/gynec/components/PregnancyBanner";
 import { usePregnancies } from "@/features/gynec/hooks/useGynec";
@@ -29,7 +30,7 @@ export default function PatientDetailPage() {
   return <PatientDetail key={id} patientId={Number(id)} />;
 }
 
-const TABS = ["overview", "visits", "billing", "prescriptions", "labs", "iv", "blood", "obstetric", "notes"];
+const TABS = ["overview", "visits", "billing", "prescriptions", "labs", "iv", "blood", "obstetric", "documents", "notes"];
 
 function PatientDetail({ patientId }: { patientId: number }) {
   const { canViewBilling } = usePermissions();
@@ -80,6 +81,7 @@ function PatientDetail({ patientId }: { patientId: number }) {
           <TabsTrigger value="iv">IV Orders</TabsTrigger>
           <TabsTrigger value="blood">Blood</TabsTrigger>
           {hasObstetric && <TabsTrigger value="obstetric">Obstetric</TabsTrigger>}
+          <TabsTrigger value="documents">Documents</TabsTrigger>
           <TabsTrigger value="notes">Notes</TabsTrigger>
         </TabsList>
         <TabsContent value="overview">
@@ -110,6 +112,9 @@ function PatientDetail({ patientId }: { patientId: number }) {
             <ObstetricTab patientId={patientId} bloodGroup={patient.data.bloodGroup ?? null} />
           </TabsContent>
         )}
+        <TabsContent value="documents">
+          <PatientDocumentsTab patientId={patientId} />
+        </TabsContent>
         <TabsContent value="notes">
           <NotesTab patient={patient.data} />
         </TabsContent>

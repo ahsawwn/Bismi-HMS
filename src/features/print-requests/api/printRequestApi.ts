@@ -1,15 +1,16 @@
 import { save } from "@tauri-apps/plugin-dialog";
-import { openPath } from "@tauri-apps/plugin-opener";
 import { z } from "zod";
 
 import { ApiError, apiCall, apiDownload } from "@/shared/lib/api";
 import { generateLabReport } from "@/shared/lib/labReport/print";
 import { generatePrescription } from "@/shared/lib/prescription/print";
-import { openPdfBytes } from "@/shared/lib/pdf";
+import { fileDocument } from "@/shared/lib/documents";
+import { openHostPdf, openPdfBytes } from "@/shared/lib/pdf";
 import { getServerUrl } from "@/shared/lib/serverConfig";
 import { isTauri } from "@/shared/lib/tauri";
 import { idSchema } from "@/shared/schemas/primitives";
 import { downloadBlob } from "../lib/download";
+import { fileRustBuild, libraryRef } from "../lib/libraryRef";
 import {
   printRequestSchema,
   readyPrescriptionSchema,
@@ -80,12 +81,6 @@ async function templateReport(request: PrintRequest): Promise<Uint8Array | null>
   return labOrderId === null ? generatePrescription(request.visitId) : generateLabReport(labOrderId);
 }
 
-/** Desktop IPC sends bytes as a number array; undefined lets Rust build the PDF. */
-async function templateBytes(request: PrintRequest): Promise<number[] | undefined> {
-  const report = await templateReport(request);
-  return report ? Array.from(report) : undefined;
-}
-
 /**
  * Desktop opens the generated file; web/LAN clients download the same PDF from
  * the authenticated named route so a server-local path never leaves the host.
@@ -93,16 +88,18 @@ async function templateBytes(request: PrintRequest): Promise<number[] | undefine
 export async function openPrintRequest(request: PrintRequest): Promise<void> {
   const parsed = idSchema.parse(request.id);
   const report = await templateReport(request);
+  const doc = libraryRef(request);
   if (report) {
-    await openPdfBytes(report, fileName(request));
+    await openPdfBytes(report, fileName(request), doc);
     return;
   }
   if (await isDesktopPrintAvailable()) {
     const path = await apiCall("POST", "/generate_print_request_pdf", { id: parsed }, z.string().min(1));
-    await openPath(path);
+    await openHostPdf(path, doc);
     return;
   }
   const blob = await apiDownload(`/print-request/${parsed}/pdf`);
+  fileDocument(blob, doc);
   await downloadBlob(blob, `print-request-${parsed}.pdf`);
 }
 
@@ -112,14 +109,18 @@ export async function savePrintRequest(request: PrintRequest): Promise<void> {
   if (await isDesktopPrintAvailable()) {
     const path = await save({ defaultPath: fileName(request), filters: PDF_FILTERS });
     if (!path) return;
-    const bytes = await templateBytes(request);
+    const report = await templateReport(request);
+    const bytes = report ? Array.from(report) : undefined;
     await apiCall("POST", "/save_print_request_pdf", { id, path, bytes }, z.boolean());
+    if (report) fileDocument(report, libraryRef(request));
+    else fileRustBuild(id, libraryRef(request));
     return;
   }
   const report = await templateReport(request);
   const blob = report
     ? new Blob([new Uint8Array(report)], { type: "application/pdf" })
     : await apiDownload(`/print-request/${id}/pdf`);
+  fileDocument(blob, libraryRef(request));
   await downloadBlob(blob, fileName(request));
 }
 
@@ -132,8 +133,10 @@ export async function printPrintRequest(request: PrintRequest): Promise<void> {
       "Direct printing is available only in the desktop app. Use Save PDF here."
     );
   }
-  const bytes = await templateBytes(request);
-  await apiCall("POST", "/print_print_request_pdf", { id, bytes }, z.boolean());
+  const report = await templateReport(request);
+  await apiCall("POST", "/print_print_request_pdf", { id, bytes: report ? Array.from(report) : undefined }, z.boolean());
+  if (report) fileDocument(report, libraryRef(request));
+  else fileRustBuild(id, libraryRef(request));
 }
 
 export function approvePrintRequest(id: number): Promise<PrintRequest> {

@@ -19,7 +19,7 @@ import {
   DialogTitle,
 } from "@/shared/components/ui/dialog";
 import { Skeleton } from "@/shared/components/ui/skeleton";
-import { renderPdf } from "@/shared/lib/pdf";
+import { renderAndSavePdf } from "@/shared/lib/pdf";
 import { formatMoney } from "@/shared/lib/utils";
 import { generateInvoicePdf } from "../api/invoiceApi";
 import { useInvoice } from "../hooks/useInvoices";
@@ -45,7 +45,8 @@ export function InvoiceDialog({
     if (!invoice) return;
     setPrinting(true);
     try {
-      await renderPdf("invoice_a4", { visitId: invoice.id }, () =>
+      const doc = { kind: "invoice_a4", refTable: "visit", refId: invoice.id } as const;
+      await renderAndSavePdf("invoice_a4", { visitId: invoice.id }, doc, () =>
         generateInvoicePdf(invoice.id),
       );
     } catch (error) {

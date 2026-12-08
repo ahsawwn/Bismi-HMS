@@ -10,6 +10,7 @@ import { IvOrdersCard } from "@/features/iv/components/IvOrdersCard";
 import { VisitNursingCard } from "@/features/nursing/components/VisitNursingCard";
 import { VisitBloodCard } from "@/features/bloodbank/components/VisitBloodCard";
 import { VisitSurgeryCard } from "@/features/ot/components/VisitSurgeryCard";
+import { VisitDocumentsCard } from "@/features/documents/components/VisitDocumentsCard";
 import { PrintIvSlipButton } from "@/features/iv/components/PrintIvSlipButton";
 import { useVisitIvRecordings } from "@/features/iv/hooks/useIv";
 import { LabsCard } from "@/features/labs/components/LabsCard";
@@ -243,6 +244,8 @@ export default function VisitDetailPage() {
       <VisitBloodCard visitId={visitId} open={detail.status !== "cancelled"} />
 
       <VisitSurgeryCard visitId={visitId} open={detail.status === "open"} />
+
+      <VisitDocumentsCard visitId={visitId} />
 
       {canViewBilling && (
         <Card>

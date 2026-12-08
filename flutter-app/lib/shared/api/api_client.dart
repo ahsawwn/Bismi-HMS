@@ -41,6 +41,17 @@ class ApiClient {
   Future<T> post<T>(String path, [Map<String, Object?> body = const {}]) =>
       _unwrap(_dio.post<T>(path, data: body));
 
+  /// Raw bytes of a binary route (a saved PDF); errors map like [get].
+  Future<List<int>> download(String path) => _unwrap(
+    _dio.get<List<int>>(
+      path,
+      options: Options(
+        responseType: ResponseType.bytes,
+        receiveTimeout: const Duration(seconds: 90),
+      ),
+    ),
+  );
+
   /// `GET /api/events`. Ends when the server closes the stream, and throws
   /// [NetworkException] when the connection drops or goes silent (the server
   /// sends a keep-alive every 15 seconds).

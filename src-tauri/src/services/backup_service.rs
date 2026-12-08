@@ -43,6 +43,7 @@ pub fn backup(
     let connection = db::open(db_path)?;
     backup_repo::vacuum_into(&connection, &target)?;
     drop(connection);
+    let documents = copy_documents(db_path, &target)?;
 
     audit_service::record(
         db_path,
@@ -50,12 +51,41 @@ pub fn backup(
         "database",
         None,
         &format!(
-            "Backup created: {}",
+            "Backup created: {} ({documents} saved documents)",
             target.file_name().unwrap_or_default().to_string_lossy()
         ),
         actor,
     )?;
     Ok(target)
+}
+
+/// The patient document library (`documents/` beside the database) goes next
+/// to the database copy as `{backup name}_documents/`, same tree. Returns the
+/// number of files copied; no library yet copies nothing.
+fn copy_documents(db_path: &Path, target: &Path) -> Result<usize, AppError> {
+    let source = db_path.parent().unwrap_or(Path::new(".")).join("documents");
+    if !source.is_dir() {
+        return Ok(0);
+    }
+    let stem = target.file_stem().unwrap_or_default().to_string_lossy();
+    let destination = target.with_file_name(format!("{stem}_documents"));
+    copy_tree(&source, &destination)
+}
+
+fn copy_tree(from: &Path, to: &Path) -> Result<usize, AppError> {
+    std::fs::create_dir_all(to)?;
+    let mut copied = 0;
+    for entry in std::fs::read_dir(from)? {
+        let entry = entry?;
+        let path = entry.path();
+        if entry.file_type()?.is_dir() {
+            copied += copy_tree(&path, &to.join(entry.file_name()))?;
+        } else {
+            std::fs::copy(&path, to.join(entry.file_name()))?;
+            copied += 1;
+        }
+    }
+    Ok(copied)
 }
 
 /// Restores from a chosen backup. A timestamped safety backup of the current

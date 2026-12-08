@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use axum::body::{Body, Bytes};
+use axum::extract::DefaultBodyLimit;
 use axum::extract::{Path, Query, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::middleware::{from_fn, from_fn_with_state};
@@ -23,7 +24,7 @@ use crate::services::{
 
 use super::auth::{bearer, lan_only, require_auth, AuthUser, ClientIp};
 use super::dispatch;
-use super::{notification_routes, payment_routes, roster_routes, sse};
+use super::{document_routes, notification_routes, payment_routes, roster_routes, sse};
 use super::error::ApiError;
 
 #[derive(Debug, Deserialize)]
@@ -83,6 +84,14 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/roster/bulk", post(roster_routes::bulk))
         .route("/roster/me", get(roster_routes::mine))
         .route("/roster/{id}", delete(roster_routes::delete))
+        .route("/patients/{id}/documents", get(document_routes::for_patient))
+        .route("/visits/{id}/documents", get(document_routes::for_visit))
+        .route("/documents/{id}/download", get(document_routes::download))
+        .route("/documents/{id}", delete(document_routes::remove))
+        .route(
+            "/documents/save",
+            post(document_routes::save).layer(DefaultBodyLimit::max(26 * 1024 * 1024)),
+        )
         .route("/{command}", get(dispatch_handler).post(dispatch_handler))
         .layer(from_fn_with_state(state.clone(), require_auth));
 

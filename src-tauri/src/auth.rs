@@ -66,6 +66,10 @@ pub const GYNEC_WRITE_ROLES: [Capability; 1] = [Capability::Consult];
 pub const GYNEC_DRUG_ROLES: [Capability; 3] = [Capability::Consult, Capability::Prescriber, Capability::ClinicalRead];
 
 /// Creating staff tasks: doctors and the desk (admin has both).
+/// Patient document library: anyone who generates or reads patient paper.
+/// Patient scope and money kinds are checked in `document_service`.
+pub const DOCUMENT_ROLES: [Capability; 5] =
+    [Capability::Desk, Capability::Finance, Capability::ClinicalRead, Capability::LabRead, Capability::Nursing];
 pub const TASK_CREATE_ROLES: [Capability; 2] = [Capability::Consult, Capability::Desk];
 
 /// HTTP command names resolve to the same capability groups used by Tauri
@@ -247,6 +251,10 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         "list_chat_groups" | "list_chat_messages" | "send_chat_message" | "edit_chat_message"
         | "delete_chat_message" | "mark_chat_read" | "chat_unread_counts" | "list_chat_members"
         | "list_chat_users" | "create_chat_group" | "add_chat_member" | "remove_chat_member" => &ALL_ROLES,
+        // Patient document library (get_document_path and save_generated_pdf_file
+        // are desktop-host only and have no HTTP route).
+        "save_generated_pdf" | "list_patient_documents" | "list_visit_documents" => &DOCUMENT_ROLES,
+        "delete_document" => &ADMIN_ONLY,
         // The doctor's phone patient lookup (reads follow doctor_scope::read_scope).
         "lookup_patients" | "get_patient_lookup" => &CONSULT_ROLES,
         _ => return None,
@@ -310,6 +318,8 @@ mod tests {
             Some(&ADMIN_ONLY[..])
         );
         assert_eq!(capabilities_for("save_pdf_bytes"), Some(&ALL_ROLES[..]));
+        assert_eq!(capabilities_for("delete_document"), Some(&ADMIN_ONLY[..]));
+        assert_eq!(capabilities_for("get_document_path"), None);
         assert_eq!(capabilities_for("create_lab_intake"), Some(&LAB_ROLES[..]));
         assert_eq!(
             capabilities_for("get_lab_history_for_report"),

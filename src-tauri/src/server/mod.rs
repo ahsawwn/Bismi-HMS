@@ -1,6 +1,7 @@
 mod api;
 mod auth;
 mod dispatch;
+mod document_routes;
 mod error;
 mod notification_routes;
 mod payment_routes;

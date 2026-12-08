@@ -3,6 +3,7 @@ import { openPath } from "@tauri-apps/plugin-opener";
 import { z } from "zod";
 
 import { apiCall, deviceCommand } from "./api";
+import { fileDocument, type DocumentRef } from "./documents";
 import { normalizePdfInput, preparePdf, type PdfData } from "./pdfPrepare";
 import { isAndroidApp } from "./platform";
 import { getServerUrl } from "./serverConfig";
@@ -69,9 +70,17 @@ export async function previewPdfBytes(bytes: Uint8Array, name: string): Promise<
   window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-/** `previewPdfBytes` for PDFs downloaded with `apiDownload`. */
-export async function openPdfBlob(blob: Blob, name: string): Promise<void> {
-  await previewPdfBytes(new Uint8Array(await blob.arrayBuffer()), name);
+/** `previewPdfBytes` for PDFs downloaded with `apiDownload`; `doc` files it too. */
+export async function openPdfBlob(blob: Blob, name: string, doc?: DocumentRef): Promise<void> {
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  fileDocument(bytes, doc);
+  await previewPdfBytes(bytes, name);
+}
+
+/** Desktop host: opens a PDF the Rust engine wrote and files a copy. */
+export async function openHostPdf(path: string, doc?: DocumentRef): Promise<void> {
+  fileDocument(path, doc);
+  await openPath(path);
 }
 
 async function usesHttp(): Promise<boolean> {
@@ -88,6 +97,20 @@ export async function renderPdf(
   data: PdfData,
   legacy: () => Promise<string | void>,
 ): Promise<void> {
+  await renderAndSavePdf(kind, data, undefined, legacy);
+}
+
+/**
+ * `renderPdf` that also files the result in the patient's document library.
+ * A legacy opener that returns a host path is filed from that path; one that
+ * downloads bytes files them itself (`openPdfBlob(…, doc)`).
+ */
+export async function renderAndSavePdf(
+  kind: string,
+  data: PdfData,
+  doc: DocumentRef | undefined,
+  legacy: () => Promise<string | void>,
+): Promise<void> {
   const engine = await apiCall(
     "GET",
     "/get_pdf_engine",
@@ -95,7 +118,8 @@ export async function renderPdf(
     engineSchema,
   );
   if (engine === "printpdf") {
-    await legacy();
+    const path = await legacy();
+    if (path) fileDocument(path, doc);
     return;
   }
 
@@ -106,11 +130,12 @@ export async function renderPdf(
     templateSchema,
   );
   const bytes = await generatePdfBytes(JSON.parse(template.templateJson), data);
-  await openPdfBytes(bytes, `${kind}-${Date.now()}.pdf`);
+  await openPdfBytes(bytes, `${kind}-${Date.now()}.pdf`, doc);
 }
 
 /** Desktop saves on the host and opens the file; every other client gets a blob. */
-export async function openPdfBytes(bytes: Uint8Array, filename: string): Promise<void> {
+export async function openPdfBytes(bytes: Uint8Array, filename: string, doc?: DocumentRef): Promise<void> {
+  fileDocument(bytes, doc);
   if (await usesHttp()) {
     await previewPdfBytes(bytes, filename);
     return;

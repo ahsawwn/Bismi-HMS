@@ -44,3 +44,4 @@ pub mod visits;
 pub mod roster;
 pub mod tasks;
 pub mod chat;
+pub mod documents;
