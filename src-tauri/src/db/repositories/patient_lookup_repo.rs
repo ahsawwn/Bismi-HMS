@@ -1,4 +1,4 @@
-//! SQL behind the doctor's phone patient lookup.
+//! SQL behind the phone patient lookup.
 
 use rusqlite::{params, Connection, OptionalExtension};
 
@@ -34,6 +34,15 @@ pub fn consulted_patient_ids(
          GROUP BY patient_id ORDER BY MAX(id) DESC LIMIT ?2",
     )?;
     let rows = statement.query_map(params![doctor_id, limit], |row| row.get::<_, i64>(0))?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+
+/// Patients of the newest visits, any doctor (desk roles' recent list).
+pub fn recent_patient_ids(connection: &Connection, limit: i64) -> Result<Vec<i64>, AppError> {
+    let mut statement = connection.prepare(
+        "SELECT patient_id FROM visits WHERE patient_id IS NOT NULL          GROUP BY patient_id ORDER BY MAX(id) DESC LIMIT ?1",
+    )?;
+    let rows = statement.query_map(params![limit], |row| row.get::<_, i64>(0))?;
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 

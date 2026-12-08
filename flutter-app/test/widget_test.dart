@@ -157,18 +157,25 @@ void main() {
     await stop(tester, container);
   });
 
-  testWidgets('reception is told to use the desktop app', (tester) async {
+  testWidgets('pharmacy is told to use the desktop app', (tester) async {
+    signedInAs('pharmacy');
+    final container = await start(
+      tester,
+      MemorySessionStore(storedSession('pharmacy')),
+    );
+    expect(find.text('Use the desktop app'), findsOneWidget);
+    await stop(tester, container);
+  });
+
+  testWidgets('reception gets the read-only phone shell', (tester) async {
     signedInAs('reception');
     final container = await start(
       tester,
       MemorySessionStore(storedSession('reception')),
     );
-    expect(
-      find.text(
-        'This app is for doctors and lab staff. Please use the desktop app.',
-      ),
-      findsOneWidget,
-    );
+    for (final tab in ['Today', 'Patients', 'Notifications', 'Profile']) {
+      expect(find.text(tab), findsWidgets);
+    }
     await stop(tester, container);
   });
 

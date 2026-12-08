@@ -25,7 +25,7 @@ The first run shows `SetupPage`, which creates the admin account. After that, `L
 
 ## Flutter mobile app
 
-Staff phones (doctor and lab roles only) use the Flutter app in `flutter-app/`; setup is in
+Staff phones (doctor, lab, nurse, cleaner; admin and reception read-only) use the Flutter app in `flutter-app/`; setup is in
 `docs/mobile-setup.md`. Feature-first like the SPA: `lib/features/<domain>`, `lib/shared`,
 `lib/app` (router, providers). UI imports `package:material_ui/material_ui.dart`.
 
@@ -105,8 +105,8 @@ Code: `flutter-app/lib/features/notifications/`.
 
 ## Flutter lab, attendance and notification center
 
-Flutter mobile app feature-complete for doctor, lab, and staff tools. Admin/reception workflows
-remain desktop-only.
+Flutter mobile app feature-complete for doctor, lab, and staff tools. Admin/reception phones are
+read-only (see Mobile admin + reception); their write workflows remain desktop-only.
 
 - **Result entry** (`features/lab/`). A result is autosaved 1s after its field is left (hiding the
   keyboard counts) through `ResultDrafts`; failed saves stay on screen with Retry. The server
@@ -386,6 +386,50 @@ overwritten on regeneration of the same kind+ref+date. Migration 040 (v44).
 - **Backup** copies `documents/` next to the database copy as `{backup}_documents/` (`backup_service::copy_documents`).
 - Not built (v2): sharing (WhatsApp/email), OCR, finance reports (no patient) are not filed.
 
+## Mobile admin + reception
+
+Mobile admin = read-only. Mobile reception = lookup only, no write actions requiring printer. Lab ordering
+uses scrollable grouped list across all flows.
+
+- **Shells** (`shell_routes.dart` `_deskShell`): Today · Patients · Notifications · Profile, homes
+  `/admin/today` and `/reception/today`. Record page `/{role}/patient/:id` (`DeskPatientScreen`): tabs Visits,
+  Prescriptions, Labs, Invoices (`list_patient_charges`, no collect), Documents, Obstetric (`list_pregnancies`,
+  `list_ultrasounds`). No edit, register, payment, print, void, dispense, settings or user actions on the phone.
+- **Today** (`features/today/`) reads one aggregate, `get_admin_today_summary` (`DESK_ROLES`,
+  `services/today_service.rs`, SQL `today_repo.rs`): open shifts (who, how long), revenue by method (payments
+  ledger, reversals included, by the shift's business date), patients/visits/tokens, outstanding (all dates)
+  and unpaid today, alerts (lab completed today, lab pending, print pending, open tasks, low stock), last 15
+  events (payments, visits, lab completions; lab `completed_at` is local and converted to UTC). Taps open
+  read-only breakdown sheets. Admin sees Revenue/Patients/Outstanding/Waiting + alerts + activity; reception
+  sees Waiting/Unpaid/Patients/Appointments + the appointments list + "Lab tests & prices".
+- **Appointments**: `get_appointments_for_date(date?)` (`DESK_ROLES`, blank = today) = visits whose
+  consultation or prescription `follow_up_on` is the date, one row per visit, with doctor, reason (diagnosis,
+  else complaints) and `arrived` (another visit on that date). Tap opens the patient; no check-in on the phone.
+- **Patient lookup** (`lookup_patients`, `get_patient_lookup`) is `CLINICAL_READ_ROLES` now (doctor, admin,
+  reception). Desk roles' blank query lists the patients of the newest visits. `PatientLookup.openVisit` is
+  today's open visit for any reader; `otherDoctorVisit` stays doctor-only.
+- **Reception quick actions** (`desk_quick_actions.dart`): Open visit (consult sheet), Copy CNIC/phone, Call
+  patient (`url_launcher` `tel:`, manifest `<queries>` DIAL). Banner: "Registration and payments must be done
+  at the reception desk." Profile shows `DesktopOnlyCard` with a link that opens the LAN server in a browser.
+- **Reception lab price list** `/reception/lab-tests` (`LabTestsScreen`): browse with prices and build a
+  local estimate (`orderTotals`); nothing is submitted. Money on the phone only through `shared/money.dart`.
+
+## Lab ordering (grouped list)
+
+- **Desktop `/labs/order?visitId=`** (`OrderLabTestsPage`, `DESK_ROLES`, sidebar "Order Lab Tests"): patient
+  picker → the patient's open visit, or "Create walk-in lab visit" (`create_visit`, no doctor, no token) →
+  `LabTestBrowser` → chips → summary (tests subtotal, profiles subtotal, total) → "Order and collect payment"
+  (`create_lab_order`, then `BulkCollectDialog` with that visit's collectable charges) or "Order and pay later".
+  Visit detail's "Order lab tests" links desk roles here; clinical roles keep `NewLabOrderDialog`.
+- **`LabTestBrowser`** (`features/labs/components/test-browser/`): one search over three tabs — Individual
+  Tests grouped by catalog category (collapsible, [+ Add]), Profiles as cards (count, price, savings; one item,
+  chip "(profile)"), Frequently Ordered (`list_frequent_lab_tests`, `LAB_READ_ROLES`: top 20 single tests
+  ordered this calendar month, profile items and cancelled orders left out). `useTestSelection` drops single
+  tests a newly added profile covers; totals come from `order-totals.ts` (server charge rules). Used by the
+  order page, the doctor's dialog and lab intake. No schema change to `lab_tests`/`lab_profiles`.
+- **Flutter** `features/lab_catalog/`: `LabCatalogBrowser` (same tabs, `lab_catalog_logic.dart` mirrors the
+  grouping and totals) in the doctor's consult picker (no prices) and reception's price list.
+
 ## Architecture
 
 ```
@@ -663,8 +707,8 @@ is in `src/features/auth/lib/roles.ts`. Never change role definitions casually.
 
 | Role | Sees / can do | Lands on |
 | --- | --- | --- |
-| admin | Everything: settings, users, audit, backup, shift oversight + close (no OTP)/delete, all deletions/corrections; browses without a shift | `/` |
-| reception | Front desk (queue, visits, patients), open shift, close shift with an OTP, attendance board + OTP issuing, add charges, IPD admit, emergency trolley, finance reads. No deletes. | `/queue` |
+| admin | Everything: settings, users, audit, backup, shift oversight + close (no OTP)/delete, all deletions/corrections; browses without a shift. Phone: read-only Today + patients | `/` · phone `/admin/today` |
+| reception | Front desk (queue, visits, patients), open shift, close shift with an OTP, attendance board + OTP issuing, add charges, lab ordering (`/labs/order`), IPD admit, emergency trolley, finance reads. No deletes. Phone: lookup only | `/queue` · phone `/reception/today` |
 | doctor | Clinical only: doctor desk (own tokens), visits/patients read, consultations, prescriptions, lab orders, IPD read. **No money.** | `/doctor/queue` |
 | lab | Lab orders/results/refusals, test catalog, and lab-led patient intake with a billing handoff to reception. **No money.** | `/labs` |
 | pharmacy | Pharmacy items, stock movements, low-stock, emergency trolley, own shift (OTP close) | `/pharmacy` |
@@ -783,6 +827,8 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 | Flutter attendance (check-in, End Shift) | `flutter-app/lib/features/attendance/` |
 | Flutter notification center, ringer, listener | `flutter-app/lib/features/notifications/` |
 | Flutter patient lookup, call sheet | `flutter-app/lib/features/patients/`, `flutter-app/lib/features/call_staff/` |
+| Admin/reception phone Today, appointments | `services/today_service.rs`, SQL `db/repositories/today_repo.rs` (+ `/appointments.rs`); Flutter `features/today/`, `features/patients/desk_*.dart` |
+| Lab ordering screen + grouped test list | `src/features/labs/OrderLabTestsPage.tsx`, `components/order-page/`, `components/test-browser/`; Flutter `features/lab_catalog/` |
 | Flutter profile | `flutter-app/lib/features/profile/` |
 | Nursing (ward scope, vitals, notes, IV status) | `src-tauri/src/services/nursing_service.rs` (+ `nursing_service/`); SQL `db/repositories/nursing_repo.rs`, `nursing_orders_repo.rs`; desktop `src/features/nursing/` |
 | Flutter nurse flow (beds, patients, admission tabs, vitals form) | `flutter-app/lib/features/ward/` |

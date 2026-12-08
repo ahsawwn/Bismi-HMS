@@ -5,11 +5,13 @@ import '../features/chat/chat_api.dart';
 import '../features/chat/chat_list_screen.dart';
 import '../features/chat/chat_thread_screen.dart';
 import '../features/consult/consult_screen.dart';
+import '../features/lab_catalog/lab_tests_screen.dart';
 import '../features/lab/lab_completed_screen.dart';
 import '../features/lab/lab_order_screen.dart';
 import '../features/lab/lab_queue_screen.dart';
 import '../features/notifications/notification_center_api.dart';
 import '../features/notifications/notifications_screen.dart';
+import '../features/patients/desk_patient_screen.dart';
 import '../features/patients/patient_history_screen.dart';
 import '../features/patients/patients_screen.dart';
 import '../features/print_approvals/print_approvals_api.dart';
@@ -18,6 +20,7 @@ import '../features/profile/profile_screen.dart';
 import '../features/queue/doctor_queue_screen.dart';
 import '../features/tasks/task_api.dart';
 import '../features/tasks/tasks_screen.dart';
+import '../features/today/today_screen.dart';
 import '../features/ward/admission_screen.dart';
 import '../features/ward/beds_screen.dart';
 import '../features/ward/ward_api.dart';
@@ -77,6 +80,41 @@ GoRoute _profilePage(String role) => GoRoute(
   ),
 );
 
+const _patientsTab = NavDestination(
+  'Patients',
+  Icons.person_search_outlined,
+  Icons.person_search,
+);
+
+/// Admin and reception phones: read-only Today, patient lookup,
+/// notifications, profile. Everything that writes stays on the desktop.
+StatefulShellRoute _deskShell(String role) => _shell({
+  const NavDestination('Today', Icons.today_outlined, Icons.today): GoRoute(
+    path: '/$role/today',
+    builder: (_, _) => TodayScreen(role: role),
+  ),
+  _patientsTab: GoRoute(
+    path: '/$role/patients',
+    builder: (_, _) => PatientsScreen(role: role),
+  ),
+  _notifications: GoRoute(
+    path: '/$role/notifications',
+    builder: (_, _) => const NotificationsScreen(),
+  ),
+  _profile: GoRoute(
+    path: '/$role/profile',
+    builder: (_, _) => const ProfileScreen(),
+  ),
+});
+
+GoRoute _deskPatientRoute(String role) => GoRoute(
+  path: '/$role/patient/:patientId',
+  builder: (_, state) => DeskPatientScreen(
+    patientId: int.parse(state.pathParameters['patientId']!),
+    role: role,
+  ),
+);
+
 GoRoute _tasksRoute(String role) =>
     GoRoute(path: '/$role/tasks', builder: (_, _) => const TasksScreen());
 
@@ -99,11 +137,7 @@ final List<RouteBase> shellRoutes = [
       path: '/doctor/queue',
       builder: (_, _) => const DoctorQueueScreen(),
     ),
-    const NavDestination(
-      'Patients',
-      Icons.person_search_outlined,
-      Icons.person_search,
-    ): GoRoute(
+    _patientsTab: GoRoute(
       path: '/doctor/patients',
       builder: (_, _) => const PatientsScreen(),
     ),
@@ -176,6 +210,13 @@ final List<RouteBase> shellRoutes = [
       builder: (_, _) => const ProfileScreen(),
     ),
   }),
+  _deskShell('admin'),
+  _deskShell('reception'),
+  for (final role in ['admin', 'reception']) _deskPatientRoute(role),
+  GoRoute(
+    path: '/reception/lab-tests',
+    builder: (_, _) => const LabTestsScreen(),
+  ),
   for (final role in ['doctor', 'lab', 'nurse', 'cleaner'])
     _chatThreadRoute(role),
   for (final role in ['doctor', 'lab', 'nurse']) _profilePage(role),

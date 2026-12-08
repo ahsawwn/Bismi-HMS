@@ -19,7 +19,7 @@ use crate::services::{
     dashboard_service, doctor_service, expense_service, income_service, invoice_service,
     ipd_service, iv_service, lab_intake_service, lab_service, notification_center_service,
     notification_service, nursing_service, otp_service,
-    owner_service, patient_lookup_service, patient_service, patient_summary_service, patient_billing_service, payment_service, pdf_save_service, pdf_template_service, pharmacy_service, trolley_service, night_pharmacy_service as night,
+    owner_service, today_service, patient_lookup_service, patient_service, patient_summary_service, patient_billing_service, payment_service, pdf_save_service, pdf_template_service, pharmacy_service, trolley_service, night_pharmacy_service as night,
     prescription_service, print_request_service, queue_service, raast_qr, reception_service,
     report_service,
     roster_service,
@@ -163,6 +163,12 @@ pub fn call(
         }
         "get_dashboard_summary" => ok(dashboard_service::summary(db)),
         "get_owner_ops" => ok(owner_service::ops(db)),
+        "get_admin_today_summary" => ok(today_service::admin_summary(db)),
+        "get_appointments_for_date" => ok(today_service::appointments_for_date(
+            db,
+            arg_optional_string(&args, "date")?.as_deref(),
+        )),
+        "list_frequent_lab_tests" => ok(today_service::frequent_lab_tests(db)),
 
         // Doctors.
         "list_doctors" => ok(doctor_service::list(db)),

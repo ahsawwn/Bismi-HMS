@@ -220,7 +220,18 @@ pub struct PatientCard {
 #[serde(rename_all = "camelCase")]
 pub struct PatientLookup {
     pub patient: Patient,
+    /// Today's open visit, for any reader.
+    pub open_visit: Option<OpenVisitBrief>,
+    /// Only for a doctor, when that visit is with another doctor.
     pub other_doctor_visit: Option<OtherDoctorVisit>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OpenVisitBrief {
+    pub visit_id: i64,
+    pub token_label: Option<String>,
+    pub doctor_name: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]

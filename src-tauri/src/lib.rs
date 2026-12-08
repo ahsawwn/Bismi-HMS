@@ -89,6 +89,7 @@ use crate::commands::tasks::{
     list_created_tasks, list_my_tasks, list_task_targets, reassign_task, start_task,
 };
 use crate::commands::owner::get_owner_ops;
+use crate::commands::today::{get_admin_today_summary, get_appointments_for_date, list_frequent_lab_tests};
 use crate::commands::patients::{
     check_patient_identity, create_patient, generate_patient_summary, get_patient,
     get_patient_history, get_patient_open_visit, import_patients, list_patients,
@@ -252,6 +253,9 @@ pub fn run() {
             global_search,
             get_dashboard_summary,
             get_owner_ops,
+            get_admin_today_summary,
+            get_appointments_for_date,
+            list_frequent_lab_tests,
             setup_admin,
             login,
             logout,

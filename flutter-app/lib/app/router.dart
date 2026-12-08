@@ -20,6 +20,8 @@ String homeFor(AuthState auth) => switch (auth) {
   SignedIn(user: User(role: UserRole.lab)) => '/lab/queue',
   SignedIn(user: User(role: UserRole.nurse)) => '/nurse/beds',
   SignedIn(user: User(role: UserRole.cleaner)) => '/cleaner/tasks',
+  SignedIn(user: User(role: UserRole.admin)) => '/admin/today',
+  SignedIn(user: User(role: UserRole.reception)) => '/reception/today',
   SignedIn() => '/unsupported',
   SignedOut() => '/login',
   AuthLoading() => '/splash',
@@ -38,6 +40,10 @@ String? redirectFor({
   if (home == '/lab/queue' && location.startsWith('/lab/')) return null;
   if (home == '/nurse/beds' && location.startsWith('/nurse/')) return null;
   if (home == '/cleaner/tasks' && location.startsWith('/cleaner/')) return null;
+  if (home == '/admin/today' && location.startsWith('/admin/')) return null;
+  if (home == '/reception/today' && location.startsWith('/reception/')) {
+    return null;
+  }
   return home;
 }
 

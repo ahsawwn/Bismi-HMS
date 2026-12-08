@@ -15,7 +15,10 @@ const searchDebounce = Duration(milliseconds: 300);
 
 /// Search any patient by CNIC, phone or name; blank shows recent patients.
 class PatientsScreen extends ConsumerStatefulWidget {
-  const PatientsScreen({super.key});
+  const PatientsScreen({super.key, this.role = 'doctor'});
+
+  /// `doctor`, `admin` or `reception`: where a tapped patient opens.
+  final String role;
 
   @override
   ConsumerState<PatientsScreen> createState() => _PatientsScreenState();
@@ -42,7 +45,9 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
   Widget build(BuildContext context) {
     final results = ref.watch(patientSearchProvider(_query));
     return Scaffold(
-      floatingActionButton: const CallStaffFab(),
+      floatingActionButton: widget.role == 'doctor'
+          ? const CallStaffFab()
+          : null,
       body: Column(
         children: [
           Padding(
@@ -77,11 +82,17 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
               onRefresh: () =>
                   ref.refresh(patientSearchProvider(_query).future),
               empty: (_) => _query.isEmpty
-                  ? 'Patients you consult appear here.'
+                  ? (widget.role == 'doctor'
+                        ? 'Patients you consult appear here.'
+                        : 'Recently seen patients appear here.')
                   : 'No patient matches "$_query".',
               items: (cards) => [
                 for (final card in cards)
-                  PatientCardTile(card, key: ValueKey(card['patient']['id'])),
+                  PatientCardTile(
+                    card,
+                    role: widget.role,
+                    key: ValueKey(card['patient']['id']),
+                  ),
               ],
             ),
           ),
@@ -92,9 +103,10 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
 }
 
 class PatientCardTile extends StatelessWidget {
-  const PatientCardTile(this.card, {super.key});
+  const PatientCardTile(this.card, {super.key, this.role = 'doctor'});
 
   final Json card;
+  final String role;
 
   @override
   Widget build(BuildContext context) {
@@ -116,7 +128,7 @@ class PatientCardTile extends StatelessWidget {
         subtitle: Text(lines.join('\n')),
         isThreeLine: lines.length > 1,
         trailing: const Icon(Icons.chevron_right),
-        onTap: () => context.push('/doctor/patient/${patient['id']}'),
+        onTap: () => context.push('/$role/patient/${patient['id']}'),
       ),
     );
   }

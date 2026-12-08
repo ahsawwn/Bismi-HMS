@@ -104,16 +104,16 @@ void main() {
       expect(go(signedIn('cleaner'), '/login'), '/cleaner/tasks');
       expect(go(signedIn('cleaner'), '/cleaner/profile'), isNull);
       expect(go(signedIn('cleaner'), '/nurse/beds'), '/cleaner/tasks');
+      expect(go(signedIn('admin'), '/login'), '/admin/today');
+      expect(go(signedIn('admin'), '/admin/patient/4'), isNull);
+      expect(go(signedIn('admin'), '/doctor/visit/4'), '/admin/today');
+      expect(go(signedIn('reception'), '/login'), '/reception/today');
+      expect(go(signedIn('reception'), '/reception/lab-tests'), isNull);
+      expect(go(signedIn('reception'), '/admin/today'), '/reception/today');
     });
 
     test('other roles are told to use the desktop app', () {
-      for (final role in [
-        'admin',
-        'reception',
-        'pharmacy',
-        'accountant',
-        'new',
-      ]) {
+      for (final role in ['pharmacy', 'accountant', 'new']) {
         expect(go(signedIn(role), '/doctor/queue'), '/unsupported');
       }
     });
