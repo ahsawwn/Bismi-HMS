@@ -13,6 +13,8 @@ import '../features/print_approvals/print_approvals_api.dart';
 import '../features/print_approvals/print_approvals_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/queue/doctor_queue_screen.dart';
+import '../features/tasks/task_api.dart';
+import '../features/tasks/tasks_screen.dart';
 import '../features/ward/admission_screen.dart';
 import '../features/ward/beds_screen.dart';
 import '../features/ward/ward_api.dart';
@@ -26,6 +28,24 @@ final _notifications = NavDestination(
   Icons.notifications,
   badge: unreadBadgeProvider,
 );
+
+final _tasks = NavDestination(
+  'Tasks',
+  Icons.assignment_outlined,
+  Icons.assignment,
+  badge: taskBadgeProvider,
+);
+
+/// The lab shell has six tabs: a shorter label keeps them on one line.
+final _alerts = NavDestination(
+  'Alerts',
+  Icons.notifications_outlined,
+  Icons.notifications,
+  badge: unreadBadgeProvider,
+);
+
+GoRoute _tasksRoute(String role) =>
+    GoRoute(path: '/$role/tasks', builder: (_, _) => const TasksScreen());
 
 StatefulShellRoute _shell(Map<NavDestination, GoRoute> tabs) =>
     StatefulShellRoute.indexedStack(
@@ -54,6 +74,7 @@ final List<RouteBase> shellRoutes = [
       path: '/doctor/patients',
       builder: (_, _) => const PatientsScreen(),
     ),
+    _tasks: _tasksRoute('doctor'),
     _notifications: GoRoute(
       path: '/doctor/notifications',
       builder: (_, _) => const NotificationsScreen(),
@@ -83,7 +104,8 @@ final List<RouteBase> shellRoutes = [
       path: '/lab/completed',
       builder: (_, _) => const LabCompletedScreen(),
     ),
-    _notifications: GoRoute(
+    _tasks: _tasksRoute('lab'),
+    _alerts: GoRoute(
       path: '/lab/notifications',
       builder: (_, _) => const NotificationsScreen(),
     ),
@@ -95,7 +117,9 @@ final List<RouteBase> shellRoutes = [
   _shell({
     const NavDestination('Beds', Icons.bed_outlined, Icons.bed): GoRoute(
       path: '/nurse/beds',
-      builder: (_, _) => const BedsScreen(),
+      builder: (_, state) => BedsScreen(
+        focusBedId: int.tryParse(state.uri.queryParameters['focus'] ?? ''),
+      ),
     ),
     NavDestination(
       'Patients',
@@ -106,12 +130,24 @@ final List<RouteBase> shellRoutes = [
       path: '/nurse/patients',
       builder: (_, _) => const WardPatientsScreen(),
     ),
+    _tasks: _tasksRoute('nurse'),
     _notifications: GoRoute(
       path: '/nurse/notifications',
       builder: (_, _) => const NotificationsScreen(),
     ),
     _profile: GoRoute(
       path: '/nurse/profile',
+      builder: (_, _) => const ProfileScreen(),
+    ),
+  }),
+  _shell({
+    _tasks: _tasksRoute('cleaner'),
+    _notifications: GoRoute(
+      path: '/cleaner/notifications',
+      builder: (_, _) => const NotificationsScreen(),
+    ),
+    _profile: GoRoute(
+      path: '/cleaner/profile',
       builder: (_, _) => const ProfileScreen(),
     ),
   }),

@@ -13,7 +13,10 @@ import 'notification_kinds.dart';
 import 'notification_swipe.dart';
 
 export 'notification_kinds.dart';
-import 'notification_event.dart' show staffCallKind, staffCallUrgentKind;
+import '../auth/auth_controller.dart';
+import '../auth/auth_state.dart';
+import 'notification_event.dart'
+    show staffCallKind, staffCallUrgentKind, taskUrgentKind;
 
 class NotificationTile extends ConsumerWidget {
   const NotificationTile(this.row, {super.key});
@@ -41,7 +44,11 @@ class NotificationTile extends ConsumerWidget {
         ),
       );
     }
-    if (notificationRoute(row) case final route?) {
+    // Task notifications open this role's Tasks tab (/doctor/tasks, /cleaner/tasks…).
+    final auth = ref.read(authProvider);
+    if (row.kind.startsWith('task_') && auth is SignedIn) {
+      context.go('/${auth.user.role.name}/tasks');
+    } else if (notificationRoute(row) case final route?) {
       // Orders and records open above the tabs, so Back returns here; approvals is a tab.
       route.startsWith('/lab/order/') ||
               route.startsWith('/nurse/admission/') ||
@@ -55,7 +62,8 @@ class NotificationTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
-    final urgent = row.kind == staffCallUrgentKind;
+    final urgent =
+        row.kind == staffCallUrgentKind || row.kind == taskUrgentKind;
     final tile = AppCard(
       onTap: () => _open(context, ref),
       semanticLabel: row.unread ? 'Unread: ${row.title}' : row.title,

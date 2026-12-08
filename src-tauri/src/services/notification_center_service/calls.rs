@@ -57,7 +57,7 @@ pub fn call_staff(
     call.send(db_path, events, target.id)
 }
 
-/// `reception`, `lab`, `nurse` and `doctor` reach every active user of that role; `all` (the
+/// `reception`, `lab`, `nurse`, `cleaner` and `doctor` reach every active user of that role; `all` (the
 /// Emergency preset) reaches everyone. The caller is never included.
 pub fn call_role(
     db_path: &Path,
@@ -71,11 +71,12 @@ pub fn call_role(
         "reception" => Some(Role::Reception),
         "lab" => Some(Role::Lab),
         "nurse" => Some(Role::Nurse),
+        "cleaner" => Some(Role::Cleaner),
         "doctor" => Some(Role::Doctor),
         "all" => None,
         other => {
             return Err(AppError::Validation(format!(
-                "Cannot call '{other}': use reception, lab, nurse, doctor or all"
+                "Cannot call '{other}': use reception, lab, nurse, cleaner, doctor or all"
             )))
         }
     };

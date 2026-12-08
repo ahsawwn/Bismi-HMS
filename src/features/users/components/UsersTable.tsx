@@ -41,6 +41,7 @@ export function UsersTable() {
               { label: "Pharmacy", value: "pharmacy" },
               { label: "Accountant", value: "accountant" },
               { label: "Nurse", value: "nurse" },
+              { label: "Cleaner", value: "cleaner" },
             ],
           },
         ]}

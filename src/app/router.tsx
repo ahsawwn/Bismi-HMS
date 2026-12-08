@@ -38,6 +38,7 @@ const PharmacyPage = lazyWithRetry(() => import("@/features/pharmacy/PharmacyPag
 const TrolleyPage = lazyWithRetry(() => import("@/features/pharmacy/trolley/TrolleyPage"));
 const BloodBankPage = lazyWithRetry(() => import("@/features/bloodbank/BloodBankPage"));
 const OtPage = lazyWithRetry(() => import("@/features/ot/OtPage"));
+const TasksPage = lazyWithRetry(() => import("@/features/tasks/TasksPage"));
 const SurgeryDetailPage = lazyWithRetry(() => import("@/features/ot/SurgeryDetailPage"));
 const NightPharmacyPage = lazyWithRetry(() => import("@/features/pharmacy/night/NightPharmacyPage"));
 const NightCyclesPage = lazyWithRetry(() => import("@/features/pharmacy/night/NightCyclesPage"));
@@ -119,6 +120,7 @@ export const router = createBrowserRouter([
               { path: "blood-bank/:tab?", element: <BloodBankPage /> },
               { path: "ot/surgery/:id", element: <SurgeryDetailPage /> },
               { path: "ot/:tab?", element: <OtPage /> },
+              { path: "tasks", element: <TasksPage /> },
               { path: "pharmacy/trolley/activity", element: <TrolleyActivityPage /> },
               { path: "pharmacy/night", element: <NightPharmacyPage /> },
               { path: "pharmacy/night/cycles", element: <NightCyclesPage /> },

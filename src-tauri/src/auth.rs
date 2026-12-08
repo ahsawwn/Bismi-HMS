@@ -65,6 +65,9 @@ pub const GYNEC_WRITE_ROLES: [Capability; 1] = [Capability::Consult];
 /// Pregnancy drug advice: anyone who writes or reads prescriptions.
 pub const GYNEC_DRUG_ROLES: [Capability; 3] = [Capability::Consult, Capability::Prescriber, Capability::ClinicalRead];
 
+/// Creating staff tasks: doctors and the desk (admin has both).
+pub const TASK_CREATE_ROLES: [Capability; 2] = [Capability::Consult, Capability::Desk];
+
 /// HTTP command names resolve to the same capability groups used by Tauri
 /// commands. Unknown names are rejected by the dispatcher rather than opening
 /// access to everyone.
@@ -233,6 +236,12 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "reopen_ultrasound_report" | "add_ultrasound_images" | "remove_ultrasound_image" => &GYNEC_WRITE_ROLES,
         "get_admission_pregnancy" => &NURSING_ROLES,
         "check_drug_pregnancy_safety" | "check_drugs_pregnancy_safety" => &GYNEC_DRUG_ROLES,
+        // Staff tasks: anyone signed in works the tasks offered to them (eligibility,
+        // creator/admin cancel and admin reassign are checked in task_service).
+        "list_my_tasks" | "list_created_tasks" | "get_task" | "accept_task" | "start_task"
+        | "complete_task" | "cancel_task" => &ALL_ROLES,
+        "create_task" | "list_task_targets" => &TASK_CREATE_ROLES,
+        "reassign_task" | "list_all_tasks" => &ADMIN_ONLY,
         // The doctor's phone patient lookup (reads follow doctor_scope::read_scope).
         "lookup_patients" | "get_patient_lookup" => &CONSULT_ROLES,
         _ => return None,
@@ -328,6 +337,9 @@ mod tests {
         assert_eq!(capabilities_for("bulk_assign_roster"), Some(&DESK_ROLES[..]));
         assert_eq!(capabilities_for("delete_roster_entry"), Some(&ADMIN_ONLY[..]));
         assert_eq!(capabilities_for("get_my_roster"), Some(&ALL_ROLES[..]));
+        assert_eq!(capabilities_for("accept_task"), Some(&ALL_ROLES[..]));
+        assert_eq!(capabilities_for("create_task"), Some(&TASK_CREATE_ROLES[..]));
+        assert_eq!(capabilities_for("reassign_task"), Some(&ADMIN_ONLY[..]));
         assert_eq!(capabilities_for("drop_database"), None);
     }
 

@@ -23,12 +23,13 @@ use crate::errors::AppError;
 // 032_shift_sessions.sql as version 36, 033_print_documents.sql as version 37
 // 034_nursing.sql as version 38, 035_blood_bank.sql as version 39 and 036_ot.sql
 // as version 40 (rebuilds visit_charges for the surgery categories) and
-// 037_gynec.sql as version 41.
+// 037_gynec.sql as version 41, 038_staff_tasks.sql as version 42 (rebuilds roles
+// for the cleaner profile).
 // The duplicate 005 label is intentional
 // and documented here. Versions 17 and 18 rebuild parent tables, so the runner
 // briefly sets foreign_keys=OFF outside its transaction and verifies the schema
 // afterwards.
-const MIGRATIONS: [&str; 41] = [
+const MIGRATIONS: [&str; 42] = [
     include_str!("migrations/001_init.sql"),
     include_str!("migrations/002_visits_shifts.sql"),
     include_str!("migrations/003_users.sql"),
@@ -70,6 +71,7 @@ const MIGRATIONS: [&str; 41] = [
     include_str!("migrations/035_blood_bank.sql"),
     include_str!("migrations/036_ot.sql"),
     include_str!("migrations/037_gynec.sql"),
+    include_str!("migrations/038_staff_tasks.sql"),
 ];
 const CURRENT_VERSION: u32 = MIGRATIONS.len() as u32;
 

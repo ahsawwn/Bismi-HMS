@@ -11,6 +11,7 @@ enum UserRole {
   pharmacy,
   accountant,
   nurse,
+  cleaner,
   unknown,
 }
 

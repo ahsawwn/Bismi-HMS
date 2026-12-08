@@ -8,7 +8,7 @@ use test_support::test_db_path;
 fn seeded_roles_have_safe_capability_ceilings() {
     let path = test_db_path("seed");
     let roles = list(&path).expect("list");
-    assert_eq!(roles.len(), 7);
+    assert_eq!(roles.len(), 8);
     let admin = roles
         .iter()
         .find(|role| role.code == "admin")

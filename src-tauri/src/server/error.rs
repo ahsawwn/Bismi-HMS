@@ -55,7 +55,7 @@ impl From<AppError> for ApiError {
                 StatusCode::UNAUTHORIZED
             }
             "FORBIDDEN" | "ACCOUNT_INACTIVE" | "LAN_ONLY" | "OTP_SELF_ISSUE" | "NO_WARD_ASSIGNED"
-            | "GYNEC_SPECIALTY_REQUIRED" => {
+            | "GYNEC_SPECIALTY_REQUIRED" | "TASK_NOT_YOURS" => {
                 StatusCode::FORBIDDEN
             }
             "NOT_FOUND" => StatusCode::NOT_FOUND,
@@ -102,7 +102,9 @@ impl From<AppError> for ApiError {
             | "PREGNANCY_NOT_ACTIVE"
             | "ULTRASOUND_SIGNED"
             | "ULTRASOUND_NOT_SIGNED"
-            | "TOO_MANY_IMAGES" => StatusCode::CONFLICT,
+            | "TOO_MANY_IMAGES"
+            | "TASK_ALREADY_TAKEN"
+            | "TASK_NOT_ACTIVE" => StatusCode::CONFLICT,
             "VALIDATION_ERROR"
             | "INVALID_ARGUMENT"
             | "SHIFT_CLOSED"

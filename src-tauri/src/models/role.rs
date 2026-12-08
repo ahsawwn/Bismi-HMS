@@ -12,10 +12,12 @@ pub enum RoleProfile {
     Pharmacy,
     Accountant,
     Nurse,
+    /// Phone-only: staff tasks, notifications, attendance. No clinical data, no money.
+    Cleaner,
 }
 
 impl RoleProfile {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Admin,
         Self::Reception,
         Self::Doctor,
@@ -23,6 +25,7 @@ impl RoleProfile {
         Self::Pharmacy,
         Self::Accountant,
         Self::Nurse,
+        Self::Cleaner,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -34,6 +37,7 @@ impl RoleProfile {
             Self::Pharmacy => "pharmacy",
             Self::Accountant => "accountant",
             Self::Nurse => "nurse",
+            Self::Cleaner => "cleaner",
         }
     }
 
@@ -46,6 +50,7 @@ impl RoleProfile {
             Self::Pharmacy => "Pharmacy",
             Self::Accountant => "Accounts",
             Self::Nurse => "Nursing (ward)",
+            Self::Cleaner => "Cleaning / housekeeping",
         }
     }
 
@@ -159,6 +164,8 @@ impl Capability {
             RoleProfile::Accountant => &[Self::Authenticated, Self::Finance],
             // Ward nurses: no money, no desk, no clinical-wide reads.
             RoleProfile::Nurse => &[Self::Authenticated, Self::Nursing],
+            // Cleaners: tasks and their own notifications only.
+            RoleProfile::Cleaner => &[Self::Authenticated],
         }
     }
 

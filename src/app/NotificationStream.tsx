@@ -6,6 +6,7 @@ import { labKeys } from "@/features/labs/hooks/useLabs";
 import { hasTarget } from "@/features/notifications/lib/notificationTarget";
 import { openNotification } from "@/features/notifications/lib/openNotification";
 import { printRequestKeys } from "@/features/print-requests/hooks/usePrintRequests";
+import { taskKeys } from "@/features/tasks/hooks/useTasks";
 import { useNotificationStream } from "@/shared/hooks/useNotificationStream";
 import { queryClient } from "@/shared/lib/queryClient";
 import { router } from "./router";
@@ -14,6 +15,7 @@ import { router } from "./router";
 function staleKeys(kind: string): readonly (readonly string[])[] {
   if (kind.startsWith("lab_")) return [labKeys.all, printRequestKeys.all];
   if (kind.startsWith("print_request_")) return [printRequestKeys.all];
+  if (kind.startsWith("task_")) return [taskKeys.all];
   return [];
 }
 

@@ -75,6 +75,10 @@ use crate::commands::nursing::{
     list_admission_notes, list_nurse_wards, list_vitals, list_ward_admissions, list_ward_beds,
     record_vitals, update_iv_status,
 };
+use crate::commands::tasks::{
+    accept_task, cancel_task, complete_task, create_task, get_task, list_all_tasks,
+    list_created_tasks, list_my_tasks, list_task_targets, reassign_task, start_task,
+};
 use crate::commands::owner::get_owner_ops;
 use crate::commands::patients::{
     check_patient_identity, create_patient, generate_patient_summary, get_patient,
@@ -193,6 +197,11 @@ pub fn run() {
             // Marks expired blood units hourly, LAN server or not.
             tauri::async_runtime::spawn(services::bloodbank_service::worker::run(
                 state.db_path.clone(),
+            ));
+            // Expires overdue staff tasks every minute, LAN server or not.
+            tauri::async_runtime::spawn(services::task_service::worker::run(
+                state.db_path.clone(),
+                state.events.clone(),
             ));
             app.manage(state);
             Ok(())
@@ -417,6 +426,17 @@ pub fn run() {
             list_active_iv_orders,
             get_admission_orders,
             update_iv_status,
+            create_task,
+            list_task_targets,
+            accept_task,
+            start_task,
+            complete_task,
+            cancel_task,
+            reassign_task,
+            get_task,
+            list_my_tasks,
+            list_created_tasks,
+            list_all_tasks,
             list_admission_notes,
             add_admission_note,
             get_gynec_context,

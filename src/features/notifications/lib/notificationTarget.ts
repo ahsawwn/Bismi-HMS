@@ -17,6 +17,10 @@ const PAGES: Record<string, string> = {
   blood_request: "/blood-bank/requests",
   transfusion_reaction: "/blood-bank/reactions",
   surgery_completed: "/ot",
+  task_broadcast: "/tasks",
+  task_urgent: "/tasks",
+  task_taken: "/tasks",
+  task_update: "/tasks",
 };
 
 /** Kinds that open the visit itself, where the Labs card shows the results. */

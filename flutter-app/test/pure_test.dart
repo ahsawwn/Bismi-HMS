@@ -100,6 +100,10 @@ void main() {
       expect(go(signedIn('nurse'), '/login'), '/nurse/beds');
       expect(go(signedIn('nurse'), '/nurse/admission/3'), isNull);
       expect(go(signedIn('nurse'), '/doctor/patients'), '/nurse/beds');
+      expect(go(signedIn('nurse'), '/nurse/tasks'), isNull);
+      expect(go(signedIn('cleaner'), '/login'), '/cleaner/tasks');
+      expect(go(signedIn('cleaner'), '/cleaner/profile'), isNull);
+      expect(go(signedIn('cleaner'), '/nurse/beds'), '/cleaner/tasks');
     });
 
     test('other roles are told to use the desktop app', () {

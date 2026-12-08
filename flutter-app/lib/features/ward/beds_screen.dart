@@ -6,6 +6,7 @@ import '../../shared/theme/app_theme.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../consult/consult_draft.dart';
+import '../tasks/task_api.dart';
 import 'vitals_badge.dart';
 import 'ward_api.dart';
 import 'ward_picker.dart';
@@ -14,7 +15,10 @@ import '../../shared/widgets/skeleton.dart';
 
 /// The ward's beds as a grid: empty, occupied (tap → patient) or maintenance.
 class BedsScreen extends ConsumerWidget {
-  const BedsScreen({super.key});
+  const BedsScreen({super.key, this.focusBedId});
+
+  /// From a bed-linked task: this bed is outlined and scrolled into view.
+  final int? focusBedId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -30,6 +34,7 @@ class BedsScreen extends ConsumerWidget {
     return Column(
       children: [
         const WardPicker(),
+        const _OpenTasksCard(),
         Expanded(
           child: RefreshIndicator(
             onRefresh: () => ref.refresh(wardBedsProvider(wardId).future),
@@ -42,20 +47,9 @@ class BedsScreen extends ConsumerWidget {
                   ),
                 ],
               ),
-              AsyncValue(:final value?) => LayoutBuilder(
-                builder: (context, box) => GridView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  // Two columns on a phone, three on a tablet.
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: box.maxWidth >= 600 ? 3 : 2,
-                    mainAxisExtent: 128,
-                    crossAxisSpacing: 12,
-                    mainAxisSpacing: 12,
-                  ),
-                  itemCount: value.length,
-                  itemBuilder: (_, index) => _BedCard(value[index]),
-                ),
+              AsyncValue(:final value?) => _BedGrid(
+                value,
+                focusBedId: focusBedId,
               ),
               AsyncValue(:final error?) => ErrorView(
                 error,
@@ -70,10 +64,72 @@ class BedsScreen extends ConsumerWidget {
   }
 }
 
+/// Two columns on a phone, three on a tablet; jumps to [focusBedId] once.
+class _BedGrid extends StatefulWidget {
+  const _BedGrid(this.beds, {this.focusBedId});
+
+  final List<Json> beds;
+  final int? focusBedId;
+
+  @override
+  State<_BedGrid> createState() => _BedGridState();
+}
+
+class _BedGridState extends State<_BedGrid> {
+  static const _extent = 128.0;
+  static const _gap = 12.0;
+  final _scroll = ScrollController();
+  int? _jumpedTo;
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _focus(int columns) {
+    final focus = widget.focusBedId;
+    if (focus == null || _jumpedTo == focus) return;
+    final index = widget.beds.indexWhere((bed) => bed['bedId'] == focus);
+    if (index < 0) return;
+    _jumpedTo = focus;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_scroll.hasClients) return;
+      final offset = (index ~/ columns) * (_extent + _gap);
+      _scroll.jumpTo(offset.clamp(0, _scroll.position.maxScrollExtent));
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) {
+      final columns = box.maxWidth >= 600 ? 3 : 2;
+      _focus(columns);
+      return GridView.builder(
+        controller: _scroll,
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+        physics: const AlwaysScrollableScrollPhysics(),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: columns,
+          mainAxisExtent: _extent,
+          crossAxisSpacing: _gap,
+          mainAxisSpacing: _gap,
+        ),
+        itemCount: widget.beds.length,
+        itemBuilder: (_, index) {
+          final bed = widget.beds[index];
+          return _BedCard(bed, focused: bed['bedId'] == widget.focusBedId);
+        },
+      );
+    },
+  );
+}
+
 class _BedCard extends StatelessWidget {
-  const _BedCard(this.bed);
+  const _BedCard(this.bed, {this.focused = false});
 
   final Json bed;
+  final bool focused;
 
   @override
   Widget build(BuildContext context) {
@@ -83,7 +139,9 @@ class _BedCard extends StatelessWidget {
     final occupied = admissionId != null;
     final maintenance = !occupied && status == 'maintenance';
     // The border says the state at a glance: teal occupied, amber out of use.
-    final edge = occupied
+    final edge = focused
+        ? scheme.primary
+        : occupied
         ? scheme.primary
         : maintenance
         ? StatusTone.warning
@@ -91,7 +149,7 @@ class _BedCard extends StatelessWidget {
     final muted = scheme.onSurfaceVariant;
     return AppCard(
       borderColor: edge,
-      borderWidth: edge == null ? 1 : 1.5,
+      borderWidth: focused ? 3 : (edge == null ? 1 : 1.5),
       color: occupied ? null : scheme.surface,
       onTap: occupied
           ? () => context.push('/nurse/admission/$admissionId')
@@ -138,6 +196,37 @@ class _BedCard extends StatelessWidget {
               style: AppText.rowSubtitle.copyWith(color: muted),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// "Open tasks (2)" above the beds while tasks wait for this nurse.
+class _OpenTasksCard extends ConsumerWidget {
+  const _OpenTasksCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final open = ref.watch(myTasksProvider).value?.open.length ?? 0;
+    if (open == 0) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: AppCard(
+        borderColor: scheme.primary,
+        onTap: () => context.go('/nurse/tasks'),
+        semanticLabel: 'Open tasks ($open)',
+        padding: const EdgeInsets.all(AppSpace.md),
+        child: Row(
+          spacing: AppSpace.sm,
+          children: [
+            Icon(Icons.assignment_outlined, color: scheme.primary),
+            Expanded(
+              child: Text('Open tasks ($open)', style: AppText.rowTitle),
+            ),
+            Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
+          ],
+        ),
       ),
     );
   }
