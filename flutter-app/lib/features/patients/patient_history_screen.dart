@@ -12,9 +12,16 @@ import '../../shared/widgets/skeleton.dart';
 
 /// One patient's record for a doctor. Read-only: nothing here edits.
 class PatientHistoryScreen extends ConsumerWidget {
-  const PatientHistoryScreen({super.key, required this.patientId});
+  const PatientHistoryScreen({
+    super.key,
+    required this.patientId,
+    this.initialTab,
+  });
 
   final int patientId;
+
+  /// `labs` opens on the Labs tab (a lab-results notification); else Visits.
+  final String? initialTab;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -24,6 +31,7 @@ class PatientHistoryScreen extends ConsumerWidget {
     final name = patient?['name'] as String?;
     return DefaultTabController(
       length: 4,
+      initialIndex: initialTab == 'labs' ? 2 : 0,
       child: Scaffold(
         appBar: AppBar(
           title: Text(name ?? 'Patient'),

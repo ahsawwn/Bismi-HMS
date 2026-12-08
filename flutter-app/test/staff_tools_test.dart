@@ -363,5 +363,14 @@ void main() {
     expect(route('print_request_pending'), '/lab/print-approvals');
     expect(route('lab_order_new'), isNull);
     expect(route('staff_call', {'lab_order_id': 7}), isNull);
+    expect(
+      route('lab_result_ready_for_doctor', {
+        'visit_id': 3,
+        'lab_order_id': 7,
+        'patient_id': 12,
+      }),
+      '/doctor/patient/12?tab=labs',
+    );
+    expect(route('lab_result_ready_for_doctor', {'visit_id': 3}), isNull);
   });
 }

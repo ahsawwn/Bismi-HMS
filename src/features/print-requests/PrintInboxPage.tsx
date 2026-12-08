@@ -7,6 +7,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { Highlight } from "./components/Highlight";
 import { LabReportsSection } from "./components/LabReportsSection";
+import { PrescriptionsReadySection } from "./components/PrescriptionsReadySection";
 import { PrintInboxRow } from "./components/PrintInboxRow";
 import {
   useDesktopPrintAvailable,
@@ -32,7 +33,7 @@ export default function PrintInboxPage() {
     <PageContainer max="wide">
       <PageHeader
         title="Ready to Print"
-        description="Finished lab reports to request, and documents clinical staff released for printing."
+        description="Finished prescriptions and lab reports, and documents clinical staff released for printing."
         action={
           <Button size="sm" variant="outline" onClick={() => inbox.refetch()} disabled={inbox.isFetching}>
             <RotateCw /> Refresh
@@ -40,6 +41,7 @@ export default function PrintInboxPage() {
         }
       />
 
+      <PrescriptionsReadySection highlightVisitId={highlight} />
       <LabReportsSection inbox={inbox.data ?? []} highlightVisitId={highlight} />
 
       {inbox.isPending ? (

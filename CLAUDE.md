@@ -657,7 +657,8 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 | EventSource hook | `src/shared/hooks/useNotificationStream.ts` (mounted once in `app/providers.tsx`) |
 | Duty rosters (CRUD, bulk assign, week/my/today reads, roster notifications) | `src-tauri/src/services/roster_service.rs` (+ `roster_service/notify.rs`); UI `src/features/roster/` (`/roster`, `/my-roster`) |
 | Shift-reminder task (every 15 min, shifts starting in 20–35 min, `duty_rosters.reminder_sent_at`) | `notification_worker::run_shift_reminders` → `roster_service::send_shift_reminders` |
-| Lab notifications (new order, report ready) | `lab_service.rs`: `create_order_for` and `notifying_when_ready` around the status transition; wording, recipients and once-per-order check in `services/lab_notifications.rs` |
+| Lab notifications (new order, report ready, doctor results ready) | `lab_service.rs`: `create_order_for` and `notifying_when_ready` around the status transition; wording, recipients and once-per-order check in `services/lab_notifications.rs` (+ `lab_notifications/doctor.rs`) |
+| Ready to Print prescriptions section | `services/print_request_service/ready.rs`, SQL `db/repositories/print_ready_repo.rs`; UI `print-requests/components/PrescriptionsReadySection.tsx` |
 | Print request notifications (pending, approved, rejected) | `print_request_service.rs` → `services/lab_notifications.rs`; SPA `print-requests/components/LabReportPrintDialog.tsx` |
 | Notification → page, nav badges | `features/notifications/lib/notificationTarget.ts`, `app/layouts/useNavBadges.ts`; Flutter `notification_tile.dart` → `notificationRoute` |
 | De-duplicating enqueue (`payload.mergeKey`, 10-min window) | `notification_worker::enqueue_or_merge` |
@@ -808,6 +809,20 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 29. **Pregnancy-unsafe drug warnings are advisory, not blocking — doctors can override, but the
     prescription PDF prints the warning.** Never make `check_drug*` refuse a prescription, and keep
     `drugs.rs` the only place a category becomes a severity.
+
+30. **Ready to Print derives prescriptions; visits with no labs count as "all labs done".**
+    `list_ready_prescriptions` (`print_ready_repo`, last 3 business days) lists visits with a
+    prescription, a finished consult (consultation `completed_at`, token `done` or visit
+    `completed`), no lab order still `ordered`/`in_progress`, and no live prescription print
+    request. Never require a lab order to exist. Reception's "Print Prescription" is a plain
+    `request_print` (no approval), which takes the visit off the list. The doctor's "Send Rx"
+    still releases one at once, labs pending or not.
+
+31. **Report ready also tells the visit's doctor** (`lab_notifications/doctor.rs`, kind
+    `lab_result_ready_for_doctor`, payload `visit_id`, `lab_order_id`, `patient_id`): logins whose
+    `users.doctor_id` is the visit's doctor, once per order, never the actor. Lab orders have no
+    `requested_by`; the visit's doctor is the orderer. Desktop opens `/visits/{id}` (Labs card),
+    Flutter `/doctor/patient/{id}?tab=labs`.
 
 ## Known limitations
 

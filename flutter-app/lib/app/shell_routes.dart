@@ -130,6 +130,7 @@ final List<RouteBase> shellRoutes = [
     path: '/doctor/patient/:patientId',
     builder: (_, state) => PatientHistoryScreen(
       patientId: int.parse(state.pathParameters['patientId']!),
+      initialTab: state.uri.queryParameters['tab'],
     ),
   ),
   GoRoute(

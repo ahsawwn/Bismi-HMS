@@ -11,6 +11,10 @@ use crate::models::user::{Role, SessionUser};
 use crate::services::events::EventBus;
 use crate::services::{audit_service, doctor_scope, lab_notifications};
 
+mod ready;
+
+pub use ready::list_ready_prescriptions;
+
 const ENTITY: &str = "print_request";
 
 fn needs_approval(kind: &str) -> bool {

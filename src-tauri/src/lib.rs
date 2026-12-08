@@ -113,7 +113,7 @@ use crate::commands::prescriptions::{
 };
 use crate::commands::print_requests::{
     approve_print_request, generate_print_request_pdf, list_pending_print_requests,
-    list_print_inbox, mark_printed, poll_print_request, print_print_request_pdf,
+    list_print_inbox, list_ready_prescriptions, mark_printed, poll_print_request, print_print_request_pdf,
     reject_print_request, request_print, save_print_request_pdf,
 };
 use crate::commands::printing::{
@@ -353,6 +353,7 @@ pub fn run() {
             poll_print_request,
             mark_printed,
             list_print_inbox,
+            list_ready_prescriptions,
             generate_print_request_pdf,
             save_print_request_pdf,
             print_print_request_pdf,

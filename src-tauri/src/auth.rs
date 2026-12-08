@@ -142,7 +142,8 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
             &LAB_ROLES
         }
         "request_print" => &PRINT_REQUEST_ROLES,
-        "poll_print_request" | "mark_printed" | "list_print_inbox" | "generate_print_request_pdf"
+        "poll_print_request" | "mark_printed" | "list_print_inbox" | "list_ready_prescriptions"
+        | "generate_print_request_pdf"
         // These two are desktop-only Tauri commands. They have no HTTP dispatcher
         // arm, so a LAN phone can download a PDF but cannot drive the host printer.
         | "save_print_request_pdf" | "print_print_request_pdf" => &DESK_ROLES,

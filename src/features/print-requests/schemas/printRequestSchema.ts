@@ -27,6 +27,16 @@ export const printRequestSchema = z.object({
   tokenLabel: z.string().nullable(),
 });
 
+/** A finished consult whose prescription nobody has sent to the inbox yet. */
+export const readyPrescriptionSchema = z.object({
+  visitId: z.number().int().positive(),
+  patientName: z.string(),
+  patientCnic: z.string().nullable(),
+  doctorName: z.string().nullable(),
+  tokenLabel: z.string().nullable(),
+  prescribedAt: z.string(),
+});
+
 export const requestPrintSchema = z.object({
   visitId: z.number().int().positive(),
   labOrderId: z.number().int().positive().nullable().optional(),
@@ -39,6 +49,7 @@ export const rejectPrintRequestSchema = z.object({
 
 export type PrintKind = z.infer<typeof printKindSchema>;
 export type PrintRequest = z.infer<typeof printRequestSchema>;
+export type ReadyPrescription = z.infer<typeof readyPrescriptionSchema>;
 export type RequestPrintInput = z.infer<typeof requestPrintSchema>;
 export type RejectPrintRequestInput = z.infer<typeof rejectPrintRequestSchema>;
 

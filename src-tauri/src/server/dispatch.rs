@@ -352,6 +352,7 @@ pub fn call(
             user,
         )),
         "list_print_inbox" => ok(print_request_service::list_inbox(db)),
+        "list_ready_prescriptions" => ok(print_request_service::list_ready_prescriptions(db)),
         "generate_print_request_pdf" => {
             ok(report_service::print_request_pdf(db, arg_i64(&args, "id")?)
                 .map(|path| path.to_string_lossy().into_owned()))
@@ -1445,6 +1446,7 @@ mod tests {
             (Role::Reception, "approve_print_request"),
             (Role::Doctor, "reject_print_request"),
             (Role::Doctor, "list_print_inbox"),
+            (Role::Doctor, "list_ready_prescriptions"),
             (Role::Lab, "mark_printed"),
             (Role::Doctor, "generate_print_request_pdf"),
         ] {

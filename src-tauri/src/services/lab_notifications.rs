@@ -1,9 +1,10 @@
 //! Wording and recipients for the lab hand-offs: new order → lab, report ready
-//! → reception, print request → lab, decision → whoever asked. Called by
+//! → reception and the visit's doctor, print request → lab, decision → whoever asked. Called by
 //! `lab_service` and `print_request_service` right after their commit. A failure
 //! here is logged, never returned: the clinical write already succeeded, and an
 //! error would make the client repeat it.
 
+mod doctor;
 mod print;
 mod send;
 
@@ -18,6 +19,9 @@ use crate::models::user::{Role, SessionUser, User};
 
 use super::events::EventBus;
 
+pub use doctor::results_ready_for_doctor;
+#[cfg(test)]
+use doctor::RESULTS_FOR_DOCTOR;
 pub use print::{print_requested, print_resolved, report_printed};
 pub use send::log;
 use send::{clear, send, token_or_visit, Notice};
