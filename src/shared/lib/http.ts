@@ -37,7 +37,7 @@ function withQuery(path: string, body: unknown): string {
 }
 
 /** Web transport: fetch with the persisted bearer token. */
-async function requestError(response: Response): Promise<CommandError> {
+export async function requestError(response: Response): Promise<CommandError> {
   const text = await response.text();
   let payload: unknown = null;
   if (text) {
@@ -50,13 +50,13 @@ async function requestError(response: Response): Promise<CommandError> {
   return errorFrom(payload, response.status);
 }
 
-const NO_SERVER: CommandError = {
+export const NO_SERVER: CommandError = {
   code: "SERVER_NOT_CONFIGURED",
   message: "No hospital server is set. Enter the server address first.",
 };
 
 /** "" means same-origin (browser served by Axum); null means unusable. */
-async function resolveOrigin(): Promise<string | null> {
+export async function resolveOrigin(): Promise<string | null> {
   const url = await getServerUrl();
   if (url) return url;
   return requiresServerUrl() ? null : "";

@@ -10,7 +10,8 @@
       "identifier": "opener:allow-open-path",
       "allow": [
         { "path": "$DATA/bismi-complex-hospital/prints/*.pdf" },
-        { "path": "$DATA/bismi-complex-hospital/reports/*.pdf" }
+        { "path": "$DATA/bismi-complex-hospital/reports/*.pdf" },
+        { "path": "$DATA/bismi-complex-hospital/documents/patients/*/*.pdf" }
       ]
     },
     "dialog:default",

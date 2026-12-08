@@ -1,8 +1,7 @@
-import { openPath } from "@tauri-apps/plugin-opener";
 import { z } from "zod";
 
 import { apiCall, apiDownload } from "@/shared/lib/api";
-import { openPdfBlob, openPdfBytes } from "@/shared/lib/pdf";
+import { openHostPdf, openPdfBlob, openPdfBytes } from "@/shared/lib/pdf";
 import { getServerUrl } from "@/shared/lib/serverConfig";
 import { generateStatement } from "@/shared/lib/statement/print";
 import { isTauri } from "@/shared/lib/tauri";
@@ -41,18 +40,19 @@ export function collectBulkPayments(input: BulkCollectInput) {
  * browsers download the same statement.
  */
 export async function printPatientStatement(patientId: number, fromDate: string, toDate: string) {
+  const doc = { kind: "patient_statement", refTable: "patient", refId: patientId } as const;
   const bytes = await generateStatement(patientId, fromDate, toDate);
   if (bytes) {
-    await openPdfBytes(bytes, `patient-${patientId}-statement.pdf`);
+    await openPdfBytes(bytes, `patient-${patientId}-statement.pdf`, doc);
     return;
   }
   if (isTauri() && (await getServerUrl()) === null) {
     const input = { patientId, fromDate, toDate };
     const path = await apiCall("POST", "/generate_patient_statement_pdf", { input }, z.string().min(1));
-    await openPath(path);
+    await openHostPdf(path, doc);
     return;
   }
   const query = new URLSearchParams({ from: fromDate, to: toDate });
   const blob = await apiDownload(`/patient-statement/${patientId}?${query.toString()}`);
-  await openPdfBlob(blob, `patient-${patientId}-statement.pdf`);
+  await openPdfBlob(blob, `patient-${patientId}-statement.pdf`, doc);
 }

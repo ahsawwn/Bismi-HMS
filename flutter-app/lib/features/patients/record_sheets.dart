@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../shared/api/api_exception.dart';
 import '../../shared/time.dart';
 import '../consult/consult_draft.dart';
+import '../documents/visit_documents.dart';
 import 'patients_api.dart';
 
 String dayOf(Object? stamp) {
@@ -12,8 +13,8 @@ String dayOf(Object? stamp) {
   return at == null ? stamp : isoDate(at);
 }
 
-/// Read-only detail of one record. Nothing on the phone edits a past visit,
-/// and no report is downloaded: results are shown here instead of a PDF.
+/// Read-only detail of one record. Nothing on the phone edits a past visit.
+/// Results are shown here; the visit sheet also lists the PDFs filed for it.
 Future<void> _sheet(BuildContext context, String title, Widget body) =>
     showModalBottomSheet<void>(
       context: context,
@@ -42,7 +43,13 @@ Future<void> showConsultSheet(BuildContext context, Json visit) => _sheet(
     visit['businessDate'] ?? dayOf(visit['createdAt']),
     ?blankToNull(visit['doctorName']),
   ].join(' · '),
-  _Consultation(visit['id'] as int),
+  Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _Consultation(visit['id'] as int),
+      VisitDocuments(visit['id'] as int),
+    ],
+  ),
 );
 
 Future<void> showPrescriptionSheet(BuildContext context, Json rx) => _sheet(

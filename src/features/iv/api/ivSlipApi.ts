@@ -1,9 +1,8 @@
-import { openPath } from "@tauri-apps/plugin-opener";
 import { z } from "zod";
 
 import { withPrintFallback } from "@/features/reception/api/printFallback";
 import { apiCall, apiDownload } from "@/shared/lib/api";
-import { openPdfBlob, renderPdf } from "@/shared/lib/pdf";
+import { openHostPdf, openPdfBlob, renderAndSavePdf } from "@/shared/lib/pdf";
 import { getServerUrl } from "@/shared/lib/serverConfig";
 import { isTauri } from "@/shared/lib/tauri";
 import { idSchema } from "@/shared/schemas/primitives";
@@ -24,12 +23,13 @@ async function isDesktopHost(): Promise<boolean> {
 export async function openIvSlip(visitId: number): Promise<void> {
   const id = idSchema.parse(visitId);
   const slip = await getIvSlipData(id);
-  await renderPdf("iv_order_80mm", ivSlipInput(slip), async () => {
+  const doc = { kind: "iv_slip", refTable: "visit", refId: id } as const;
+  await renderAndSavePdf("iv_order_80mm", ivSlipInput(slip), doc, async () => {
     if (await isDesktopHost()) {
-      await openPath(await apiCall("POST", "/generate_iv_slip_pdf", { visitId: id }, pathSchema));
+      await openHostPdf(await apiCall("POST", "/generate_iv_slip_pdf", { visitId: id }, pathSchema), doc);
       return;
     }
-    await openPdfBlob(await apiDownload(`/thermal/iv/${id}`), `iv-slip-${id}.pdf`);
+    await openPdfBlob(await apiDownload(`/thermal/iv/${id}`), `iv-slip-${id}.pdf`, doc);
   });
 }
 

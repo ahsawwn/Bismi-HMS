@@ -53,6 +53,15 @@ export function commandForPath(path: string): string {
 }
 
 /**
+ * A desktop client configured with a LAN server uses HTTP like a browser so
+ * every machine reads and writes the same database. Local desktops keep IPC.
+ * Android has no local database, so it always uses HTTP.
+ */
+export async function usesHttpTransport(): Promise<boolean> {
+  return !isTauri() || isAndroidApp() || (await getServerUrl()) !== null;
+}
+
+/**
  * Every feature API goes through here. Tauri invokes the identical Rust
  * command; the web build fetches the same command over bearer-authenticated
  * HTTP. Zod validation stays at this API boundary.
@@ -64,11 +73,7 @@ export async function apiCall<T>(
   schema?: ZodType<T>,
 ): Promise<T> {
   const normalized = `/${path.replace(/^\/+/, "")}`;
-  // A desktop client configured with a LAN server uses HTTP like a browser so
-  // every machine reads and writes the same database. Local desktops keep IPC.
-  // Android has no local database, so it always uses HTTP.
-  const useHttp = !isTauri() || isAndroidApp() || (await getServerUrl()) !== null;
-  const result = useHttp
+  const result = (await usesHttpTransport())
     ? await httpCall(method, PUBLIC_HTTP_PATHS[normalized] ?? path, body)
     : await invokeCommand<unknown>(commandForPath(path), body);
   if (!result.ok) {

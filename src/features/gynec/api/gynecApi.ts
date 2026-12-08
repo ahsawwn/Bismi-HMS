@@ -1,8 +1,7 @@
-import { openPath } from "@tauri-apps/plugin-opener";
 import { z } from "zod";
 
 import { apiCall, apiDownload } from "@/shared/lib/api";
-import { openPdfBlob } from "@/shared/lib/pdf";
+import { openHostPdf, openPdfBlob } from "@/shared/lib/pdf";
 import { getServerUrl } from "@/shared/lib/serverConfig";
 import { isTauri } from "@/shared/lib/tauri";
 import type { DeliveryFormValues, PregnancyFormValues, UltrasoundFormValues } from "../schemas/gynecForms";
@@ -81,9 +80,10 @@ export const checkDrugs = (drugNames: string[], pregnancyWeeks: number | null) =
 
 /** A4 to the desk printer: the desktop opens the host file, LAN browsers download it. */
 export async function openUltrasoundReport(reportId: number): Promise<void> {
+  const doc = { kind: "us_report", refTable: "ultrasound_report", refId: reportId } as const;
   if (isTauri() && (await getServerUrl()) === null) {
-    await openPath(await apiCall("POST", "/generate_ultrasound_report", { reportId }, z.string().min(1)));
+    await openHostPdf(await apiCall("POST", "/generate_ultrasound_report", { reportId }, z.string().min(1)), doc);
     return;
   }
-  await openPdfBlob(await apiDownload(`/ultrasound-report/${reportId}`), `ultrasound-${reportId}.pdf`);
+  await openPdfBlob(await apiDownload(`/ultrasound-report/${reportId}`), `ultrasound-${reportId}.pdf`, doc);
 }

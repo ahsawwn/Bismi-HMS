@@ -1,7 +1,7 @@
 import { openPath } from "@tauri-apps/plugin-opener";
 
 import { apiCall, apiDownload } from "@/shared/lib/api";
-import { openPdfBlob } from "@/shared/lib/pdf";
+import { openHostPdf, openPdfBlob } from "@/shared/lib/pdf";
 import { idSchema } from "@/shared/schemas/primitives";
 import { isTauri } from "@/shared/lib/tauri";
 import { getServerUrl } from "@/shared/lib/serverConfig";
@@ -63,12 +63,13 @@ export function openReport(path: string): Promise<void> {
  */
 export async function printVisitPacket(visitId: number): Promise<void> {
   const id = idSchema.parse(visitId);
+  const doc = { kind: "visit_packet", refTable: "visit", refId: id } as const;
   if (isTauri() && (await getServerUrl()) === null) {
     const path = await apiCall("POST", "/print_packet", { visitId: id }, reportPathSchema);
-    await openReport(path);
+    await openHostPdf(path, doc);
     return;
   }
 
   const blob = await apiDownload(`/print-packet/${id}`);
-  await openPdfBlob(blob, `visit-${id}-packet.pdf`);
+  await openPdfBlob(blob, `visit-${id}-packet.pdf`, doc);
 }
