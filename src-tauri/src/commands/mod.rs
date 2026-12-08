@@ -24,6 +24,7 @@ pub mod patient_billing;
 pub mod payments;
 pub mod payroll;
 pub mod pdf;
+pub mod permissions;
 pub mod pharmacy;
 pub mod night_pharmacy;
 pub mod trolley;

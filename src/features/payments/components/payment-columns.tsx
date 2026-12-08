@@ -10,6 +10,7 @@ import { Button } from "@/shared/components/ui/button";
 import { cn, formatMoney } from "@/shared/lib/utils";
 import { methodLabel } from "../lib/methods";
 import type { PaymentRow } from "../schemas/paymentSchema";
+import { RequirePermission } from "@/features/permissions/components/RequirePermission";
 
 /** `onReverse` is left out for roles that may only read. */
 export function paymentColumns(onReverse?: (row: PaymentRow) => void): ColumnDef<PaymentRow>[] {
@@ -22,9 +23,11 @@ function reverseColumn(onReverse: (row: PaymentRow) => void): ColumnDef<PaymentR
     header: "",
     cell: ({ row }) =>
       row.original.reversalOfPaymentId === null && !row.original.reversedAt ? (
-        <Button size="sm" variant="ghost" onClick={() => onReverse(row.original)}>
-          <Undo2 /> Reverse
-        </Button>
+        <RequirePermission permission="reverse_payment" action="reverse a payment">
+          <Button size="sm" variant="ghost" onClick={() => onReverse(row.original)}>
+            <Undo2 /> Reverse
+          </Button>
+        </RequirePermission>
       ) : null,
   };
 }

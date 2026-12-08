@@ -56,7 +56,8 @@ impl From<AppError> for ApiError {
             }
             "FORBIDDEN" | "ACCOUNT_INACTIVE" | "LAN_ONLY" | "OTP_SELF_ISSUE" | "NO_WARD_ASSIGNED"
             | "GYNEC_SPECIALTY_REQUIRED" | "TASK_NOT_YOURS" | "CHAT_NOT_MEMBER"
-            | "CHAT_NOT_SENDER" | "NOT_ON_HOSPITAL_NETWORK" | "ADMIN_ACTS_DIRECTLY" => {
+            | "CHAT_NOT_SENDER" | "NOT_ON_HOSPITAL_NETWORK" | "ADMIN_ACTS_DIRECTLY"
+            | "PERMISSION_DENIED" | "ADMIN_IMPLICIT" => {
                 StatusCode::FORBIDDEN
             }
             "NOT_FOUND" => StatusCode::NOT_FOUND,

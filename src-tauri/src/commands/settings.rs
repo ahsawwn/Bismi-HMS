@@ -41,7 +41,7 @@ pub fn set_pdf_engine(
     engine: String,
     state: State<'_, AppState>,
 ) -> Result<String, AppError> {
-    let user = auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    let user = auth::require_with(&state, &auth::ADMIN_ONLY, "manage_settings")?;
     pdf_template_service::set_engine(&state.db_path, &kind, &engine, &user.username)
 }
 
@@ -61,6 +61,6 @@ pub fn get_print_preferences(state: State<'_, AppState>) -> Result<PrintPreferen
 
 #[tauri::command]
 pub fn set_setting(key: String, value: String, state: State<'_, AppState>) -> Result<(), AppError> {
-    let user = auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    let user = auth::require_with(&state, &auth::ADMIN_ONLY, "manage_settings")?;
     backup_service::set_setting(&state.db_path, &key, &value, Some(&user.username))
 }

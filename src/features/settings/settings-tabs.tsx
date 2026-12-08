@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
 import {
   BadgeCheck, Banknote, BedDouble, Building2, Database, Droplet, FileUp, FlaskConical, Globe2, HandCoins, History, Info,
-  Layers3, LayoutTemplate, MonitorDown, MoonStar, Pill, Scissors, Printer, ShieldCheck, Stethoscope,
+  KeyRound, Layers3, LayoutTemplate, MonitorDown, MoonStar, Pill, Scissors, Printer, ShieldCheck, Stethoscope,
   TestTubes, UserCheck, UserRound, UsersRound, type LucideIcon,
 } from "lucide-react";
 
 import { RolesSettings } from "@/features/roles/components/RolesSettings";
+import { PermissionsSettings } from "@/features/permissions/components/PermissionsSettings";
 import { DoctorsTable } from "@/features/doctors/components/DoctorsTable";
 import { DoctorAccessCard } from "./components/DoctorAccessCard";
 import { ImportPatientsTab } from "@/features/patients/components/import/ImportPatientsTab";
@@ -67,6 +68,9 @@ export const SETTINGS_TABS: SettingsTab[] = [
     "Accounts, roles, passwords and deactivation.", <UsersTable />),
   tab("roles", "Hospital", "Roles", ShieldCheck, "Roles",
     "Custom labels and capabilities within fixed safety profiles.", <RolesSettings />),
+  tab("permissions", "Hospital", "Permissions", KeyRound, "Permissions",
+    "Fine-grained permissions on top of roles: role defaults, user overrides and the audit trail.",
+    <PermissionsSettings />),
 
   tab("doctors", "Clinical", "Doctors", Stethoscope, "Doctors",
     "Patient-record access and the doctor catalog with default fees.",

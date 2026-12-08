@@ -12,6 +12,7 @@ import '../auth/auth_controller.dart';
 import '../auth/auth_state.dart';
 import '../connect/change_server_button.dart';
 import '../connect/server_url.dart';
+import '../permissions/my_permissions_card.dart';
 import '../ward/nurse_profile_card.dart';
 import 'desktop_only_card.dart';
 import 'notification_status_card.dart';
@@ -38,6 +39,8 @@ class ProfileScreen extends ConsumerWidget {
         const SectionHeader('Account'),
         const SizedBox(height: AppSpace.sm),
         AccountCard(auth.user),
+        const SizedBox(height: AppSpace.sm),
+        const MyPermissionsCard(),
         if (auth.user.role case UserRole.admin || UserRole.reception) ...[
           const SizedBox(height: AppSpace.sm),
           DesktopOnlyCard(auth.user.role),

@@ -2,6 +2,7 @@ import { ChevronRight, Settings } from "lucide-react";
 import { Link, Navigate, useParams } from "react-router-dom";
 
 import { useAuthStatus } from "@/features/auth/hooks/useAuth";
+import { SettingsReadOnlyBanner } from "@/features/permissions/components/SettingsReadOnlyBanner";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { PageContainer } from "@/shared/components/layout/PageContainer";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
@@ -48,6 +49,7 @@ export default function SettingsPage() {
                 <ChevronRight className="size-3.5" aria-hidden="true" />
                 <span className="text-foreground">{tab.label}</span>
               </nav>
+              <SettingsReadOnlyBanner />
               <SettingsTabShell key={tab.value} title={tab.title} description={tab.description}>
                 {tab.content}
               </SettingsTabShell>

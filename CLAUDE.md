@@ -430,6 +430,25 @@ uses scrollable grouped list across all flows.
 - **Flutter** `features/lab_catalog/`: `LabCatalogBrowser` (same tabs, `lab_catalog_logic.dart` mirrors the
   grouping and totals) in the doctor's consult picker (no prices) and reception's price list.
 
+## Permissions layer
+
+Permissions are additive: role check AND permission check, both must pass. Admin is implicit.
+Migration 042 (v46). Details and diagram: `docs/architecture.md` → Permissions layer.
+
+- **Tables.** `permissions` (60, by category), `user_permissions` (grants), `role_default_permissions`
+  (keyed by role profile), `permission_audit` (append-only; one user or one role per row).
+- **Check.** `services/permission_service.rs` (`has_in`, `require` → `PERMISSION_DENIED` 403); admin
+  ⇒ true in code. Command table `auth/permissions.rs::permission_for`, applied by the dispatcher after
+  the capability check; Tauri commands use `auth::require_with(state, CAPS, "perm")`.
+- **Wired:** payments (record, bulk collect, reverse, void), finalize/reopen day, blood match + verify,
+  user CRUD, settings/PDF template writes, permission changes, backup/restore, generated reports
+  (`export_data`), `update_patient`. The rest of the catalogue is not wired yet.
+- **Seed = today's behaviour**, enforced by a test: each wired permission is a default for every
+  profile whose capability ceiling reaches the command. A grant never lifts a user past their role.
+- **UI.** Settings → Permissions (role defaults with double confirm, user overrides, audit log);
+  `usePermission` / `<RequirePermission>` disable with a tooltip, never hide. Flutter
+  `features/permissions/` (in-memory `myPermissionsProvider`, `PermissionGate`, Profile → My permissions).
+
 ## Architecture
 
 ```
@@ -775,7 +794,7 @@ is in `src/features/auth/lib/roles.ts`. Never change role definitions casually.
 The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL_READ_ROLES`,
 `PRESCRIBER_ROLES`, `LAB_ROLES`, `LAB_READ_ROLES`, `PHARMACY_ROLES`, `TROLLEY_ROLES`, `SHIFT_ROLES`, `QUEUE_ROLES`, `CONSULT_ROLES`,
 `NURSING_ROLES`, `NURSING_READ_ROLES`, `NURSING_NOTE_ROLES`, `CALL_ROLES`, `BLOODBANK_ROLES`,
-`BLOOD_VISIT_READ_ROLES`, `BLOOD_REQUEST_ROLES`, `BLOOD_CANCEL_ROLES`, `TRANSFUSION_ROLES`, the `OT_*_ROLES`, the `GYNEC_*_ROLES`, `TASK_CREATE_ROLES`, `DOCUMENT_ROLES` and `ALL_ROLES` (chat uses `ALL_ROLES` + membership checks). The per-command table is in `docs/architecture.md`.
+`BLOOD_VISIT_READ_ROLES`, `BLOOD_REQUEST_ROLES`, `BLOOD_CANCEL_ROLES`, `TRANSFUSION_ROLES`, the `OT_*_ROLES`, the `GYNEC_*_ROLES`, `TASK_CREATE_ROLES`, `DOCUMENT_ROLES` and `ALL_ROLES` (chat uses `ALL_ROLES` + membership checks). Some commands also need a permission on top (`auth/permissions.rs`). The per-command table is in `docs/architecture.md`.
 
 ## Code conventions
 
@@ -899,6 +918,7 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 | Chat (groups, membership rule, edit/delete windows, SSE events) | `src-tauri/src/services/chat_service.rs` (+ `chat_service/`); SQL `db/repositories/chat_repo.rs` (+ `chat_repo/groups.rs`); UI `src/features/chat/`; Flutter `flutter-app/lib/features/chat/`, `features/notifications/chat_notifications.dart` |
 | Documents library (save, list, download, money filter, backup copy) | `src-tauri/src/services/document_service.rs` (+ `document_service/kinds.rs`); SQL `db/repositories/document_repo.rs`; REST `server/document_routes.rs`; SPA `shared/lib/documents.ts`, `src/features/documents/`; Flutter `flutter-app/lib/features/documents/` |
 | QR attendance (station, scan, overrides, worked time) | `services/qr_attendance_service.rs` (+ `qr_attendance_service/`), `attendance_service/worked.rs`; SQL `db/repositories/qr_attendance_repo.rs`, `attendance_event_repo.rs`, `attendance_override_repo.rs`; UI `src/features/attendance/components/qr/`, `AttendanceQrPage.tsx`, `shifts/components/CloseShiftProof.tsx`; Flutter `features/attendance/` |
+| Permissions layer (catalogue, grants, role defaults, audit, command table) | `src-tauri/src/services/permission_service.rs` (+ `permission_service/admin.rs`), `src-tauri/src/auth/permissions.rs`, SQL `db/repositories/permission_repo.rs` (+ `/audit.rs`); UI `src/features/permissions/` (Settings → Permissions, `RequirePermission`, `usePermission`); Flutter `flutter-app/lib/features/permissions/` |
 | Flutter sign-in / server address | `flutter-app/lib/features/auth/`, `features/connect/` |
 
 ## Common pitfalls
@@ -1053,6 +1073,16 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
     never SELECT then UPDATE.** `qr_attendance_repo::consume` spends it inside the action's
     transaction; a failed action rolls the spend back. Never keep a token past its 60s TTL, and
     always announce `attendance_qr_used` after commit so the station shows a fresh code.
+
+36. **Permissions are additive — never remove require_role() checks. Both role AND permission must
+    pass.** Never swap a `require_any` for a permission check; add the permission next to it with
+    `auth::require_with` and an entry in `auth::permissions::permission_for` (plus its role defaults).
+
+37. **Admin implicitly has all permissions — never add explicit grants to admin users.** The service
+    refuses them (`ADMIN_IMPLICIT`), and the admin role's defaults cannot be revoked.
+
+38. **Changing role defaults is destructive. Always confirm twice in UI.** A role default change hits
+    every login of that profile at once; use user overrides for one person.
 
 ## Known limitations
 

@@ -14,7 +14,7 @@ pub fn record_payment(
     input: RecordPayment,
     state: State<'_, AppState>,
 ) -> Result<ChargeState, AppError> {
-    let actor = auth::require_any(&state, &auth::DESK_ROLES)?;
+    let actor = auth::require_with(&state, &auth::DESK_ROLES, "record_payment")?;
     payment_service::record_payment(&state.db_path, input, &actor.username)
 }
 
@@ -24,7 +24,7 @@ pub fn reverse_payment(
     input: ReversePayment,
     state: State<'_, AppState>,
 ) -> Result<ChargeState, AppError> {
-    let actor = auth::require_any(&state, &auth::DESK_ROLES)?;
+    let actor = auth::require_with(&state, &auth::DESK_ROLES, "reverse_payment")?;
     payment_service::reverse_payment(&state.db_path, id, &input.reason, &actor.username)
 }
 
@@ -34,7 +34,7 @@ pub fn void_visit_charge(
     input: VoidCharge,
     state: State<'_, AppState>,
 ) -> Result<ChargeState, AppError> {
-    let actor = auth::require_any(&state, &auth::DESK_ROLES)?;
+    let actor = auth::require_with(&state, &auth::DESK_ROLES, "void_charge")?;
     payment_service::void_charge(&state.db_path, id, input, &actor.username)
 }
 

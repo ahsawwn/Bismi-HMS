@@ -43,6 +43,7 @@ pub mod pdf_open_service;
 pub mod pdf_save_service;
 pub mod pdf_spool;
 pub mod pdf_template_service;
+pub mod permission_service;
 pub mod pharmacy_service;
 pub mod prescription_print;
 pub mod prescription_service;

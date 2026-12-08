@@ -54,7 +54,7 @@ pub fn collect_bulk_payments(
     input: BulkCollect,
     state: State<'_, AppState>,
 ) -> Result<BulkCollectResult, AppError> {
-    let actor = auth::require_any(&state, &auth::DESK_ROLES)?;
+    let actor = auth::require_with(&state, &auth::DESK_ROLES, "record_payment")?;
     patient_billing_service::collect_bulk_payments(&state.db_path, input, &actor.username)
 }
 

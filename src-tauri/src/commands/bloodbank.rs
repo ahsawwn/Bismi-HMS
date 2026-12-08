@@ -106,13 +106,13 @@ pub fn get_match_candidates(
 
 #[tauri::command]
 pub fn match_blood_units(input: MatchUnitsInput, state: State<'_, AppState>) -> Result<Vec<CrossMatch>, AppError> {
-    let actor = auth::require_any(&state, &auth::LAB_ROLES)?;
+    let actor = auth::require_with(&state, &auth::LAB_ROLES, "cross_match")?;
     blood::match_units(&state.db_path, &actor, input)
 }
 
 #[tauri::command]
 pub fn verify_crossmatch(cross_match_id: i64, state: State<'_, AppState>) -> Result<CrossMatch, AppError> {
-    let actor = auth::require_any(&state, &auth::LAB_ROLES)?;
+    let actor = auth::require_with(&state, &auth::LAB_ROLES, "verify_crossmatch")?;
     blood::verify_crossmatch(&state.db_path, &actor, cross_match_id)
 }
 

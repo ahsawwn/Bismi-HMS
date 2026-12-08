@@ -29,7 +29,7 @@ pub fn finalize_daily_record(
     input: FinalizeDailyRecord,
     state: State<'_, AppState>,
 ) -> Result<DailyRecord, AppError> {
-    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    let actor = auth::require_with(&state, &auth::ADMIN_ONLY, "finalize_day")?;
     daily_record_service::finalize(&state.db_path, &date, input, &actor.username)
 }
 
@@ -39,7 +39,7 @@ pub fn reopen_daily_record(
     input: ReopenDailyRecord,
     state: State<'_, AppState>,
 ) -> Result<DailyRecord, AppError> {
-    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    let actor = auth::require_with(&state, &auth::ADMIN_ONLY, "finalize_day")?;
     daily_record_service::reopen(&state.db_path, &date, input, &actor.username)
 }
 

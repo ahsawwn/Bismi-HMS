@@ -2,6 +2,7 @@ import { RotateCcw, Save } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
 import { useReportSettingsDirty } from "./SettingsDirtyGuard";
+import { RequirePermission } from "@/features/permissions/components/RequirePermission";
 
 export function StickySaveBar({
   dirty,
@@ -27,9 +28,11 @@ export function StickySaveBar({
       <Button type="button" variant="ghost" onClick={onReset} disabled={saving}>
         <RotateCcw /> Reset
       </Button>
-      <Button type="button" onClick={onSave} loading={saving}>
-        <Save /> {saving ? "Saving…" : "Save"}
-      </Button>
+      <RequirePermission permission="manage_settings" action="change settings">
+        <Button type="button" onClick={onSave} loading={saving}>
+          <Save /> {saving ? "Saving…" : "Save"}
+        </Button>
+      </RequirePermission>
     </div>
   );
 }

@@ -24,7 +24,7 @@ pub fn save_pdf_template(
     input: SavePdfTemplate,
     state: State<'_, AppState>,
 ) -> Result<PdfTemplate, AppError> {
-    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    let actor = auth::require_with(&state, &auth::ADMIN_ONLY, "manage_settings")?;
     pdf_template_service::save(&state.db_path, &kind, input, &actor.username)
 }
 
@@ -33,7 +33,7 @@ pub fn reset_pdf_template(
     kind: String,
     state: State<'_, AppState>,
 ) -> Result<PdfTemplate, AppError> {
-    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    let actor = auth::require_with(&state, &auth::ADMIN_ONLY, "manage_settings")?;
     pdf_template_service::reset_to_builtin(&state.db_path, &kind, &actor.username)
 }
 
