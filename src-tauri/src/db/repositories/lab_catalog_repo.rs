@@ -100,3 +100,25 @@ pub fn drop_seeded(connection: &Connection, test_id: i64) -> Result<(), AppError
     delete_test(connection, test_id)?;
     Ok(())
 }
+
+/// Active tests ordered on their own (not through a profile) most often this
+/// calendar month, cancelled orders left out.
+pub fn frequent_tests(
+    connection: &Connection,
+    limit: i64,
+) -> Result<Vec<crate::models::today::FrequentLabTest>, AppError> {
+    let mut statement = connection.prepare(
+        "SELECT i.lab_test_id, COUNT(*) FROM lab_order_items i \
+         JOIN lab_orders o ON o.id = i.lab_order_id JOIN lab_tests t ON t.id = i.lab_test_id \
+         WHERE t.active = 1 AND o.status <> 'cancelled' AND i.ordered_via_profile_id IS NULL \
+           AND o.ordered_at >= datetime('now', 'localtime', 'start of month', 'utc') \
+         GROUP BY i.lab_test_id ORDER BY 2 DESC, t.name LIMIT ?1",
+    )?;
+    let rows = statement.query_map(rusqlite::params![limit], |row| {
+        Ok(crate::models::today::FrequentLabTest {
+            lab_test_id: row.get(0)?,
+            order_count: row.get(1)?,
+        })
+    })?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}

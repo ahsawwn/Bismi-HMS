@@ -1,6 +1,9 @@
 import { FlaskConical } from "lucide-react";
+import { Link } from "react-router-dom";
 
+import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import {
   usePatientLabOrders,
@@ -21,6 +24,7 @@ export function LabsCard({
   const byVisit = useVisitLabOrders(visitId ?? 0);
   const byPatient = usePatientLabOrders(patientId ?? 0);
   const query = visitId ? byVisit : byPatient;
+  const { canCollect } = usePermissions();
 
   return (
     <div className="space-y-4">
@@ -30,7 +34,18 @@ export function LabsCard({
           <h3 className="text-sm font-medium">Lab orders</h3>
           {visitId && query.data && <LabProgressPill orders={query.data} />}
         </div>
-        {visitId && <NewLabOrderDialog visitId={visitId} readOnly={readOnly} />}
+        {visitId && canCollect && (
+          <Button size="sm" variant="outline" disabled={readOnly} asChild={!readOnly}>
+            {readOnly ? (
+              <span><FlaskConical /> Order lab tests</span>
+            ) : (
+              <Link to={`/labs/order?visitId=${visitId}`}>
+                <FlaskConical /> Order lab tests
+              </Link>
+            )}
+          </Button>
+        )}
+        {visitId && !canCollect && <NewLabOrderDialog visitId={visitId} readOnly={readOnly} />}
       </div>
       {query.isPending ? (
         <Skeleton className="h-24 w-full" />

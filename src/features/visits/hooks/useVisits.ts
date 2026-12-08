@@ -29,6 +29,7 @@ export function useVisit(id: number) {
   return useQuery({
     queryKey: visitKeys.detail(id),
     queryFn: () => getVisit(id),
+    enabled: Number.isFinite(id) && id > 0,
     refetchInterval: 20_000,
   });
 }

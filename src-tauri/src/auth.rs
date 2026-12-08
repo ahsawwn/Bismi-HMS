@@ -108,7 +108,8 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "add_visit_charge" | "record_payment" | "collect_bulk_payments" | "reverse_payment" | "void_visit_charge"
         | "get_payment_preferences" | "generate_raast_qr" | "create_ward" | "update_ward"
         | "create_bed" | "update_bed" | "admit_patient" | "discharge_patient"
-        | "transfer_patient" | "get_print_preferences" | "list_pending_iv_recordings"
+        | "transfer_patient" | "get_print_preferences"
+        | "get_admin_today_summary" | "get_appointments_for_date" | "list_pending_iv_recordings"
         | "convert_iv_to_ipd" | "get_iv_slip_data" | "generate_iv_slip_pdf" | "print_iv_slip"
         | "attendance_roster" | "create_shift_close_otp"
         | "list_roster" | "get_week_roster" | "save_roster_entry" | "bulk_assign_roster" => &DESK_ROLES,
@@ -159,7 +160,8 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         }
 
         "list_lab_tests" | "list_lab_profiles" | "get_lab_profile" | "list_lab_orders"
-        | "list_visit_lab_orders" | "list_patient_lab_orders" | "get_lab_order" | "get_lab_history_for_report" => {
+        | "list_visit_lab_orders" | "list_patient_lab_orders" | "get_lab_order" | "get_lab_history_for_report"
+        | "list_frequent_lab_tests" => {
             &LAB_READ_ROLES
         }
 
@@ -256,7 +258,7 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         "save_generated_pdf" | "list_patient_documents" | "list_visit_documents" => &DOCUMENT_ROLES,
         "delete_document" => &ADMIN_ONLY,
         // The doctor's phone patient lookup (reads follow doctor_scope::read_scope).
-        "lookup_patients" | "get_patient_lookup" => &CONSULT_ROLES,
+        "lookup_patients" | "get_patient_lookup" => &CLINICAL_READ_ROLES,
         _ => return None,
     };
     Some(capabilities)

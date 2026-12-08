@@ -12,7 +12,8 @@ class UnsupportedRoleScreen extends ConsumerWidget {
     title: 'Use the desktop app',
     children: [
       const Text(
-        'This app is for doctors and lab staff. Please use the desktop app.',
+        'This app is for clinical, ward, front-desk and admin staff. '
+        'Please use the desktop app.',
       ),
       FilledButton(
         onPressed: () => ref.read(authProvider.notifier).logout(),

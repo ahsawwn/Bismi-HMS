@@ -1,5 +1,6 @@
-//! The doctor's phone patient lookup: search or recent patients as cards, and
-//! a read-only header with who to call about today's open visit. Reads go
+//! The phone patient lookup (doctor, admin, reception): search or recent
+//! patients as cards, and a read-only header with today's open visit and, for
+//! a doctor, who to call about it. Reads go
 //! through `doctor_scope::read_scope`, so `clinical.doctors_see_all_patients`
 //! decides whether a doctor reaches every patient or only their own.
 
@@ -10,13 +11,14 @@ use crate::db::{
     repositories::{patient_lookup_repo, patient_repo, shift_repo},
 };
 use crate::errors::AppError;
-use crate::models::patient::{OtherDoctorVisit, Patient, PatientCard, PatientLookup};
+use crate::models::patient::{OpenVisitBrief, OtherDoctorVisit, Patient, PatientCard, PatientLookup};
 use crate::models::user::SessionUser;
 use crate::services::{doctor_scope, patient_service};
 
 const RECENT_LIMIT: i64 = 10;
 
-/// A blank query lists the last patients this doctor consulted.
+/// A blank query lists the last patients this doctor consulted; for desk
+/// roles, the patients of the newest visits.
 pub fn lookup_patients(
     db_path: &Path,
     actor: &SessionUser,
@@ -71,7 +73,14 @@ pub fn get_patient_lookup(
         }
         None => None,
     };
+    let open_visit = open.as_ref().map(|visit| OpenVisitBrief {
+        visit_id: visit.visit_id,
+        token_label: visit.token_label.clone(),
+        doctor_name: visit.doctor_name.clone(),
+    });
     let other_doctor_visit = open.and_then(|visit| {
+        // Only a doctor is offered "Call Dr …" about another doctor's visit.
+        actor.doctor_id?;
         let user_id = visit.doctor_user_id.filter(|id| *id != actor.id)?;
         if visit.doctor_id.is_none() || visit.doctor_id == actor.doctor_id {
             return None;
@@ -85,16 +94,21 @@ pub fn get_patient_lookup(
     });
     Ok(PatientLookup {
         patient,
+        open_visit,
         other_doctor_visit,
     })
 }
 
 fn recent_consulted(db_path: &Path, actor: &SessionUser) -> Result<Vec<Patient>, AppError> {
-    let Some(doctor_id) = actor.doctor_id else {
-        return Ok(Vec::new());
-    };
     let connection = db::open(db_path)?;
-    patient_lookup_repo::consulted_patient_ids(&connection, doctor_id, RECENT_LIMIT)?
+    let ids = match (doctor_scope::scope(actor), actor.doctor_id) {
+        (None, _) => patient_lookup_repo::recent_patient_ids(&connection, RECENT_LIMIT)?,
+        (Some(_), Some(doctor_id)) => {
+            patient_lookup_repo::consulted_patient_ids(&connection, doctor_id, RECENT_LIMIT)?
+        }
+        (Some(_), None) => return Ok(Vec::new()),
+    };
+    ids
         .into_iter()
         .filter_map(|id| patient_repo::find_by_id(&connection, id).transpose())
         .collect()
