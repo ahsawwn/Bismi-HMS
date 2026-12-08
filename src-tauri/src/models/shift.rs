@@ -105,6 +105,8 @@ pub struct CloseOrphanedShift {
     #[serde(default)]
     pub otp_code: Option<String>,
     #[serde(default)]
+    pub qr_code: Option<String>,
+    #[serde(default)]
     pub admin_override: bool,
     pub notes: Option<String>,
 }
@@ -154,9 +156,14 @@ pub struct CloseShift {
     pub shift_id: i64,
     pub actual_cash_paise: i64,
     pub notes: Option<String>,
-    /// Reception-issued 6-digit code; required for everyone except admin.
+    /// Reception-issued 6-digit OTP: the fallback while QR attendance is off
+    /// or the OTP fallback setting is on.
     #[serde(default)]
     pub otp_code: Option<String>,
+    /// The attendance station's QR token or its 6-digit code; required for
+    /// everyone except admin while QR attendance is on.
+    #[serde(default)]
+    pub qr_code: Option<String>,
 }
 
 /// Admin-managed label shown in the shift picker. `code` is the stable key

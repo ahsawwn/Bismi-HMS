@@ -13,9 +13,12 @@
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/>
-    <!-- flutter_callkit_incoming asks for these; staff calls carry no voice or video. -->
+    <!-- flutter_callkit_incoming asks for this; staff calls carry no voice. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove"/>
-    <uses-permission android:name="android.permission.CAMERA" tools:node="remove"/>
+    <!-- The camera is for the attendance QR at reception (mobile_scanner). Phones
+         without one still work: the screen falls back to the typed 6-digit code. -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <!-- Without it the plugin leaves Android's phone system alone. With it, showing a
          call twice (staff_call.dart) registers it twice and one copy rings forever. -->
     <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" tools:node="remove"/>

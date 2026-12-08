@@ -15,6 +15,7 @@ const PAGES: Record<string, string> = {
   lab_order_new: "/labs",
   night_pharmacy: "/pharmacy/night",
   shift_recovered: "/shifts",
+  attendance_override_request: "/attendance",
   blood_request: "/blood-bank/requests",
   transfusion_reaction: "/blood-bank/reactions",
   surgery_completed: "/ot",

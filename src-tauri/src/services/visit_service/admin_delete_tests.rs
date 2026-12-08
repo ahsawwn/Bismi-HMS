@@ -79,6 +79,7 @@ fn admin_deletes_invoiced_visit_and_keeps_invoice_sequence() {
             actual_cash_paise: 0,
             notes: None,
             otp_code: None,
+            qr_code: None,
         },
         &crate::models::user::SessionUser::test(crate::models::role::RoleProfile::Admin, None),
         crate::services::lan_guard::loopback(),

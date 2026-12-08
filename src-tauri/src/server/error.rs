@@ -56,11 +56,11 @@ impl From<AppError> for ApiError {
             }
             "FORBIDDEN" | "ACCOUNT_INACTIVE" | "LAN_ONLY" | "OTP_SELF_ISSUE" | "NO_WARD_ASSIGNED"
             | "GYNEC_SPECIALTY_REQUIRED" | "TASK_NOT_YOURS" | "CHAT_NOT_MEMBER"
-            | "CHAT_NOT_SENDER" => {
+            | "CHAT_NOT_SENDER" | "NOT_ON_HOSPITAL_NETWORK" | "ADMIN_ACTS_DIRECTLY" => {
                 StatusCode::FORBIDDEN
             }
             "NOT_FOUND" => StatusCode::NOT_FOUND,
-            "RATE_LIMITED" => StatusCode::TOO_MANY_REQUESTS,
+            "RATE_LIMITED" | "QR_CODE_LOCKED" => StatusCode::TOO_MANY_REQUESTS,
             "PATIENT_CONFLICT"
             | "PATIENT_EXISTS"
             | "VISIT_ALREADY_OPEN"
@@ -90,6 +90,13 @@ impl From<AppError> for ApiError {
             | "WARD_HAS_ACTIVE_ADMISSIONS"
             | "ALREADY_CHECKED_IN"
             | "NOT_CHECKED_IN"
+            | "QR_ALREADY_USED"
+            | "QR_ACTION_REQUIRED"
+            | "OVERRIDE_ALREADY_PENDING"
+            | "OVERRIDE_DECIDED"
+            | "ALREADY_PAUSED"
+            | "NOT_PAUSED"
+            | "SHIFT_STILL_OPEN"
             | "CHARGE_VOIDED"
             | "VISIT_HAS_PAYMENTS"
             | "PAYMENT_ALREADY_REVERSED"
@@ -151,6 +158,12 @@ impl From<AppError> for ApiError {
             | "VISIT_PATIENT_MISMATCH"
             | "OTP_INVALID"
             | "OTP_REQUIRED"
+            | "OTP_DISABLED"
+            | "QR_REQUIRED"
+            | "QR_EXPIRED"
+            | "QR_INVALID"
+            | "QR_DISABLED"
+            | "ACTION_NOT_AVAILABLE"
             | "VITALS_REQUIRED"
             | "IV_NOT_ON_ADMISSION"
             | "STAFF_LINK_REQUIRED"

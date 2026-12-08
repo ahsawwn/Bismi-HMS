@@ -16,6 +16,8 @@ const STATUS_BADGE = {
 export interface IssuerContext {
   currentUserId: number | null;
   isAdmin: boolean;
+  /** OTPs are a fallback: only while QR attendance is off or its OTP fallback is on. */
+  otpAllowed: boolean;
 }
 
 /**
@@ -24,7 +26,7 @@ export interface IssuerContext {
  * `otp_service::ensure_may_issue`.
  */
 export function canIssueOtp(row: RosterRow, issuer: IssuerContext): boolean {
-  if (dutyStatus(row.attendance) === "checked-out") return false;
+  if (!issuer.otpAllowed || dutyStatus(row.attendance) === "checked-out") return false;
   return issuer.isAdmin || row.userId !== issuer.currentUserId;
 }
 

@@ -287,9 +287,20 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
         | "bloodbank.crossmatch_for_surgery"
         | "ot.enabled"
         | "ot.safety_checklist_required"
-        | "clinical.doctors_see_all_patients" => {
+        | "clinical.doctors_see_all_patients"
+        | "qr_attendance.enabled"
+        | "qr_attendance.require_lan"
+        | "qr_attendance.otp_fallback" => {
             if trimmed != "true" && trimmed != "false" {
                 return Err(AppError::Validation(format!("{key} must be true or false")));
+            }
+        }
+        "qr_attendance.token_ttl_seconds" | "qr_attendance.refresh_interval_seconds" => {
+            let seconds: i64 = trimmed
+                .parse()
+                .map_err(|_| AppError::Validation(format!("{key} must be a number of seconds")))?;
+            if !(10..=300).contains(&seconds) {
+                return Err(AppError::Validation(format!("{key} must be between 10 and 300 seconds")));
             }
         }
         "queue.display_message" => {

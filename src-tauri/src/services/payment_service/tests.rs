@@ -84,6 +84,7 @@ impl Desk {
             actual_cash_paise: counted,
             notes: None,
             otp_code: None,
+            qr_code: None,
         };
         let admin = SessionUser::test(Role::Admin, None);
         shift_service::close(&self.path, input, &admin, lan_guard::loopback()).expect("close")

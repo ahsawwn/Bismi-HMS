@@ -681,7 +681,8 @@ on active session. Migration 032 (v36). Details and diagram: `docs/architecture.
   shift. One open (or paused) shift per user at a time, any number per day.
 - **Sessions.** `shift_sessions`: pause ends the running one, resume starts the next, close ends the
   last. Status (open/paused/closed/abandoned) is derived, never stored.
-- **Close** needs the owner's OTP (and checks them out); an admin closes any shift without one
+- **Close** needs a station QR/code from the owner (OTP only with `qr_attendance.otp_fallback`) and
+  checks them out; an admin closes any shift without one
   (`close_reason = 'forced'` when not theirs). Pause and resume never need an OTP; an admin may
   force either. Shifts older than 12 h are closed by `shift_service::worker` (`'auto'`, no OTP).
 - **Worked time** = Σ session minutes (`total_worked_minutes`, `v_user_working_hours` per business
@@ -710,7 +711,7 @@ No schema change. Full diagram and incident notes: `docs/architecture.md` → Sh
                                ▲  └────── resume / resume_orphaned ◀────┘
                                │  session gone, not paused
                                └── resume_orphaned ── ORPHANED
- ACTIVE | PAUSED | ORPHANED ──close (cash + OTP, or admin) / admin close without cash──▶ CLOSED
+ ACTIVE | PAUSED | ORPHANED ──close (cash + QR/code, or admin) / admin close without cash──▶ CLOSED
 ```
 
 - **`state_of`** (`shift_service/recovery.rs`): open row → `active` (running session) | `paused`
@@ -729,6 +730,32 @@ No schema change. Full diagram and incident notes: `docs/architecture.md` → Sh
   answers belong to one user. `MainLayout` shows `ShiftRecoveryScreen` for an orphaned own shift;
   `OpenShiftForm` re-reads shifts on `SHIFT_ALREADY_OPEN` instead of only toasting it.
 
+## QR attendance
+
+QR attendance: one-time tokens on reception PC, phone scans, 60s TTL. Replaces OTP for attendance
+and shift close. Migration 041 (v45). Flow diagram: `docs/architecture.md` → QR attendance.
+
+- **Station.** `/attendance-qr` (full screen, desk roles) and the `/queue` card show
+  `issue_attendance_qr(deviceId)`: a QR (base64 JSON `{type:"bismi_attendance", server, token,
+  device_id, issued_at}`) plus the same token as a 6-digit code, with a countdown ring. Refreshes
+  every `qr_attendance.refresh_interval_seconds` (45) and at once on SSE `attendance_qr_used`
+  (sent only to the issuer). Device id/name per machine in localStorage (`lib/stationDevice.ts`);
+  several stations work side by side; a refresh keeps the previous code alive 5 s more.
+- **Scan** (`scan_attendance_qr`, all roles): LAN only (`NOT_ON_HOSPITAL_NETWORK`), 5 wrong codes in
+  10 min ⇒ `QR_CODE_LOCKED`. The server picks the obvious action (check in, resume); otherwise
+  `QR_ACTION_REQUIRED` + `{choices}` without spending the token and the client asks ("Pause or
+  check out?"). Shift holders end with Close shift (cash), never a bare check-out (`SHIFT_STILL_OPEN`).
+  Every action writes `attendance_events` (append-only; methods `qr_scan|qr_code|otp|admin_override|manual`),
+  which feeds worked time (`attendance_service/worked.rs`).
+- **Shift close** takes `qrCode` (`CloseShiftProof.tsx`); OTP only while `qr_attendance.otp_fallback`
+  (default off) — `shift_close_otps` and the OTP commands stay. Admins need no proof.
+- **Admin override.** `request_attendance_override` (one pending per user, admins notified);
+  `decide_attendance_override` (admin) runs it with method `admin_override`, audited `attendance.override`.
+- **Flutter** `features/attendance/`: `mobile_scanner` scanner (cutout, torch, cancel, camera-denied
+  and no-camera states, "Type the code instead"); a QR naming another server asks before switching.
+- Settings → Attendance: enabled, TTL, refresh, require LAN, OTP fallback, station name.
+- Not built: approving overrides on the phone, notification tap → scanner.
+
 ## Role matrix (8 roles)
 
 The canonical roles are in `src-tauri/src/auth.rs`. The frontend mirror (route gating only)
@@ -737,11 +764,11 @@ is in `src/features/auth/lib/roles.ts`. Never change role definitions casually.
 | Role | Sees / can do | Lands on |
 | --- | --- | --- |
 | admin | Everything: settings, users, audit, backup, shift oversight + close (no OTP)/delete, all deletions/corrections; browses without a shift. Phone: read-only Today + patients | `/` · phone `/admin/today` |
-| reception | Front desk (queue, visits, patients), open shift, close shift with an OTP, attendance board + OTP issuing, add charges, lab ordering (`/labs/order`), IPD admit, emergency trolley, finance reads. No deletes. Phone: lookup only | `/queue` · phone `/reception/today` |
+| reception | Front desk (queue, visits, patients), open shift, close shift with a station code, attendance station QR (`/attendance-qr`), add charges, lab ordering (`/labs/order`), IPD admit, emergency trolley, finance reads. No deletes. Phone: lookup only | `/queue` · phone `/reception/today` |
 | doctor | Clinical only: doctor desk (own tokens), visits/patients read, consultations, prescriptions, lab orders, IPD read. **No money.** | `/doctor/queue` |
 | lab | Lab orders/results/refusals, test catalog, and lab-led patient intake with a billing handoff to reception. **No money.** | `/labs` |
-| pharmacy | Pharmacy items, stock movements, low-stock, emergency trolley, own shift (OTP close) | `/pharmacy` |
-| accountant | Dashboard, invoices, income, expenses, payroll, daily records, reports, own shift (OTP close) | `/dashboard` |
+| pharmacy | Pharmacy items, stock movements, low-stock, emergency trolley, own shift (QR close) | `/pharmacy` |
+| accountant | Dashboard, invoices, income, expenses, payroll, daily records, reports, own shift (QR close) | `/dashboard` |
 | nurse | Phone only, own ward: beds, admitted patients, vitals, doctor's orders (read), IV running/complete, nursing notes, call doctor/staff, tasks, attendance. **No money.** | phone `/nurse/beds` |
 | cleaner | Phone only: staff tasks (accept/start/complete), notifications, profile. **No clinical data, no money.** | phone `/cleaner/tasks` |
 
@@ -871,6 +898,7 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 | Staff tasks (accept race, targets, notifications, expiry worker) | `src-tauri/src/services/task_service.rs` (+ `task_service/`); SQL `db/repositories/task_repo.rs` (+ `task_repo/`); UI `src/features/tasks/`; Flutter `flutter-app/lib/features/tasks/` |
 | Chat (groups, membership rule, edit/delete windows, SSE events) | `src-tauri/src/services/chat_service.rs` (+ `chat_service/`); SQL `db/repositories/chat_repo.rs` (+ `chat_repo/groups.rs`); UI `src/features/chat/`; Flutter `flutter-app/lib/features/chat/`, `features/notifications/chat_notifications.dart` |
 | Documents library (save, list, download, money filter, backup copy) | `src-tauri/src/services/document_service.rs` (+ `document_service/kinds.rs`); SQL `db/repositories/document_repo.rs`; REST `server/document_routes.rs`; SPA `shared/lib/documents.ts`, `src/features/documents/`; Flutter `flutter-app/lib/features/documents/` |
+| QR attendance (station, scan, overrides, worked time) | `services/qr_attendance_service.rs` (+ `qr_attendance_service/`), `attendance_service/worked.rs`; SQL `db/repositories/qr_attendance_repo.rs`, `attendance_event_repo.rs`, `attendance_override_repo.rs`; UI `src/features/attendance/components/qr/`, `AttendanceQrPage.tsx`, `shifts/components/CloseShiftProof.tsx`; Flutter `features/attendance/` |
 | Flutter sign-in / server address | `flutter-app/lib/features/auth/`, `features/connect/` |
 
 ## Common pitfalls
@@ -970,8 +998,8 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
     returns `SHIFT_PAUSED` or `NO_ACTIVE_SHIFT`. Call it in every new money or stock write; never in
     a read. Never post money to `shift_repo::any_open` (someone else's drawer) — use the actor's shift.
 
-26. **Pause does NOT require OTP — only final close does.** Each close needs a fresh OTP, also for a
-    second shift the same day. Admins close, pause and resume anyone's shift without one.
+26. **Pause does NOT require OTP — only final close does.** Each close needs a fresh station QR/code
+    (or OTP while the fallback is on), also for a second shift the same day. Admins close, pause and resume anyone's shift without one.
 
 27. **Every dialog uses DialogHeader/Body/Footer. Default width max-w-2xl. Forms use useDirtyGuard.**
     `DialogContent` is a column: header and footer stay put, only `DialogBody` scrolls; a direct
@@ -1020,6 +1048,11 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
     path (skipped while another sign-in of that user is live); expiry is the worker's
     `session_expired` sweep. A dangling running session also lets the admin cashier fallback post
     money into a drawer nobody is at.
+
+35. **QR token consumption must be atomic UPDATE with WHERE used_at IS NULL AND expires_at > now —
+    never SELECT then UPDATE.** `qr_attendance_repo::consume` spends it inside the action's
+    transaction; a failed action rolls the spend back. Never keep a token past its 60s TTL, and
+    always announce `attendance_qr_used` after commit so the station shows a fresh code.
 
 ## Known limitations
 

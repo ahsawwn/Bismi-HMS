@@ -131,9 +131,11 @@ Every authorized call re-reads the user and its role permissions, then checks bo
 | `set_doctor_duty` | `duty` |
 | Doctor notifications | `doctor_read` |
 | `request_print` | `print_request` |
-| `open_shift`, `pause_shift`, `resume_shift`, `close_shift`, `resume_orphaned_shift`, `close_orphaned_shift` (non-admins must pass a shift-close OTP; only their own shift; cashless recovery close admin only) | `desk`, `pharmacy` or `finance` (`SHIFT_ROLES`) |
+| `open_shift`, `pause_shift`, `resume_shift`, `close_shift`, `resume_orphaned_shift`, `close_orphaned_shift` (non-admins pass a station `qrCode`, or an OTP only while `qr_attendance.otp_fallback` is on; only their own shift; cashless recovery close admin only) | `desk`, `pharmacy` or `finance` (`SHIFT_ROLES`) |
+| `issue_attendance_qr` | `desk` |
+| `list_attendance_overrides`, `decide_attendance_override` | `admin` |
 | `get_shift_state` (owner, admin or finance), `list_shift_work` (admins all, others their own) | `authenticated` |
-| `list_doctors`, `change_password`, `list_shift_definitions`, `check_in`, `check_out` (needs OTP), `get_my_attendance`, `get_my_roster`, `get_today_roster`, notification center reads | `authenticated` |
+| `list_doctors`, `change_password`, `list_shift_definitions`, `check_in` (refused with `QR_REQUIRED` while QR is on, except admin and the station host), `check_out` (OTP fallback only), `scan_attendance_qr`, `get_my_attendance_state`, `get_attendance_qr_settings`, `request_attendance_override`, `cancel_attendance_override`, `get_my_attendance`, `get_my_roster`, `get_today_roster`, notification center reads | `authenticated` |
 
 Consequences worth stating plainly: **doctor and lab profiles can never receive `finance`, `desk` or `admin`**, even if a client sends those flags. `list_expenses` and `create_visit` return `FORBIDDEN` for those profiles, and clinical DTOs omit invoice numbers, totals and charges entirely. Frontend paths combine the fixed profile with live capabilities: `/queue` needs desk, `/doctor/queue` needs queue, and `/settings` needs admin.
 
@@ -362,7 +364,7 @@ last. Code: `services/shift_service.rs` (+ `shift_service/`: `open.rs`, `pause.r
      │                             ▼ (crash, manual DB edit — integrity hole)        │
      │                         ORPHANED ── resume_orphaned_shift ──▶ ACTIVE          │
      │                             │                                                 │
-     │  close_shift | close_orphaned_shift: cash count + owner's OTP, or admin       │
+     │  close_shift | close_orphaned_shift: cash + station QR/code, or admin         │
      │  close_orphaned_shift without cash: admin only, reason = notes (forced)       │
      └────────────────────── CLOSED ◀──────────── ACTIVE | PAUSED | ORPHANED ◀───────┘
                              ABANDONED ◀── auto_close_stale_shifts (> 12 h, no OTP)
@@ -441,6 +443,67 @@ reuses `close` (OTP rules unchanged); a cashless close reuses `force_close_shift
   above). `ShiftBar`: "{type} shift · worked HH:MM · Pause | Close". `/attendance` → Shifts
   (`list_shift_work`; admins all, others their own) and Reports → Shift history
   (`generate_shift_history_report`, admin).
+
+### QR attendance
+
+Migration `041_qr_attendance.sql` (version 45). The reception PC is the **attendance station**: it
+shows a one-time QR (and the same token as a 6-digit code) that a phone scans, or that a desktop
+user types, to check in, pause, resume, check out or close a shift. It replaces the OTP for
+attendance and shift close; the OTP stays only as a fallback (`qr_attendance.otp_fallback`, off).
+Code: `services/qr_attendance_service.rs` (+ `issue.rs`, `scan.rs`, `perform.rs`, `overrides.rs`,
+`tests.rs`); SQL `db/repositories/qr_attendance_repo.rs`, `attendance_event_repo.rs`,
+`attendance_override_repo.rs`; SPA `features/attendance/components/qr/`, `/attendance-qr`;
+Flutter `features/attendance/attendance_scan_screen.dart`.
+
+```
+ Reception PC (station, device_id in localStorage)          Staff phone / desktop
+ ─────────────────────────────────────────────────          ─────────────────────
+ issue_attendance_qr(deviceId) ──▶ qr_attendance_tokens
+   token (32 b64url), manual_code (6 digits), expires 60 s
+   previous code of this device capped to +5 s
+ QR = base64 JSON {type:"bismi_attendance", server,
+                   token, device_id, issued_at}
+ refetch every refresh_interval (45 s) ◀─────────┐
+                                                 │        scan QR │ type code
+                                                 │                ▼
+                                                 │   scan_attendance_qr {token|code, action?}
+                                                 │     1. on hospital LAN (lan_guard) else 403
+                                                 │     2. code: ≤ 5 wrong in 10 min else 429
+                                                 │     3. state_in → choices; no action and
+                                                 │        more than one ⇒ QR_ACTION_REQUIRED
+                                                 │        {choices} (token NOT spent)
+                                                 │     4. one transaction:
+                                                 │        UPDATE qr_attendance_tokens
+                                                 │          SET used_at, used_by_user_id, action
+                                                 │          WHERE … used_at IS NULL
+                                                 │            AND expires_at > datetime('now')
+                                                 │          RETURNING id   (0 rows ⇒ USED/EXPIRED)
+                                                 │        perform(): check_in | pause | resume |
+                                                 │          check_out | shift_close(cash)
+                                                 │        attendance_events row (method qr_scan/
+                                                 │          qr_code)
+ SSE attendance_qr_used (issuer only) ───────────┘◀─ 5. commit, then announce
+ → station refetches a fresh code at once
+```
+
+- **One use, short life.** Consumption is the single UPDATE above; never SELECT then UPDATE.
+  Tokens live ≤ `token_ttl_seconds` (60; refresh is held ≤ ttl − 5) and are purged on issue.
+  `tests.rs` races two threads on one token: exactly one wins, the other gets `QR_ALREADY_USED`.
+- **Choices** (`scan::choices_for`): not in → Check in (plus Pause/Close if a shift is open);
+  in → Pause, then Close shift (shift holders) or Check out; paused → Resume or end. The server
+  picks when there is one obvious action (check in, resume); otherwise the phone asks
+  "Pause or check out?". A shift holder must close the shift, not just check out (`SHIFT_STILL_OPEN`).
+- **Shift close.** `close_shift` / `close_orphaned_shift` take `qrCode`; the close also checks the
+  owner out and writes a `shift_close` event. Admins need no proof.
+- **Admin override.** A user with no usable QR files `request_attendance_override` (one pending per
+  user; admins are notified, `attendance_override_request`). `decide_attendance_override` (admin)
+  runs the action in the same transaction with method `admin_override`, audit `attendance.override`.
+- **Worked time** comes from `attendance_events` (`attendance_service/worked.rs`): check-in → out
+  stretches minus pause gaps, clipped to the local day. Existing `attendance` rows were backfilled.
+- **Never remote.** `require_lan` (on) refuses scans from outside the hospital /24; the station
+  host itself (loopback) may check in without a code.
+- **Settings → Attendance:** `qr_attendance.enabled`, `token_ttl_seconds`, `refresh_interval_seconds`,
+  `require_lan`, `otp_fallback`, plus this station's name.
 
 ### Shift close reconciliation
 

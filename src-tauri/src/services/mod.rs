@@ -50,6 +50,7 @@ pub mod print_delivery;
 pub mod print_request_service;
 pub mod push_service;
 pub mod queue_service;
+pub mod qr_attendance_service;
 pub mod raast_qr;
 pub mod raw_print;
 pub mod reception_service;

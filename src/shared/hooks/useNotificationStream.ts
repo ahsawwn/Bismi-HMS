@@ -85,6 +85,20 @@ export function useNotificationStream(enabled: boolean, { staleKeys, opener, onC
           onChat?.(name, data);
         });
       }
+      // A station code was spent: that station shows a fresh one now, and
+      // attendance views refetch. Not a notification (no bell, no toast).
+      source.addEventListener("attendance_qr_used", (message) => {
+        let deviceId: unknown = null;
+        try {
+          deviceId = (JSON.parse(String(message.data)) as { deviceId?: unknown }).deviceId;
+        } catch {
+          // malformed push: refresh every station below
+        }
+        void queryClient.invalidateQueries({
+          queryKey: typeof deviceId === "string" ? ["attendance-qr", deviceId] : ["attendance-qr"],
+        });
+        void queryClient.invalidateQueries({ queryKey: ["attendance"] });
+      });
       source.addEventListener("notification", (message) => {
         void refresh();
         let data: unknown = null;

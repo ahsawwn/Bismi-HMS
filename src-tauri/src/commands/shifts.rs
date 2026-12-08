@@ -35,7 +35,7 @@ pub fn open_shift(input: OpenShift, state: State<'_, AppState>) -> Result<Shift,
 pub fn close_shift(input: CloseShift, state: State<'_, AppState>) -> Result<Shift, AppError> {
     let actor = auth::require_any(&state, &auth::SHIFT_ROLES)?;
     let ip = session_service::client_ip(&state)?;
-    shift_service::close(&state.db_path, input, &actor, ip)
+    shift_service::close_notifying(&state.db_path, Some(&state.events), input, &actor, ip)
 }
 
 /// No OTP: the owner pauses their own shift, an admin anyone's.

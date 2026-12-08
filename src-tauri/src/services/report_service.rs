@@ -1399,6 +1399,7 @@ mod tests {
                 actual_cash_paise: 35_000,
                 notes: None,
                 otp_code: None,
+                qr_code: None,
             },
             &crate::models::user::SessionUser::test(crate::models::role::RoleProfile::Admin, None),
             crate::services::lan_guard::loopback(),

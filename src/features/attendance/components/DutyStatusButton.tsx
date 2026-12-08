@@ -9,19 +9,29 @@ import { useCheckIn, useMyAttendance } from "../hooks/useAttendance";
 import { formatClock } from "../lib/time";
 import { dutyStatus } from "../schemas/attendanceSchema";
 import { CheckOutDialog } from "./CheckOutDialog";
+import { QrDutyButton } from "./qr/QrDutyButton";
+import { useQrSettings } from "../hooks/useQrAttendance";
 
 /**
- * Top-bar duty control for staff (not admin): "Check in" until checked in,
- * then "On duty since 09:14", which opens check-out (needs a reception code).
+ * Top-bar duty control for staff (not admin). With QR attendance on, every
+ * action takes the attendance station's code; with it off, check-in is free
+ * and check-out needs a reception OTP.
  */
 export function DutyStatusButton({ className }: { className?: string }) {
   const { user } = useAuth();
   const isStaff = user !== null && user.role !== "admin";
-  const mine = useMyAttendance(isStaff);
+  const settings = useQrSettings();
+  if (!isStaff || settings.isPending) return null;
+  if (settings.data?.enabled) return <QrDutyButton className={className} />;
+  return <OtpDutyButton className={className} />;
+}
+
+function OtpDutyButton({ className }: { className?: string }) {
+  const mine = useMyAttendance(true);
   const checkIn = useCheckIn();
   const [checkingOut, setCheckingOut] = useState(false);
 
-  if (!isStaff || mine.isPending || mine.isError) return null;
+  if (mine.isPending || mine.isError) return null;
   const attendance = mine.data;
 
   if (attendance && dutyStatus(attendance) === "on-duty") {

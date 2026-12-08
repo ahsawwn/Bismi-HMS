@@ -21,6 +21,11 @@ use crate::commands::attendance::{
     attendance_roster, check_in, check_out, create_shift_close_otp, get_my_attendance,
     list_attendance,
 };
+use crate::commands::qr_attendance::{
+    cancel_attendance_override, decide_attendance_override, get_attendance_qr_settings,
+    get_my_attendance_state, issue_attendance_qr, list_attendance_overrides,
+    request_attendance_override, scan_attendance_qr,
+};
 use crate::commands::audit::{list_audit_log, search_audit_log};
 use crate::commands::auth::{
     change_password, get_auth_status, login, logout, restore_session, setup_admin,
@@ -226,6 +231,14 @@ pub fn run() {
             attendance_roster,
             list_attendance,
             create_shift_close_otp,
+            issue_attendance_qr,
+            scan_attendance_qr,
+            get_my_attendance_state,
+            get_attendance_qr_settings,
+            request_attendance_override,
+            cancel_attendance_override,
+            list_attendance_overrides,
+            decide_attendance_override,
             list_roster,
             get_week_roster,
             save_roster_entry,

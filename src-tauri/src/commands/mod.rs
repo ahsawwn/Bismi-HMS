@@ -1,4 +1,5 @@
 pub mod attendance;
+pub mod qr_attendance;
 pub mod audit;
 pub mod auth;
 pub mod backup;

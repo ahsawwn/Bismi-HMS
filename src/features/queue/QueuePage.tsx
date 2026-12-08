@@ -2,6 +2,8 @@ import { MonitorPlay, Ticket } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
+import { AttendanceQrCard } from "@/features/attendance/components/qr/AttendanceQrCard";
+import { OverrideRequestsCard } from "@/features/attendance/components/qr/OverrideRequestsCard";
 import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { OutstandingPatientsCard } from "@/features/patient-billing/components/OutstandingPatientsCard";
 import { CashierCard } from "@/features/shifts/components/CashierCard";
@@ -49,7 +51,9 @@ export default function QueuePage() {
       />
 
       <CashierCard />
+      {user?.role === "admin" && <OverrideRequestsCard />}
       <OutstandingPatientsCard businessDate={businessDate} />
+      <AttendanceQrCard />
 
       <Card>
         <CardContent className="space-y-4 pt-5">

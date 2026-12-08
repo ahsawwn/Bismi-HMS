@@ -30,6 +30,8 @@ fn test_db() -> PathBuf {
     let nanos = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos();
     let path = std::env::temp_dir().join(format!("bismi-shift-test-{nanos}.db"));
     db::run_migrations(&path).expect("migrations");
+    // These tests cover the OTP path, which is the one used while QR attendance is off.
+    crate::db::repositories::settings_repo::set(&db::open(&path).expect("db"), "qr_attendance.enabled", "false").expect("qr off");
     path
 }
 
@@ -71,7 +73,7 @@ fn issue_otp(path: &Path, user_id: i64, code: &str) {
 }
 
 fn close_input(shift_id: i64, otp: Option<&str>) -> CloseShift {
-    CloseShift { shift_id, actual_cash_paise: 10_000, notes: None, otp_code: otp.map(Into::into) }
+    CloseShift { shift_id, actual_cash_paise: 10_000, notes: None, otp_code: otp.map(Into::into), qr_code: None }
 }
 
 #[test]

@@ -66,9 +66,16 @@ pub fn close_orphaned_shift(
     };
     let notes = input.notes.as_deref().map(str::trim).filter(|n| !n.is_empty()).map(str::to_owned);
     let closed = match input.closing_cash_paise {
-        Some(cash) => super::close(
+        Some(cash) => super::close_notifying(
             db_path,
-            CloseShift { shift_id: input.shift_id, actual_cash_paise: cash, notes: notes.clone(), otp_code: input.otp_code },
+            Some(events),
+            CloseShift {
+                shift_id: input.shift_id,
+                actual_cash_paise: cash,
+                notes: notes.clone(),
+                otp_code: input.otp_code,
+                qr_code: input.qr_code,
+            },
             actor,
             client_ip,
         )?,

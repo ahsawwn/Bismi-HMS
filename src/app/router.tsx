@@ -12,6 +12,7 @@ import RouteError from "./RouteError";
 
 const ConnectPage = lazyWithRetry(() => import("@/features/connect/ConnectPage"));
 const AttendancePage = lazyWithRetry(() => import("@/features/attendance/AttendancePage"));
+const AttendanceQrPage = lazyWithRetry(() => import("@/features/attendance/AttendanceQrPage"));
 const ShiftsPage = lazyWithRetry(() => import("@/features/shifts/ShiftsPage"));
 const RosterPage = lazyWithRetry(() => import("@/features/roster/RosterPage"));
 const MyRosterPage = lazyWithRetry(() => import("@/features/roster/MyRosterPage"));
@@ -94,6 +95,11 @@ export const router = createBrowserRouter([
         errorElement: <RouteError />,
         children: [
           { path: "/change-password", element: withSuspense(<ChangePasswordPage />) },
+          {
+            // The attendance station: no sidebar and no shift gate.
+            path: "/attendance-qr",
+            element: <RoleGate>{withSuspense(<AttendanceQrPage />)}</RoleGate>,
+          },
           {
             path: "/",
             element: (

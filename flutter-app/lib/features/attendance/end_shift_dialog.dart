@@ -38,6 +38,7 @@ class _EndShiftDialogState extends ConsumerState<_EndShiftDialog> {
       await ref.read(attendanceApiProvider).checkOut(_code.text);
       if (!mounted) return;
       ref.invalidate(myAttendanceProvider);
+      ref.invalidate(myAttendanceStateProvider);
       Navigator.pop(context);
       showMessage('Shift ended. You are checked out.');
     } catch (error) {
