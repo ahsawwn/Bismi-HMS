@@ -455,6 +455,36 @@ uses scrollable grouped list across all flows.
 - **Reception lab price list** `/reception/lab-tests` (`LabTestsScreen`): browse with prices and build a
   local estimate (`orderTotals`); nothing is submitted. Money on the phone only through `shared/money.dart`.
 
+## Walk-in lab receipt
+
+Walk-in lab receipt (80mm) with reporting time; reception prints on desk thermal, lab mobile prints via
+Bluetooth ESC/POS (phone side not built yet — see below). Reporting time = max test turnaround + 10% buffer.
+Migration 046 (v50).
+
+- **Flow.** `/queue` → "Walk-in Lab Patient" (`features/walkin-lab/`, `WalkinLabDialog`: Patient → Tests →
+  Payment). `create_walkin_lab_visit` (`DESK_ROLES`; `edit_patients` for a new patient, `record_payment` when
+  money is taken) runs in one Immediate transaction: patient (`register_in`, same conflicts as the desk), visit
+  with **no doctor and no token** (`visits.visit_type = 'walkin_lab'`), `lab_service::create_order_in` (its
+  charges), one counter payment spread oldest charge first through `payment_service::record_in`, and the
+  reporting time stamped on `lab_orders.report_due_at` (host local time). Part payment allowed; the slip then
+  prints the balance. Never in the doctor queue; the lab sees the order like any other.
+- **Reporting time** (`walkin_lab_service/turnaround.rs::compute_reporting_time`): per test
+  `lab_tests.turnaround_hours`, else its category's `lab.turnaround.{category}_hours` (category matched like
+  the catalogue tabs), else `lab.turnaround.default_hours`; the slowest test wins; `× (1 + buffer_percent/100)`;
+  rounded **up** to the next 15 min. Printed as "Today, 6:30 PM" / "Tomorrow, 11:00 AM" / "Sat 12-Dec, 2:00 PM"
+  (within a week) / "18-Dec-2026". Settings → Lab → Reporting Times (admin). No per-test editor yet.
+- **Paper.** One model (`receipt.rs`) drawn twice (`receipt_print.rs`): 80mm PDF (auto height, credit via
+  `ThermalDoc::with_credit`) and ESC/POS (credit as last line). Kind `walkin_lab_receipt_80mm` ships on
+  `printpdf`; the pdfme built-in (`scripts/walkin-lab-receipt-builtin.mjs`, fixed 140 mm, ~12 tests) is
+  opt-in. Desktop host prints ESC/POS to the token-slip printer (`print_walkin_lab_receipt`, PDF fallback);
+  confirm opens the PDF. Filed as document kind `walkin_lab_receipt` (money kind). A PDF failure never undoes
+  the visit — "Print slip again" retries.
+- **LAN/phone bytes.** `GET /api/walkin-lab/{visitId}/receipt-pdf` (PDF) and `GET /api/thermal/walkin-lab/{visitId}`
+  (raw ESC/POS for a Bluetooth printer), both `DESK_ROLES`.
+- **Not built:** the lab phone walk-in screen and Bluetooth printing. Lab has no money and no shift, so a lab
+  phone cannot take payment without changing the role matrix — undecided. Lab phones keep the money-free
+  `create_lab_intake` + reception billing handoff.
+
 ## Lab ordering (grouped list)
 
 - **Desktop `/labs/order?visitId=`** (`OrderLabTestsPage`, `DESK_ROLES`, sidebar "Order Lab Tests"): patient
@@ -967,6 +997,7 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 | Flutter patient lookup, call sheet | `flutter-app/lib/features/patients/`, `flutter-app/lib/features/call_staff/` |
 | Admin/reception phone Today, appointments | `services/today_service.rs`, SQL `db/repositories/today_repo.rs` (+ `/appointments.rs`); Flutter `features/today/`, `features/patients/desk_*.dart` |
 | Lab ordering screen + grouped test list | `src/features/labs/OrderLabTestsPage.tsx`, `components/order-page/`, `components/test-browser/`; Flutter `features/lab_catalog/` |
+| Walk-in lab (dialog, reporting time, 80mm receipt, ESC/POS) | `src-tauri/src/services/walkin_lab_service.rs` (+ `walkin_lab_service/`: `turnaround.rs`, `receipt.rs`, `receipt_print.rs`); SQL `db/repositories/walkin_lab_repo.rs`; UI `src/features/walkin-lab/`; pdfme `scripts/walkin-lab-receipt-builtin.mjs` |
 | Flutter profile | `flutter-app/lib/features/profile/` |
 | Nursing (ward scope, vitals, notes, IV status) | `src-tauri/src/services/nursing_service.rs` (+ `nursing_service/`); SQL `db/repositories/nursing_repo.rs`, `nursing_orders_repo.rs`; desktop `src/features/nursing/` |
 | Flutter nurse flow (beds, patients, admission tabs, vitals form) | `flutter-app/lib/features/ward/` |

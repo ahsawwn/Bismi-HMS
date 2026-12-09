@@ -47,6 +47,7 @@ audit for account changes; no LOW/HIGH flags in the visit packet's lab table.
 - **External lab dispatch and printer routing do not exist.** 80mm documents go to the thermal
   printer set in settings; A4 goes to the Windows default printer.
 - The Settings timezone field has no effect: dates follow the Windows clock.
+- **Walk-in lab receipts print at the reception desk only.** For lab Bluetooth printing: pair printer in Settings → Printing on the lab phone. If Bluetooth unavailable, PDF opens on screen for patient photo. (The lab phone screen and Bluetooth pairing are not built yet; until then lab walk-ins go through reception.)
 
 ## 3. Known issues (fix in v1.1, in this order)
 
@@ -91,6 +92,7 @@ The hospital admin verifies before day 1:
 1. Search before registering: type CNIC, phone or name; the form opens only when nothing matches. "Same person?" on a shared phone is a real question — never guess.
 2. Add the doctor fee to every visit; complete (invoice) a visit only after the doctor finishes. Collect balances any time later.
 3. At handover **pause** your shift; close it with an OTP from a colleague or admin once your visits are done. Count cash carefully: the variance is recorded.
+4. Lab-only patients: Queue → **Walk-in Lab Patient** → patient, tests, amount → Confirm. The 80mm slip shows when results are ready; tell the patient to keep it. A part payment prints the balance due before collection.
 
 **Doctor**
 1. Turn "on duty" on at the start of your session, or reception cannot give you tokens.

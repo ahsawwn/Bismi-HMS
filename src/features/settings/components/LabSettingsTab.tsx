@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowUpRight, FlaskConical, Sparkles } from "lucide-react";
 
 import { SeedTestsButton } from "@/features/labs/components/catalog/SeedTestsButton";
+import { TurnaroundSettingsCard } from "@/features/walkin-lab/components/TurnaroundSettingsCard";
 
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/ui/card";
@@ -13,6 +14,7 @@ export function LabSettingsTab() {
     <div className="space-y-4">
       <ReportSignatoryCard />
       <PriorResultsCard />
+      <TurnaroundSettingsCard />
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
           <CardHeader>

@@ -13,7 +13,7 @@ export const DOCUMENT_KINDS = [
   "prescription", "lab_report", "invoice_a4", "invoice_a4_half", "invoice_80mm", "token",
   "iv_slip", "us_report", "operative_notes", "surgical_checklist", "ot_booking",
   "transfusion", "cross_match", "blood_issue", "patient_statement", "patient_summary",
-  "visit_packet",
+  "visit_packet", "walkin_lab_receipt",
 ] as const;
 export type DocumentKind = (typeof DOCUMENT_KINDS)[number];
 
