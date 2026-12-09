@@ -8,6 +8,7 @@ import '../../shared/time.dart';
 import '../../shared/widgets/async_list.dart';
 import '../call_staff/call_fab.dart';
 import '../consult/consult_draft.dart';
+import '../registration/new_patient_fab.dart';
 import 'patients_api.dart';
 
 /// Server-side search waits this long after the last keystroke.
@@ -45,9 +46,11 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
   Widget build(BuildContext context) {
     final results = ref.watch(patientSearchProvider(_query));
     return Scaffold(
-      floatingActionButton: widget.role == 'doctor'
-          ? const CallStaffFab()
-          : null,
+      floatingActionButton: switch (widget.role) {
+        'doctor' => const CallStaffFab(),
+        'reception' => const NewPatientFab(),
+        _ => null,
+      },
       body: Column(
         children: [
           Padding(
@@ -103,10 +106,18 @@ class _PatientsScreenState extends ConsumerState<PatientsScreen> {
 }
 
 class PatientCardTile extends StatelessWidget {
-  const PatientCardTile(this.card, {super.key, this.role = 'doctor'});
+  const PatientCardTile(
+    this.card, {
+    super.key,
+    this.role = 'doctor',
+    this.onTap,
+  });
 
   final Json card;
   final String role;
+
+  /// Replaces opening the record (the new-visit flow picks a patient).
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -128,7 +139,7 @@ class PatientCardTile extends StatelessWidget {
         subtitle: Text(lines.join('\n')),
         isThreeLine: lines.length > 1,
         trailing: const Icon(Icons.chevron_right),
-        onTap: () => context.push('/$role/patient/${patient['id']}'),
+        onTap: onTap ?? () => context.push('/$role/patient/${patient['id']}'),
       ),
     );
   }

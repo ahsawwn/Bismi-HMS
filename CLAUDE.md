@@ -25,7 +25,7 @@ The first run shows `SetupPage`, which creates the admin account. After that, `L
 
 ## Flutter mobile app
 
-Staff phones (doctor, lab, nurse, cleaner; admin and reception read-only) use the Flutter app in `flutter-app/`; setup is in
+Staff phones (doctor, lab, nurse, cleaner, reception; admin read-only) use the Flutter app in `flutter-app/`; setup is in
 `docs/mobile-setup.md`. Feature-first like the SPA: `lib/features/<domain>`, `lib/shared`,
 `lib/app` (router, providers). UI imports `package:material_ui/material_ui.dart`.
 
@@ -105,8 +105,9 @@ Code: `flutter-app/lib/features/notifications/`.
 
 ## Flutter lab, attendance and notification center
 
-Flutter mobile app feature-complete for doctor, lab, and staff tools. Admin/reception phones are
-read-only (see Mobile admin + reception); their write workflows remain desktop-only.
+Flutter mobile app feature-complete for doctor, lab, and staff tools. Admin phones are
+read-only; reception phones register patients and create visits (see Mobile admin + reception). Payments
+and printing remain desktop-only.
 
 - **Result entry** (`features/lab/`). A result is autosaved 1s after its field is left (hiding the
   keyboard counts) through `ResultDrafts`; failed saves stay on screen with Retry. The server
@@ -408,13 +409,16 @@ overwritten on regeneration of the same kind+ref+date. Migration 040 (v44).
 
 ## Mobile admin + reception
 
-Mobile admin = read-only. Mobile reception = lookup only, no write actions requiring printer. Lab ordering
+Mobile admin = read-only. Reception mobile: can create patients and visits. Token numbers are live
+immediately; slip is printed at desk. No payments or printing on the phone. Lab ordering
 uses scrollable grouped list across all flows.
 
-- **Shells** (`shell_routes.dart` `_deskShell`): Today · Patients · Notifications · Profile, homes
+- **Shells** (`shell_routes.dart` `_deskShell`): Today · Patients · Notifications · Profile (reception adds
+  Chat after Patients), homes
   `/admin/today` and `/reception/today`. Record page `/{role}/patient/:id` (`DeskPatientScreen`): tabs Visits,
   Prescriptions, Labs, Invoices (`list_patient_charges`, no collect), Documents, Obstetric (`list_pregnancies`,
-  `list_ultrasounds`). No edit, register, payment, print, void, dispense, settings or user actions on the phone.
+  `list_ultrasounds`). No edit, payment, print, void, dispense, settings or user actions on the phone (reception's
+  registration below is the one write).
 - **Today** (`features/today/`) reads one aggregate, `get_admin_today_summary` (`DESK_ROLES`,
   `services/today_service.rs`, SQL `today_repo.rs`): open shifts (who, how long), revenue by method (payments
   ledger, reversals included, by the shift's business date), patients/visits/tokens, outstanding (all dates)
@@ -428,9 +432,26 @@ uses scrollable grouped list across all flows.
 - **Patient lookup** (`lookup_patients`, `get_patient_lookup`) is `CLINICAL_READ_ROLES` now (doctor, admin,
   reception). Desk roles' blank query lists the patients of the newest visits. `PatientLookup.openVisit` is
   today's open visit for any reader; `otherDoctorVisit` stays doctor-only.
-- **Reception quick actions** (`desk_quick_actions.dart`): Open visit (consult sheet), Copy CNIC/phone, Call
-  patient (`url_launcher` `tel:`, manifest `<queries>` DIAL). Banner: "Registration and payments must be done
-  at the reception desk." Profile shows `DesktopOnlyCard` with a link that opens the LAN server in a browser.
+- **Reception quick actions** (`desk_quick_actions.dart`): Create Visit, Open visit (consult sheet), Copy CNIC/phone, Call
+  patient (`url_launcher` `tel:`, manifest `<queries>` DIAL). Banner: "Payments and printing (token slips
+  included) are done at the reception desk." Profile shows `DesktopOnlyCard` with a link that opens the LAN server in a browser.
+- **Reception registration** (`features/registration/`, routes `/reception/patients/new`, `/reception/visit/pick`,
+  `/reception/visit/new/:patientId`): the desktop's own commands, no new endpoint. New patient (Patients FAB,
+  hidden without `edit_patients`; Today "Register Patient") → `check_patient_identity` → dialog "Patient
+  exists: …" (CNIC match = use that patient only; phone match = use, or create with `allowSharedPhone`) →
+  `create_patient` → visit form. Visit form (patient record "Create Visit"; Today "New Visit" = search first):
+  needs the user's **own active** shift from `get_current_shift` (`shiftBlocker`, else "Open a shift on desktop
+  first"), on-duty doctor cards (`list_on_duty_doctors`, fee shown), relation chips, notes →
+  `create_reception_visit` (visit + token + doctor fee in one transaction; `VISIT_ALREADY_OPEN` asks, then
+  `allowSecondVisit`) → big token screen ("Show this number to the patient. Print the slip at the reception
+  desk.", Copy, View visit, Register another). The doctor's queue sees the token on its next poll.
+- **Permission.** `create_patient` now needs `edit_patients` (`permission_for` + Tauri `require_with`), and so
+  does `create_reception_visit` when it carries `newPatient` (checked in `reception_service`). Reception and
+  admin hold it by default.
+- **Relation.** `visits.patient_relation` (migration 045, v49; `self|spouse|child|parent|other`, NULL from the
+  desktop) is set only by `create_reception_visit`'s `patientRelation`, for a family member seen under one
+  record. Returned on `ReceptionVisitResult`; not shown anywhere yet.
+- **Online only.** Any network failure shows "Cannot register offline. Connect to hospital WiFi." — no queue.
 - **Reception lab price list** `/reception/lab-tests` (`LabTestsScreen`): browse with prices and build a
   local estimate (`orderTotals`); nothing is submitted. Money on the phone only through `shared/money.dart`.
 
@@ -822,7 +843,7 @@ is in `src/features/auth/lib/roles.ts`. Never change role definitions casually.
 | Role | Sees / can do | Lands on |
 | --- | --- | --- |
 | admin | Everything: settings, users, audit, backup, shift oversight + close (no OTP)/delete, all deletions/corrections; browses without a shift. Phone: read-only Today + patients | `/` · phone `/admin/today` |
-| reception | Front desk (queue, visits, patients), open shift, close shift with a station code, attendance station QR (`/attendance-qr`), add charges, lab ordering (`/labs/order`), IPD admit, emergency trolley, finance reads. No deletes. Phone: lookup only | `/queue` · phone `/reception/today` |
+| reception | Front desk (queue, visits, patients), open shift, close shift with a station code, attendance station QR (`/attendance-qr`), add charges, lab ordering (`/labs/order`), IPD admit, emergency trolley, finance reads. No deletes. Phone: lookup, register patients, create visits + tokens (slip printed at the desk) | `/queue` · phone `/reception/today` |
 | doctor | Clinical only: doctor desk (own tokens), visits/patients read, consultations, prescriptions, lab orders, IPD read. **No money.** | `/doctor/queue` |
 | lab | Lab orders/results/refusals, test catalog, and lab-led patient intake with a billing handoff to reception. **No money.** | `/labs` |
 | pharmacy | Pharmacy items, stock movements, low-stock, emergency trolley, own shift (QR close) | `/pharmacy` |
@@ -1139,6 +1160,10 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 42. **QR scanner needs explicit permission request before controller.start() — silent failures show as
     infinite spinner.** Keep `autoStart: false` and `startCamera` (permission, then start, with a timeout); never
     re-request the permission on app resume (closing the dialog resumes the app), only re-check its status.
+
+43. **Registration must be online — no offline queue for token numbering.** Token numbers come from the server
+    so every reception device shares one sequence. A phone that cannot reach the server refuses to register a
+    patient or create a visit; never add an offline queue or a client-side token guess.
 
 ## Known limitations
 

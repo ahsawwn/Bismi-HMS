@@ -32,8 +32,8 @@ class DesktopOnlyCard extends ConsumerWidget {
               admin
                   ? 'Backups, restore, users, settings, payments, voids and '
                         'dispensing are done on the desktop app.'
-                  : 'Registering patients and visits, taking payments and '
-                        'printing are done at the reception desk.',
+                  : 'Taking payments and printing (token slips included) '
+                        'are done at the reception desk.',
             ),
           ),
           if (server != null)

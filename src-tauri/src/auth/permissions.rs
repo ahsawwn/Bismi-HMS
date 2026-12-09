@@ -27,7 +27,7 @@ pub fn permission_for(command: &str) -> Option<&'static str> {
         "generate_shift_report" | "generate_daily_report" | "generate_monthly_report"
         | "generate_doctor_performance_report" | "generate_expense_report" | "generate_day_book_report"
         | "generate_payroll_summary_report" | "generate_shift_history_report" => "export_data",
-        "update_patient" => "edit_patients",
+        "update_patient" | "create_patient" => "edit_patients",
         _ => return None,
     })
 }

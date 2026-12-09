@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -9,8 +10,9 @@ import '../consult/consult_draft.dart';
 import 'patients_api.dart';
 import 'record_sheets.dart';
 
-/// What desk staff may do from a phone: look at today's visit, copy an
-/// identifier, ring the patient. Nothing that needs the printer or the drawer.
+/// What desk staff may do from a phone: create a visit + token, look at
+/// today's visit, copy an identifier, ring the patient. Nothing that needs
+/// the printer or the drawer.
 class DeskQuickActions extends ConsumerWidget {
   const DeskQuickActions({
     super.key,
@@ -37,6 +39,11 @@ class DeskQuickActions extends ConsumerWidget {
       child: Row(
         spacing: AppSpace.sm,
         children: [
+          FilledButton.icon(
+            icon: const Icon(Icons.add_task),
+            label: const Text('Create Visit'),
+            onPressed: () => context.push('/reception/visit/new/$patientId'),
+          ),
           if (visit != null)
             ActionChip(
               avatar: const Icon(Icons.assignment_outlined),

@@ -35,7 +35,7 @@ pub fn create_patient(
     input: DeskPatient,
     state: State<'_, AppState>,
 ) -> Result<Patient, AppError> {
-    let actor = auth::require_any(&state, &auth::DESK_ROLES)?;
+    let actor = auth::require_with(&state, &auth::DESK_ROLES, "edit_patients")?;
     patient_service::create_from_desk(&state.db_path, &actor, input)
 }
 

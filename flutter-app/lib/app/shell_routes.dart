@@ -20,6 +20,9 @@ import '../features/attendance/attendance_scan_screen.dart';
 import '../features/attendance/attendance_state.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/queue/doctor_queue_screen.dart';
+import '../features/registration/new_patient_screen.dart';
+import '../features/registration/new_visit_screen.dart';
+import '../features/registration/pick_patient_screen.dart';
 import '../features/tasks/task_api.dart';
 import '../features/tasks/tasks_screen.dart';
 import '../features/today/today_screen.dart';
@@ -88,8 +91,9 @@ const _patientsTab = NavDestination(
   Icons.person_search,
 );
 
-/// Admin and reception phones: read-only Today, patient lookup,
-/// notifications, profile. Everything that writes stays on the desktop.
+/// Admin and reception phones: Today, patient lookup, notifications, profile
+/// (reception adds Chat). Admin is read-only; reception may also register
+/// patients and create visits + tokens. Payments and printing stay on the desktop.
 StatefulShellRoute _deskShell(String role) => _shell({
   const NavDestination('Today', Icons.today_outlined, Icons.today): GoRoute(
     path: '/$role/today',
@@ -99,6 +103,7 @@ StatefulShellRoute _deskShell(String role) => _shell({
     path: '/$role/patients',
     builder: (_, _) => PatientsScreen(role: role),
   ),
+  if (role == 'reception') _chat: _chatRoute(role),
   _notifications: GoRoute(
     path: '/$role/notifications',
     builder: (_, _) => const NotificationsScreen(),
@@ -213,7 +218,22 @@ final List<RouteBase> shellRoutes = [
     path: '/reception/lab-tests',
     builder: (_, _) => const LabTestsScreen(),
   ),
-  for (final role in ['doctor', 'lab', 'nurse', 'cleaner'])
+  // Reception registration (online only; token slip printed at the desk).
+  GoRoute(
+    path: '/reception/patients/new',
+    builder: (_, _) => const NewPatientScreen(),
+  ),
+  GoRoute(
+    path: '/reception/visit/pick',
+    builder: (_, _) => const PickPatientScreen(),
+  ),
+  GoRoute(
+    path: '/reception/visit/new/:patientId',
+    builder: (_, state) => NewVisitScreen(
+      patientId: int.parse(state.pathParameters['patientId']!),
+    ),
+  ),
+  for (final role in ['doctor', 'lab', 'nurse', 'cleaner', 'reception'])
     _chatThreadRoute(role),
   for (final role in ['doctor', 'lab', 'nurse']) _profilePage(role),
   // Attendance QR scanner, for every role (outside the tab shells).

@@ -11,8 +11,8 @@ import 'history_tabs.dart';
 import 'patient_header.dart';
 import 'patients_api.dart';
 
-/// One patient's full record for admin or reception. Read-only: no edit,
-/// no registration, no payment, no printing.
+/// One patient's full record for admin or reception. Reception may create a
+/// visit + token from here; no edit, no payment, no printing.
 class DeskPatientScreen extends ConsumerWidget {
   const DeskPatientScreen({
     super.key,
@@ -64,7 +64,7 @@ class DeskPatientScreen extends ConsumerWidget {
                 ),
               DeskOnlyBanner(
                 role == 'reception'
-                    ? 'Registration and payments must be done at the reception desk.'
+                    ? 'Payments and printing (token slips included) are done at the reception desk.'
                     : 'Read-only. Edits and payments are made on the desktop.',
               ),
               Expanded(
