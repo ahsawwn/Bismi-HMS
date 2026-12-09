@@ -23,6 +23,7 @@ const LABELS: Record<DocumentKind, string> = {
   patient_statement: "Patient statement",
   patient_summary: "Patient summary",
   visit_packet: "Visit packet",
+  walkin_lab_receipt: "Walk-in lab receipt",
 };
 
 const ICONS: Partial<Record<DocumentKind, LucideIcon>> = {
@@ -42,6 +43,7 @@ const ICONS: Partial<Record<DocumentKind, LucideIcon>> = {
   cross_match: Droplet,
   blood_issue: Droplet,
   patient_summary: FileHeart,
+  walkin_lab_receipt: Receipt,
 };
 
 const isKind = (kind: string): kind is DocumentKind => (DOCUMENT_KINDS as readonly string[]).includes(kind);

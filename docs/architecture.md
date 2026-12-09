@@ -623,6 +623,44 @@ pharmacy PDF (`generate_night_pharmacy_report`, one day or a month).
 **Totals** are valued at the night item's sale price, so restocked = dispensed + returned +
 discarded for a clean cycle. Night timestamps are local time.
 
+## Walk-in lab receipt
+
+A desk walk-in for lab tests only (`walkin_lab_service`, migration 046). One Immediate transaction:
+patient (desk registration rules) → visit (`visit_type = 'walkin_lab'`, no doctor, no token) → lab
+order and its `lab` charges → counter payment spread oldest charge first via `payment_service::record_in`
+→ reporting time stamped on `lab_orders.report_due_at` (host local `YYYY-MM-DD HH:MM:SS`). Overpaying
+rolls everything back. `visit_type` values are held by triggers (`opd|ipd|walkin_lab|emergency`),
+because the column predates CHECK support via `ALTER TABLE`.
+
+**Reporting time.**
+
+```
+for each test on the visit's live lab orders:
+    hours = lab_tests.turnaround_hours                      (if set, > 0)
+         ?? settings lab.turnaround.{category}_hours        (hematology, biochemistry, serology,
+                                                             microbiology, pathology, urine)
+         ?? settings lab.turnaround.default_hours           (24)
+slowest  = max(hours)            -- no tests ⇒ default_hours
+minutes  = ceil(slowest × 60 × (100 + buffer_percent) / 100)   -- buffer default 10
+due      = round_up_to_15_min(paid_at + minutes)
+```
+
+Example: CBC (hematology 2 h) + FBS + HbA1c (biochemistry 4 h), paid 14:22 → 4 h × 1.1 = 4 h 24 m →
+18:46 → **19:00**, printed "Today, 7:00 PM". The stamped value is reused on every reprint.
+
+**Printing.**
+
+```
+receipt::model ──┬─ build()  → 80mm PDF ── desktop: prints/ + opener · LAN/phone: GET /api/walkin-lab/{id}/receipt-pdf
+                 └─ escpos() → ESC/POS  ── desktop: token-slip thermal printer (print_walkin_lab_receipt)
+                                           phone:   GET /api/thermal/walkin-lab/{id} → Bluetooth printer (not built)
+```
+
+The Bluetooth half is designed but not built: the phone would fetch the ESC/POS bytes (the server stays
+the only layout) and write them to a paired printer remembered per phone, falling back to opening the
+PDF. It is blocked on a role decision: the lab role holds no money and opens no shift, so taking payment
+on a lab phone needs a change to the role matrix.
+
 ## Adding a domain
 
 1. Create `src/features/<domain>/{components,hooks,api,schemas}` plus a `<Domain>Page.tsx`.

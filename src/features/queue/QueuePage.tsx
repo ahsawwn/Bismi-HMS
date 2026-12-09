@@ -8,6 +8,7 @@ import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { OutstandingPatientsCard } from "@/features/patient-billing/components/OutstandingPatientsCard";
 import { CashierCard } from "@/features/shifts/components/CashierCard";
 import { NewVisitDialog } from "@/features/visits/components/NewVisitDialog";
+import { WalkinLabDialog } from "@/features/walkin-lab/components/WalkinLabDialog";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { Button } from "@/shared/components/ui/button";
@@ -45,6 +46,7 @@ export default function QueuePage() {
             <Button size="sm" variant="outline" onClick={() => void openDisplay()}>
               <MonitorPlay /> Open display window
             </Button>
+            <WalkinLabDialog />
             <NewVisitDialog />
           </div>
         }
