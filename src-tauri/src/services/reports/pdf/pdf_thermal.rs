@@ -25,8 +25,6 @@ pub const THERMAL_WIDTH_MM: f32 = 80.0;
 pub const THERMAL_MARGIN_MM: f32 = 6.0;
 pub const THERMAL_CONTENT_WIDTH_MM: f32 = THERMAL_WIDTH_MM - 2.0 * THERMAL_MARGIN_MM;
 
-pub const FONT_TITLE: f32 = 11.0;
-pub const FONT_SUBTITLE: f32 = 8.5;
 pub const FONT_BODY: f32 = 8.0;
 pub const FONT_SMALL: f32 = 6.5;
 pub const FONT_HOSPITAL: f32 = 8.0;
@@ -142,7 +140,12 @@ impl ThermalDoc {
     pub fn draw_emphasis(&mut self, text: &str, font_size: f32, bold: bool) {
         self.blank(0.5);
         self.push_solid_rule();
+        // Large figures (the 48 pt token) rise above the rule's clearance.
+        let rise = (0.72 * font_size * POINT_TO_MM - Self::RULE_CLEARANCE_MM + 0.8).max(0.0);
+        self.blank(rise);
         self.push_text(text, font_size, bold, None);
+        // The line advance is sized for body text; a large figure needs only its descender.
+        self.current_y_mm -= rise;
         self.push_solid_rule();
         self.blank(0.4);
     }

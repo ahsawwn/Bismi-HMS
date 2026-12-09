@@ -6,7 +6,7 @@ use super::*;
 fn thermal_doc_produces_an_80mm_page() {
     let mut doc = ThermalDoc::new(75.0);
     doc.draw_double_divider();
-    doc.draw_centered("BISMI COMPLEX HOSPITAL", FONT_TITLE, true);
+    doc.draw_centered("BISMI COMPLEX HOSPITAL", 11.0, true);
     doc.draw_double_divider();
     doc.draw_row("Token No.", "T-042", FONT_BODY, true);
     doc.draw_item_row("Consultation fee", "1", "Rs 500.00");
@@ -94,7 +94,7 @@ fn section_rule_sits_below_its_label() {
 fn no_rule_crosses_text_glyphs() {
     let mut doc = ThermalDoc::new(50.0);
     doc.draw_double_divider();
-    doc.draw_centered("BISMI COMPLEX HOSPITAL", FONT_TITLE, true);
+    doc.draw_centered("BISMI COMPLEX HOSPITAL", 11.0, true);
     doc.draw_double_divider();
     doc.draw_section("Your token");
     doc.draw_emphasis("T-001", 14.0, true);
@@ -131,7 +131,7 @@ fn no_rule_crosses_text_glyphs() {
 #[test]
 fn saves_to_disk() {
     let mut doc = ThermalDoc::new(50.0);
-    doc.draw_centered("Bismi", FONT_TITLE, true);
+    doc.draw_centered("Bismi", 11.0, true);
     let path = std::env::temp_dir().join(format!("bismi-thermal-{}.pdf", std::process::id()));
     doc.save(&path).expect("save");
     assert!(std::fs::metadata(&path).expect("metadata").len() > 100);

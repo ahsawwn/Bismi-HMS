@@ -128,10 +128,6 @@ class CountBadge extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final count = this.count;
     final value = count == null ? 0 : ref.watch(count);
-    return Badge.count(
-      count: value,
-      isLabelVisible: value > 0,
-      child: child,
-    );
+    return Badge.count(count: value, isLabelVisible: value > 0, child: child);
   }
 }

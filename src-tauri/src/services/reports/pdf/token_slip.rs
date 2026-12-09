@@ -15,7 +15,7 @@ use crate::reports::pdf::format_pkr;
 use crate::services::reports::escpos_receipt;
 use crate::services::reports::html_receipt::{self, TokenReceipt};
 use crate::services::reports::pdf::pdf_thermal::{
-    receipt_path, ThermalDoc, FONT_BODY, FONT_SMALL, FONT_SUBTITLE, FONT_TITLE, THERMAL_WIDTH_MM,
+    receipt_path, ThermalDoc, FONT_BODY, FONT_SMALL, THERMAL_WIDTH_MM,
 };
 use crate::services::reports::thermal_style::ThermalStyle;
 use crate::services::{audit_service, doctor_scope};
@@ -125,29 +125,21 @@ fn model(connection: &Connection, visit_id: i64) -> Result<TokenReceipt, AppErro
     })
 }
 
+/// The token number is the one thing read from across the waiting room.
+const TOKEN_SIZE: f32 = 48.0;
+
 fn build(connection: &Connection, visit_id: i64) -> Result<ThermalDoc, AppError> {
     let r = model(connection, visit_id)?;
     let mut doc = ThermalDoc::new(THERMAL_WIDTH_MM);
-    doc.draw_double_divider();
-    doc.draw_centered(
-        if r.hospital.trim().is_empty() {
-            "BISMI COMPLEX HOSPITAL"
-        } else {
-            &r.hospital
-        },
-        FONT_TITLE,
-        true,
-    );
-    if !r.address.trim().is_empty() {
-        doc.draw_centered(&r.address, FONT_SUBTITLE, false);
-    }
-    if !r.phone.trim().is_empty() {
-        doc.draw_centered(&format!("Tel: {}", r.phone), FONT_SMALL, false);
-    }
-    doc.draw_double_divider();
+    // Thermal paper is not letterhead: the hospital name only, 8 pt gray.
+    doc.draw_hospital_name(if r.hospital.trim().is_empty() {
+        "Bismi Complex Hospital"
+    } else {
+        &r.hospital
+    });
 
     doc.draw_section("Your token");
-    doc.draw_emphasis(&r.token, 14.0, true);
+    doc.draw_emphasis(&r.token, TOKEN_SIZE, true);
     doc.draw_row("Date", &r.date, FONT_SMALL, false);
     doc.draw_row("Time", &r.time, FONT_SMALL, false);
     doc.draw_section("Patient");

@@ -1655,6 +1655,8 @@ mod tests {
         keep("print_packet_a4", build_print_packet(&db_path, visit.id).expect("packet"));
         keep("invoice_a4", build_invoice(&db_path, visit.id, false).expect("invoice"));
         keep("invoice_a4_half", build_invoice(&db_path, visit.id, true).expect("invoice"));
+        let receipt = crate::services::reports::pdf::invoice_receipt::bytes(&db_path, visit.id).expect("receipt");
+        crate::reports::pdf::keep_sample("invoice_80mm", &receipt);
         let sheet = sheet.captured_text();
         for whole in ["Amoxicillin clavulanate", "625mg tablet", "twice daily"] {
             assert!(sheet.iter().any(|text| text == whole), "{whole}: {sheet:?}");

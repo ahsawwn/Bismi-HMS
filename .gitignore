@@ -39,3 +39,21 @@ releases
 docs/android-keystore-password.txt
 flutter-app/android/build/
 docs/pdf-samples/
+
+# Build outputs, local data and secrets
+node_modules/
+dist/
+dist-apk/
+dist/desktop/
+dist/android/
+target/
+*.db
+*.keystore
+*.jks
+key.properties
+.env*
+
+# Local-only: dev tooling config, acceptance credentials, generated manuals
+.claude/
+docs/acceptance-credentials.md
+tools/print-manuals/out/
