@@ -6,9 +6,9 @@ import '../features/chat/chat_list_screen.dart';
 import '../features/chat/chat_thread_screen.dart';
 import '../features/consult/consult_screen.dart';
 import '../features/lab_catalog/lab_tests_screen.dart';
-import '../features/lab/lab_completed_screen.dart';
+import '../features/lab/lab_bench_screen.dart';
 import '../features/lab/lab_order_screen.dart';
-import '../features/lab/lab_queue_screen.dart';
+import '../features/lab/tests/lab_tests_page.dart';
 import '../features/notifications/notification_center_api.dart';
 import '../features/notifications/notifications_screen.dart';
 import '../features/patients/desk_patient_screen.dart';
@@ -152,7 +152,9 @@ final List<RouteBase> shellRoutes = [
   }),
   _shell({
     const NavDestination('Queue', Icons.science_outlined, Icons.science):
-        GoRoute(path: '/lab/queue', builder: (_, _) => const LabQueueScreen()),
+        GoRoute(path: '/lab/queue', builder: (_, _) => const LabBenchScreen()),
+    const NavDestination('Tests', Icons.biotech_outlined, Icons.biotech):
+        GoRoute(path: '/lab/tests', builder: (_, _) => const LabTestsPage()),
     NavDestination(
       'Approvals',
       Icons.print_outlined,
@@ -161,14 +163,6 @@ final List<RouteBase> shellRoutes = [
     ): GoRoute(
       path: '/lab/print-approvals',
       builder: (_, _) => const PrintApprovalsScreen(),
-    ),
-    const NavDestination(
-      'Completed',
-      Icons.task_alt_outlined,
-      Icons.task_alt,
-    ): GoRoute(
-      path: '/lab/completed',
-      builder: (_, _) => const LabCompletedScreen(),
     ),
     _tasks: _tasksRoute('lab'),
     _chat: _chatRoute('lab'),
