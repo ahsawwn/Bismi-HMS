@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../documents/patient_documents_page.dart';
 import '../../shared/models/lab_order.dart';
 import '../../shared/widgets/app_messages.dart';
 import '../../shared/widgets/async_list.dart';
@@ -105,7 +106,13 @@ class _LabOrderScreenState extends ConsumerState<LabOrderScreen> {
           if (!didPop) unawaited(_leave());
         },
         child: Scaffold(
-          appBar: AppBar(title: Text('Lab order #${widget.orderId}')),
+          appBar: AppBar(
+            title: Text('Lab order #${widget.orderId}'),
+            actions: [
+              if (value.value?.patientId case final patientId?)
+                PatientDocumentsButton(patientId, value.value?.patientName),
+            ],
+          ),
           body: AsyncList<LabOrder>(
             value: value,
             onRefresh: () => ref.refresh(provider.future),

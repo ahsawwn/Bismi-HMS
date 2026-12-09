@@ -7,7 +7,7 @@ use tauri::State;
 use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
-use crate::models::document::{SaveDocumentInput, SavedDocument};
+use crate::models::document::{RecentDocument, SaveDocumentInput, SavedDocument};
 use crate::services::document_service;
 
 /// Files bytes a client just rendered (pdfme, or a PDF downloaded over HTTP).
@@ -48,4 +48,11 @@ pub fn get_document_path(document_id: i64, state: State<'_, AppState>) -> Result
 pub fn delete_document(document_id: i64, state: State<'_, AppState>) -> Result<(), AppError> {
     let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
     document_service::delete_document(&state.db_path, &actor, document_id)
+}
+
+/// The newest documents the actor may read, across patients (phone home card).
+#[tauri::command]
+pub fn list_recent_documents(limit: Option<i64>, state: State<'_, AppState>) -> Result<Vec<RecentDocument>, AppError> {
+    let actor = auth::require_any(&state, &auth::DOCUMENT_ROLES)?;
+    document_service::list_recent_documents(&state.db_path, &actor, limit)
 }

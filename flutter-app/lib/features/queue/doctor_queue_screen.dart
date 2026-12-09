@@ -11,6 +11,7 @@ import '../call_staff/call_fab.dart';
 import 'call_next.dart';
 import 'queue_api.dart';
 import 'token_card.dart';
+import '../documents/recent_documents_card.dart';
 
 class DoctorQueueScreen extends ConsumerWidget {
   const DoctorQueueScreen({super.key});
@@ -40,6 +41,7 @@ class DoctorQueueScreen extends ConsumerWidget {
               TokenCard(token, key: ValueKey(token.id)),
             if (group.recentlyDone.isNotEmpty)
               _RecentlyDone(group.recentlyDone),
+            const RecentDocumentsCard(),
           ],
         ],
         header: (group) => group == null ? null : _QueueTitle(group),

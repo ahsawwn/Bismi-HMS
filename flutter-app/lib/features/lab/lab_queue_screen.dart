@@ -10,6 +10,7 @@ import '../../shared/widgets/async_list.dart';
 import '../../shared/widgets/status_badge.dart';
 import 'lab_api.dart';
 import 'lab_groups.dart';
+import '../documents/recent_documents_card.dart';
 
 class LabQueueScreen extends ConsumerWidget {
   const LabQueueScreen({super.key});
@@ -21,6 +22,7 @@ class LabQueueScreen extends ConsumerWidget {
       onRefresh: () => ref.refresh(labOrdersProvider.future),
       empty: (_) => 'No pending lab orders.',
       emptyIcon: Icons.science_outlined,
+      header: (_) => const RecentDocumentsCard(),
       items: (orders) {
         final groups = pendingByVisit(orders);
         final started = [

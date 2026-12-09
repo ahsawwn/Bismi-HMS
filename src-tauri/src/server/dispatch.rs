@@ -446,6 +446,7 @@ pub fn call(
             db, user, arg_i64(&args, "patientId")?, arg_optional_string(&args, "kind")?.as_deref(),
         )),
         "list_visit_documents" => ok(document_service::list_visit_documents(db, user, arg_i64(&args, "visitId")?)),
+        "list_recent_documents" => ok(document_service::list_recent_documents(db, user, arg_optional_i64(&args, "limit")?)),
         "delete_document" => ok(document_service::delete_document(db, user, arg_i64(&args, "documentId")?)),
         "list_chat_groups" => ok(chat_service::list_my_groups(db, user)),
         "list_chat_messages" => ok(chat_service::list_messages(

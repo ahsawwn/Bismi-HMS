@@ -27,3 +27,12 @@ pub struct SaveDocumentInput {
     pub ref_table: String,
     pub ref_id: i64,
 }
+
+/// A library row with the patient's name, for lists across patients.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RecentDocument {
+    #[serde(flatten)]
+    pub document: SavedDocument,
+    pub patient_name: Option<String>,
+}

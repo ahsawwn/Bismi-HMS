@@ -87,7 +87,7 @@ use crate::commands::chat::{
     remove_chat_member, send_chat_message,
 };
 use crate::commands::documents::{
-    delete_document, get_document_path, list_patient_documents, list_visit_documents, save_generated_pdf,
+    delete_document, get_document_path, list_patient_documents, list_recent_documents, list_visit_documents, save_generated_pdf,
     save_generated_pdf_file,
 };
 use crate::commands::tasks::{
@@ -485,6 +485,7 @@ pub fn run() {
             save_generated_pdf_file,
             list_patient_documents,
             list_visit_documents,
+            list_recent_documents,
             get_document_path,
             delete_document,
             list_chat_messages,

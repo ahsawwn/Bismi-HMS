@@ -117,3 +117,21 @@ fn backup_copies_the_document_library() {
     let copy = out.join(format!("{stem}_documents")).join("patients").join(&relative);
     assert_eq!(fs::read(copy).expect("copied"), PDF);
 }
+
+#[test]
+fn recent_documents_follow_the_money_filter_and_carry_the_patient_name() {
+    let db = setup();
+    save_generated(&db, &admin(), PDF, &input("prescription", "visit", 142)).expect("rx");
+    save_generated(&db, &admin(), PDF, &input("invoice_a4", "visit", 142)).expect("invoice");
+    save_generated(&db, &admin(), PDF, &input("lab_report", "lab_order", 38)).expect("lab");
+
+    let all = list_recent_documents(&db, &admin(), None).expect("admin");
+    assert_eq!(all.len(), 3);
+    assert!(all.iter().all(|row| row.patient_name.as_deref() == Some("Amna")));
+    assert_eq!(list_recent_documents(&db, &admin(), Some(2)).expect("limit").len(), 2);
+
+    let clinical = list_recent_documents(&db, &doctor(), Some(20)).expect("doctor");
+    let mut kinds: Vec<_> = clinical.iter().map(|row| row.document.kind.as_str()).collect();
+    kinds.sort_unstable();
+    assert_eq!(kinds, ["lab_report", "prescription"]);
+}
