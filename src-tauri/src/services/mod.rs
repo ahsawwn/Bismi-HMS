@@ -70,6 +70,7 @@ pub mod shift_service;
 pub mod staff_service;
 pub mod user_service;
 pub mod visit_service;
+pub mod walkin_lab_service;
 pub mod roster_service;
 pub mod night_pharmacy_service;
 pub mod trolley_service;

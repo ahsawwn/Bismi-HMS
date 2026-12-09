@@ -1,0 +1,434 @@
+{
+  "basePdf": {
+    "width": 80,
+    "height": 140,
+    "padding": [
+      3,
+      6,
+      3,
+      6
+    ]
+  },
+  "schemas": [
+    [
+      {
+        "name": "hospitalName",
+        "type": "text",
+        "position": {
+          "x": 6,
+          "y": 3
+        },
+        "width": 68,
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSans",
+        "alignment": "center",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "content": ""
+      },
+      {
+        "name": "hospitalPhone",
+        "type": "text",
+        "position": {
+          "x": 6,
+          "y": 7
+        },
+        "width": 68,
+        "height": 3.5,
+        "fontSize": 7,
+        "fontName": "SourceSans",
+        "alignment": "center",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "content": ""
+      },
+      {
+        "name": "divider1",
+        "type": "text",
+        "position": {
+          "x": 6,
+          "y": 10.5
+        },
+        "width": 68,
+        "height": 3,
+        "fontSize": 7,
+        "fontName": "SourceSans",
+        "alignment": "center",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#9CA3AF",
+        "content": "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+        "readOnly": true
+      },
+      {
+        "name": "title",
+        "type": "text",
+        "position": {
+          "x": 6,
+          "y": 13.5
+        },
+        "width": 68,
+        "height": 5,
+        "fontSize": 10,
+        "fontName": "SourceSansSemibold",
+        "alignment": "center",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "content": "LAB WALK-IN RECEIPT",
+        "readOnly": true
+      },
+      {
+        "name": "meta",
+        "type": "text",
+        "position": {
+          "x": 6,
+          "y": 18.5
+        },
+        "width": 68,
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSans",
+        "alignment": "center",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "content": ""
+      },
+      {
+        "name": "divider2",
+        "type": "text",
+        "position": {
+          "x": 6,
+          "y": 22.5
+        },
+        "width": 68,
+        "height": 3,
+        "fontSize": 7,
+        "fontName": "SourceSans",
+        "alignment": "center",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#9CA3AF",
+        "content": "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+        "readOnly": true
+      },
+      {
+        "name": "patient",
+        "type": "text",
+        "position": {
+          "x": 6,
+          "y": 25.5
+        },
+        "width": 68,
+        "height": 13,
+        "fontSize": 8,
+        "fontName": "SourceSans",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "content": "",
+        "dynamicFontSize": {
+          "min": 6.5,
+          "max": 8,
+          "fit": "horizontal"
+        }
+      },
+      {
+        "name": "divider3",
+        "type": "text",
+        "position": {
+          "x": 6,
+          "y": 38.5
+        },
+        "width": 68,
+        "height": 3,
+        "fontSize": 7,
+        "fontName": "SourceSans",
+        "alignment": "center",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#9CA3AF",
+        "content": "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+        "readOnly": true
+      },
+      {
+        "name": "testsLabel",
+        "type": "text",
+        "position": {
+          "x": 6,
+          "y": 41.5
+        },
+        "width": 68,
+        "height": 4,
+        "fontSize": 7.5,
+        "fontName": "SourceSansSemibold",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0.3,
+        "fontColor": "#111827",
+        "content": "TESTS ORDERED",
+        "readOnly": true
+      },
+      {
+        "name": "testNames",
+        "type": "text",
+        "position": {
+          "x": 6,
+          "y": 45.5
+        },
+        "width": 34,
+        "height": 36,
+        "fontSize": 8,
+        "fontName": "SourceSans",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "content": "",
+        "dynamicFontSize": {
+          "min": 6,
+          "max": 8,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "testPrices",
+        "type": "text",
+        "position": {
+          "x": 40,
+          "y": 45.5
+        },
+        "width": 34,
+        "height": 36,
+        "fontSize": 8,
+        "fontName": "SourceSans",
+        "alignment": "right",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "content": "",
+        "dynamicFontSize": {
+          "min": 6,
+          "max": 8,
+          "fit": "vertical"
+        }
+      },
+      {
+        "name": "divider4",
+        "type": "text",
+        "position": {
+          "x": 6,
+          "y": 82
+        },
+        "width": 68,
+        "height": 3,
+        "fontSize": 7,
+        "fontName": "SourceSans",
+        "alignment": "center",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#9CA3AF",
+        "content": "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+        "readOnly": true
+      },
+      {
+        "name": "totalsLabels",
+        "type": "text",
+        "position": {
+          "x": 6,
+          "y": 85
+        },
+        "width": 34,
+        "height": 17,
+        "fontSize": 8.5,
+        "fontName": "SourceSansSemibold",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "content": ""
+      },
+      {
+        "name": "totalsValues",
+        "type": "text",
+        "position": {
+          "x": 40,
+          "y": 85
+        },
+        "width": 34,
+        "height": 17,
+        "fontSize": 8.5,
+        "fontName": "SourceSansSemibold",
+        "alignment": "right",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "content": ""
+      },
+      {
+        "name": "balanceNote",
+        "type": "text",
+        "position": {
+          "x": 6,
+          "y": 102
+        },
+        "width": 68,
+        "height": 3.5,
+        "fontSize": 7,
+        "fontName": "SourceSansSemibold",
+        "alignment": "center",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "content": ""
+      },
+      {
+        "name": "divider5",
+        "type": "text",
+        "position": {
+          "x": 6,
+          "y": 106
+        },
+        "width": 68,
+        "height": 3,
+        "fontSize": 7,
+        "fontName": "SourceSans",
+        "alignment": "center",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#9CA3AF",
+        "content": "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+        "readOnly": true
+      },
+      {
+        "name": "readyLabel",
+        "type": "text",
+        "position": {
+          "x": 6,
+          "y": 109
+        },
+        "width": 68,
+        "height": 4.5,
+        "fontSize": 9,
+        "fontName": "SourceSansSemibold",
+        "alignment": "center",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "content": "*** RESULTS READY ***",
+        "readOnly": true
+      },
+      {
+        "name": "reportingTime",
+        "type": "text",
+        "position": {
+          "x": 6,
+          "y": 113.5
+        },
+        "width": 68,
+        "height": 6,
+        "fontSize": 11,
+        "fontName": "SourceSansSemibold",
+        "alignment": "center",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "content": ""
+      },
+      {
+        "name": "divider6",
+        "type": "text",
+        "position": {
+          "x": 6,
+          "y": 120
+        },
+        "width": 68,
+        "height": 3,
+        "fontSize": 7,
+        "fontName": "SourceSans",
+        "alignment": "center",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#9CA3AF",
+        "content": "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+        "readOnly": true
+      },
+      {
+        "name": "footer",
+        "type": "text",
+        "position": {
+          "x": 6,
+          "y": 123
+        },
+        "width": 68,
+        "height": 7.5,
+        "fontSize": 7,
+        "fontName": "SourceSans",
+        "alignment": "center",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#111827",
+        "content": "Sample collected at Lab Counter\nKeep this receipt to collect results",
+        "readOnly": true
+      },
+      {
+        "name": "divider7",
+        "type": "text",
+        "position": {
+          "x": 6,
+          "y": 131
+        },
+        "width": 68,
+        "height": 3,
+        "fontSize": 7,
+        "fontName": "SourceSans",
+        "alignment": "center",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#9CA3AF",
+        "content": "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -",
+        "readOnly": true
+      }
+    ]
+  ],
+  "sampledata": [
+    {
+      "hospitalName": "Bismi Complex Hospital",
+      "hospitalPhone": "0300-0000000",
+      "meta": "Date: 09-Dec-2026    Time: 14:22",
+      "patient": "Patient: Muhammad Abdullah\nCNIC: 42101-1234567-1\nPhone: 0300-1234567",
+      "testNames": "CBC Profile\nFBS\nHbA1c",
+      "testPrices": "Rs 1,200.00\nRs 300.00\nRs 1,200.00",
+      "totalsLabels": "TOTAL\nPAID (Cash)",
+      "totalsValues": "Rs 2,700.00\nRs 2,700.00",
+      "balanceNote": "",
+      "reportingTime": "Today, 6:30 PM"
+    }
+  ]
+}

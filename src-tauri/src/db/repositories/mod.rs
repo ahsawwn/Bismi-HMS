@@ -55,6 +55,7 @@ pub mod token_repo;
 pub mod ultrasound_repo;
 pub mod user_repo;
 pub mod visit_repo;
+pub mod walkin_lab_repo;
 pub mod roster_repo;
 pub mod night_cycle_repo;
 pub mod night_item_repo;

@@ -4,6 +4,7 @@ use axum::body::{Body, Bytes};
 use axum::extract::DefaultBodyLimit;
 use axum::extract::{Path, Query, State};
 use axum::http::{header, HeaderMap, StatusCode};
+use axum::response::IntoResponse as _;
 use axum::middleware::{from_fn, from_fn_with_state};
 use axum::response::Response;
 use axum::routing::{delete, get, post};
@@ -17,6 +18,7 @@ use crate::models::queue::{QueueDisplay, QueueQuery};
 use crate::models::session::LoginResponse;
 use crate::models::user::{AuthStatus, ChangePassword, LoginInput, SessionUser, SetupAdmin};
 use crate::services::reports::pdf::{invoice_receipt, iv_slip, token_slip};
+use crate::services::walkin_lab_service;
 use crate::services::{
     auth_service, bloodbank_service, gynec_service, ot_service, patient_summary_service, pdf_save_service, queue_service, report_service,
     session_service, shift_service,
@@ -121,6 +123,8 @@ pub fn router(state: AppState) -> Router<AppState> {
         .route("/thermal/token/{visit_id}", get(token_slip_download))
         .route("/thermal/invoice/{visit_id}", get(invoice_receipt_download))
         .route("/thermal/iv/{visit_id}", get(iv_slip_download))
+        .route("/thermal/walkin-lab/{visit_id}", get(walkin_lab_escpos_download))
+        .route("/walkin-lab/{visit_id}/receipt-pdf", get(walkin_lab_receipt_download))
         .route("/thermal/blood-issue/{request_id}", get(blood_issue_slip_download))
         .route("/thermal/ot-booking/{surgery_id}", get(ot_booking_slip_download))
         .route("/ot/operative-notes/{surgery_id}", get(operative_notes_download))
@@ -328,6 +332,30 @@ async fn iv_slip_download(
     session_service::authorize(&state.db_path, &token, &auth::DESK_ROLES)?;
     let bytes = iv_slip::bytes(&state.db_path, visit_id)?;
     pdf_response(bytes, &format!("iv-slip-{visit_id}.pdf"))
+}
+
+/// The 80mm walk-in lab receipt as a PDF (LAN desks, phones).
+async fn walkin_lab_receipt_download(
+    State(state): State<AppState>,
+    Path(visit_id): Path<i64>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    let token = bearer(&headers)?.to_owned();
+    session_service::authorize(&state.db_path, &token, &auth::DESK_ROLES)?;
+    let bytes = walkin_lab_service::receipt::bytes(&state.db_path, visit_id)?;
+    pdf_response(bytes, &format!("walkin-lab-{visit_id}.pdf"))
+}
+
+/// The same receipt as raw ESC/POS, for a phone that drives a Bluetooth printer.
+async fn walkin_lab_escpos_download(
+    State(state): State<AppState>,
+    Path(visit_id): Path<i64>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    let token = bearer(&headers)?.to_owned();
+    session_service::authorize(&state.db_path, &token, &auth::DESK_ROLES)?;
+    let bytes = walkin_lab_service::receipt::escpos_for(&state.db_path, visit_id)?;
+    Ok(([(axum::http::header::CONTENT_TYPE, "application/octet-stream")], bytes).into_response())
 }
 
 /// OT paper for LAN clients; the surgery read scope applies (nurses ward-scoped).

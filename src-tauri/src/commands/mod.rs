@@ -49,3 +49,4 @@ pub mod tasks;
 pub mod today;
 pub mod chat;
 pub mod documents;
+pub mod walkin_lab;

@@ -940,6 +940,12 @@ pub fn call(
         // by the Tauri commands; only transport differs.
         "issue_token" => ok(queue_service::issue(db, user, parse(&args)?)),
         "create_reception_visit" => ok(reception_service::create(db, user, parse(&args)?)),
+        "create_walkin_lab_visit" => ok(crate::services::walkin_lab_service::create(db, &state.events, user, parse(&args)?)),
+        "get_walkin_lab_receipt_data" => ok(crate::services::walkin_lab_service::receipt::data(db, arg_i64(&args, "visitId")?)),
+        "generate_walkin_lab_receipt_pdf" => ok(crate::services::walkin_lab_service::receipt::generate(db, arg_i64(&args, "visitId")?)
+            .map(|path| path.to_string_lossy().into_owned())),
+        "get_lab_turnaround_settings" => ok(crate::services::walkin_lab_service::turnaround_settings(db)),
+        "save_lab_turnaround_settings" => ok(crate::services::walkin_lab_service::save_turnaround_settings(db, user, parse(&args)?)),
         "list_queue" => ok(queue_service::list_for(db, user, parse(&args)?)),
         "call_next_token" => ok(queue_service::call_next(
             db,

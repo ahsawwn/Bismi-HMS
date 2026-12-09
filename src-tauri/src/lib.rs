@@ -143,6 +143,10 @@ use crate::commands::queue::{
     call_next_token, get_queue_display, issue_token, list_queue, set_token_status,
 };
 use crate::commands::reception::create_reception_visit;
+use crate::commands::walkin_lab::{
+    create_walkin_lab_visit, generate_walkin_lab_receipt_pdf, get_lab_turnaround_settings,
+    get_walkin_lab_receipt_data, print_walkin_lab_receipt, save_lab_turnaround_settings,
+};
 use crate::commands::reports::{
     generate_daily_report, generate_day_book_report, generate_doctor_performance_report,
     generate_expense_report, generate_monthly_report, generate_payroll_summary_report,
@@ -432,6 +436,12 @@ pub fn run() {
             generate_patient_summary,
             issue_token,
             create_reception_visit,
+            create_walkin_lab_visit,
+            get_walkin_lab_receipt_data,
+            generate_walkin_lab_receipt_pdf,
+            print_walkin_lab_receipt,
+            get_lab_turnaround_settings,
+            save_lab_turnaround_settings,
             list_queue,
             call_next_token,
             set_token_status,
