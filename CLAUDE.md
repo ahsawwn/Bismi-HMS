@@ -126,6 +126,22 @@ read-only (see Mobile admin + reception); their write workflows remain desktop-o
 - Polling goes through `pollWhileVisible` (stops while the app is hidden); SSE refreshes
   notifications at once. Mark-all-read is one POST per row.
 
+## Lab mobile parity
+
+Lab has full mobile parity — tests, profiles, blood (partial). External lab dispatches do not exist on the
+server, so there is nothing external to manage (desktop or phone).
+
+- **Shell:** Queue (top tabs Pending · Completed · Blood, `lab_bench_screen.dart`) · Tests · Approvals · Tasks ·
+  Chat · Alerts. Completed moved into Queue so Tests fits without dropping Tasks/Chat/Alerts.
+- **Tests** (`features/lab/tests/`): every test (search, category chips, Inactive filter) and profiles; full-screen
+  create/edit on the desktop's commands (`create/update_lab_test`, `create/update_lab_profile`). Formula only for
+  calculated numeric tests, `{{CODE}}` chips; ranges in a bottom sheet (ages typed in years, stored in months);
+  code and result type disabled once a test has results. **No prices:** lab reads have none and the phone sends
+  `pricePaise: 0`, which the server ignores for lab (keeps the stored price). Bundle pricing stays an admin job.
+- **Blood** (`features/lab/blood/`): available stock by group, open requests, match (the server's per-unit verdict;
+  incompatible can't be ticked), verify (hidden for the user who matched), issue. Receive/discard/return and the
+  issue slip stay on the desktop.
+
 ## Doctor patient lookup and urgent calls
 
 Doctor has patient lookup tab. Urgent calls ring phones.
@@ -382,7 +398,11 @@ overwritten on regeneration of the same kind+ref+date. Migration 040 (v44).
   nurse admission page, and a list in the visit sheet; opens via `open_filex` from `cache/pdf/{doc_id}.pdf`
   (re-downloaded when the size changed; offline + uncached ⇒ "Not available offline — reconnect to download").
   The cache is cleared on logout (`clearPdfs`) — patient PDFs never outlive the session. Lab has no patient
-  page on the phone, so no Documents tab there.
+  page on the phone: the lab order screen's app bar opens `PatientDocumentsPage`. Desk records have the tab too.
+- **Recent documents.** `list_recent_documents(limit?)` (`DOCUMENT_ROLES`, default 5, max 20;
+  `document_service/recent.rs`): newest rows across patients, each through `ensure_patient_read` and the money
+  filter (unreadable rows skipped, never an error). Flutter `RecentDocumentsCard` (collapsed, hidden when empty)
+  on the doctor queue, lab Pending, nurse Beds and desk Today.
 - **Backup** copies `documents/` next to the database copy as `{backup}_documents/` (`backup_service::copy_documents`).
 - Not built (v2): sharing (WhatsApp/email), OCR, finance reports (no patient) are not filed.
 
@@ -789,6 +809,8 @@ and shift close. Migration 041 (v45). Flow diagram: `docs/architecture.md` → Q
   `decide_attendance_override` (admin) runs it with method `admin_override`, audited `attendance.override`.
 - **Flutter** `features/attendance/`: `mobile_scanner` scanner (cutout, torch, cancel, camera-denied
   and no-camera states, "Type the code instead"); a QR naming another server asks before switching.
+  The controller is `autoStart: false`: `camera_start.dart` asks `Permission.camera` first, then starts it
+  (6 s timeout); every failure shows `CameraProblem` with Retry, and "Enter code manually" is always on screen.
 - Settings → Attendance: enabled, TTL, refresh, require LAN, OTP fallback, station name.
 - Not built: approving overrides on the phone, notification tap → scanner.
 
@@ -1113,6 +1135,10 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 41. **The Bismi seed refuses to run if any users/doctors/wards exist.** (`SEED_REFUSED`: also any
     staff, or a second user.) To re-seed, delete the database file and reinstall, or add records
     manually in Settings. The data lives only in `seed_service/data.rs`; tests use `test_data_*` names.
+
+42. **QR scanner needs explicit permission request before controller.start() — silent failures show as
+    infinite spinner.** Keep `autoStart: false` and `startCamera` (permission, then start, with a timeout); never
+    re-request the permission on app resume (closing the dialog resumes the app), only re-check its status.
 
 ## Known limitations
 
