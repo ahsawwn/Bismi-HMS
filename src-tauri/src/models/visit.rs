@@ -22,6 +22,8 @@ pub struct Visit {
     pub total_paise: i64,
     /// Current CNIC of the linked patient, shown beside the name.
     pub patient_cnic: Option<String>,
+    /// `opd`, `ipd`, `walkin_lab` or `emergency`.
+    pub visit_type: String,
 }
 
 #[derive(Debug, Clone, Serialize)]

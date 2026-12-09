@@ -138,6 +138,10 @@ class ApiClient {
         message,
         status: status,
         data: (body as Map)['data'],
+        patientIds: [
+          for (final id in body['patientIds'] as List? ?? const [])
+            if (id is int) id,
+        ],
       );
     }
     return ApiException(

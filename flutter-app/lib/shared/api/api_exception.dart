@@ -1,6 +1,12 @@
 /// The server answered with an error (`{code, message}`).
 class ApiException implements Exception {
-  const ApiException(this.code, this.message, {this.status, this.data});
+  const ApiException(
+    this.code,
+    this.message, {
+    this.status,
+    this.data,
+    this.patientIds = const [],
+  });
 
   final String code;
   final String message;
@@ -8,6 +14,9 @@ class ApiException implements Exception {
 
   /// Structured detail some refusals carry (the JSON `data` field).
   final Object? data;
+
+  /// Records a patient-identity refusal names (`PHONE_IN_USE`: the phone's owners).
+  final List<int> patientIds;
 
   /// The bearer token is no longer accepted. A wrong password is also a 401
   /// (`INVALID_CREDENTIALS`) and must not end the session.

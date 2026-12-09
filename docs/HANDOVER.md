@@ -47,7 +47,7 @@ audit for account changes; no LOW/HIGH flags in the visit packet's lab table.
 - **External lab dispatch and printer routing do not exist.** 80mm documents go to the thermal
   printer set in settings; A4 goes to the Windows default printer.
 - The Settings timezone field has no effect: dates follow the Windows clock.
-- **Walk-in lab receipts print at the reception desk only.** For lab Bluetooth printing: pair printer in Settings → Printing on the lab phone. If Bluetooth unavailable, PDF opens on screen for patient photo. (The lab phone screen and Bluetooth pairing are not built yet; until then lab walk-ins go through reception.)
+- **Walk-in lab receipts print at the reception desk only.** For lab Bluetooth printing: pair printer in Settings → Printing on the lab phone. If Bluetooth unavailable, PDF opens on screen for patient photo. (Decided instead: lab phones register walk-ins without money ("Walk-in" on the lab Queue) and reception collects and prints the receipt from the visit page. Bluetooth printing on the lab phone is not built, because the receipt shows prices.)
 
 ## 3. Known issues (fix in v1.1, in this order)
 

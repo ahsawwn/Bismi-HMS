@@ -23,5 +23,7 @@ export const labIntakeResultSchema = z.object({
   visitId: idSchema,
   labOrderId: idSchema,
   handoffId: idSchema,
+  reportingTime: z.string(),
+  reportingAt: z.string(),
 });
 export type LabIntakeResult = z.infer<typeof labIntakeResultSchema>;

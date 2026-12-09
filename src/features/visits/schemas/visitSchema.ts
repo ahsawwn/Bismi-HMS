@@ -51,9 +51,11 @@ export const visitSchema = z.object({
   createdAt: z.string(),
   totalPaise: moneyPaiseSchema.optional(),
   patientCnic: z.string().nullable().optional(),
+  /** `opd`, `ipd`, `walkin_lab` or `emergency`; absent on the doctor-facing view. */
+  visitType: z.string().optional(),
 });
 
-export type Visit = z.infer<typeof visitSchema>;
+export type Visit =z.infer<typeof visitSchema>;
 
 export const visitDetailSchema = visitSchema.extend({
   charges: z.array(visitChargeSchema).optional(),

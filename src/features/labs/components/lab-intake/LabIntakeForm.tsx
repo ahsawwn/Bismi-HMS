@@ -93,7 +93,7 @@ export function LabIntakeForm() {
               <div className="min-w-0 flex-1">
                 <p className="font-medium">Sent to reception</p>
                 <p className="text-sm text-muted-foreground">
-                  Visit #{sent.visitId} · order #{sent.labOrderId} is ready for billing.
+                  Visit #{sent.visitId} · order #{sent.labOrderId} is ready for billing. Results ready: {sent.reportingTime}.
                 </p>
               </div>
               <Button asChild size="sm" variant="outline">

@@ -12,6 +12,7 @@ import { VisitBloodCard } from "@/features/bloodbank/components/VisitBloodCard";
 import { VisitSurgeryCard } from "@/features/ot/components/VisitSurgeryCard";
 import { VisitDocumentsCard } from "@/features/documents/components/VisitDocumentsCard";
 import { PrintIvSlipButton } from "@/features/iv/components/PrintIvSlipButton";
+import { WalkinReceiptButton } from "@/features/walkin-lab/components/WalkinReceiptButton";
 import { useVisitIvRecordings } from "@/features/iv/hooks/useIv";
 import { LabsCard } from "@/features/labs/components/LabsCard";
 import { StockMovementDialog } from "@/features/pharmacy/components/StockMovementDialog";
@@ -145,7 +146,7 @@ export default function VisitDetailPage() {
               <RotateCcw /> Reopen
             </Button>
           )}
-          {canPrintReceipt && (
+          {canPrintReceipt && detail.visitType !== "walkin_lab" && (
             <Button
               size="sm"
               variant="outline"
@@ -155,6 +156,7 @@ export default function VisitDetailPage() {
             </Button>
           )}
           {canPrintReceipt && ivCount > 0 && <PrintIvSlipButton visitId={visitId} count={ivCount} />}
+          {canPrintReceipt && detail.visitType === "walkin_lab" && <WalkinReceiptButton visitId={visitId} />}
           {canViewBilling && detail.invoiceNumber && (
             <>
               {(["80mm", "half-a4"] as const).map((format: InvoiceFormat) => (

@@ -28,4 +28,8 @@ pub struct LabIntakeResult {
     pub visit_id: i64,
     pub lab_order_id: i64,
     pub handoff_id: i64,
+    /// "Today, 6:30 PM": when results are ready, timed from registration.
+    pub reporting_time: String,
+    /// Host local `YYYY-MM-DD HH:MM:SS`.
+    pub reporting_at: String,
 }

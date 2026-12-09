@@ -103,6 +103,7 @@ fn map_visit(row: &Row<'_>) -> rusqlite::Result<Visit> {
         created_at: row.get(13)?,
         total_paise: row.get(14)?,
         patient_cnic: None,
+        visit_type: row.get(15)?,
     })
 }
 
@@ -110,7 +111,7 @@ pub fn recent_visits(connection: &Connection, limit: i64) -> Result<Vec<Visit>, 
     let sql = "SELECT v.id, v.shift_id, v.patient_id, v.patient_name, v.patient_phone, \
                v.patient_age, v.patient_gender, v.doctor_id, d.name, v.status, \
                v.invoice_number, v.invoice_generated_at, v.notes, v.created_at, \
-               COALESCE(SUM(c.amount_paise), 0) \
+               COALESCE(SUM(c.amount_paise), 0), v.visit_type \
                FROM visits v \
                LEFT JOIN doctors d ON d.id = v.doctor_id \
                LEFT JOIN visit_charges c ON c.visit_id = v.id AND c.voided_at IS NULL \

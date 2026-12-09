@@ -8,6 +8,7 @@ import '../features/consult/consult_screen.dart';
 import '../features/lab_catalog/lab_tests_screen.dart';
 import '../features/lab/lab_bench_screen.dart';
 import '../features/lab/lab_order_screen.dart';
+import '../features/lab_walkin/lab_walkin_screen.dart';
 import '../features/lab/tests/lab_tests_page.dart';
 import '../features/notifications/notification_center_api.dart';
 import '../features/notifications/notifications_screen.dart';
@@ -269,6 +270,7 @@ final List<RouteBase> shellRoutes = [
       initialTab: state.uri.queryParameters['tab'],
     ),
   ),
+  GoRoute(path: '/lab/walkin', builder: (_, _) => const LabWalkinScreen()),
   GoRoute(
     path: '/lab/order/:orderId',
     builder: (_, state) =>
