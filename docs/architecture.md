@@ -653,13 +653,21 @@ Example: CBC (hematology 2 h) + FBS + HbA1c (biochemistry 4 h), paid 14:22 → 4
 ```
 receipt::model ──┬─ build()  → 80mm PDF ── desktop: prints/ + opener · LAN/phone: GET /api/walkin-lab/{id}/receipt-pdf
                  └─ escpos() → ESC/POS  ── desktop: token-slip thermal printer (print_walkin_lab_receipt)
-                                           phone:   GET /api/thermal/walkin-lab/{id} → Bluetooth printer (not built)
+                                           LAN:     GET /api/thermal/walkin-lab/{id} (raw ESC/POS, DESK_ROLES)
 ```
 
-The Bluetooth half is designed but not built: the phone would fetch the ESC/POS bytes (the server stays
-the only layout) and write them to a paired printer remembered per phone, falling back to opening the
-PDF. It is blocked on a role decision: the lab role holds no money and opens no shift, so taking payment
-on a lab phone needs a change to the role matrix.
+**Lab phone walk-ins: register on the phone, reception collects.** The lab role holds no money and opens
+no shift, so the phone (`features/lab_walkin/`) calls the money-free `create_lab_intake`. Every lab intake
+is a `walkin_lab` visit (no doctor, no token) with `report_due_at` computed at registration, and it
+raises the reception billing handoff. Reception opens the visit from the inbox, collects, and prints the
+80mm receipt from the visit page. The receipt carries prices, so the phone never prints it; Bluetooth
+printing from a lab phone is not built.
+
+```
+lab phone ── create_lab_intake ──▶ walkin_lab visit + order + report_due_at + billing_handoff
+                                     │ (reply: ids + reportingTime, no prices)
+reception inbox "Open for billing" ──▶ /visits/{id}: Collect Payment ─▶ Print walk-in receipt (80mm)
+```
 
 ## Adding a domain
 

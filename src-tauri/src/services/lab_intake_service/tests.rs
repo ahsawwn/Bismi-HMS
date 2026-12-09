@@ -108,3 +108,26 @@ fn a_failed_intake_leaves_no_patient_behind() {
     lab.intake("Walk In", None, false).expect_err("unknown test");
     assert_eq!((lab.count("patients"), lab.count("visits")), (0, 0));
 }
+
+#[test]
+fn an_intake_is_a_walk_in_with_a_reporting_time_and_an_unpaid_receipt() {
+    let lab = Lab::new();
+    let result = lab.intake("Walk In", None, false).expect("intake");
+    assert!(!result.reporting_time.is_empty());
+    let connection = db::open(&lab.path).expect("open");
+    let (kind, due): (String, Option<String>) = connection
+        .query_row(
+            "SELECT v.visit_type, o.report_due_at FROM visits v JOIN lab_orders o ON o.visit_id = v.id \
+             WHERE v.id = ?1",
+            [result.visit_id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .expect("visit");
+    assert_eq!(kind, "walkin_lab");
+    assert_eq!(due.as_deref(), Some(result.reporting_at.as_str()));
+    // Reception prints the receipt after collecting; before that it shows the balance.
+    let receipt = crate::services::walkin_lab_service::receipt::data(&lab.path, result.visit_id)
+        .expect("receipt");
+    assert_eq!((receipt.paid_paise, receipt.balance_paise), (0, 100));
+    assert_eq!(receipt.reporting_at, result.reporting_at);
+}

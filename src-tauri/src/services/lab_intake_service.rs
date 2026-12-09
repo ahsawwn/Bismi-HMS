@@ -7,7 +7,7 @@ use rusqlite::TransactionBehavior;
 
 use crate::db::{
     self,
-    repositories::{print_request_repo, shift_repo},
+    repositories::{ipd_repo, print_request_repo, shift_repo, walkin_lab_repo},
 };
 use crate::errors::AppError;
 use crate::models::lab::CreateLabOrder;
@@ -17,6 +17,7 @@ use crate::models::visit::CreateVisit;
 use crate::services::events::EventBus;
 use crate::services::{
     audit_service, lab_notifications, lab_service, patient_service, visit_service,
+    walkin_lab_service,
 };
 
 const HANDOFF_NOTE: &str = "Lab intake — send to reception for invoice";
@@ -69,6 +70,13 @@ pub fn create(
             notes: input.notes,
         },
     )?;
+    // A lab-counter walk-in: no doctor, no token. Reception collects through the
+    // handoff and prints the walk-in receipt; results are timed from registration.
+    ipd_repo::set_visit_type(&transaction, visit.id, walkin_lab_service::VISIT_TYPE)?;
+    let now = chrono::Local::now().naive_local();
+    let due = walkin_lab_service::compute_reporting_time(&transaction, visit.id, now)?;
+    let reporting_at = due.format(walkin_lab_service::turnaround::LOCAL_FORMAT).to_string();
+    walkin_lab_repo::set_report_due(&transaction, visit.id, &reporting_at)?;
     let handoff_id = print_request_repo::insert(
         &transaction,
         visit.id,
@@ -93,6 +101,8 @@ pub fn create(
         visit_id: visit.id,
         lab_order_id: order.id,
         handoff_id,
+        reporting_time: walkin_lab_service::format_reporting_time(due, now),
+        reporting_at,
     })
 }
 

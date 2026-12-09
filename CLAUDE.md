@@ -457,9 +457,8 @@ uses scrollable grouped list across all flows.
 
 ## Walk-in lab receipt
 
-Walk-in lab receipt (80mm) with reporting time; reception prints on desk thermal, lab mobile prints via
-Bluetooth ESC/POS (phone side not built yet — see below). Reporting time = max test turnaround + 10% buffer.
-Migration 046 (v50).
+Walk-in lab receipt (80mm) with reporting time; reception prints on desk thermal. Lab phones register walk-ins
+money-free and reception collects. Reporting time = max test turnaround + 10% buffer. Migration 046 (v50).
 
 - **Flow.** `/queue` → "Walk-in Lab Patient" (`features/walkin-lab/`, `WalkinLabDialog`: Patient → Tests →
   Payment). `create_walkin_lab_visit` (`DESK_ROLES`; `edit_patients` for a new patient, `record_payment` when
@@ -481,9 +480,15 @@ Migration 046 (v50).
   the visit — "Print slip again" retries.
 - **LAN/phone bytes.** `GET /api/walkin-lab/{visitId}/receipt-pdf` (PDF) and `GET /api/thermal/walkin-lab/{visitId}`
   (raw ESC/POS for a Bluetooth printer), both `DESK_ROLES`.
-- **Not built:** the lab phone walk-in screen and Bluetooth printing. Lab has no money and no shift, so a lab
-  phone cannot take payment without changing the role matrix — undecided. Lab phones keep the money-free
-  `create_lab_intake` + reception billing handoff.
+- **Lab phone walk-in** (`flutter-app/lib/features/lab_walkin/`, `/lab/walkin`, "Walk-in" FAB on the lab Queue):
+  patient form (registration's `NewPatientFields`) → `LabCatalogBrowser` without prices → `create_lab_intake`.
+  Decided: **register on the phone, reception collects** — lab keeps no money and no shift. Every lab intake
+  (desktop `/labs/intake` too) is now a `walkin_lab` visit with `report_due_at` timed from registration, and
+  returns `reportingTime`/`reportingAt` (no prices). Shared phone asks "Same person?" (`existingPatientId` or
+  `allowSharedPhone`). Reception's billing handoff opens the visit, which shows "Print walk-in receipt (80mm)"
+  for `visitType = 'walkin_lab'` (and hides "Print token slip"); `Visit.visitType` is on every visit read.
+- **Not built:** Bluetooth printing on the lab phone. The receipt carries prices, which the lab role never
+  receives, so the phone does not print it; the ESC/POS endpoint stays `DESK_ROLES`.
 
 ## Lab ordering (grouped list)
 
