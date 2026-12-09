@@ -146,6 +146,19 @@ pub fn set_status(connection: &Connection, id: i64, status: &str) -> Result<Visi
     find_summary(connection, id)?.ok_or_else(|| AppError::NotFound(format!("visit {id}")))
 }
 
+/// Who the visit is for, relative to its patient record (migration 045).
+pub fn set_patient_relation(
+    connection: &Connection,
+    id: i64,
+    relation: &str,
+) -> Result<(), AppError> {
+    connection.execute(
+        "UPDATE visits SET patient_relation = ?2 WHERE id = ?1",
+        params![id, relation],
+    )?;
+    Ok(())
+}
+
 pub fn add_charge(
     connection: &Connection,
     input: &CreateVisitCharge,

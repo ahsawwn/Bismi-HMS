@@ -167,13 +167,21 @@ void main() {
     await stop(tester, container);
   });
 
-  testWidgets('reception gets the read-only phone shell', (tester) async {
+  testWidgets('reception gets Today, Patients, Chat, Notifications, Profile', (
+    tester,
+  ) async {
     signedInAs('reception');
     final container = await start(
       tester,
       MemorySessionStore(storedSession('reception')),
     );
-    for (final tab in ['Today', 'Patients', 'Notifications', 'Profile']) {
+    for (final tab in [
+      'Today',
+      'Patients',
+      'Chat',
+      'Notifications',
+      'Profile',
+    ]) {
       expect(find.text(tab), findsWidgets);
     }
     await stop(tester, container);

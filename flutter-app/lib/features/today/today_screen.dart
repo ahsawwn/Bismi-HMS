@@ -7,6 +7,7 @@ import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/error_card.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../consult/consult_draft.dart';
+import '../registration/new_patient_fab.dart';
 import 'appointments_list.dart';
 import 'today_api.dart';
 import 'today_cards.dart';
@@ -14,8 +15,8 @@ import 'today_sections.dart';
 import 'today_tiles.dart';
 import '../documents/recent_documents_card.dart';
 
-/// The admin or reception phone board. Read-only: every tap opens a
-/// breakdown or a patient record, never an action.
+/// The admin or reception phone board. Admin is read-only; reception also
+/// gets Register Patient / New Visit shortcuts (no payments, no printing).
 class TodayScreen extends ConsumerWidget {
   const TodayScreen({super.key, required this.role});
 
@@ -52,6 +53,10 @@ class TodayScreen extends ConsumerWidget {
           AppSpace.xxl,
         ),
         children: [
+          if (_reception) ...[
+            const ReceptionQuickActions(),
+            const SizedBox(height: AppSpace.md),
+          ],
           ShiftStatusCard((data['shifts'] as List).cast<Json>()),
           const SizedBox(height: AppSpace.sm),
           StatGrid(

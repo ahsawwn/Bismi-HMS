@@ -17,6 +17,10 @@ pub struct NewReceptionVisit {
     pub allow_second_visit: bool,
     pub doctor_id: i64,
     pub notes: Option<String>,
+    /// Who the visit is for, relative to the patient record: `self`, `spouse`,
+    /// `child`, `parent` or `other`. Left out (desktop) = not recorded.
+    #[serde(default)]
+    pub patient_relation: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -24,4 +28,5 @@ pub struct NewReceptionVisit {
 pub struct ReceptionVisitResult {
     pub visit: Visit,
     pub token: VisitToken,
+    pub patient_relation: Option<String>,
 }

@@ -8,14 +8,17 @@ use rusqlite::{Connection, TransactionBehavior};
 
 use crate::db::{
     self,
-    repositories::patient_search_repo,
+    repositories::{patient_search_repo, visit_repo},
 };
 use crate::errors::AppError;
 use crate::models::queue::IssueToken;
 use crate::models::reception::{NewReceptionVisit, ReceptionVisitResult};
 use crate::models::user::{Role, SessionUser};
 use crate::models::visit::CreateVisit;
-use crate::services::{audit_service, patient_service, queue_service, shift_service, visit_service};
+use crate::services::{
+    audit_service, patient_service, permission_service, queue_service, shift_service,
+    visit_service,
+};
 
 pub fn create(
     db_path: &Path,
@@ -28,6 +31,12 @@ pub fn create(
             message: "Your role cannot register patients at the desk".into(),
         });
     }
+    // Registering a new patient needs the same permission as `create_patient`;
+    // a visit for an existing record does not.
+    if input.new_patient.is_some() {
+        permission_service::require(db_path, actor, "edit_patients")?;
+    }
+    let relation = relation_of(input.patient_relation.as_deref())?;
 
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -74,9 +83,32 @@ pub fn create(
         ),
         Some(&actor.username),
     )?;
+    if let Some(relation) = relation {
+        visit_repo::set_patient_relation(&transaction, visit.id, relation)?;
+    }
     patient_search_repo::record_view(&transaction, actor.id, patient_id)?;
     transaction.commit()?;
-    Ok(ReceptionVisitResult { visit, token })
+    Ok(ReceptionVisitResult {
+        visit,
+        token,
+        patient_relation: relation.map(str::to_owned),
+    })
+}
+
+const RELATIONS: [&str; 5] = ["self", "spouse", "child", "parent", "other"];
+
+/// Blank means not recorded; anything outside the fixed list is refused.
+fn relation_of(value: Option<&str>) -> Result<Option<&'static str>, AppError> {
+    let Some(value) = value.map(str::trim).filter(|v| !v.is_empty()) else {
+        return Ok(None);
+    };
+    RELATIONS
+        .iter()
+        .find(|known| known.eq_ignore_ascii_case(value))
+        .map(|known| Some(*known))
+        .ok_or_else(|| {
+            AppError::Validation("relation must be self, spouse, child, parent or other".into())
+        })
 }
 
 fn ensure_no_open_visit(
@@ -192,6 +224,7 @@ mod tests {
                 allow_second_visit: false,
                 doctor_id,
                 notes: Some("Walk-in".into()),
+                patient_relation: None,
             },
         )
         .expect("reception visit");
@@ -221,6 +254,7 @@ mod tests {
                 allow_second_visit: false,
                 doctor_id,
                 notes: None,
+                patient_relation: None,
             },
         )
         .expect_err("doctor is off duty");
@@ -238,6 +272,7 @@ mod tests {
             allow_second_visit: false,
             doctor_id,
             notes: None,
+            patient_relation: None,
         }
     }
 
@@ -256,7 +291,21 @@ mod tests {
         assert!(error.to_string().contains("T-001 with Dr Ahmed"), "{error}");
         let mut again = visit_for(Some(patient_id), doctor_id);
         again.allow_second_visit = true;
-        create(&db_path, &desk, again).expect("confirmed");
+        again.patient_relation = Some("Child".into());
+        let second = create(&db_path, &desk, again.clone()).expect("confirmed");
+        assert_eq!(second.patient_relation.as_deref(), Some("child"));
+        let stored: Option<String> = db::open(&db_path)
+            .expect("db")
+            .query_row(
+                "SELECT patient_relation FROM visits WHERE id = ?1",
+                [second.visit.id],
+                |row| row.get(0),
+            )
+            .expect("relation");
+        assert_eq!(stored.as_deref(), Some("child"));
+        again.patient_relation = Some("cousin".into());
+        let error = create(&db_path, &desk, again).expect_err("unknown relation");
+        assert_eq!(error.code(), "VALIDATION_ERROR");
         std::fs::remove_file(db_path).ok();
     }
 
