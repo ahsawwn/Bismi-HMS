@@ -14,12 +14,19 @@ void main() {
     expect(vitalsDue(ago(const Duration(hours: 5))), VitalsDue.overdue);
     expect(vitalsDue(null), VitalsDue.overdue);
     expect(lastVitalsText(ago(Duration.zero)), 'Just now');
-    expect(lastVitalsText(ago(const Duration(hours: 3, minutes: 5))), '3 h ago');
+    expect(
+      lastVitalsText(ago(const Duration(hours: 3, minutes: 5))),
+      '3 h ago',
+    );
     expect(lastVitalsText(null), 'No vitals yet');
   });
 
   test('temp 38.5 and pulse 115 are flagged, normal readings are not', () {
-    final readings = readingsOf({'temperatureC': 38.5, 'pulseBpm': 115, 'spo2': 98});
+    final readings = readingsOf({
+      'temperatureC': 38.5,
+      'pulseBpm': 115,
+      'spo2': 98,
+    });
     expect(readings.map((r) => (r.label, r.abnormal)), [
       ('Temp', true),
       ('Pulse', true),

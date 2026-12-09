@@ -19,7 +19,7 @@ use crate::reports::pdf::format_pkr;
 use crate::services::reports::escpos_receipt;
 use crate::services::reports::html_receipt::{self, InvoiceItem, InvoiceReceipt};
 use crate::services::reports::pdf::pdf_thermal::{
-    receipt_path, ThermalDoc, FONT_BODY, FONT_SMALL, FONT_SUBTITLE, FONT_TITLE, THERMAL_WIDTH_MM,
+    receipt_path, ThermalDoc, FONT_BODY, FONT_SMALL, THERMAL_WIDTH_MM,
 };
 use crate::services::reports::thermal_style::ThermalStyle;
 
@@ -158,18 +158,8 @@ fn model(connection: &Connection, visit_id: i64) -> Result<InvoiceReceipt, AppEr
 fn build(connection: &Connection, visit_id: i64) -> Result<ThermalDoc, AppError> {
     let r = model(connection, visit_id)?;
     let mut doc = ThermalDoc::new(THERMAL_WIDTH_MM);
-    doc.draw_double_divider();
-    doc.draw_centered(&r.hospital, FONT_TITLE, true);
-    if !r.address.trim().is_empty() {
-        doc.draw_centered(&r.address, FONT_SUBTITLE, false);
-    }
-    if !r.phone.trim().is_empty() {
-        doc.draw_centered(&format!("Tel: {}", r.phone), FONT_SMALL, false);
-    }
-    if !r.registration.is_empty() {
-        doc.draw_centered(&r.registration, FONT_SMALL, false);
-    }
-    doc.draw_double_divider();
+    // No hospital header on the slip: the name only, 8 pt gray.
+    doc.draw_hospital_name(&r.hospital);
 
     doc.draw_section("Invoice");
     doc.draw_emphasis(&r.invoice_number, 10.5, true);
@@ -203,7 +193,6 @@ fn build(connection: &Connection, visit_id: i64) -> Result<ThermalDoc, AppError>
         None => doc.draw_emphasis("PAID IN FULL", 9.5, true),
     }
 
-    doc.draw_solid_divider();
     if let Some(cashier) = r.cashier.as_deref() {
         doc.draw_row("Cashier", cashier, FONT_SMALL, false);
     }
