@@ -147,6 +147,7 @@ fn builtin(kind: &str) -> Result<PdfTemplate, AppError> {
         version: 1,
         updated_at: String::new(),
         updated_by: None,
+        credit: None,
     })
 }
 
@@ -169,7 +170,9 @@ pub fn list(db_path: &Path) -> Result<Vec<PdfTemplate>, AppError> {
 pub fn get(db_path: &Path, kind: &str) -> Result<PdfTemplate, AppError> {
     metadata(kind)?;
     let connection = db::open(db_path)?;
-    merged(pdf_template_repo::find(&connection, kind)?, kind)
+    let mut template = merged(pdf_template_repo::find(&connection, kind)?, kind)?;
+    template.credit = crate::services::branding_service::credit_for_kind(db_path, kind)?;
+    Ok(template)
 }
 
 fn validate(input: &SavePdfTemplate) -> Result<(), AppError> {

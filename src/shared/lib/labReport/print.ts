@@ -15,7 +15,7 @@ export async function printLabReportPdf(labOrderId: number): Promise<Uint8Array>
   if (!isLabReportTemplate(template)) {
     throw new Error("The saved lab report template is out of date. Reset it in Settings → Templates.");
   }
-  return generatePdfBytes(template, data);
+  return generatePdfBytes(template, data, saved.credit);
 }
 
 /** The report's bytes, or null while this kind is on the Rust builder. */

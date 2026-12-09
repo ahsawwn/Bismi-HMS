@@ -9,6 +9,8 @@ pub(super) const INK: Rgb3 = (0.067, 0.094, 0.153);
 pub(super) const GRAY: Rgb3 = (0.42, 0.447, 0.502);
 /// Table header rule and signature lines, #9CA3AF.
 pub(super) const RULE: Rgb3 = (0.612, 0.639, 0.686);
+/// Developer credit footer, #9CA3AF (same value as `RULE`).
+pub(super) const CREDIT: Rgb3 = (0.612, 0.639, 0.686);
 /// Alternate table rows, #FAFAF9.
 pub(super) const STRIPE: Rgb3 = (0.98, 0.98, 0.976);
 

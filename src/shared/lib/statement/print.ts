@@ -23,7 +23,7 @@ export async function printStatementPdf(patientId: number, fromDate: string, toD
   if (!isStatementTemplate(template)) {
     throw new Error("The saved statement template is out of date. Reset it in Settings → Templates.");
   }
-  return generatePdfBytes(template, data);
+  return generatePdfBytes(template, data, saved.credit);
 }
 
 /** The statement's bytes, or null while this kind is on the Rust builder. */

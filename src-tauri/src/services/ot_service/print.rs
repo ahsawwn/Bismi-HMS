@@ -176,6 +176,8 @@ fn build_checklist(db_path: &Path, surgery_id: i64) -> Result<PdfReport, AppErro
     let surgery = find(&connection, surgery_id)?;
     let checklist = ot_checklist_repo::find(&connection, surgery_id)?;
     let mut pdf = report_service::branded(db_path, &format!("Surgical safety checklist - surgery {surgery_id}"), "Surgical Safety Checklist")?;
+    // Clinical/legal document: no developer credit (branding_service::EXCLUDED_KINDS).
+    pdf.set_credit(None);
     patient_block(&mut pdf, &surgery, patient(&connection, &surgery)?.as_ref());
     pdf.key_value_wrapped("Procedure", &format!("{} · {} · {}", surgery.procedure_name, when(&surgery), surgery.ot_room_name));
     let phases = [
@@ -277,12 +279,12 @@ fn build_slip(slip: &Slip) -> ThermalDoc {
 
 pub fn booking_slip_pdf(db_path: &Path, surgery_id: i64) -> Result<PathBuf, AppError> {
     let path = receipt_path(db_path, "ot_booking", surgery_id)?;
-    build_slip(&slip(db_path, surgery_id)?).save(&path)?;
+    build_slip(&slip(db_path, surgery_id)?).with_credit(crate::services::branding_service::credit(db_path)?).save(&path)?;
     Ok(path)
 }
 
 pub fn booking_slip_bytes(db_path: &Path, surgery_id: i64) -> Result<Vec<u8>, AppError> {
-    build_slip(&slip(db_path, surgery_id)?).into_bytes()
+    build_slip(&slip(db_path, surgery_id)?).with_credit(crate::services::branding_service::credit(db_path)?).into_bytes()
 }
 
 fn booking_slip_escpos(db_path: &Path, surgery_id: i64) -> Result<Vec<u8>, AppError> {

@@ -57,6 +57,7 @@ fn build(db_path: &Path, id: i64) -> Result<PdfReport, AppError> {
     let v = &r.values;
     let patient = patient_repo::find_by_id(&conn, v.patient_id)?;
     let mut pdf = PdfReport::new(&format!("Ultrasound report {id}"))?;
+    pdf.set_credit(crate::services::branding_service::credit_in(&conn)?);
     pdf.title("Ultrasound Report");
     pdf.summary_card(&[
         ("Patient", format!("{} · MRN {}", r.patient_name, v.patient_id)),

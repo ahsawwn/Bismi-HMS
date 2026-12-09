@@ -15,6 +15,7 @@ fn map_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<PdfTemplate> {
         version: row.get(7)?,
         updated_at: row.get(8)?,
         updated_by: row.get(9)?,
+        credit: None,
     })
 }
 

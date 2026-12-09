@@ -198,6 +198,16 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
             }
         }
         lan_guard::OVERRIDE_KEY => lan_guard::validate_override(trimmed)?,
+        "branding.credit_enabled" => {
+            if trimmed != "true" && trimmed != "false" {
+                return Err(AppError::Validation("branding.credit_enabled must be true or false".into()));
+            }
+        }
+        "branding.credit_username" | "branding.credit_website" | "branding.credit_format" => {
+            if trimmed.chars().count() > 120 {
+                return Err(AppError::Validation(format!("{key} must be at most 120 characters")));
+            }
+        }
         "hospital.brand_color" => {
             let valid = trimmed.len() == 7
                 && trimmed.starts_with('#')

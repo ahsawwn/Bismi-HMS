@@ -25,7 +25,7 @@ use crate::services::reports::thermal_style::ThermalStyle;
 
 pub fn generate(db_path: &Path, visit_id: i64) -> Result<PathBuf, AppError> {
     let connection = db::open(db_path)?;
-    let document = build(&connection, visit_id)?;
+    let document = build(&connection, visit_id)?.with_credit(crate::services::branding_service::credit_in(&connection)?);
     let path = receipt_path(db_path, "invoice", visit_id)?;
     document.save(&path)?;
     Ok(path)
@@ -33,7 +33,8 @@ pub fn generate(db_path: &Path, visit_id: i64) -> Result<PathBuf, AppError> {
 
 /// Bytes for authenticated LAN clients; no server-local path is exposed.
 pub fn bytes(db_path: &Path, visit_id: i64) -> Result<Vec<u8>, AppError> {
-    build(&db::open(db_path)?, visit_id)?.into_bytes()
+    let connection = db::open(db_path)?;
+    build(&connection, visit_id)?.with_credit(crate::services::branding_service::credit_in(&connection)?).into_bytes()
 }
 
 /// Premium HTML kept for manual side-by-side verification of the 80mm layout.

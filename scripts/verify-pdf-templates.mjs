@@ -1,6 +1,8 @@
 // Writes the pdfme half of a side-by-side comparison. Run the matching Rust
 // command in the app to produce the other half, then compare before flipping
 // the kind's engine in Settings → Templates.
+// `--credit "ahsawwn · ahsawwn.com"` adds the developer credit the way
+// renderPdf does (src/shared/lib/pdfCredit.ts), to check its placement.
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -10,7 +12,9 @@ import { image, line, rectangle, svg, text } from "@pdfme/schemas";
 import { createServer } from "vite";
 
 const source = join(process.cwd(), "src-tauri/src/pdf_builtins");
-const output = join(process.cwd(), "artifacts/pdf-verification");
+const creditFlag = process.argv.indexOf("--credit");
+const credit = creditFlag > 0 ? process.argv[creditFlag + 1] : null;
+const output = join(process.cwd(), credit ? "artifacts/pdf-verification-credit" : "artifacts/pdf-verification");
 const plugins = { text, image, line, rectangle, svg };
 
 const face = (file) => ({
@@ -29,6 +33,7 @@ const vite = await createServer({ server: { middlewareMode: true, hmr: false }, 
 const { expandLabReport } = await vite.ssrLoadModule("/src/shared/lib/labReport/expand.ts");
 const { expandStatement } = await vite.ssrLoadModule("/src/shared/lib/statement/expand.ts");
 const { expandPrescription } = await vite.ssrLoadModule("/src/shared/lib/prescription/expand.ts");
+const { withDeveloperCredit } = await vite.ssrLoadModule("/src/shared/lib/pdfCredit.ts");
 const { prescriptionSample } = await import("./prescription-builtin.mjs");
 
 /** A prescription with enough medicines to run onto a second page. */
@@ -85,7 +90,8 @@ function longLabSample(sample) {
 mkdirSync(output, { recursive: true });
 let count = 0;
 async function write(name, template, input) {
-  const bytes = await generate({ template, inputs: [input], plugins, options: { font } });
+  const ready = withDeveloperCredit(template, credit);
+  const bytes = await generate({ template: ready, inputs: [input], plugins, options: { font } });
   const target = join(output, `${name}.pdf`);
   writeFileSync(target, bytes);
   console.log(`${name.padEnd(22)} ${String(bytes.length).padStart(6)} B  ${target}`);

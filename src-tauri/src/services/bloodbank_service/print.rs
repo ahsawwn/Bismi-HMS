@@ -85,6 +85,8 @@ fn build_crossmatch(db_path: &Path, request_id: i64) -> Result<PdfReport, AppErr
     let request = requests::find(&connection, request_id)?;
     let cross_matches = cross_match_repo::for_request(&connection, request_id)?;
     let mut pdf = report_service::branded(db_path, &format!("Cross match report - request {request_id}"), "Cross Match Report")?;
+    // Clinical/legal document: no developer credit (branding_service::EXCLUDED_KINDS).
+    pdf.set_credit(None);
     patient_block(&mut pdf, &request, patient(&connection, &request)?.as_ref());
     request_block(&mut pdf, &request);
     pdf.section("Cross match");
@@ -232,6 +234,8 @@ fn build_transfusion(db_path: &Path, transfusion_id: i64) -> Result<PdfReport, A
         .ok_or_else(|| AppError::NotFound(format!("transfusion {transfusion_id}")))?;
     let request = requests::find(&connection, transfusion.blood_request_id)?;
     let mut pdf = report_service::branded(db_path, &format!("Transfusion record {transfusion_id}"), "Transfusion Record")?;
+    // Clinical/legal document: no developer credit (branding_service::EXCLUDED_KINDS).
+    pdf.set_credit(None);
     patient_block(&mut pdf, &request, patient(&connection, &request)?.as_ref());
     pdf.section("Unit");
     pdf.key_value("Request", &format!("#{} · {} ({})", request.id, compat::component_label(&request.component), request.urgency));

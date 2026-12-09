@@ -15,6 +15,9 @@ pub struct PdfTemplate {
     pub version: i64,
     pub updated_at: String,
     pub updated_by: Option<i64>,
+    /// Developer credit for this kind, filled only by `get` (render time);
+    /// `None` when switched off or for clinical/legal kinds.
+    pub credit: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
