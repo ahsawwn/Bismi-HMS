@@ -97,7 +97,9 @@ pub fn sign_ultrasound_report(db_path: &Path, actor: &SessionUser, id: i64) -> R
     {
         let row = find_row(&tx, pregnancy_id)?;
         if row.edd_by_scan.is_none() && row.status == "active" {
-            let day = dates::parse_day(report.values.scan_date.as_deref().unwrap_or(&report.created_at), "Scan date")?;
+            // An unset scan date is SQLite's UTC `datetime('now')`; a picked one is a bare date.
+            let stamp = report.values.scan_date.as_deref().unwrap_or(&report.created_at);
+            let day = dates::local_day_of_utc(stamp)?;
             let edd = dates::edd_from_scan(day, weeks, report.values.gestational_age_days.unwrap_or(0));
             gynec_repo::set_scan_edd(&tx, pregnancy_id, &edd.format("%Y-%m-%d").to_string())?;
         }

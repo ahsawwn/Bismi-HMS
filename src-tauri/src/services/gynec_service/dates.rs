@@ -49,3 +49,13 @@ pub fn edd_from_scan(scan_day: NaiveDate, weeks: i64, days: i64) -> NaiveDate {
 pub fn label(g: &Gestation) -> String {
     format!("{}w {}d", g.weeks, g.days)
 }
+
+/// The host's local day of a SQLite UTC stamp (`YYYY-MM-DD HH:MM:SS`). A scan
+/// saved at 01:00 in Pakistan is stamped the previous UTC day.
+pub fn local_day_of_utc(stamp: &str) -> Result<NaiveDate, AppError> {
+    use chrono::{Local, NaiveDateTime, TimeZone, Utc};
+    match NaiveDateTime::parse_from_str(stamp.trim(), "%Y-%m-%d %H:%M:%S") {
+        Ok(utc) => Ok(Utc.from_utc_datetime(&utc).with_timezone(&Local).date_naive()),
+        Err(_) => parse_day(stamp, "Scan date"),
+    }
+}
