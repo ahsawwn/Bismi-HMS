@@ -9,7 +9,7 @@ use crate::db::{self, repositories::user_repo};
 use crate::errors::AppError;
 use crate::models::session::LoginResponse;
 use crate::models::user::{ChangePassword, CreateUser, LoginInput, SessionUser, SetupAdmin, User};
-use crate::services::session_service;
+use crate::services::{audit_service, session_service};
 
 pub fn has_users(db_path: &Path) -> Result<bool, AppError> {
     Ok(user_repo::count(&db::open(db_path)?)? > 0)
@@ -112,7 +112,20 @@ pub fn change_password(
     }
     let hash = hash_password(&input.new_password)?;
     session_service::invalidate_user(db_path, user_id)?;
-    user_repo::set_password(&connection, user_id, &hash, false)
+    user_repo::set_password(&connection, user_id, &hash, false)?;
+    let summary = if user.must_change_password {
+        "Password changed (required at first sign-in)"
+    } else {
+        "Password changed"
+    };
+    audit_service::record_in(
+        &connection,
+        "user.password_change",
+        "user",
+        Some(&user_id.to_string()),
+        summary,
+        Some(&user.username),
+    )
 }
 
 pub fn must_change_password(db_path: &Path, user_id: i64) -> Result<bool, AppError> {
@@ -168,6 +181,9 @@ pub fn validate_password(value: &str) -> Result<(), AppError> {
         .chars()
         .any(|character| character.is_ascii_alphabetic());
     let has_digit = value.chars().any(|character| character.is_ascii_digit());
+    if value.chars().any(char::is_whitespace) {
+        return Err(AppError::Validation("password must not contain spaces".into()));
+    }
     if !has_letter || !has_digit {
         return Err(AppError::Validation(
             "password must contain at least one letter and one digit".into(),

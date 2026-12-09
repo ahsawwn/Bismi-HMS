@@ -37,6 +37,7 @@ pub mod records;
 pub mod reports;
 pub mod roles;
 pub mod search;
+pub mod seed;
 pub mod settings;
 pub mod shifts;
 pub mod staff;

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 
-import { changePassword, getAuthStatus, login, logout, setupAdmin } from "../api/authApi";
+import { changePasswordAndSignIn, getAuthStatus, login, logout, setupAdmin } from "../api/authApi";
+import type { ChangePasswordInput } from "../schemas/authSchema";
 import { readCachedAuthStatus } from "../lib/cachedSession";
 
 export const authKeys = {
@@ -69,7 +70,12 @@ export function useLogout() {
   return useMutation({ mutationFn: logout, onSuccess: invalidate });
 }
 
+/** Changes the password, then signs back in with it (the server ends every session). */
 export function useChangePassword() {
-  const invalidate = useInvalidateAuth();
-  return useMutation({ mutationFn: changePassword, onSuccess: invalidate });
+  const invalidate = useStartSession();
+  return useMutation({
+    mutationFn: ({ username, ...input }: ChangePasswordInput & { username: string }) =>
+      changePasswordAndSignIn(input, username),
+    onSuccess: invalidate,
+  });
 }

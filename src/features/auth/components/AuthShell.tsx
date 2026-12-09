@@ -7,13 +7,15 @@ interface AuthShellProps {
   title: string;
   description: string;
   children: ReactNode;
+  /** Wider content column, for tables (setup credentials). */
+  wide?: boolean;
 }
 
 const HOSPITAL_NAME = "Bismi Complex Hospital";
 const TAGLINE = "Patients, clinics, lab, pharmacy and accounts — one desk.";
 
 /** Two-panel auth layout: brand panel on the left (lg:), brand strip on phones. */
-export function AuthShell({ title, description, children }: AuthShellProps) {
+export function AuthShell({ title, description, children, wide = false }: AuthShellProps) {
   return (
     <div className="flex min-h-dvh flex-col bg-background lg:flex-row">
       <aside className="hidden flex-col justify-between bg-primary p-10 text-primary-foreground lg:flex lg:w-[45%]">
@@ -33,7 +35,7 @@ export function AuthShell({ title, description, children }: AuthShellProps) {
       </div>
 
       <main className="flex flex-1 items-center justify-center p-6 md:p-10">
-        <div className="w-full max-w-sm space-y-6">
+        <div className={wide ? "w-full max-w-2xl space-y-6" : "w-full max-w-sm space-y-6"}>
           <div className="space-y-1">
             <h1 className="text-2xl font-semibold">{title}</h1>
             <p className="text-sm text-muted-foreground">{description}</p>

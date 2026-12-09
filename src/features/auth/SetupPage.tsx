@@ -1,33 +1,41 @@
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
-import { Button } from "@/shared/components/ui/button";
-import { Input } from "@/shared/components/ui/input";
-import { Label } from "@/shared/components/ui/label";
+import { BismiDefaultsStep } from "@/features/setup/components/BismiDefaultsStep";
+import { SeedCredentialsScreen } from "@/features/setup/components/SeedCredentialsScreen";
+import { useSeedBismiDefaults, useSeedStatus } from "@/features/setup/hooks/useSeed";
+import type { SeedSummary } from "@/features/setup/schemas/seedSchema";
 import { AuthShell } from "./components/AuthShell";
+import { SetupAdminForm } from "./components/SetupAdminForm";
 import { useAuthStatus, useSetupAdmin } from "./hooks/useAuth";
-import {
-  setupAdminFormSchema,
-  type SetupAdminFormValues,
-} from "./schemas/authSchema";
-import { FormMessage } from "@/shared/components/ui/form";
+
+type Stage = "admin" | "defaults" | "credentials";
+
+const COPY: Record<Stage, { title: string; description: string }> = {
+  admin: {
+    title: "Set up Bismi Complex",
+    description: "Step 1 of 2 — create the first administrator account.",
+  },
+  defaults: {
+    title: "Load your hospital's data?",
+    description:
+      "Step 2 of 2 — this creates the actual staff, doctors, wards, and beds for Bismi Complex Hospital. You can edit any of it later in Settings.",
+  },
+  credentials: {
+    title: "Staff accounts are ready",
+    description: "Hand each person their own sign-in slip.",
+  },
+};
 
 export default function SetupPage() {
   const auth = useAuthStatus();
   const navigate = useNavigate();
   const setup = useSetupAdmin();
-  const form = useForm<SetupAdminFormValues>({
-    resolver: zodResolver(setupAdminFormSchema),
-    defaultValues: {
-      username: "",
-      fullName: "",
-      password: "",
-      confirmPassword: "",
-    },
-  });
-  const { register, formState } = form;
+  const seed = useSeedBismiDefaults();
+  const [stage, setStage] = useState<Stage>("admin");
+  const [summary, setSummary] = useState<SeedSummary | null>(null);
+  const seedStatus = useSeedStatus(stage === "defaults");
 
   if (auth.isPending) {
     return <div className="flex min-h-screen items-center justify-center text-sm text-muted-foreground">Loading…</div>;
@@ -35,63 +43,49 @@ export default function SetupPage() {
   if (auth.isError || !auth.data) {
     return <div className="flex min-h-screen items-center justify-center text-sm text-destructive">{auth.error?.message ?? "Unable to load setup status"}</div>;
   }
-  if (auth.data.hasUsers) return <Navigate to="/login" replace />;
+  // Once this page created the admin, hasUsers turns true mid-wizard: stay here.
+  if (auth.data.hasUsers && setup.isIdle) return <Navigate to="/login" replace />;
 
-  const onSubmit = form.handleSubmit((values) =>
-    setup.mutate(
-      {
-        username: values.username,
-        fullName: values.fullName,
-        password: values.password,
+  const finish = () => navigate("/", { replace: true });
+  const loadDefaults = () =>
+    seed.mutate(undefined, {
+      onSuccess: (result) => {
+        setSummary(result);
+        setStage("credentials");
       },
-      {
-        onSuccess: () => {
-          toast.success("Administrator account created");
-          navigate("/", { replace: true });
-        },
-        onError: (error) => toast.error(error.message),
-      }
-    )
-  );
+    });
 
+  const { title, description } = COPY[stage];
   return (
-    <AuthShell
-      title="Set up Bismi Complex"
-      description="Create the first administrator account. You can add staff later under Settings."
-    >
-      <form onSubmit={onSubmit} className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="setup-username">Username</Label>
-          <Input id="setup-username" autoComplete="username" autoFocus {...register("username")} />
-          {formState.errors.username && (
-            <FormMessage>{formState.errors.username.message}</FormMessage>
-          )}
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="setup-name">Full name</Label>
-          <Input id="setup-name" autoComplete="name" {...register("fullName")} />
-          {formState.errors.fullName && (
-            <FormMessage>{formState.errors.fullName.message}</FormMessage>
-          )}
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="setup-password">Password (min. 8 characters)</Label>
-          <Input id="setup-password" type="password" autoComplete="new-password" {...register("password")} />
-          {formState.errors.password && (
-            <FormMessage>{formState.errors.password.message}</FormMessage>
-          )}
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="setup-confirm">Confirm password</Label>
-          <Input id="setup-confirm" type="password" autoComplete="new-password" {...register("confirmPassword")} />
-          {formState.errors.confirmPassword && (
-            <FormMessage>{formState.errors.confirmPassword.message}</FormMessage>
-          )}
-        </div>
-        <Button type="submit" className="w-full" loading={setup.isPending}>
-          {setup.isPending ? "Creating…" : "Create administrator"}
-        </Button>
-      </form>
+    <AuthShell title={title} description={description} wide={stage !== "admin"}>
+      {stage === "admin" && (
+        <SetupAdminForm
+          pending={setup.isPending}
+          onSubmit={(values) =>
+            setup.mutate(
+              { username: values.username, fullName: values.fullName, password: values.password },
+              {
+                onSuccess: () => {
+                  toast.success("Administrator account created");
+                  setStage("defaults");
+                },
+                onError: (error) => toast.error(error.message),
+              },
+            )
+          }
+        />
+      )}
+      {stage === "defaults" && (
+        <BismiDefaultsStep
+          status={seedStatus.data}
+          loading={seedStatus.isPending}
+          seeding={seed.isPending}
+          error={seed.error ?? seedStatus.error}
+          onLoad={loadDefaults}
+          onSkip={finish}
+        />
+      )}
+      {stage === "credentials" && summary && <SeedCredentialsScreen summary={summary} onContinue={finish} />}
     </AuthShell>
   );
 }

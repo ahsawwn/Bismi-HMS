@@ -27,7 +27,7 @@ use crate::services::{
     reports::pdf::{
         invoice_receipt as invoice_receipt_service, iv_slip, token_slip as token_slip_service,
     },
-    permission_service, role_service, salary_service, search_service, settings_service, shift_definition_service,
+    permission_service, role_service, salary_service, search_service, seed_service, settings_service, shift_definition_service,
     shift_service, staff_service, task_service, chat_service, document_service, user_service, visit_service,
 };
 
@@ -122,6 +122,9 @@ pub fn call(
                 Some(&user.username),
             ))
         }
+        "seed_bismi_defaults" => ok(seed_service::seed_bismi_defaults(db, &user.username)),
+        "is_bismi_seeded" => ok(seed_service::is_already_seeded(db)),
+        "get_seed_status" => ok(seed_service::status(db)),
         "backup_database" => {
             let destination = arg_string(&args, "destination")?;
             ok(backup_service::backup(

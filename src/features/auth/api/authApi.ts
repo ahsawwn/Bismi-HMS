@@ -57,6 +57,18 @@ export async function logout(): Promise<boolean> {
   return result;
 }
 
+/**
+ * The server ends every session of the user on a password change, so the new
+ * password signs straight back in and the user lands on their dashboard.
+ */
+export async function changePasswordAndSignIn(
+  input: ChangePasswordInput,
+  username: string,
+) {
+  await changePassword(input);
+  return login({ username, password: input.newPassword });
+}
+
 export async function changePassword(input: ChangePasswordInput): Promise<boolean> {
   const result = await apiCall(
     "POST",
