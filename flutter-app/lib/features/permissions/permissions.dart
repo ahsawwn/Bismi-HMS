@@ -45,7 +45,8 @@ class MyPermissions {
   factory MyPermissions.fromJson(PermissionJson mine, List<dynamic> groups) {
     final catalogue = [
       for (final group in groups.cast<PermissionJson>())
-        for (final p in (group['permissions'] as List<dynamic>).cast<PermissionJson>())
+        for (final p
+            in (group['permissions'] as List<dynamic>).cast<PermissionJson>())
           PermissionInfo(
             p['name'] as String,
             p['displayName'] as String,
@@ -56,7 +57,8 @@ class MyPermissions {
       isAdmin: mine['isAdmin'] as bool? ?? false,
       effective: {...(mine['effective'] as List<dynamic>).cast<String>()},
       grants: {
-        for (final g in (mine['userGrants'] as List<dynamic>).cast<PermissionJson>())
+        for (final g
+            in (mine['userGrants'] as List<dynamic>).cast<PermissionJson>())
           g['permission'] as String,
       },
       catalogue: catalogue,

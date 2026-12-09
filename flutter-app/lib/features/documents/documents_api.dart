@@ -6,6 +6,7 @@ import 'package:open_filex/open_filex.dart';
 import '../../app/providers.dart';
 import '../../shared/api/api_client.dart';
 import '../../shared/api/api_exception.dart';
+import '../../shared/api/polling.dart';
 import '../../shared/report_cache.dart';
 import '../consult/consult_draft.dart';
 
@@ -75,3 +76,15 @@ final visitDocumentsProvider = FutureProvider.autoDispose
     .family<List<Json>, int>(
       (ref, visitId) => ref.watch(documentsApiProvider).forVisit(visitId),
     );
+
+/// The newest documents across patients for the home card; refreshed while
+/// the home screen is visible.
+final recentDocumentsProvider = FutureProvider.autoDispose<List<Json>>((
+  ref,
+) async {
+  pollWhileVisible(ref, const Duration(minutes: 1));
+  final rows = await ref
+      .watch(apiClientProvider)
+      .get<List<dynamic>>('/list_recent_documents', query: {'limit': 5});
+  return rows.cast<Json>();
+});

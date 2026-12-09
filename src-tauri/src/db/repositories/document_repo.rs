@@ -4,7 +4,7 @@
 use rusqlite::{params, Connection, OptionalExtension, Row};
 
 use crate::errors::AppError;
-use crate::models::document::SavedDocument;
+use crate::models::document::{RecentDocument, SavedDocument};
 
 const SELECT: &str = "SELECT d.id, d.patient_id, d.visit_id, d.kind, d.ref_table, d.ref_id,
         d.file_path, d.size_bytes, d.created_at, u.display_name
@@ -106,4 +106,20 @@ pub fn owner_of(conn: &Connection, table: &str, id: i64) -> Result<Option<Owner>
         _ => return Ok(None),
     };
     Ok(conn.query_row(sql, params![id], |row| Ok((row.get(0)?, row.get(1)?))).optional()?)
+}
+
+/// The newest [limit] rows across every patient, with the patient's name.
+pub fn list_recent(conn: &Connection, limit: i64) -> Result<Vec<RecentDocument>, AppError> {
+    let sql = "SELECT d.id, d.patient_id, d.visit_id, d.kind, d.ref_table, d.ref_id,
+                      d.file_path, d.size_bytes, d.created_at, u.display_name, p.name
+                 FROM saved_documents d
+                 LEFT JOIN users u ON u.id = d.created_by
+                 LEFT JOIN patients p ON p.id = d.patient_id
+                ORDER BY d.created_at DESC, d.id DESC
+                LIMIT ?1";
+    let mut statement = conn.prepare(sql)?;
+    let rows = statement.query_map(params![limit], |row| {
+        Ok(RecentDocument { document: map(row)?, patient_name: row.get(10)? })
+    })?;
+    Ok(rows.collect::<Result<_, _>>()?)
 }

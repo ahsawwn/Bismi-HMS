@@ -265,7 +265,9 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "list_chat_users" | "create_chat_group" | "add_chat_member" | "remove_chat_member" => &ALL_ROLES,
         // Patient document library (get_document_path and save_generated_pdf_file
         // are desktop-host only and have no HTTP route).
-        "save_generated_pdf" | "list_patient_documents" | "list_visit_documents" => &DOCUMENT_ROLES,
+        "save_generated_pdf" | "list_patient_documents" | "list_visit_documents" | "list_recent_documents" => {
+            &DOCUMENT_ROLES
+        }
         "delete_document" => &ADMIN_ONLY,
         // The doctor's phone patient lookup (reads follow doctor_scope::read_scope).
         "lookup_patients" | "get_patient_lookup" => &CLINICAL_READ_ROLES,

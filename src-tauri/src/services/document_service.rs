@@ -15,6 +15,8 @@ use crate::models::user::SessionUser;
 use crate::services::{audit_service, gynec_service::access};
 
 pub mod kinds;
+mod recent;
+pub use recent::list_recent_documents;
 #[cfg(test)]
 mod tests;
 

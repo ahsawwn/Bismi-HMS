@@ -28,7 +28,8 @@ class _DocumentsTabState extends ConsumerState<DocumentsTab> {
       onRefresh: () => ref.refresh(provider.future),
       emptyIcon: Icons.description_outlined,
       empty: (_) => _kind == null
-          ? 'No documents saved yet.'
+          ? 'No documents yet — reports and prescriptions appear here once '
+                'they are printed at reception.'
           : 'No ${kindLabel(_kind!).toLowerCase()} saved.',
       header: (docs) {
         final kinds = {for (final doc in docs) doc['kind'] as String}.toList()

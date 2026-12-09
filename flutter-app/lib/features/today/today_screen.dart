@@ -12,6 +12,7 @@ import 'today_api.dart';
 import 'today_cards.dart';
 import 'today_sections.dart';
 import 'today_tiles.dart';
+import '../documents/recent_documents_card.dart';
 
 /// The admin or reception phone board. Read-only: every tap opens a
 /// breakdown or a patient record, never an action.
@@ -84,6 +85,8 @@ class TodayScreen extends ConsumerWidget {
             const SizedBox(height: AppSpace.sm),
             ActivityList((data['activity'] as List).cast<Json>(), role: role),
           ],
+          const SizedBox(height: AppSpace.md),
+          const RecentDocumentsCard(),
         ],
       ),
     );

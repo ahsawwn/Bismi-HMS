@@ -12,6 +12,7 @@ import 'ward_api.dart';
 import 'ward_picker.dart';
 import '../../shared/widgets/error_card.dart';
 import '../../shared/widgets/skeleton.dart';
+import '../documents/recent_documents_card.dart';
 
 /// The ward's beds as a grid: empty, occupied (tap → patient) or maintenance.
 class BedsScreen extends ConsumerWidget {
@@ -35,6 +36,7 @@ class BedsScreen extends ConsumerWidget {
       children: [
         const WardPicker(),
         const _OpenTasksCard(),
+        const RecentDocumentsCard(margin: EdgeInsets.fromLTRB(16, 8, 16, 0)),
         Expanded(
           child: RefreshIndicator(
             onRefresh: () => ref.refresh(wardBedsProvider(wardId).future),

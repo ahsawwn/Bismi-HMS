@@ -35,6 +35,7 @@ abstract class LabOrder with _$LabOrder {
     required LabStatus status,
     required String orderedAt,
     required List<LabItem> items,
+    int? patientId,
     String? patientName,
     String? doctorName,
     String? tokenLabel,

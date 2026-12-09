@@ -47,6 +47,7 @@ _LabOrder _$LabOrderFromJson(Map<String, dynamic> json) => _LabOrder(
   items: (json['items'] as List<dynamic>)
       .map((e) => LabItem.fromJson(e as Map<String, dynamic>))
       .toList(),
+  patientId: (json['patientId'] as num?)?.toInt(),
   patientName: json['patientName'] as String?,
   doctorName: json['doctorName'] as String?,
   tokenLabel: json['tokenLabel'] as String?,
@@ -60,6 +61,7 @@ Map<String, dynamic> _$LabOrderToJson(_LabOrder instance) => <String, dynamic>{
   'status': _$LabStatusEnumMap[instance.status]!,
   'orderedAt': instance.orderedAt,
   'items': instance.items,
+  'patientId': instance.patientId,
   'patientName': instance.patientName,
   'doctorName': instance.doctorName,
   'tokenLabel': instance.tokenLabel,

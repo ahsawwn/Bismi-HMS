@@ -310,7 +310,7 @@ as String?,
 /// @nodoc
 mixin _$LabOrder {
 
- int get id; int get visitId; LabStatus get status; String get orderedAt; List<LabItem> get items; String? get patientName; String? get doctorName; String? get tokenLabel; String? get completedAt; String? get notes;
+ int get id; int get visitId; LabStatus get status; String get orderedAt; List<LabItem> get items; int? get patientId; String? get patientName; String? get doctorName; String? get tokenLabel; String? get completedAt; String? get notes;
 /// Create a copy of LabOrder
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -324,20 +324,20 @@ $LabOrderCopyWith<LabOrder> get copyWith => _$LabOrderCopyWithImpl<LabOrder>(thi
 @override
 bool operator ==(Object other) {
   final _this = this as LabOrder;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LabOrder&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.visitId, _this.visitId) || other.visitId == _this.visitId)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.orderedAt, _this.orderedAt) || other.orderedAt == _this.orderedAt)&&const DeepCollectionEquality().equals(other.items, _this.items)&&(identical(other.patientName, _this.patientName) || other.patientName == _this.patientName)&&(identical(other.doctorName, _this.doctorName) || other.doctorName == _this.doctorName)&&(identical(other.tokenLabel, _this.tokenLabel) || other.tokenLabel == _this.tokenLabel)&&(identical(other.completedAt, _this.completedAt) || other.completedAt == _this.completedAt)&&(identical(other.notes, _this.notes) || other.notes == _this.notes));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LabOrder&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.visitId, _this.visitId) || other.visitId == _this.visitId)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.orderedAt, _this.orderedAt) || other.orderedAt == _this.orderedAt)&&const DeepCollectionEquality().equals(other.items, _this.items)&&(identical(other.patientId, _this.patientId) || other.patientId == _this.patientId)&&(identical(other.patientName, _this.patientName) || other.patientName == _this.patientName)&&(identical(other.doctorName, _this.doctorName) || other.doctorName == _this.doctorName)&&(identical(other.tokenLabel, _this.tokenLabel) || other.tokenLabel == _this.tokenLabel)&&(identical(other.completedAt, _this.completedAt) || other.completedAt == _this.completedAt)&&(identical(other.notes, _this.notes) || other.notes == _this.notes));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as LabOrder;
-  return Object.hash(runtimeType,_this.id,_this.visitId,_this.status,_this.orderedAt,const DeepCollectionEquality().hash(_this.items),_this.patientName,_this.doctorName,_this.tokenLabel,_this.completedAt,_this.notes);
+  return Object.hash(runtimeType,_this.id,_this.visitId,_this.status,_this.orderedAt,const DeepCollectionEquality().hash(_this.items),_this.patientId,_this.patientName,_this.doctorName,_this.tokenLabel,_this.completedAt,_this.notes);
 }
 
 @override
 String toString() {
   final _this = this as LabOrder;
-  return 'LabOrder(id: ${_this.id}, visitId: ${_this.visitId}, status: ${_this.status}, orderedAt: ${_this.orderedAt}, items: ${_this.items}, patientName: ${_this.patientName}, doctorName: ${_this.doctorName}, tokenLabel: ${_this.tokenLabel}, completedAt: ${_this.completedAt}, notes: ${_this.notes})';
+  return 'LabOrder(id: ${_this.id}, visitId: ${_this.visitId}, status: ${_this.status}, orderedAt: ${_this.orderedAt}, items: ${_this.items}, patientId: ${_this.patientId}, patientName: ${_this.patientName}, doctorName: ${_this.doctorName}, tokenLabel: ${_this.tokenLabel}, completedAt: ${_this.completedAt}, notes: ${_this.notes})';
 }
 
 
@@ -348,7 +348,7 @@ abstract mixin class $LabOrderCopyWith<$Res>  {
   factory $LabOrderCopyWith(LabOrder value, $Res Function(LabOrder) _then) = _$LabOrderCopyWithImpl;
 @useResult
 $Res call({
- int id, int visitId, LabStatus status, String orderedAt, List<LabItem> items, String? patientName, String? doctorName, String? tokenLabel, String? completedAt, String? notes
+ int id, int visitId, LabStatus status, String orderedAt, List<LabItem> items, int? patientId, String? patientName, String? doctorName, String? tokenLabel, String? completedAt, String? notes
 });
 
 
@@ -365,14 +365,15 @@ class _$LabOrderCopyWithImpl<$Res>
 
 /// Create a copy of LabOrder
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? visitId = null,Object? status = null,Object? orderedAt = null,Object? items = null,Object? patientName = freezed,Object? doctorName = freezed,Object? tokenLabel = freezed,Object? completedAt = freezed,Object? notes = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? visitId = null,Object? status = null,Object? orderedAt = null,Object? items = null,Object? patientId = freezed,Object? patientName = freezed,Object? doctorName = freezed,Object? tokenLabel = freezed,Object? completedAt = freezed,Object? notes = freezed,}) {
   return _then(LabOrder(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,visitId: null == visitId ? _self.visitId : visitId // ignore: cast_nullable_to_non_nullable
 as int,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as LabStatus,orderedAt: null == orderedAt ? _self.orderedAt : orderedAt // ignore: cast_nullable_to_non_nullable
 as String,items: null == items ? _self.items : items // ignore: cast_nullable_to_non_nullable
-as List<LabItem>,patientName: freezed == patientName ? _self.patientName : patientName // ignore: cast_nullable_to_non_nullable
+as List<LabItem>,patientId: freezed == patientId ? _self.patientId : patientId // ignore: cast_nullable_to_non_nullable
+as int?,patientName: freezed == patientName ? _self.patientName : patientName // ignore: cast_nullable_to_non_nullable
 as String?,doctorName: freezed == doctorName ? _self.doctorName : doctorName // ignore: cast_nullable_to_non_nullable
 as String?,tokenLabel: freezed == tokenLabel ? _self.tokenLabel : tokenLabel // ignore: cast_nullable_to_non_nullable
 as String?,completedAt: freezed == completedAt ? _self.completedAt : completedAt // ignore: cast_nullable_to_non_nullable
@@ -462,10 +463,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  int visitId,  LabStatus status,  String orderedAt,  List<LabItem> items,  String? patientName,  String? doctorName,  String? tokenLabel,  String? completedAt,  String? notes)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  int visitId,  LabStatus status,  String orderedAt,  List<LabItem> items,  int? patientId,  String? patientName,  String? doctorName,  String? tokenLabel,  String? completedAt,  String? notes)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LabOrder() when $default != null:
-return $default(_that.id,_that.visitId,_that.status,_that.orderedAt,_that.items,_that.patientName,_that.doctorName,_that.tokenLabel,_that.completedAt,_that.notes);case _:
+return $default(_that.id,_that.visitId,_that.status,_that.orderedAt,_that.items,_that.patientId,_that.patientName,_that.doctorName,_that.tokenLabel,_that.completedAt,_that.notes);case _:
   return orElse();
 
 }
@@ -483,10 +484,10 @@ return $default(_that.id,_that.visitId,_that.status,_that.orderedAt,_that.items,
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  int visitId,  LabStatus status,  String orderedAt,  List<LabItem> items,  String? patientName,  String? doctorName,  String? tokenLabel,  String? completedAt,  String? notes)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  int visitId,  LabStatus status,  String orderedAt,  List<LabItem> items,  int? patientId,  String? patientName,  String? doctorName,  String? tokenLabel,  String? completedAt,  String? notes)  $default,) {final _that = this;
 switch (_that) {
 case _LabOrder():
-return $default(_that.id,_that.visitId,_that.status,_that.orderedAt,_that.items,_that.patientName,_that.doctorName,_that.tokenLabel,_that.completedAt,_that.notes);case _:
+return $default(_that.id,_that.visitId,_that.status,_that.orderedAt,_that.items,_that.patientId,_that.patientName,_that.doctorName,_that.tokenLabel,_that.completedAt,_that.notes);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -503,10 +504,10 @@ return $default(_that.id,_that.visitId,_that.status,_that.orderedAt,_that.items,
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  int visitId,  LabStatus status,  String orderedAt,  List<LabItem> items,  String? patientName,  String? doctorName,  String? tokenLabel,  String? completedAt,  String? notes)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  int visitId,  LabStatus status,  String orderedAt,  List<LabItem> items,  int? patientId,  String? patientName,  String? doctorName,  String? tokenLabel,  String? completedAt,  String? notes)?  $default,) {final _that = this;
 switch (_that) {
 case _LabOrder() when $default != null:
-return $default(_that.id,_that.visitId,_that.status,_that.orderedAt,_that.items,_that.patientName,_that.doctorName,_that.tokenLabel,_that.completedAt,_that.notes);case _:
+return $default(_that.id,_that.visitId,_that.status,_that.orderedAt,_that.items,_that.patientId,_that.patientName,_that.doctorName,_that.tokenLabel,_that.completedAt,_that.notes);case _:
   return null;
 
 }
@@ -518,7 +519,7 @@ return $default(_that.id,_that.visitId,_that.status,_that.orderedAt,_that.items,
 @JsonSerializable()
 
 class _LabOrder implements LabOrder {
-  const _LabOrder({required this.id, required this.visitId, required this.status, required this.orderedAt, required  List<LabItem> items, this.patientName, this.doctorName, this.tokenLabel, this.completedAt, this.notes}): _items = items;
+  const _LabOrder({required this.id, required this.visitId, required this.status, required this.orderedAt, required  List<LabItem> items, this.patientId, this.patientName, this.doctorName, this.tokenLabel, this.completedAt, this.notes}): _items = items;
   factory _LabOrder.fromJson(Map<String, dynamic> json) => _$LabOrderFromJson(json);
 
 @override final  int id;
@@ -532,6 +533,7 @@ class _LabOrder implements LabOrder {
   return EqualUnmodifiableListView(_items);
 }
 
+@override final  int? patientId;
 @override final  String? patientName;
 @override final  String? doctorName;
 @override final  String? tokenLabel;
@@ -551,18 +553,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LabOrder&&(identical(other.id, id) || other.id == id)&&(identical(other.visitId, visitId) || other.visitId == visitId)&&(identical(other.status, status) || other.status == status)&&(identical(other.orderedAt, orderedAt) || other.orderedAt == orderedAt)&&const DeepCollectionEquality().equals(other.items, _items)&&(identical(other.patientName, patientName) || other.patientName == patientName)&&(identical(other.doctorName, doctorName) || other.doctorName == doctorName)&&(identical(other.tokenLabel, tokenLabel) || other.tokenLabel == tokenLabel)&&(identical(other.completedAt, completedAt) || other.completedAt == completedAt)&&(identical(other.notes, notes) || other.notes == notes));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LabOrder&&(identical(other.id, id) || other.id == id)&&(identical(other.visitId, visitId) || other.visitId == visitId)&&(identical(other.status, status) || other.status == status)&&(identical(other.orderedAt, orderedAt) || other.orderedAt == orderedAt)&&const DeepCollectionEquality().equals(other.items, _items)&&(identical(other.patientId, patientId) || other.patientId == patientId)&&(identical(other.patientName, patientName) || other.patientName == patientName)&&(identical(other.doctorName, doctorName) || other.doctorName == doctorName)&&(identical(other.tokenLabel, tokenLabel) || other.tokenLabel == tokenLabel)&&(identical(other.completedAt, completedAt) || other.completedAt == completedAt)&&(identical(other.notes, notes) || other.notes == notes));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,visitId,status,orderedAt,const DeepCollectionEquality().hash(_items),patientName,doctorName,tokenLabel,completedAt,notes);
+    return Object.hash(runtimeType,id,visitId,status,orderedAt,const DeepCollectionEquality().hash(_items),patientId,patientName,doctorName,tokenLabel,completedAt,notes);
 }
 
 @override
 String toString() {
-    return 'LabOrder(id: $id, visitId: $visitId, status: $status, orderedAt: $orderedAt, items: $items, patientName: $patientName, doctorName: $doctorName, tokenLabel: $tokenLabel, completedAt: $completedAt, notes: $notes)';
+    return 'LabOrder(id: $id, visitId: $visitId, status: $status, orderedAt: $orderedAt, items: $items, patientId: $patientId, patientName: $patientName, doctorName: $doctorName, tokenLabel: $tokenLabel, completedAt: $completedAt, notes: $notes)';
 }
 
 
@@ -573,7 +575,7 @@ abstract mixin class _$LabOrderCopyWith<$Res> implements $LabOrderCopyWith<$Res>
   factory _$LabOrderCopyWith(_LabOrder value, $Res Function(_LabOrder) _then) = __$LabOrderCopyWithImpl;
 @override @useResult
 $Res call({
- int id, int visitId, LabStatus status, String orderedAt, List<LabItem> items, String? patientName, String? doctorName, String? tokenLabel, String? completedAt, String? notes
+ int id, int visitId, LabStatus status, String orderedAt, List<LabItem> items, int? patientId, String? patientName, String? doctorName, String? tokenLabel, String? completedAt, String? notes
 });
 
 
@@ -590,14 +592,15 @@ class __$LabOrderCopyWithImpl<$Res>
 
 /// Create a copy of LabOrder
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? visitId = null,Object? status = null,Object? orderedAt = null,Object? items = null,Object? patientName = freezed,Object? doctorName = freezed,Object? tokenLabel = freezed,Object? completedAt = freezed,Object? notes = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? visitId = null,Object? status = null,Object? orderedAt = null,Object? items = null,Object? patientId = freezed,Object? patientName = freezed,Object? doctorName = freezed,Object? tokenLabel = freezed,Object? completedAt = freezed,Object? notes = freezed,}) {
   return _then(_LabOrder(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,visitId: null == visitId ? _self.visitId : visitId // ignore: cast_nullable_to_non_nullable
 as int,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as LabStatus,orderedAt: null == orderedAt ? _self.orderedAt : orderedAt // ignore: cast_nullable_to_non_nullable
 as String,items: null == items ? _self._items : items // ignore: cast_nullable_to_non_nullable
-as List<LabItem>,patientName: freezed == patientName ? _self.patientName : patientName // ignore: cast_nullable_to_non_nullable
+as List<LabItem>,patientId: freezed == patientId ? _self.patientId : patientId // ignore: cast_nullable_to_non_nullable
+as int?,patientName: freezed == patientName ? _self.patientName : patientName // ignore: cast_nullable_to_non_nullable
 as String?,doctorName: freezed == doctorName ? _self.doctorName : doctorName // ignore: cast_nullable_to_non_nullable
 as String?,tokenLabel: freezed == tokenLabel ? _self.tokenLabel : tokenLabel // ignore: cast_nullable_to_non_nullable
 as String?,completedAt: freezed == completedAt ? _self.completedAt : completedAt // ignore: cast_nullable_to_non_nullable
