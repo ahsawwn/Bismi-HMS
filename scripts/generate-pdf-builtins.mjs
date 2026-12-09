@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { dayBookA4, invoiceA4, invoiceA5, shiftClosingA4 } from "./finance-builtins.mjs";
 import { externalLabA4, payrollSlipA4, payrollSummaryA4 } from "./hr-builtins.mjs";
 import { ivSlipTemplate } from "./iv-slip-builtin.mjs";
+import { walkinLabReceiptTemplate } from "./walkin-lab-receipt-builtin.mjs";
 import { labReportTemplate } from "./lab-report-builtin.mjs";
 import { prescriptionTemplate } from "./prescription-builtin.mjs";
 import { statementTemplate } from "./statement-builtin.mjs";
@@ -116,6 +117,8 @@ const templates = {
   payroll_summary_a4: payrollSummaryA4,
 
   iv_order_80mm: ivSlipTemplate,
+
+  walkin_lab_receipt_80mm: walkinLabReceiptTemplate,
 
   patient_statement_a4: statementTemplate,
 

@@ -190,7 +190,11 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "import_night_items" => &PHARMACY_ROLES,
 
         "save_consultation" => &CONSULT_ROLES,
-        "print_packet" | "issue_token" | "create_reception_visit" => &DESK_ROLES,
+        "print_packet" | "issue_token" | "create_reception_visit" | "create_walkin_lab_visit"
+        | "get_walkin_lab_receipt_data" | "generate_walkin_lab_receipt_pdf"
+        // Desktop-only print command; no HTTP dispatcher arm.
+        | "print_walkin_lab_receipt" => &DESK_ROLES,
+        "get_lab_turnaround_settings" | "save_lab_turnaround_settings" => &ADMIN_ONLY,
         "list_queue" | "set_token_status" | "get_queue_for_date" => &QUEUE_ROLES,
         "call_next_token" | "recall_token" | "mark_token_done" => &CONSULT_ROLES,
         "skip_token" | "unskip_token" | "cancel_token" | "generate_token_slip"

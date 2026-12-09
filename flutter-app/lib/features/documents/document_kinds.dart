@@ -21,6 +21,7 @@ const _labels = {
   'patient_statement': 'Patient statement',
   'patient_summary': 'Patient summary',
   'visit_packet': 'Visit packet',
+  'walkin_lab_receipt': 'Walk-in lab receipt',
 };
 
 String kindLabel(String kind) => _labels[kind] ?? kind;

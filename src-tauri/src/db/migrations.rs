@@ -27,12 +27,13 @@ use crate::errors::AppError;
 // for the cleaner profile), 039_chat.sql as version 43 and 040_saved_documents.sql
 // as version 44, 041_qr_attendance.sql as version 45, 042_permissions.sql as
 // version 46, 043_branding_credit.sql as version 47 and 044_setup_defaults.sql
-// as version 48, 045_visit_patient_relation.sql as version 49.
+// as version 48, 045_visit_patient_relation.sql as version 49, 046_walkin_lab.sql
+// as version 50.
 // The duplicate 005 label is intentional
 // and documented here. Versions 17 and 18 rebuild parent tables, so the runner
 // briefly sets foreign_keys=OFF outside its transaction and verifies the schema
 // afterwards.
-const MIGRATIONS: [&str; 49] = [
+const MIGRATIONS: [&str; 50] = [
     include_str!("migrations/001_init.sql"),
     include_str!("migrations/002_visits_shifts.sql"),
     include_str!("migrations/003_users.sql"),
@@ -82,6 +83,7 @@ const MIGRATIONS: [&str; 49] = [
     include_str!("migrations/043_branding_credit.sql"),
     include_str!("migrations/044_setup_defaults.sql"),
     include_str!("migrations/045_visit_patient_relation.sql"),
+    include_str!("migrations/046_walkin_lab.sql"),
 ];
 const CURRENT_VERSION: u32 = MIGRATIONS.len() as u32;
 

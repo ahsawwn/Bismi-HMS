@@ -116,6 +116,21 @@ pub fn print_iv_slip(db_path: &Path, visit_id: i64, actor: &SessionUser) -> Resu
     )
 }
 
+/// Walk-in lab receipts go to the same 80mm thermal printer as tokens.
+pub fn print_walkin_lab_receipt(db_path: &Path, visit_id: i64, actor: &SessionUser) -> Result<(), AppError> {
+    let bytes = crate::services::walkin_lab_service::receipt::escpos_for(db_path, visit_id)?;
+    let printer = settings_service::thermal_printer_name(db_path)?;
+    raw_print::print_to(&bytes, printer.as_deref())?;
+    crate::services::audit_service::record(
+        db_path,
+        "print.walkin_lab_receipt",
+        "visit",
+        Some(&visit_id.to_string()),
+        &format!("Printed walk-in lab receipt for visit {visit_id}"),
+        Some(&actor.username),
+    )
+}
+
 /// Render and physically print the 80mm invoice receipt as ESC/POS.
 pub fn print_invoice_receipt(
     db_path: &Path,
