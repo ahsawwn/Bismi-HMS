@@ -46,7 +46,7 @@ fn preview() -> SeedPreview {
     SeedPreview {
         doctors: data::DOCTORS.iter().map(|d| item(d.name, d.specialty.to_string())).collect(),
         staff: data::STAFF.iter().map(|s| item(s.name, s.notes.unwrap_or(s.user_role).to_string())).collect(),
-        wards: data::WARDS.iter().map(|w| item(w.name, format!("{} beds", w.beds))).collect(),
+        wards: data::WARDS.iter().map(|w| item(w.name, format!("{} bed{}", w.beds, if w.beds == 1 { "" } else { "s" }))).collect(),
         total_beds: data::WARDS.iter().map(|w| w.beds).sum(),
         default_password: data::DEFAULT_PASSWORD,
     }
