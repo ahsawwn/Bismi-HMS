@@ -124,3 +124,38 @@ plus test doctors (Dr. Ahmed Khan, Dr. Fatima Bibi), Ward A/B, and test patients
 The real database contains none of them (checked byte-for-byte against the pre-test backup).
 **DELETE ALL BEFORE GOING LIVE** if any are ever recreated; delete `docs/acceptance-credentials.md`
 (local only, not committed).
+
+## 7. First-run: Bismi defaults
+
+On a **fresh install**, the setup wizard has two steps: (1) the administrator account, with a
+real password, then (2) "Load your hospital's data?" with the box ticked. Leaving the box
+ticked creates the hospital's doctors, staff, wards, beds and their sign-in accounts in one
+transaction (`seed_service`, audit event `seed.loaded`). The seed refuses (`SEED_REFUSED`) once
+any doctor, ward, staff member or second user exists, so it can never overwrite real data.
+
+| Username | Name | Role |
+| --- | --- | --- |
+| `imad` | Dr. Imad Aurangzeb | doctor (Medical Officer) |
+| `shoaib` | Shoaib Aziz | doctor (Medical Officer) |
+| `azhar` | Azhar Husain Ch | doctor (Medical Specialist) |
+| `sheza` | Sheza Tahir | doctor (Peads Specialist) |
+| `ambreen` | Ambreen | doctor (Gynecologist) |
+| `anusha` | Anusha | nurse, Ward A (LVH / Nurse) |
+| `sundas` | Sundas | nurse, Ward A |
+| `shehzad` | Shehzad | nurse, Ward A |
+| `hassan.raja` | Hassan Raja | nurse, Ward A (OT Technician) |
+| `hassan` | Hassan Tariq | reception |
+
+Wards: Ward A (A-01…A-03), Ward B (B-01…B-04), both Rs 2,500 a night; Private Room (PR-01),
+Rs 6,000 a night. Doctor fees: Rs 500 (MOs), Rs 1,000 (specialists), Rs 1,500 (gynae).
+Salaries are 0 and phone numbers blank: fill them in under Settings → Staff.
+
+- **Passwords.** All seeded accounts share one temporary password and must change it at first
+  sign-in (desktop and phone). The wizard shows it once on the credentials screen, with Copy all,
+  **Download TXT** (`bismi-credentials.txt`, saved to the admin PC's Downloads folder) and
+  **Print slips** (one slip per person). Store the TXT file offline or delete it once every slip is handed out.
+- **Lost or forgotten password:** Settings → Users → Reset password. A reset does not force another change, so give the person a password they will keep, or have them use Change password (the key icon in the sidebar, or the phone profile) afterwards.
+- **Skipped at setup?** Settings → About shows "Bismi defaults not loaded" with a button, but only
+  while the admin is the only account and nothing else exists. Once loaded it shows the date instead.
+- **Starting over:** delete `%APPDATA%/bismi-complex-hospital/bismi.db` and reinstall, or add
+  records by hand in Settings.

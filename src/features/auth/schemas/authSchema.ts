@@ -106,7 +106,8 @@ export const changePasswordSchema = z.object({
     .min(8)
     .max(128)
     .regex(/[A-Za-z]/, "Password must contain a letter")
-    .regex(/[0-9]/, "Password must contain a digit"),
+    .regex(/[0-9]/, "Password must contain a digit")
+    .regex(/^\S+$/, "Password must not contain spaces"),
 });
 
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;

@@ -449,6 +449,23 @@ Migration 042 (v46). Details and diagram: `docs/architecture.md` → Permissions
   `usePermission` / `<RequirePermission>` disable with a tooltip, never hide. Flutter
   `features/permissions/` (in-memory `myPermissionsProvider`, `PermissionGate`, Profile → My permissions).
 
+## First-run seed + forced password change
+
+Setup wizard: admin → "Load Bismi defaults" (ticked) → one-time credentials screen. Migration 044 (v48).
+
+- **Seed** (`services/seed_service.rs` + `data.rs`, `status.rs`; commands `seed_bismi_defaults`,
+  `is_bismi_seeded`, `get_seed_status`, all admin): 5 doctors with logins, 3 wards / 8 beds, 5 staff
+  (nurses on Ward A) with logins, one Immediate transaction, `setup.bismi_defaults_loaded = 'true'`,
+  audit `seed.loaded`. Each login hashes the default password with its own salt and has
+  `must_change_password = 1`. No admin, shifts, salaries or phones. `get_seed_status.preview` feeds the
+  wizard list, so the names are never copied into TS.
+- **Forced change.** `must_change_password` (since 003) → `RequireAuth` sends the SPA to
+  `/change-password`, Flutter to its own screen. `change_password` ends every session, so the SPA
+  signs straight back in with the new password (`changePasswordAndSignIn`) and lands on the role home.
+  Audited `user.password_change`; passwords take no whitespace. Sidebar key icon opens it any time.
+- UI: `features/setup/` (`BismiDefaultsStep`, `SeedCredentialsScreen` with Copy all / Download TXT /
+  Print slips, `SeedStatusCard` in Settings → About), wizard in `features/auth/SetupPage.tsx`.
+
 ## Architecture
 
 ```
@@ -1092,6 +1109,10 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 40. **Cross-match, transfusion, blood issue slip, and safety checklist deliberately exclude the credit —
     keep them clean for legal/clinical review.** `branding_service::EXCLUDED_KINDS`; their Rust builders
     call `set_credit(None)` or never add it.
+
+41. **The Bismi seed refuses to run if any users/doctors/wards exist.** (`SEED_REFUSED`: also any
+    staff, or a second user.) To re-seed, delete the database file and reinstall, or add records
+    manually in Settings. The data lives only in `seed_service/data.rs`; tests use `test_data_*` names.
 
 ## Known limitations
 

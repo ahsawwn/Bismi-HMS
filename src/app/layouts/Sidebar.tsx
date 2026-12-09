@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ChevronLeft, ChevronRight, Globe2, LogOut } from "lucide-react";
+import { ChevronLeft, ChevronRight, Globe2, KeyRound, LogOut } from "lucide-react";
 import { toast } from "sonner";
 
 import { useLogout } from "@/features/auth/hooks/useAuth";
@@ -93,6 +93,15 @@ export function Sidebar() {
           )}
           <NotificationBell />
           <ThemeToggle />
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label="Change password"
+            title="Change password"
+            onClick={() => navigate("/change-password")}
+          >
+            <KeyRound />
+          </Button>
           <Button
             variant="ghost"
             size="icon-sm"

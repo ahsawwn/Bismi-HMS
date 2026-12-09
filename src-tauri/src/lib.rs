@@ -31,6 +31,7 @@ use crate::commands::auth::{
     change_password, get_auth_status, login, logout, restore_session, setup_admin,
 };
 use crate::commands::backup::{backup_database, restore_database};
+use crate::commands::seed::{get_seed_status, is_bismi_seeded, seed_bismi_defaults};
 use crate::commands::consultations::{get_consultation, get_print_readiness, save_consultation};
 use crate::commands::daily_records::{
     finalize_daily_record, get_daily_record, list_daily_records, reopen_daily_record,
@@ -276,6 +277,9 @@ pub fn run() {
             search_audit_log,
             backup_database,
             restore_database,
+            seed_bismi_defaults,
+            is_bismi_seeded,
+            get_seed_status,
             global_search,
             get_dashboard_summary,
             get_owner_ops,
