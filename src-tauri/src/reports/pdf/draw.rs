@@ -4,7 +4,7 @@
 use printpdf::{Color, Line, Mm, PdfLayerReference, Point, Rect, Rgb};
 
 use super::fonts::text_width_mm;
-use super::style::{Face, Rgb3, GRAY, INK, PT_TO_MM, SIZE_SMALL};
+use super::style::{Face, Rgb3, CREDIT, GRAY, INK, PT_TO_MM, SIZE_SMALL};
 use super::PdfReport;
 
 /// Room taken by the "Continued from page N" line on pages 2+.
@@ -98,8 +98,11 @@ impl PdfReport {
         self.y = Mm(self.page_top());
     }
 
-    /// "Page X of Y", 8 pt gray, centred in the bottom margin. Nothing else.
+    /// "Page X of Y", 8 pt gray, centred in the bottom margin, and under it
+    /// the developer credit (7 pt A4 / 6 pt A5, #9CA3AF) when one is set.
     pub(super) fn page_footers(&mut self) {
+        let credit = self.credit.clone();
+        let (credit_size, credit_base) = credit_metrics(self.paper.footer_baseline);
         let total = self.pages.len();
         let (current_page, current_layer) = (self.page, self.layer);
         for (index, (page, layer)) in self.pages.clone().into_iter().enumerate() {
@@ -108,8 +111,21 @@ impl PdfReport {
             let text = format!("Page {} of {total}", index + 1);
             let base = self.paper.footer_baseline;
             self.put_center(&text, Face::Regular, SIZE_SMALL, base, GRAY);
+            if let Some(credit) = credit.as_deref() {
+                self.put_center(credit, Face::Regular, credit_size, credit_base, CREDIT);
+            }
         }
         self.page = current_page;
         self.layer = current_layer;
+    }
+}
+
+/// Size and baseline of the credit: lowest line on the page, clear of the
+/// page number's descenders (A4 page number at 8 mm, A5 at 6 mm).
+pub(super) fn credit_metrics(footer_baseline: f32) -> (f32, f32) {
+    if footer_baseline >= 8.0 {
+        (7.0, footer_baseline - 3.8)
+    } else {
+        (6.0, footer_baseline - 3.0)
     }
 }

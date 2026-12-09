@@ -1,6 +1,7 @@
 //! A4 / A5 PDF builder. Every document follows docs/pdf-design-system.md:
 //! Source Sans 3 only, page 1 of A4 keeps 55 mm free for the pre-printed
-//! letterhead, later pages start at 15 mm, and the only footer is "Page X of Y".
+//! letterhead, later pages start at 15 mm, and the footer is "Page X of Y"
+//! plus, when enabled, the developer credit below it.
 
 use std::io::Cursor;
 use std::path::Path;
@@ -40,6 +41,8 @@ pub struct PdfReport {
     y: Mm,
     /// Every page with its content layer, for the footers written at the end.
     pages: Vec<(PdfPageIndex, PdfLayerIndex)>,
+    /// Developer credit drawn under the page number (`branding_service`).
+    credit: Option<String>,
     #[cfg(test)]
     rendered_text: Vec<String>,
 }
@@ -69,9 +72,16 @@ impl PdfReport {
             content_width: paper.width - 2.0 * paper.margin,
             y: Mm(paper.height - paper.first_top),
             pages: vec![(page, layer)],
+            credit: None,
             #[cfg(test)]
             rendered_text: Vec::new(),
         })
+    }
+
+    /// Sets or clears the developer credit footer. `report_service::branded`
+    /// sets it from settings; clinical/legal builders clear it.
+    pub fn set_credit(&mut self, credit: Option<String>) {
+        self.credit = credit.filter(|text| !text.trim().is_empty());
     }
 
     #[cfg(test)]

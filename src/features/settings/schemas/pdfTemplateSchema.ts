@@ -11,6 +11,8 @@ export const pdfTemplateSchema = z.object({
   version: z.number().int().positive(),
   updatedAt: z.string(),
   updatedBy: z.number().int().nullable(),
+  /** Developer credit for this kind at render time; null when off or excluded. */
+  credit: z.string().nullable().optional(),
 });
 
 export const savePdfTemplateSchema = z.object({

@@ -25,6 +25,7 @@ dist-ssr
 
 # Local side-by-side PDF comparison output
 artifacts/pdf-verification/
+artifacts/pdf-verification-credit/
 
 # Flutter app build output and APKs
 flutter-app/build/

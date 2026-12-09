@@ -73,7 +73,16 @@ pub struct ThermalDoc {
     current_y_mm: f32,
     page_height_mm: f32,
     gray_next: bool,
+    /// Developer credit printed last, under the content (`branding_service`).
+    credit: Option<String>,
 }
+
+/// Credit line: 6 pt, #9CA3AF, centred, 3 mm above the bottom edge.
+const CREDIT_SIZE: f32 = 6.0;
+const CREDIT_COLOR: (f32, f32, f32) = (0.612, 0.639, 0.686);
+/// Extra page height the credit adds so it never covers content.
+const CREDIT_EXTRA_MM: f32 = 4.0;
+const CREDIT_BOTTOM_MM: f32 = 3.0;
 
 impl ThermalDoc {
     pub fn new(min_height_mm: f32) -> Self {
@@ -82,7 +91,14 @@ impl ThermalDoc {
             current_y_mm: THERMAL_MARGIN_MM,
             page_height_mm: min_height_mm.max(MIN_HEIGHT_MM),
             gray_next: false,
+            credit: None,
         }
+    }
+
+    /// Adds the developer credit under the content; `None` leaves the slip clean.
+    pub fn with_credit(mut self, credit: Option<String>) -> Self {
+        self.credit = credit.filter(|text| !text.trim().is_empty());
+        self
     }
 
     pub fn draw_centered(&mut self, text: &str, font_size: f32, bold: bool) {
@@ -228,9 +244,17 @@ impl ThermalDoc {
 
     /// Same document as bytes, for HTTP downloads and previews.
     pub fn into_bytes(self) -> Result<Vec<u8>, AppError> {
-        let height = self
+        let content_height = self
             .page_height_mm
             .max(self.current_y_mm + THERMAL_MARGIN_MM);
+        // The credit gets its own 4 mm, so the page grows instead of the
+        // credit landing on content; the width stays exactly 80 mm.
+        let credit = self.credit.as_deref().map(|text| {
+            let value = truncate_to_width(&display(text), CREDIT_SIZE, false, THERMAL_CONTENT_WIDTH_MM);
+            let x = (THERMAL_WIDTH_MM - measured_width_mm(&value, CREDIT_SIZE, false)) / 2.0;
+            (value, x)
+        });
+        let height = content_height + if credit.is_some() { CREDIT_EXTRA_MM } else { 0.0 };
         let (document, page, layer) =
             PdfDocument::new("Bismi receipt", Mm(THERMAL_WIDTH_MM), Mm(height), "Content");
         let regular = document.add_external_font(Cursor::new(font_bytes(Face::Regular)))?;
@@ -259,6 +283,11 @@ impl ThermalDoc {
                     draw_rule(&layer_ref, height - y_mm, double, solid);
                 }
             }
+        }
+        if let Some((value, x)) = credit {
+            let (r, g, b) = CREDIT_COLOR;
+            layer_ref.set_fill_color(Color::Rgb(Rgb::new(r, g, b, None)));
+            layer_ref.use_text(value, CREDIT_SIZE, Mm(x), Mm(CREDIT_BOTTOM_MM), &regular);
         }
         Ok(document.save_to_bytes()?)
     }

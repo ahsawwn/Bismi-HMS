@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import {
   BadgeCheck, Banknote, BedDouble, Building2, Database, Droplet, FileUp, FlaskConical, Globe2, HandCoins, History, Info,
-  KeyRound, Layers3, LayoutTemplate, MonitorDown, MoonStar, Pill, Scissors, Printer, ShieldCheck, Stethoscope,
+  KeyRound, Layers3, LayoutTemplate, MonitorDown, MoonStar, PenLine, Pill, Scissors, Printer, ShieldCheck, Stethoscope,
   TestTubes, UserCheck, UserRound, UsersRound, type LucideIcon,
 } from "lucide-react";
 
@@ -16,6 +16,7 @@ import { AboutSettingsTab } from "./components/AboutSettingsTab";
 import { AttendanceSettingsTab } from "./components/AttendanceSettingsTab";
 import { AuditLogTable } from "./components/AuditLogTable";
 import { BloodBankSettingsTab } from "./components/BloodBankSettingsTab";
+import { BrandingSettingsTab } from "./components/BrandingSettingsTab";
 import { OtSettingsTab } from "./components/OtSettingsTab";
 import { BackupPanel } from "./components/BackupPanel";
 import { ExternalLabsSettingsTab } from "./components/ExternalLabsSettingsTab";
@@ -62,6 +63,8 @@ function tab(
 export const SETTINGS_TABS: SettingsTab[] = [
   tab("hospital", "Hospital", "Hospital", Building2, "Hospital details",
     "Identity, branding and the business date cutover.", <HospitalSettingsTab />),
+  tab("branding", "Hospital", "Branding", PenLine, "Branding",
+    "Developer credit printed at the foot of generated documents.", <BrandingSettingsTab />),
   tab("installation", "Hospital", "Installation", MonitorDown, "Installation",
     "How this device runs the app and which server it talks to.", <InstallationSettingsTab />),
   tab("users", "Hospital", "Users", UserRound, "Users",

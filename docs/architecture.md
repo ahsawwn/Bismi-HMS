@@ -230,6 +230,34 @@ A print packet is ready only when the consultation has `completed_at` and every 
 
 **Desk printing and report styling.** A local Tauri host spools 80mm token slips and invoice receipts through `print_delivery::{print_token_slip, print_invoice_receipt, print_invoice_document}`; a print is marked only after the spool command exits successfully, and LAN browsers download the same PDF bytes from named routes. `print.auto_token_slip` defaults to true, and `print.invoice_format` (`80mm` or `half-a4`) is a default that billing screens can override per invoice. All A4/half-A4 documents share `reports/pdf.rs` design primitives (header band, accent sections, summary cards, alternating table rows, status badges); clinical sheets still omit every money field.
 
+## PDF generation
+
+### Developer credit
+
+Developer credit is injected via renderPdf() before template generation. Controlled by
+settings.branding.credit_enabled (default true). Format supports {username} and {website}
+placeholders. Excluded on clinical/legal documents (cross-match, transfusion, safety checklist,
+blood issue slip) for audit cleanliness.
+
+- **One rule, two engines.** `services/branding_service.rs` turns the `branding.*` settings into
+  the text (`format_credit`) and holds `EXCLUDED_KINDS`. `get_pdf_template` returns it as
+  `credit` (null when off or excluded); `renderPdf` / `generatePdfBytes` hand it to
+  `withDeveloperCredit` (`src/shared/lib/pdfCredit.ts`), which deep-copies the laid-out template
+  and appends a read-only text schema: A4 every page, 7 pt, 6 mm from the bottom under the page
+  number (6 pt at 3 mm if something sits that low); 80 mm the page grows 4 mm and the 6 pt
+  credit takes that strip. Colour `#9CA3AF`.
+- **Rust builders** (kinds still on printpdf): `report_service::branded` sets
+  `PdfReport::set_credit` from settings and `page_footers` draws it under "Page X of Y" on every
+  page; the ultrasound report sets it directly. Thermal slips (token, invoice receipt, IV slip,
+  OT booking) use `ThermalDoc::with_credit`, which adds 4 mm to the page height, never width.
+  Cross-match, transfusion and safety-checklist builders call `set_credit(None)`; the blood issue
+  slip never adds it.
+- ESC/POS output sent straight to the thermal printer is not a PDF and carries no credit.
+- Settings → Branding (`BrandingSettingsTab`): toggle, username, website, format, live preview
+  (`features/settings/lib/developerCredit.ts` mirrors `format_credit`) and "Preview sample"
+  (pdfme prescription + token with the unsaved values). `node scripts/verify-pdf-templates.mjs
+  --credit "…"` renders every pdfme kind with the credit.
+
 ## Lab report printing
 
 The pdfme `lab_report_a4` template assumes **pre-printed letterhead**: no hospital name, address, logo, header or footer, and the top 55 mm of page 1 stay blank. Only page 1 is on letterhead, so later pages start at 15 mm with "Continued from page N". The only text below the body is "Page X of Y".

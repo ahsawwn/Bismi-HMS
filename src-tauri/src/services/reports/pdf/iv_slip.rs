@@ -128,13 +128,14 @@ pub fn data(db_path: &Path, actor: &SessionUser, visit_id: i64) -> Result<IvSlip
 pub fn generate(db_path: &Path, visit_id: i64) -> Result<PathBuf, AppError> {
     let slip = model(&db::open(db_path)?, visit_id)?;
     let path = super::pdf_thermal::receipt_path(db_path, "iv_slip", visit_id)?;
-    build(&slip).save(&path)?;
+    build(&slip).with_credit(crate::services::branding_service::credit(db_path)?).save(&path)?;
     Ok(path)
 }
 
 /// Bytes for authenticated LAN clients; no server-local path is exposed.
 pub fn bytes(db_path: &Path, visit_id: i64) -> Result<Vec<u8>, AppError> {
-    build(&model(&db::open(db_path)?, visit_id)?).into_bytes()
+    let connection = db::open(db_path)?;
+    build(&model(&connection, visit_id)?).with_credit(crate::services::branding_service::credit_in(&connection)?).into_bytes()
 }
 
 pub fn escpos_for(db_path: &Path, visit_id: i64) -> Result<Vec<u8>, AppError> {

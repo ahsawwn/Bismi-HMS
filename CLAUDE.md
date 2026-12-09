@@ -849,6 +849,7 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 | PDF builders | `src-tauri/src/reports/pdf.rs` |
 | PDF templates / engine | `src-tauri/src/services/pdf_template_service.rs` |
 | PDF renderer entry point | `src/shared/lib/pdf.ts` (`renderPdf`) |
+| Developer credit injection (settings `branding.*`, exclusions) | `src/shared/lib/pdf.ts` → `renderPdf()` / `generatePdfBytes` + `shared/lib/pdfCredit.ts`; Rust `services/branding_service.rs`, `PdfReport::set_credit`, `ThermalDoc::with_credit`; UI Settings → Branding |
 | Lab report fonts (Source Sans 3, OFL) | `src/assets/fonts/source-sans-3/`, loaded by `src/shared/lib/pdfFonts.ts` |
 | Lab report template | `src-tauri/src/pdf_builtins/lab_report_a4.json` (generated from `scripts/lab-report-builtin.mjs`) |
 | Lab report layout (grouping, page breaks, trend SVG) | `src/shared/lib/labReport/` |
@@ -1083,6 +1084,14 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 
 38. **Changing role defaults is destructive. Always confirm twice in UI.** A role default change hits
     every login of that profile at once; use user overrides for one person.
+
+39. **Credit is injected at render time — do not add credit fields to individual template JSON files.**
+    pdfme: `withDeveloperCredit` after layout; Rust: `PdfReport::set_credit` / `ThermalDoc::with_credit`.
+    The text comes only from `branding_service::format_credit` (the Settings preview mirrors it).
+
+40. **Cross-match, transfusion, blood issue slip, and safety checklist deliberately exclude the credit —
+    keep them clean for legal/clinical review.** `branding_service::EXCLUDED_KINDS`; their Rust builders
+    call `set_credit(None)` or never add it.
 
 ## Known limitations
 

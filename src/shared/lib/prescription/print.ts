@@ -15,7 +15,7 @@ export async function printPrescriptionPdf(visitId: number): Promise<Uint8Array>
   if (!isPrescriptionTemplate(template)) {
     throw new Error("The saved prescription template is out of date. Reset it in Settings → Templates.");
   }
-  return generatePdfBytes(template, data);
+  return generatePdfBytes(template, data, saved.credit);
 }
 
 /** The prescription's bytes, or null while this kind is on the Rust builder. */

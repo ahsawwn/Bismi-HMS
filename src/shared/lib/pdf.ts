@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { apiCall, deviceCommand } from "./api";
 import { fileDocument, type DocumentRef } from "./documents";
+import { withDeveloperCredit } from "./pdfCredit";
 import { normalizePdfInput, preparePdf, type PdfData } from "./pdfPrepare";
 import { isAndroidApp } from "./platform";
 import { getServerUrl } from "./serverConfig";
@@ -11,6 +12,7 @@ import { isTauri } from "./tauri";
 
 const templateSchema = z.object({
   templateJson: z.string().min(1),
+  credit: z.string().nullable().optional(),
 });
 const pathSchema = z.string().min(1);
 const engineSchema = z.enum(["pdfme", "printpdf"]);
@@ -27,10 +29,15 @@ export function pdfmePluginMap(plugins: typeof import("@pdfme/schemas")) {
   };
 }
 
-/** Generate bytes from a template object; used by renderPdf and designer preview. */
+/**
+ * Generate bytes from a template object; used by renderPdf and designer preview.
+ * `credit` (from `get_pdf_template`) is added after layout, so it lands on the
+ * final pages of an expanded template; null/undefined skips it entirely.
+ */
 export async function generatePdfBytes(
   template: unknown,
   data: PdfData,
+  credit?: string | null,
 ): Promise<Uint8Array> {
   const [{ generate }, schemas, ready] = await Promise.all([
     import("@pdfme/generator"),
@@ -38,7 +45,7 @@ export async function generatePdfBytes(
     preparePdf(template as Template, data),
   ]);
   return generate({
-    template: ready.template,
+    template: withDeveloperCredit(ready.template, credit),
     inputs: [ready.input],
     plugins: pdfmePluginMap(schemas),
     options: { font: ready.font },
@@ -129,7 +136,7 @@ export async function renderAndSavePdf(
     { kind },
     templateSchema,
   );
-  const bytes = await generatePdfBytes(JSON.parse(template.templateJson), data);
+  const bytes = await generatePdfBytes(JSON.parse(template.templateJson), data, template.credit);
   await openPdfBytes(bytes, `${kind}-${Date.now()}.pdf`, doc);
 }
 

@@ -84,6 +84,13 @@ fn branded_sized(
             &[value("hospital.address").unwrap_or("").to_owned(), contact.join("  ·  ")],
         );
     }
+    let credit = crate::services::branding_service::format_credit(
+        value("branding.credit_enabled").is_none_or(|v| v.trim().eq_ignore_ascii_case("true")),
+        value("branding.credit_format"),
+        value("branding.credit_username").unwrap_or(""),
+        value("branding.credit_website").unwrap_or(""),
+    );
+    pdf.set_credit(credit);
     pdf.title(report_title);
     Ok(pdf)
 }
