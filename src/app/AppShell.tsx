@@ -1,5 +1,6 @@
 import { Outlet } from "react-router-dom";
 
+import { DesktopHost } from "@/features/desktop/components/DesktopHost";
 import { OfflineBanner } from "@/features/connect/components/OfflineBanner";
 
 /**
@@ -12,6 +13,7 @@ export function AppShell() {
   return (
     <>
       <OfflineBanner />
+      <DesktopHost />
       <Outlet />
     </>
   );
