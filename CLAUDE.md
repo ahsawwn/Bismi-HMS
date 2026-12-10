@@ -18,7 +18,7 @@ pnpm install
 pnpm tauri dev                     # desktop app + embedded LAN server
 pnpm tsc --noEmit                  # type-check the frontend
 (cd src-tauri && cargo check)      # type-check the backend
-pnpm build                         # tsc + vite build into dist/ (served by Axum too)
+pnpm build                         # tsc + vite build into dist/ (embedded in the binary for Axum)
 ```
 
 The first run shows `SetupPage`, which creates the admin account. After that, `LoginPage`.
@@ -590,6 +590,13 @@ React SPA ──apiCall()──┬─ Tauri IPC  → commands/*.rs ─┐
 - Services hold the business rules. Repositories in `src-tauri/src/db/` hold the SQL.
 - Migrations live in `src-tauri/src/db/migrations.rs`. Their order is authoritative (v1…v9+).
 - PDFs (invoices, receipts, print packets, reports) are built in Rust: `src-tauri/src/reports/pdf.rs`.
+- **Axum serves the SPA via `include_dir`** (`server/spa.rs`): `build.rs` stages `../dist` into
+  `$OUT_DIR/spa` (skipping `dist/android` and `dist/desktop`, the APKs/installers) and re-runs when
+  `dist/` changes. Binary grows by ~30 MB of web assets. Dev mode uses Vite on 1420; prod (and any
+  `cargo build` after `pnpm build`) uses the embedded copy, so an installed exe needs no `dist/` on
+  disk. Unknown paths without a file extension → `index.html` (`no-cache`); hashed `assets/*` are
+  `immutable`; a missing file is 404; `/api/*` keeps its own not-found. Static files need no auth.
+  Without a `pnpm build` the compile still works and the LAN server answers 503.
 - Frontend stack:
   - React 18, TanStack Query v5, TanStack Table v8, Zod v4, react-hook-form
   - shadcn (new-york/neutral) on `radix-ui`, Tailwind v4 (CSS-first, `src/styles/globals.css`)
