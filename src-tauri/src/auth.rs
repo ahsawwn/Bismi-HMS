@@ -73,6 +73,8 @@ pub const GYNEC_DRUG_ROLES: [Capability; 3] = [Capability::Consult, Capability::
 /// Patient scope and money kinds are checked in `document_service`.
 pub const DOCUMENT_ROLES: [Capability; 5] =
     [Capability::Desk, Capability::Finance, Capability::ClinicalRead, Capability::LabRead, Capability::Nursing];
+/// Referral WhatsApp link: the lab that ordered it, or the desk that collects.
+pub const REFERRAL_SHARE_ROLES: [Capability; 2] = [Capability::Lab, Capability::Desk];
 pub const TASK_CREATE_ROLES: [Capability; 2] = [Capability::Consult, Capability::Desk];
 
 /// HTTP command names resolve to the same capability groups used by Tauri
@@ -105,7 +107,17 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "seed_trolley_items"
         // Night pharmacy escape hatches and its PDF.
         | "force_open_night_cycle" | "force_close_night_cycle"
-        | "generate_night_pharmacy_report" => &ADMIN_ONLY,
+        | "generate_night_pharmacy_report"
+        // Doctor/staff shares: config and the end-of-day ledger.
+        | "get_doctor_compensation" | "save_doctor_compensation" | "get_staff_compensation"
+        | "save_staff_compensation" | "get_all_earnings_for_date" | "get_doctor_earnings_range"
+        | "get_earnings_visits" => &ADMIN_ONLY,
+        // Everyone reads only their own earnings (resolved from the session).
+        "get_my_earnings" | "get_my_earnings_visits" => &ALL_ROLES,
+        // External lab referrals (lab_only tests are refused on every other order path).
+        "create_referral_order" | "search_referral_patients" => &LAB_ROLES,
+        "get_referral_share" | "mark_referral_shared" => &REFERRAL_SHARE_ROLES,
+        "get_whatsapp_settings" | "save_whatsapp_settings" => &ADMIN_ONLY,
 
         "create_patient" | "update_patient" | "check_patient_identity"
         | "get_patient_open_visit" | "generate_patient_summary" | "create_visit" | "set_visit_status"

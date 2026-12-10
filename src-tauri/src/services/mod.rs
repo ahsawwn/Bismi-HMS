@@ -79,3 +79,5 @@ pub mod today_service;
 pub mod chat_service;
 pub mod document_service;
 pub mod seed_service;
+pub mod earnings_service;
+pub mod referral_service;

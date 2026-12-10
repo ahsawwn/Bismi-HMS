@@ -2,6 +2,7 @@ import { Controller, type UseFormReturn } from "react-hook-form";
 
 import { useOnDutyDoctors } from "@/features/doctors/hooks/useDoctors";
 import { Field } from "@/features/patients/components/registration/Field";
+import { ToggleRow } from "@/features/earnings/components/CompensationSection";
 import { Input } from "@/shared/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import type { VisitFormValues } from "../schemas/receptionSchema";
@@ -15,6 +16,8 @@ const emptyToNull = {
 export function VisitFields({ form }: { form: UseFormReturn<VisitFormValues> }) {
   const doctors = useOnDutyDoctors();
   const available = doctors.data ?? [];
+  const doctorId = form.watch("doctorId");
+  const takesHomeVisits = available.some((doctor) => doctor.id === doctorId && doctor.homeVisitEnabled);
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <Field
@@ -29,7 +32,10 @@ export function VisitFields({ form }: { form: UseFormReturn<VisitFormValues> }) 
           render={({ field }) => (
             <Select
               value={field.value ? String(field.value) : ""}
-              onValueChange={(value) => field.onChange(Number(value))}
+              onValueChange={(value) => {
+                field.onChange(Number(value));
+                form.setValue("homeVisit", false);
+              }}
             >
               <SelectTrigger id="reception-doctor" className="w-full">
                 <SelectValue placeholder="Select an on-duty doctor" />
@@ -59,6 +65,18 @@ export function VisitFields({ form }: { form: UseFormReturn<VisitFormValues> }) 
           {...form.register("notes", emptyToNull)}
         />
       </Field>
+      {takesHomeVisits && (
+        <div className="sm:col-span-2">
+          <Controller
+            control={form.control}
+            name="homeVisit"
+            render={({ field }) => (
+              <ToggleRow id="reception-home-visit" checked={field.value} onChange={field.onChange} label="Home visit"
+                hint="The doctor visits the patient at home; the fee counts as home-visit earnings." />
+            )}
+          />
+        </div>
+      )}
     </div>
   );
 }

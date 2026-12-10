@@ -143,6 +143,15 @@ use crate::commands::queue::{
     call_next_token, get_queue_display, issue_token, list_queue, set_token_status,
 };
 use crate::commands::reception::create_reception_visit;
+use crate::commands::referrals::{
+    create_referral_order, get_referral_share, get_whatsapp_settings, mark_referral_shared,
+    save_whatsapp_settings, search_referral_patients,
+};
+use crate::commands::earnings::{
+    get_all_earnings_for_date, get_doctor_compensation, get_doctor_earnings_range,
+    get_earnings_visits, get_my_earnings, get_my_earnings_visits, get_staff_compensation,
+    save_doctor_compensation, save_staff_compensation,
+};
 use crate::commands::walkin_lab::{
     create_walkin_lab_visit, generate_walkin_lab_receipt_pdf, get_lab_turnaround_settings,
     get_walkin_lab_receipt_data, print_walkin_lab_receipt, save_lab_turnaround_settings,
@@ -437,6 +446,21 @@ pub fn run() {
             issue_token,
             create_reception_visit,
             create_walkin_lab_visit,
+            get_doctor_compensation,
+            save_doctor_compensation,
+            get_staff_compensation,
+            save_staff_compensation,
+            get_all_earnings_for_date,
+            get_doctor_earnings_range,
+            get_earnings_visits,
+            get_my_earnings,
+            get_my_earnings_visits,
+            create_referral_order,
+            search_referral_patients,
+            get_referral_share,
+            mark_referral_shared,
+            get_whatsapp_settings,
+            save_whatsapp_settings,
             get_walkin_lab_receipt_data,
             generate_walkin_lab_receipt_pdf,
             print_walkin_lab_receipt,

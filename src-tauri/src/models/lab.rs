@@ -20,12 +20,18 @@ pub struct LabTest {
     /// Order items that use this test, and how many carry a result.
     pub order_count: i64,
     pub result_count: i64,
+    /// `all`, or `lab_only` for referral tests the lab adds itself.
+    pub visibility: String,
     #[serde(default)]
     pub ranges: Vec<LabReferenceRange>,
 }
 
 pub fn default_result_type() -> String {
     "numeric".into()
+}
+
+pub fn default_visibility() -> String {
+    "all".into()
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -43,6 +49,8 @@ pub struct CreateLabTest {
     pub formula: Option<String>,
     #[serde(default = "default_result_type")]
     pub result_type: String,
+    #[serde(default = "default_visibility")]
+    pub visibility: String,
     #[serde(default)]
     pub ranges: Vec<LabReferenceRange>,
 }
@@ -62,6 +70,10 @@ pub struct UpdateLabTest {
     pub formula: Option<String>,
     #[serde(default = "default_result_type")]
     pub result_type: String,
+    /// None keeps the stored value, so a client that does not know the field
+    /// (an older phone) never turns a lab-only test back into "all".
+    #[serde(default)]
+    pub visibility: Option<String>,
     #[serde(default)]
     pub ranges: Vec<LabReferenceRange>,
     pub active: bool,
@@ -79,6 +91,7 @@ impl Default for CreateLabTest {
             code: None,
             formula: None,
             result_type: default_result_type(),
+            visibility: default_visibility(),
             ranges: Vec::new(),
         }
     }
@@ -97,6 +110,7 @@ impl Default for UpdateLabTest {
             code: c.code,
             formula: c.formula,
             result_type: c.result_type,
+            visibility: None,
             ranges: c.ranges,
             active: true,
         }
@@ -151,6 +165,9 @@ pub struct LabOrder {
     pub ordered_at: String,
     pub completed_at: Option<String>,
     pub notes: Option<String>,
+    /// Sent out to the external lab (IDC) through the lab's referral flow.
+    pub is_referral: bool,
+    pub referral_shared_at: Option<String>,
     pub items: Vec<LabOrderItem>,
 }
 
@@ -169,6 +186,7 @@ pub struct LabOrderSummary {
     pub ordered_at: String,
     pub completed_at: Option<String>,
     pub test_count: i64,
+    pub is_referral: bool,
 }
 
 /// A named panel of tests sold at a bundle price (`lab_profiles.price_paise`).

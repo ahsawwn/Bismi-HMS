@@ -21,6 +21,10 @@ pub struct NewReceptionVisit {
     /// `child`, `parent` or `other`. Left out (desktop) = not recorded.
     #[serde(default)]
     pub patient_relation: Option<String>,
+    /// A home visit (the doctor must have home visits enabled). Its fee earns
+    /// the doctor's home-visit share instead of the consultation share.
+    #[serde(default)]
+    pub home_visit: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]

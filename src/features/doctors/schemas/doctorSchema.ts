@@ -12,6 +12,8 @@ export const doctorSchema = z.object({
   createdAt: z.string(),
   pmdcNumber: z.string().nullable(),
   specialtyDetail: z.string().nullable().optional().default(null),
+  /** Reception may book home visits with this doctor. */
+  homeVisitEnabled: z.boolean().optional().default(false),
 });
 
 export type Doctor = z.infer<typeof doctorSchema>;

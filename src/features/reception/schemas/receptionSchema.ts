@@ -9,6 +9,8 @@ import { idSchema } from "@/shared/schemas/primitives";
 export const visitFormSchema = z.object({
   doctorId: idSchema,
   notes: z.string().max(500).nullable(),
+  /** A home visit: its fee earns the doctor's home-visit share (doctor must allow it). */
+  homeVisit: z.boolean(),
 });
 export type VisitFormValues = z.infer<typeof visitFormSchema>;
 
