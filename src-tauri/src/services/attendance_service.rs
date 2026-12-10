@@ -11,9 +11,10 @@ use std::path::Path;
 use chrono::Local;
 use rusqlite::Connection;
 
-use crate::db::{self, repositories::attendance_event_repo, repositories::attendance_repo};
+use crate::db::{self, repositories::attendance_event_repo, repositories::attendance_repo, repositories::shift_repo, repositories::shift_session_repo};
 use crate::errors::AppError;
 use crate::models::attendance::Attendance;
+use crate::models::shift::Shift;
 use crate::models::user::SessionUser;
 use crate::services::{lan_guard, otp_service, qr_attendance_service as qr};
 
@@ -48,6 +49,7 @@ pub fn check_in(db_path: &Path, user: &SessionUser, ip: IpAddr) -> Result<Attend
 }
 
 /// Opens the attendance pair and writes the `check_in` event.
+/// Also auto-creates/links a shift session for the user if one doesn't exist today.
 pub fn check_in_in(
     connection: &Connection,
     user_id: i64,
@@ -62,7 +64,23 @@ pub fn check_in_in(
         });
     }
     let attendance = attendance_repo::check_in(connection, user_id, &today(), &ip.to_string())?;
-    record_event(connection, user_id, "check_in", method, qr_token_id, None, None)?;
+
+    // Auto-create shift if not already created for today
+    let shift_option = shift_repo::open_for_user(&connection, user_id)?;
+    let shift = match shift_option {
+        Some(s) => s,
+        None => {
+            // Create a new auto-shift for today
+            let now = chrono::Local::now();
+            Shift { id: 0, shift_type: "auto".into(), business_date: today(), opened_at: now.format("%Y-%m-%d %H:%M:%S").to_string(), opened_by: Some(user_id.to_string()), opening_cash_paise: 0, closed_at: None, closed_by: None, closing_cash_expected_paise: None, closing_cash_actual_paise: None, notes: None, user_id: Some(user_id), status: "active".into(), paused_at: None, pause_reason: None, paused_by: None, scheduled_start_time: None, late_minutes: 0, total_worked_minutes: 0, close_reason: None }
+        }
+    };
+    let session = shift_session_repo::start(&connection, shift.id, user_id, None)?;
+
+    // Link attendance to the shift session
+    attendance_repo::link_attendance_to_shift_session(connection, attendance.id, session.id)?;
+
+    record_event(connection, user_id, "check_in", method, qr_token_id, Some(shift.id), None)?;
     Ok(attendance)
 }
 
