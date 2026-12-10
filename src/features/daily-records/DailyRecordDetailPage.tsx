@@ -29,6 +29,7 @@ import {
 } from "./hooks/useDailyRecords";
 import { PageContainer } from "@/shared/components/layout/PageContainer";
 import { RequirePermission } from "@/features/permissions/components/RequirePermission";
+import { DayEarningsStrip } from "@/features/earnings/components/DayEarningsStrip";
 
 function TotalCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
@@ -295,6 +296,8 @@ export default function DailyRecordDetailPage() {
           )}
         </CardContent>
       </Card>
+
+      {canFinalize && <DayEarningsStrip date={record.businessDate} />}
 
       {canFinalize && (
         <div className="flex flex-wrap items-end gap-4 rounded-md border p-4">

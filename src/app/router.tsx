@@ -56,6 +56,7 @@ const PdfTemplateEditorPage = lazyWithRetry(
 const QueueDisplayPage = lazyWithRetry(() => import("@/features/queue/QueueDisplayPage"));
 const QueuePage = lazyWithRetry(() => import("@/features/queue/QueuePage"));
 const ReportsPage = lazyWithRetry(() => import("@/features/reports/ReportsPage"));
+const EarningsPage = lazyWithRetry(() => import("@/features/earnings/EarningsPage"));
 const SettingsPage = lazyWithRetry(() => import("@/features/settings/SettingsPage"));
 const SetupPage = lazyWithRetry(() => import("@/features/auth/SetupPage"));
 const VisitDetailPage = lazyWithRetry(() => import("@/features/visits/VisitDetailPage"));
@@ -142,6 +143,7 @@ export const router = createBrowserRouter([
               { path: "daily-records", element: <DailyRecordsPage /> },
               { path: "daily-records/:date", element: <DailyRecordDetailPage /> },
               { path: "reports", element: <ReportsPage /> },
+              { path: "earnings", element: <EarningsPage /> },
               { path: "expenses", element: <ExpensesPage /> },
               { path: "income", element: <IncomePage /> },
               { path: "payroll", element: <PayrollPage /> },

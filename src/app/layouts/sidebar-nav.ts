@@ -1,6 +1,7 @@
 import {
   Banknote,
   BarChart3,
+  Coins,
   BedDouble,
   BookOpen,
   Building2,
@@ -241,6 +242,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { to: "/income", label: "Income", shortLabel: "Income", icon: Wallet },
       { to: "/payroll", label: "Payroll", shortLabel: "Payroll", icon: Banknote, roles: ["admin"] },
       { to: "/reports", label: "Reports", shortLabel: "Reports", icon: BarChart3, roles: ["admin"] },
+      { to: "/earnings", label: "Earnings", shortLabel: "Earnings", icon: Coins, roles: ["admin"] },
     ],
   },
   {

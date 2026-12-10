@@ -12,6 +12,7 @@ import 'call_next.dart';
 import 'queue_api.dart';
 import 'token_card.dart';
 import '../documents/recent_documents_card.dart';
+import '../earnings/earnings_card.dart';
 
 class DoctorQueueScreen extends ConsumerWidget {
   const DoctorQueueScreen({super.key});
@@ -44,7 +45,15 @@ class DoctorQueueScreen extends ConsumerWidget {
             const RecentDocumentsCard(),
           ],
         ],
-        header: (group) => group == null ? null : _QueueTitle(group),
+        header: (group) => group == null
+            ? null
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const EarningsCard(role: 'doctor'),
+                  _QueueTitle(group),
+                ],
+              ),
       ),
     );
   }

@@ -67,6 +67,7 @@ const ADMIN_PATHS = [
   "/owner",
   "/payroll",
   "/reports",
+  "/earnings",
   "/shifts",
   "/settings",
   "/settings/doctors",
