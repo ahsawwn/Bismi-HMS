@@ -8,6 +8,7 @@ import { useRequestPrint } from "@/features/print-requests/hooks/usePrintRequest
 import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
+import { ShareReferralButton } from "@/features/referrals/components/ShareReferralButton";
 import { ResultEditor } from "./result-entry/ResultEditor";
 import { useRecordLabResult, useSetLabOrderStatus } from "../hooks/useLabs";
 import type { LabOrder } from "../schemas/labSchema";
@@ -20,6 +21,7 @@ export function LabOrderCard({ order }: { order: LabOrder }) {
   const { user } = useAuth();
   const canRefuse = canAccess(user?.role, LAB_ROLES);
   const canSendReport = canAccess(user?.role, ["lab", "admin"]);
+  const canShareReferral = canAccess(user?.role, ["lab", "admin", "reception"]);
 
   function changeStatus(status: "in_progress" | "completed" | "cancelled") {
     setStatus.mutate(
@@ -40,6 +42,8 @@ export function LabOrderCard({ order }: { order: LabOrder }) {
         <span className="text-sm font-medium">
           {format(parseISO(order.orderedAt), "dd MMM yyyy, h:mm a")}
         </span>
+        {order.isReferral && <Badge variant="secondary">Referral · IDC</Badge>}
+        {order.isReferral && canShareReferral && <ShareReferralButton labOrderId={order.id} />}
         {order.completedAt && (
           <span className="text-xs text-muted-foreground">
             Completed {format(parseISO(order.completedAt), "dd MMM, h:mm a")}

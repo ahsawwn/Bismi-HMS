@@ -490,6 +490,42 @@ money-free and reception collects. Reporting time = max test turnaround + 10% bu
 - **Not built:** Bluetooth printing on the lab phone. The receipt carries prices, which the lab role never
   receives, so the phone does not print it; the ESC/POS endpoint stays `DESK_ROLES`.
 
+## Earnings (doctor + staff shares)
+
+Earnings: accrual on billed service date. Share % stored per doctor/staff. Base salary monthly shown separately.
+Migration 047 (v51).
+
+- **Config.** `doctors`: `share_enabled`, `consultation/lab/home_visit_share_percent` (0–100), `home_visit_enabled`,
+  `base_salary_paise`; `staff`: `share_enabled`, `lab_share_percent` (technician and nurse only; never accountants).
+  Every save also writes a dated `share_rates` row (`effective_from` = host local day), and a day is priced with the
+  newest row on or before it, so a change is **never retroactive**. Admin only, audited `earnings.config`
+  (`services/earnings_service/compensation.rs`). UI: Settings → Doctors / Staff edit dialogs, "Compensation".
+- **Ledger** (`earnings_service`, SQL `earnings_repo.rs`): billed = non-voided charges on non-cancelled visits, dated by
+  the visit's shift business date. Doctor consult = `doctor_fee` on ordinary visits, lab = category `lab` on their
+  visits, home visit = `doctor_fee`/`other` on `visit_type = 'home_visit'` visits (desk "Home visit" toggle, only for
+  doctors with `home_visit_enabled`). Staff lab share = the whole hospital's lab billing that day × %. Share =
+  `round(billed × pct / 100)`. "Collected" is shown beside billed (SUM of every payment row, reversals included).
+- **Reads.** `get_all_earnings_for_date`, `get_doctor_earnings_range`, `get_earnings_visits` (admin +
+  `view_reports_financial`; `/earnings`, day record strip); `get_my_earnings`, `get_my_earnings_visits` (own only;
+  staff never see revenue). Flutter `features/earnings/`: card on the doctor queue and lab Pending (hidden without a
+  share), `/{doctor|lab}/earnings` range screen.
+
+## Referral tests (IDC)
+
+Referral tests: visibility='lab_only' hidden from reception/doctor. Shared to external lab via WhatsApp URL, not API.
+
+- `lab_tests.visibility` (`all|lab_only`; VITD, VITB12, HBA1C, TSH, T3, T4 seeded lab-only). `list_lab_tests` drops
+  lab-only rows for every role but admin/lab, and `create_lab_order` refuses them (`LAB_ONLY_TEST`). An update without
+  `visibility` keeps the stored value.
+- **Order** `create_referral_order` (`LAB_ROLES`, `services/referral_service.rs`): a visit from today's queue, a patient's
+  open visit, or a new walk-in lab visit; only lab-only tests (`NOT_A_REFERRAL_TEST`); `lab_orders.is_referral = 1`,
+  charges like any order, so reception collects. Audited `referral.created`.
+- **Share.** The server builds the text and `https://wa.me/{number}?text=…` (`referral_service/message.rs`, settings
+  `whatsapp.enabled/idc_number/idc_name`, Settings → Notifications). Clients only open the link; staff press Send in
+  WhatsApp. `mark_referral_shared` stamps `referral_shared_at`, audit `referral.shared`. The lab never gets prices in a
+  DTO; the amount is only inside the message text. Desktop: Referral column/badge with Share on lab orders; Flutter
+  "Referral Tests" on lab Pending → `/lab/referral`.
+
 ## Lab ordering (grouped list)
 
 - **Desktop `/labs/order?visitId=`** (`OrderLabTestsPage`, `DESK_ROLES`, sidebar "Order Lab Tests"): patient
@@ -1200,6 +1236,10 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 43. **Registration must be online — no offline queue for token numbering.** Token numbers come from the server
     so every reception device shares one sequence. A phone that cannot reach the server refuses to register a
     patient or create a visit; never add an offline queue or a client-side token guess.
+
+44. **Share accrues on charge creation date, not payment date. Doctors see earnings the day they saw the patient.**
+    Dated by the visit's shift business date; voided charges and cancelled visits never accrue. Never price a past day
+    with today's rate — read `share_rates` for that day.
 
 ## Known limitations
 

@@ -21,7 +21,10 @@ class LabFrequentTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final frequent = ref.watch(frequentLabTestsProvider);
-    final byId = {for (final t in tests) t['id'] as int: t};
+    final byId = {
+      for (final t in tests)
+        if (t['visibility'] != 'lab_only') t['id'] as int: t,
+    };
     final rows = [
       for (final row in frequent.value ?? const <Json>[])
         if (byId[row['labTestId']] case final test?)

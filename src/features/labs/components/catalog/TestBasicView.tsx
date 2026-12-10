@@ -27,6 +27,9 @@ export function TestBasicView({ test, showPrice }: { test: LabTest; showPrice: b
         </Row>
       )}
       <Row label="Result type">{test.formula ? "Calculated (numeric)" : RESULT_TYPE_LABELS[test.resultType]}</Row>
+      <Row label="Visibility">
+        {test.visibility === "lab_only" ? "Lab only — referral test (IDC); hidden from reception and doctors" : "All"}
+      </Row>
       <Row label="Free-text range">{test.referenceRange ?? "—"}</Row>
       <Row label="Status">{test.active ? "Available for new orders" : "Inactive — hidden from new orders"}</Row>
       <Row label="Usage">

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import {
-  BadgeCheck, Banknote, BedDouble, Building2, Database, Droplet, FileUp, FlaskConical, Globe2, HandCoins, History, Info,
+  BadgeCheck, Banknote, BedDouble, Bell, Building2, Database, Droplet, FileUp, FlaskConical, Globe2, HandCoins, History, Info,
   KeyRound, Layers3, LayoutTemplate, MonitorDown, MoonStar, PenLine, Pill, Scissors, Printer, ShieldCheck, Stethoscope,
   TestTubes, UserCheck, UserRound, UsersRound, type LucideIcon,
 } from "lucide-react";
@@ -33,6 +33,7 @@ import { PrintingSettings } from "./components/PrintingSettings";
 import { ServerSettingsTab } from "./components/ServerSettingsTab";
 import { ShiftDefinitions } from "./components/ShiftDefinitions";
 import { WardsBedsSettingsTab } from "./components/WardsBedsSettingsTab";
+import { WhatsappSettingsCard } from "@/features/referrals/components/WhatsappSettingsCard";
 
 export type SettingsGroup = "Hospital" | "Clinical" | "Lab & Pharmacy" | "Operations" | "System";
 
@@ -107,6 +108,8 @@ export const SETTINGS_TABS: SettingsTab[] = [
   tab("templates", "Operations", "Print Templates", LayoutTemplate, "Print templates",
     "Design A4 and A5 PDFs with pdfme, then verify before switching the engine.",
     <PrintTemplatesTab />),
+  tab("notifications", "Operations", "Notifications", Bell, "Notifications",
+    "WhatsApp sharing of referral tests with the external lab (IDC).", <WhatsappSettingsCard />),
   tab("wards", "Operations", "Wards & Beds", BedDouble, "Wards & beds",
     "Indoor bed inventory used by the IPD board.", <WardsBedsSettingsTab />),
   tab("shifts", "Operations", "Shift Types", Banknote, "Shift types",

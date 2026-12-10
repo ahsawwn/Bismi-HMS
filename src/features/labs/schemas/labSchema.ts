@@ -26,6 +26,8 @@ export const labReferenceRangeSchema = z.object({
 });
 export type LabReferenceRange = z.infer<typeof labReferenceRangeSchema>;
 
+export const TEST_VISIBILITIES = ["all", "lab_only"] as const;
+
 export const labTestSchema = z.object({
   id: idSchema,
   name: z.string().min(1).max(100),
@@ -43,6 +45,8 @@ export const labTestSchema = z.object({
   /** Order items using the test, and how many carry a result (code/type lock). */
   orderCount: z.number().int().min(0).default(0),
   resultCount: z.number().int().min(0).default(0),
+  /** `lab_only`: a referral test the lab adds itself; never in desk/doctor pickers. */
+  visibility: z.enum(TEST_VISIBILITIES).default("all"),
   ranges: z.array(labReferenceRangeSchema).default([]),
 });
 
@@ -79,6 +83,7 @@ const labTestFields = {
     .nullable(),
   formula: z.string().max(500).nullable(),
   resultType: z.enum(RESULT_TYPES),
+  visibility: z.enum(TEST_VISIBILITIES),
   ranges: z.array(labReferenceRangeSchema).max(30),
 };
 
@@ -151,6 +156,9 @@ export const labOrderSchema = z.object({
   orderedAt: z.string(),
   completedAt: z.string().nullable(),
   notes: z.string().nullable(),
+  /** Sent out to the external lab (IDC) from the lab's referral flow. */
+  isReferral: z.boolean().default(false),
+  referralSharedAt: z.string().nullable().optional(),
   items: z.array(labOrderItemSchema),
 });
 
