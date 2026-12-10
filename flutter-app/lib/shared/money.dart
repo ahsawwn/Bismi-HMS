@@ -1,5 +1,6 @@
 /// `Rs 1,234.56` from integer paise, like the desktop `formatMoney`.
-/// Only admin and reception screens ever show money on the phone.
+/// Only admin and reception screens show money on the phone, plus a
+/// doctor's or lab technician's own share (`features/earnings/`).
 String formatMoney(num paise) {
   final negative = paise < 0;
   final whole = paise.abs().round();
