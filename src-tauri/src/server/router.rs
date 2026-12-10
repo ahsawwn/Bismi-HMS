@@ -35,7 +35,7 @@ async fn tls_config(db_path: &Path) -> io::Result<Option<RustlsConfig>> {
     RustlsConfig::from_pem_file(cert, key).await.map(Some)
 }
 
-pub async fn serve(state: AppState, dist: PathBuf, port: u16) -> Result<(), io::Error> {
+pub async fn serve(state: AppState, port: u16) -> Result<(), io::Error> {
     // Delivers scheduled notifications onto the SSE broadcast channel.
     tokio::spawn(crate::services::notification_worker::run(
         state.db_path.clone(),
@@ -57,7 +57,7 @@ pub async fn serve(state: AppState, dist: PathBuf, port: u16) -> Result<(), io::
             api::router(state.clone()).layer(CorsLayer::permissive()),
         )
         .with_state(state.clone())
-        .fallback_service(spa::router(dist));
+        .fallback(spa::serve);
     let address = SocketAddr::from(([0, 0, 0, 0], port));
 
     match tls_config(&state.db_path).await? {

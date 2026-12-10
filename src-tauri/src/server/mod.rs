@@ -10,30 +10,12 @@ mod router;
 mod spa;
 mod sse;
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use crate::db::{self, repositories::settings_repo, AppState};
 use crate::errors::AppError;
 
 const DEFAULT_PORT: u16 = 3777;
-
-/// The built single-page app is the same asset tree for the Tauri webview and
-/// the embedded HTTP server. Bundles include `dist/`; development builds find
-/// it next to `src-tauri`.
-pub fn web_dist() -> PathBuf {
-    let candidates = [
-        std::env::current_exe()
-            .ok()
-            .and_then(|exe| exe.parent().map(Path::to_path_buf))
-            .map(|dir| dir.join("dist")),
-        Some(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../dist")),
-    ];
-    candidates
-        .into_iter()
-        .flatten()
-        .find(|path| path.join("index.html").is_file())
-        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../dist"))
-}
 
 fn server_config(db_path: &Path) -> Result<(bool, u16), AppError> {
     let connection = db::open(db_path)?;
@@ -54,7 +36,6 @@ pub fn spawn(state: AppState) -> Result<(), AppError> {
     if !enabled {
         return Ok(());
     }
-    let dist = web_dist();
     std::thread::Builder::new()
         .name("bismi-http".into())
         .spawn(move || {
@@ -69,7 +50,7 @@ pub fn spawn(state: AppState) -> Result<(), AppError> {
                 }
             };
             runtime.block_on(async move {
-                if let Err(error) = router::serve(state, dist, port).await {
+                if let Err(error) = router::serve(state, port).await {
                     eprintln!("HTTP server on port {port} stopped: {error}");
                 }
             });
