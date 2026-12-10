@@ -80,6 +80,7 @@ The hospital admin verifies before day 1:
 - [ ] Printers configured; test prints done; lab report checked against the letterhead (55 mm top)
 - [ ] Backup drives connected, first backup made and opened
 - [ ] UPS tested, runtime noted
+- [ ] Server PC: Settings → General → "Start Bismi automatically on Windows login" on; reboot once and check a phone reaches the server before anyone signs in
 - [ ] Each staff phone: app installed, signed in, one test urgent call rings
 - [ ] Staff trained on their role (30 min each, see section 5)
 - [ ] Paper register kept in parallel for 3 days; day book compared with it each evening
@@ -110,6 +111,7 @@ The hospital admin verifies before day 1:
 3. Notes cannot be changed after saving — write them carefully.
 
 **Admin**
+0. The app runs in the system tray. Closing the window does not stop the server. To fully quit, right-click tray → Quit Bismi.
 1. Finalize the day book each evening after every shift is closed; reopen only with a reason.
 2. Make a backup every day and keep one off the PC.
 3. Watch /shifts for late openings and cash variance.

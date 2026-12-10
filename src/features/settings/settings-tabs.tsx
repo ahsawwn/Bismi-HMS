@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import {
   BadgeCheck, Banknote, BedDouble, Bell, Building2, Database, Droplet, FileUp, FlaskConical, Globe2, HandCoins, History, Info,
-  KeyRound, Layers3, LayoutTemplate, MonitorDown, MoonStar, PenLine, Pill, Scissors, Printer, ShieldCheck, Stethoscope,
+  KeyRound, Layers3, MonitorCog, LayoutTemplate, MonitorDown, MoonStar, PenLine, Pill, Scissors, Printer, ShieldCheck, Stethoscope,
   TestTubes, UserCheck, UserRound, UsersRound, type LucideIcon,
 } from "lucide-react";
 
@@ -34,6 +34,7 @@ import { PrintingSettings } from "./components/PrintingSettings";
 import { ServerSettingsTab } from "./components/ServerSettingsTab";
 import { ShiftDefinitions } from "./components/ShiftDefinitions";
 import { WardsBedsSettingsTab } from "./components/WardsBedsSettingsTab";
+import { DesktopGeneralTab } from "@/features/desktop/components/DesktopGeneralTab";
 import { WhatsappSettingsCard } from "@/features/referrals/components/WhatsappSettingsCard";
 
 export type SettingsGroup = "Hospital" | "Clinical" | "Lab & Pharmacy" | "Operations" | "System";
@@ -118,6 +119,8 @@ export const SETTINGS_TABS: SettingsTab[] = [
   tab("attendance", "Operations", "Attendance", UserCheck, "Attendance",
     "QR check-in at reception, code timings and this PC's station name.", <AttendanceSettingsTab />),
 
+  tab("general", "System", "General", MonitorCog, "General",
+    "System tray, close button and auto-start for this PC.", <DesktopGeneralTab />),
   tab("data-import", "System", "Data Import", FileUp, "Data import",
     "Bring paper patient records in from a CSV file.", <ImportPatientsTab />),
   tab("backup", "System", "Backup", Database, "Backup & restore",

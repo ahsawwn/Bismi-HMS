@@ -16,6 +16,7 @@
     },
     "dialog:default",
     "store:default",
+    "autostart:default",
     {
       "identifier": "http:default",
       "allow": [

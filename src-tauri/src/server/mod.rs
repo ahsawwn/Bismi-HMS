@@ -17,7 +17,7 @@ use crate::errors::AppError;
 
 const DEFAULT_PORT: u16 = 3777;
 
-fn server_config(db_path: &Path) -> Result<(bool, u16), AppError> {
+pub(crate) fn server_config(db_path: &Path) -> Result<(bool, u16), AppError> {
     let connection = db::open(db_path)?;
     let enabled = settings_repo::get(&connection, "server.enabled")?
         .unwrap_or_else(|| "true".into())

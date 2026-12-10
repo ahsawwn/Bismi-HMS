@@ -1,6 +1,7 @@
 mod auth;
 mod commands;
 mod db;
+mod desktop;
 mod errors;
 mod models;
 mod native_notifications;
@@ -144,6 +145,10 @@ use crate::commands::queue::{
     call_next_token, get_queue_display, issue_token, list_queue, set_token_status,
 };
 use crate::commands::reception::create_reception_visit;
+use crate::commands::desktop::{
+    disable_autostart, dismiss_autostart_prompt, enable_autostart, get_desktop_prefs,
+    is_autostart_enabled, set_minimize_to_tray,
+};
 use crate::commands::referrals::{
     create_referral_order, get_referral_share, get_whatsapp_settings, mark_referral_shared,
     save_whatsapp_settings, search_referral_patients,
@@ -198,7 +203,19 @@ use crate::db::AppState;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Desktop: a second launch (shortcut while the tray copy runs) focuses the
+    // running window instead of failing to bind port 3777. Must be first.
+    #[cfg(desktop)]
+    let builder = builder
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            desktop::window::show_main(app);
+        }))
+        .plugin(tauri_plugin_autostart::init(
+            tauri_plugin_autostart::MacosLauncher::LaunchAgent,
+            Some(vec![desktop::MINIMIZED_ARG]),
+        ));
+    builder
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(native_notifications::init())
@@ -209,6 +226,9 @@ pub fn run() {
             // Android/iOS builds are pure LAN clients of the desktop server:
             // no local SQLite, no embedded Axum. The SPA talks HTTP only.
             if cfg!(mobile) {
+                if let Some(window) = app.get_webview_window("main") {
+                    let _ = window.show();
+                }
                 return Ok(());
             }
             let db_path = db::database_path()?;
@@ -238,10 +258,32 @@ pub fn run() {
                 state.db_path.clone(),
                 state.events.clone(),
             ));
+            #[cfg(desktop)]
+            let server_running = server::server_config(&state.db_path)
+                .map(|(enabled, _)| enabled)
+                .unwrap_or(false);
             app.manage(state);
+            // The window starts hidden (tauri.conf.json). Auto-start launches
+            // with --minimized and stays in the tray; any other launch shows it.
+            #[cfg(desktop)]
+            {
+                desktop::tray::build(app, server_running)?;
+                if let Some(window) = app.get_webview_window(desktop::window::MAIN) {
+                    desktop::window::install_close_handler(&window);
+                }
+                if !desktop::started_minimized() {
+                    desktop::window::show_main(app.handle());
+                }
+            }
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            get_desktop_prefs,
+            is_autostart_enabled,
+            enable_autostart,
+            disable_autostart,
+            dismiss_autostart_prompt,
+            set_minimize_to_tray,
             list_permissions,
             get_user_permissions,
             list_role_default_permissions,

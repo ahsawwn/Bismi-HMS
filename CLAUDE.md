@@ -604,6 +604,24 @@ Setup wizard: admin → "Load Bismi defaults" (ticked) → one-time credentials 
 - UI: `features/setup/` (`BismiDefaultsStep`, `SeedCredentialsScreen` with Copy all / Download TXT /
   Print slips, `SeedStatusCard` in Settings → About), wizard in `features/auth/SetupPage.tsx`.
 
+## System tray + auto-start
+
+System tray always present. Close minimizes to tray (configurable). Auto-start on Windows boot uses
+tauri-plugin-autostart.
+
+- **Code** `src-tauri/src/desktop/` (`tray.rs`, `window.rs`, `prefs.rs`), commands `commands/desktop.rs`
+  (device-local IPC like `get_local_ip`, no session check, never over HTTP); SPA `src/features/desktop/`
+  (Settings → General, `DesktopHost` in `AppShell`: tray listener + one-time admin `AutostartPrompt`).
+- **Window starts hidden** (`visible: false`, label `main`); setup shows it unless launched with
+  `--minimized`, which only the auto-start entry passes — a first run always shows the window.
+- **Prefs are per PC**, not in the database: `desktop-prefs.json` (store plugin) holds `minimizeToTray`
+  (default true, read on every close) and `autostartConfigured` (prompt asked). Auto-start state is the
+  OS entry itself (`autolaunch().is_enabled()`).
+- **Tray:** left click toggles, double click shows; menu Open Bismi · Server: Running/Off · Check for
+  Updates (emits `tray:check_updates` → `/settings/about`) · Quit Bismi (`app.exit(0)`). Never remove it.
+- **Single instance** (`tauri-plugin-single-instance`): a second launch focuses the running window
+  instead of failing to bind 3777. There is no auto-updater plugin yet; "Check for updates" is About.
+
 ## Architecture
 
 ```
@@ -1277,6 +1295,10 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 
 45. **patient_vitals requires either admission_id or visit_id — never both null.** A CHECK refuses it. Admission
     reads filter by `admission_id`, OPD reads by `visit_id`; the prescription prints only this visit's vitals.
+
+46. **If minimize_to_tray is ON, window close does NOT quit the app — server keeps running. This is
+    intentional for hospital use.** Only tray → Quit Bismi exits. Keep the tray icon and the
+    `CloseRequested` handler together: hiding without a tray leaves no way back.
 
 ## Known limitations
 
