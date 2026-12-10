@@ -14,6 +14,7 @@ import { STAFF_ROLES, updateStaffSchema, type CreateStaffInput, type Staff, type
 import { ControlledDatePicker } from "@/shared/components/ui/controlled-date-picker";
 import { FieldError, FormErrorBanner } from "@/shared/components/ui/form";
 import { StaffWardField } from "./StaffWardField";
+import { StaffCompensationFields } from "@/features/earnings/components/StaffCompensationFields";
 
 function toValues(staff: Staff): UpdateStaffInput {
   return {
@@ -144,6 +145,7 @@ export function EditStaffDialog({ staff, onOpenChange }: { staff: Staff; onOpenC
                 <Input id="edit-staff-notes" {...form.register("notes", { setValueAs: emptyToNull })} />
                 <FieldError message={form.formState.errors.notes?.message} />
               </div>
+              <StaffCompensationFields staffId={staff.id} role={staff.role} />
             </DialogBody>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={guard.requestClose}>Cancel</Button>

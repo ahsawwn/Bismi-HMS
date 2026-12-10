@@ -8,7 +8,7 @@ use rusqlite::{Connection, TransactionBehavior};
 
 use crate::db::{
     self,
-    repositories::{patient_search_repo, visit_repo},
+    repositories::{doctor_repo, ipd_repo, patient_search_repo, visit_repo},
 };
 use crate::errors::AppError;
 use crate::models::queue::IssueToken;
@@ -86,6 +86,17 @@ pub fn create(
     if let Some(relation) = relation {
         visit_repo::set_patient_relation(&transaction, visit.id, relation)?;
     }
+    if input.home_visit {
+        let doctor = doctor_repo::find_by_id(&transaction, input.doctor_id)?
+            .ok_or_else(|| AppError::NotFound(format!("doctor {}", input.doctor_id)))?;
+        if !doctor.home_visit_enabled {
+            return Err(AppError::Domain {
+                code: "HOME_VISIT_DISABLED",
+                message: format!("{} does not take home visits (Settings → Doctors)", doctor.name),
+            });
+        }
+        ipd_repo::set_visit_type(&transaction, visit.id, HOME_VISIT)?;
+    }
     patient_search_repo::record_view(&transaction, actor.id, patient_id)?;
     transaction.commit()?;
     Ok(ReceptionVisitResult {
@@ -94,6 +105,8 @@ pub fn create(
         patient_relation: relation.map(str::to_owned),
     })
 }
+
+pub const HOME_VISIT: &str = "home_visit";
 
 const RELATIONS: [&str; 5] = ["self", "spouse", "child", "parent", "other"];
 
@@ -225,6 +238,7 @@ mod tests {
                 doctor_id,
                 notes: Some("Walk-in".into()),
                 patient_relation: None,
+                home_visit: false,
             },
         )
         .expect("reception visit");
@@ -255,6 +269,7 @@ mod tests {
                 doctor_id,
                 notes: None,
                 patient_relation: None,
+                home_visit: false,
             },
         )
         .expect_err("doctor is off duty");
@@ -273,6 +288,7 @@ mod tests {
             doctor_id,
             notes: None,
             patient_relation: None,
+            home_visit: false,
         }
     }
 

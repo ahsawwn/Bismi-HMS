@@ -69,3 +69,5 @@ pub mod today_repo;
 pub mod chat_repo;
 pub mod document_repo;
 pub mod qr_attendance_repo;
+pub mod earnings_repo;
+pub mod referral_repo;

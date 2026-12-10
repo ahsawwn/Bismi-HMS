@@ -4,7 +4,7 @@ use crate::errors::AppError;
 use crate::models::doctor::{CreateDoctor, Doctor, UpdateDoctor};
 
 const COLUMNS: &str =
-    "id, name, specialty, default_fee_paise, active, on_duty, created_at, pmdc_number, specialty_detail";
+    "id, name, specialty, default_fee_paise, active, on_duty, created_at, pmdc_number, specialty_detail, home_visit_enabled";
 
 fn map_row(row: &Row<'_>) -> rusqlite::Result<Doctor> {
     Ok(Doctor {
@@ -17,6 +17,7 @@ fn map_row(row: &Row<'_>) -> rusqlite::Result<Doctor> {
         created_at: row.get(6)?,
         pmdc_number: row.get(7)?,
         specialty_detail: row.get(8)?,
+        home_visit_enabled: row.get::<_, i64>(9)? != 0,
     })
 }
 

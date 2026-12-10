@@ -32,6 +32,14 @@ fn hides_prices(actor: &SessionUser) -> bool {
     matches!(actor.role, Role::Doctor | Role::Lab | Role::Nurse | Role::Cleaner)
 }
 
+/// Referral (`lab_only`) tests are the lab's to add: reception and doctors
+/// never see them in a picker. Admin and lab read the whole catalogue.
+fn sees_lab_only(actor: &SessionUser) -> bool {
+    matches!(actor.role, Role::Admin | Role::Lab)
+}
+
+pub const LAB_ONLY: &str = "lab_only";
+
 fn redact_test(mut test: LabTest, actor: &SessionUser) -> LabTest {
     if hides_prices(actor) {
         test.price_paise = None;
@@ -62,6 +70,7 @@ pub fn list_tests_for(
 ) -> Result<Vec<LabTest>, AppError> {
     Ok(list_tests(db_path, active_only)?
         .into_iter()
+        .filter(|test| sees_lab_only(actor) || test.visibility != LAB_ONLY)
         .map(|test| redact_test(test, actor))
         .collect())
 }
@@ -212,6 +221,7 @@ pub fn refuse_item_for(
 
 pub fn create_test(db_path: &Path, input: CreateLabTest) -> Result<LabTest, AppError> {
     validate_test(&input.name, input.price_paise, input.category.as_deref())?;
+    validate_visibility(&input.visibility)?;
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction()?;
     lab_test_rules::validate(
@@ -235,6 +245,9 @@ pub fn update_test(db_path: &Path, id: i64, input: UpdateLabTest) -> Result<LabT
         return Err(AppError::Validation("id must be positive".into()));
     }
     validate_test(&input.name, input.price_paise, input.category.as_deref())?;
+    if let Some(visibility) = &input.visibility {
+        validate_visibility(visibility)?;
+    }
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction()?;
     lab_test_rules::validate(
@@ -479,10 +492,27 @@ pub fn create_order(db_path: &Path, input: CreateLabOrder) -> Result<LabOrder, A
     Ok(order)
 }
 
-/// Transaction-safe order creation shared with the lab intake flow.
+/// Transaction-safe order creation shared with the lab intake flow. Refuses
+/// referral (`lab_only`) tests: those go through `create_referral_order_in`.
 pub(crate) fn create_order_in(
     connection: &Connection,
     input: CreateLabOrder,
+) -> Result<LabOrder, AppError> {
+    create_order_with(connection, input, false)
+}
+
+/// The lab's referral flow: the only path that may order `lab_only` tests.
+pub(crate) fn create_referral_order_in(
+    connection: &Connection,
+    input: CreateLabOrder,
+) -> Result<LabOrder, AppError> {
+    create_order_with(connection, input, true)
+}
+
+fn create_order_with(
+    connection: &Connection,
+    input: CreateLabOrder,
+    allow_lab_only: bool,
 ) -> Result<LabOrder, AppError> {
     if input.visit_id <= 0 {
         return Err(AppError::Validation("visitId must be positive".into()));
@@ -544,6 +574,18 @@ pub(crate) fn create_order_in(
     }
     if items.len() > 100 {
         return Err(AppError::Validation("at most 100 tests per order".into()));
+    }
+    if !allow_lab_only {
+        for item in &items {
+            let test = lab_repo::find_test(connection, item.test_id)?
+                .ok_or_else(|| AppError::NotFound(format!("lab test {}", item.test_id)))?;
+            if test.visibility == LAB_ONLY {
+                return Err(AppError::Domain {
+                    code: "LAB_ONLY_TEST",
+                    message: format!("{} is a referral test; the lab orders it from Referral Tests", test.name),
+                });
+            }
+        }
     }
     lab_repo::create_order(connection, &input, &items)
 }
@@ -795,6 +837,14 @@ fn definition_of<'a>(
         formula: formula.as_deref(),
         result_type,
         ranges,
+    }
+}
+
+fn validate_visibility(value: &str) -> Result<(), AppError> {
+    if matches!(value, "all" | LAB_ONLY) {
+        Ok(())
+    } else {
+        Err(AppError::Validation("visibility must be all or lab_only".into()))
     }
 }
 

@@ -15,7 +15,7 @@ use crate::models::shift::{CloseShift, OpenShift};
 use crate::models::payment::ReversePayment;
 use crate::models::user::SessionUser;
 use crate::services::{
-    attendance_service, qr_attendance_service, audit_service, backup_service, bloodbank_service as blood, ot_service as ot, gynec_service as gynec, consultation_service, daily_record_service,
+    attendance_service, earnings_service as earnings, referral_service, qr_attendance_service, audit_service, backup_service, bloodbank_service as blood, ot_service as ot, gynec_service as gynec, consultation_service, daily_record_service,
     lan_guard,
     dashboard_service, doctor_service, expense_service, income_service, invoice_service,
     ipd_service, iv_service, lab_intake_service, lab_service, notification_center_service,
@@ -1247,6 +1247,51 @@ pub fn call(
             arg_i64(&args, "id")?,
             &user.username,
         )),
+
+        // Doctor/staff shares (accrual on the visit business day; earnings_service).
+        "get_doctor_compensation" => ok(earnings::doctor_compensation(db, arg_i64(&args, "doctorId")?)),
+        "save_doctor_compensation" => ok(earnings::save_doctor_compensation(
+            db,
+            arg_i64(&args, "doctorId")?,
+            parse(&args)?,
+            &user.username,
+        )),
+        "get_staff_compensation" => ok(earnings::staff_compensation(db, arg_i64(&args, "staffId")?)),
+        "save_staff_compensation" => ok(earnings::save_staff_compensation(
+            db,
+            arg_i64(&args, "staffId")?,
+            parse(&args)?,
+            &user.username,
+        )),
+        "get_all_earnings_for_date" => ok(earnings::all_for_date(db, arg_optional_string(&args, "date")?.as_deref())),
+        "get_doctor_earnings_range" => ok(earnings::doctor_range(
+            db,
+            arg_i64(&args, "doctorId")?,
+            arg_optional_string(&args, "from")?.as_deref(),
+            arg_optional_string(&args, "to")?.as_deref(),
+        )),
+        "get_earnings_visits" => ok(earnings::visits_for(
+            db,
+            &arg_string(&args, "subjectType")?,
+            arg_i64(&args, "subjectId")?,
+            &arg_string(&args, "date")?,
+            false,
+        )),
+        "get_my_earnings" => ok(earnings::my_earnings(
+            db,
+            user,
+            arg_optional_string(&args, "from")?.as_deref(),
+            arg_optional_string(&args, "to")?.as_deref(),
+        )),
+        "get_my_earnings_visits" => ok(earnings::my_visits(db, user, &arg_string(&args, "date")?)),
+
+        // External lab referrals (IDC) and the WhatsApp share link.
+        "create_referral_order" => ok(referral_service::create(db, &state.events, user, parse(&args)?)),
+        "search_referral_patients" => ok(referral_service::search_patients(db, user, &arg_string(&args, "query")?)),
+        "get_referral_share" => ok(referral_service::share_for(db, arg_i64(&args, "labOrderId")?)),
+        "mark_referral_shared" => ok(referral_service::mark_shared(db, user, arg_i64(&args, "labOrderId")?)),
+        "get_whatsapp_settings" => ok(referral_service::whatsapp_settings(db)),
+        "save_whatsapp_settings" => ok(referral_service::save_whatsapp_settings(db, parse(&args)?, &user.username)),
 
         _ => Err(ApiError::not_found()),
     }

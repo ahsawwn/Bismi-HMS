@@ -10,6 +10,7 @@ import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { ControlledMoneyInput } from "@/shared/components/ui/money-input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
+import { DoctorCompensationFields } from "@/features/earnings/components/DoctorCompensationFields";
 import { useUpdateDoctor } from "../hooks/useDoctors";
 import { updateDoctorSchema, type Doctor, type UpdateDoctorInput } from "../schemas/doctorSchema";
 
@@ -112,6 +113,7 @@ export function EditDoctorDialog({ doctor, onOpenChange }: { doctor: Doctor; onO
                   />
                 </div>
               </div>
+              <DoctorCompensationFields doctorId={doctor.id} />
             </DialogBody>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={guard.requestClose}>Cancel</Button>

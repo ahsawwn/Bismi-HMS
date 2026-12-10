@@ -47,3 +47,5 @@ pub mod task;
 pub mod today;
 pub mod chat;
 pub mod document;
+pub mod earnings;
+pub mod referral;

@@ -14,6 +14,9 @@ pub struct Doctor {
     pub pmdc_number: Option<String>,
     /// Sub-category, e.g. "Gynecologist", "Obstetrician", "Both".
     pub specialty_detail: Option<String>,
+    /// The desk may book home visits with this doctor.
+    #[serde(default)]
+    pub home_visit_enabled: bool,
 }
 
 #[derive(Debug, Clone, Deserialize)]

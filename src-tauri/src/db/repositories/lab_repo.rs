@@ -8,7 +8,7 @@ use crate::models::lab::{
 };
 
 const TEST_COLUMNS: &str = "id, name, category, sample_type, price_paise, reference_range, \
-     unit, active, created_at, code, formula, result_type, \
+     unit, active, created_at, code, formula, result_type, visibility, \
      (SELECT COUNT(*) FROM lab_order_items u WHERE u.lab_test_id = lab_tests.id), \
      (SELECT COUNT(*) FROM lab_order_items u WHERE u.lab_test_id = lab_tests.id \
         AND TRIM(COALESCE(u.result_value, '')) <> '')";
@@ -27,8 +27,9 @@ fn map_test(row: &Row<'_>) -> rusqlite::Result<LabTest> {
         code: row.get(9)?,
         formula: row.get(10)?,
         result_type: row.get(11)?,
-        order_count: row.get(12)?,
-        result_count: row.get(13)?,
+        visibility: row.get(12)?,
+        order_count: row.get(13)?,
+        result_count: row.get(14)?,
         ranges: Vec::new(),
     })
 }
@@ -53,7 +54,7 @@ pub fn find_test(connection: &Connection, id: i64) -> Result<Option<LabTest>, Ap
 pub fn create_test(connection: &Connection, input: &CreateLabTest) -> Result<LabTest, AppError> {
     connection.execute(
         "INSERT INTO lab_tests (name, category, sample_type, price_paise, reference_range, unit, \
-         code, formula, result_type) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+         code, formula, result_type, visibility) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
         params![
             input.name.trim(),
             normalized(input.category.as_deref()),
@@ -64,6 +65,7 @@ pub fn create_test(connection: &Connection, input: &CreateLabTest) -> Result<Lab
             normalized_code(input.code.as_deref()),
             normalized(input.formula.as_deref()),
             input.result_type,
+            input.visibility,
         ],
     )?;
     find_test(connection, connection.last_insert_rowid())?
@@ -78,7 +80,7 @@ pub fn update_test(
     connection.execute(
         "UPDATE lab_tests SET name = ?2, category = ?3, sample_type = ?4, price_paise = ?5, \
          reference_range = ?6, unit = ?7, active = ?8, code = ?9, formula = ?10, \
-         result_type = ?11 WHERE id = ?1",
+         result_type = ?11, visibility = COALESCE(?12, visibility) WHERE id = ?1",
         params![
             id,
             input.name.trim(),
@@ -91,6 +93,7 @@ pub fn update_test(
             normalized_code(input.code.as_deref()),
             normalized(input.formula.as_deref()),
             input.result_type,
+            input.visibility,
         ],
     )?;
     find_test(connection, id)?.ok_or_else(|| AppError::NotFound(format!("lab test {id}")))
@@ -273,7 +276,8 @@ pub fn expand_profiles(connection: &Connection, profile_ids: &[i64]) -> Result<V
 fn order_select() -> String {
     format!(
         "SELECT o.id, o.visit_id, v.patient_id, p.name, o.status, o.ordered_at, \
-         o.completed_at, o.notes, d.name, {}, p.cnic FROM lab_orders o \
+         o.completed_at, o.notes, d.name, {}, p.cnic, o.is_referral, o.referral_shared_at \
+         FROM lab_orders o \
          JOIN visits v ON v.id = o.visit_id \
          LEFT JOIN patients p ON p.id = v.patient_id \
          LEFT JOIN doctors d ON d.id = v.doctor_id",
@@ -294,6 +298,7 @@ fn map_order_summary(row: &Row<'_>) -> rusqlite::Result<LabOrderSummary> {
         token_label: row.get::<_, Option<i64>>(9)?.map(token_repo::label),
         patient_cnic: row.get(10)?,
         test_count: 0,
+        is_referral: row.get::<_, i64>(11)? != 0,
     })
 }
 
@@ -345,10 +350,10 @@ fn order_detail(connection: &Connection, id: i64) -> Result<Option<LabOrder>, Ap
     };
     let items = order_items(connection, id)?;
     summary.test_count = items.len() as i64;
-    let notes: Option<String> = connection.query_row(
-        "SELECT notes FROM lab_orders WHERE id = ?1",
+    let (notes, referral_shared_at): (Option<String>, Option<String>) = connection.query_row(
+        "SELECT notes, referral_shared_at FROM lab_orders WHERE id = ?1",
         params![id],
-        |row| row.get(0),
+        |row| Ok((row.get(0)?, row.get(1)?)),
     )?;
     Ok(Some(LabOrder {
         id: summary.id,
@@ -362,6 +367,8 @@ fn order_detail(connection: &Connection, id: i64) -> Result<Option<LabOrder>, Ap
         ordered_at: summary.ordered_at,
         completed_at: summary.completed_at,
         notes,
+        is_referral: summary.is_referral,
+        referral_shared_at,
         items,
     }))
 }
