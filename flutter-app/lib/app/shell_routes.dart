@@ -14,6 +14,8 @@ import '../features/lab_walkin/lab_walkin_screen.dart';
 import '../features/lab/tests/lab_tests_page.dart';
 import '../features/notifications/notification_center_api.dart';
 import '../features/notifications/notifications_screen.dart';
+import '../features/opd_vitals/opd_vitals_api.dart';
+import '../features/opd_vitals/opd_vitals_screen.dart';
 import '../features/patients/desk_patient_screen.dart';
 import '../features/patients/patient_history_screen.dart';
 import '../features/patients/patients_screen.dart';
@@ -194,6 +196,15 @@ final List<RouteBase> shellRoutes = [
     ): GoRoute(
       path: '/nurse/patients',
       builder: (_, _) => const WardPatientsScreen(),
+    ),
+    NavDestination(
+      'OPD',
+      Icons.monitor_heart_outlined,
+      Icons.monitor_heart,
+      badge: opdWaitingCountProvider,
+    ): GoRoute(
+      path: '/nurse/opd',
+      builder: (_, _) => const OpdVitalsQueueScreen(),
     ),
     _tasks: _tasksRoute('nurse'),
     _chat: _chatRoute('nurse'),

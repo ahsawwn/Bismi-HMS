@@ -231,6 +231,9 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         "list_nurse_wards" | "list_ward_beds" | "list_ward_admissions" | "record_vitals"
         | "list_active_iv_orders" | "get_admission_orders" | "update_iv_status" => &NURSING_ROLES,
         "get_admission_detail" | "list_vitals" | "list_admission_notes" => &NURSING_READ_ROLES,
+        // OPD vitals: nurses (and admin) record; clinical readers see this visit's.
+        "record_opd_vitals" | "get_today_opd_vitals_queue" => &NURSING_ROLES,
+        "get_visit_vitals" => &NURSING_READ_ROLES,
         "add_admission_note" => &NURSING_NOTE_ROLES,
         // Blood bank (compatibility, verification and expiry enforced in bloodbank_service).
         "get_bloodbank_dashboard" | "list_blood_units" | "list_blood_requests"

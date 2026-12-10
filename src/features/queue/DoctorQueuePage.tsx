@@ -211,6 +211,7 @@ export default function DoctorQueuePage() {
           visitId={consulting.visitId}
           patientName={consulting.patientName}
           doctorId={consulting.doctorId}
+          tokenLabel={consulting.tokenLabel}
           open
           onOpenChange={(open) => {
             if (!open) setConsulting(null);

@@ -73,6 +73,11 @@ const schemas = [
   label("patientPhoneLabel", 110, 46 + DY, "Phone"),
   value("patientPhone", 131, 46 + DY, "0300-1234567"),
 
+  // This visit's vitals: one 8 pt line in a hairline box, above the sections.
+  // Left out when the visit has none (or Settings → prescription.show_vitals is off).
+  box("vitalsBox", LEFT, 56 + DY, WIDTH, 6, { borderWidth: HAIRLINE, borderColor: RULE }),
+  fixed("vitalsText", LEFT + 2, 57.2 + DY, WIDTH - 4, 4, 8, REGULAR,
+    "Vitals (10:32 AM) — BP 120/80 · Pulse 76 · Temp 98.6°F · SpO2 98% · Wt 72 kg", gray),
   // Section samples, laid out one under another from `sectionLabel`'s y.
   fixed("sectionLabel", LEFT, 62 + DY, WIDTH, 4.5, 8, SEMIBOLD, "CHIEF COMPLAINTS:", { ...gray, characterSpacing: 0.3 }),
   fixed("complaintsText", LEFT, 66.5 + DY, WIDTH, 5, 9.5, REGULAR, "Fever and sore throat for 3 days"),
@@ -111,8 +116,9 @@ export const prescriptionSample = {
   doctorSpecialty: "General Medicine", doctorPmdc: "12345-P",
   complaints: "Fever and sore throat for 3 days, mild cough at night.",
   diagnosis: "Acute pharyngitis", followUpOn: "2026-12-09",
+  vitalsLine: "Vitals (10:32 AM) — BP 120/80 · Pulse 76 · Temp 98.6°F · SpO2 98% · Wt 72 kg",
   advice: "Drink plenty of warm fluids.\nGargle with salt water three times a day.\nReturn earlier if fever stays above 102 F.",
-  investigations: ["CBC", "Urine R/E"],
+  investigations: ["CBC", "Lipid Profile (Profile)"],
   items: [
     medicine("Augmentin 625 mg", "amoxicillin + clavulanic acid", "1 tab", "1+0+1", "5 days", "After meals"),
     medicine("Panadol 500 mg", "paracetamol", "2 tab", "SOS", "3 days", "Max 4 a day"),

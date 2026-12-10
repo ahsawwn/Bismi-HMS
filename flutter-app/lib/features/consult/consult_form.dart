@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'consult_controller.dart';
 import '../gynec/obstetric_section.dart';
+import '../opd_vitals/consult_vitals_card.dart';
 import 'follow_up_section.dart';
 import 'iv_section.dart';
 import 'lab_section.dart';
@@ -11,9 +12,10 @@ import 'section_card.dart';
 import 'text_section.dart';
 
 class ConsultForm extends StatelessWidget {
-  const ConsultForm(this.consult, {super.key});
+  const ConsultForm(this.consult, {super.key, this.tokenLabel});
 
   final ConsultController consult;
+  final String? tokenLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +38,7 @@ class ConsultForm extends StatelessWidget {
             title: 'Patient',
             children: [PatientBlock(visitId: consult.visitId)],
           ),
+          ConsultVitalsCard(visitId: consult.visitId, tokenLabel: tokenLabel),
           for (final field in const ['chiefComplaints', 'examinationNotes'])
             TextSection(consult, field, locked: locked),
           ObstetricSection(visitId: consult.visitId, locked: completed),

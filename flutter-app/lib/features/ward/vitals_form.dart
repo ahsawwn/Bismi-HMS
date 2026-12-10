@@ -11,32 +11,53 @@ import 'vital_input.dart';
 import 'vitals_rules.dart';
 import 'ward_api.dart';
 
+/// Saves the readings (keyed like the fields) and refreshes what shows them.
+typedef VitalsSubmit = Future<void> Function(WidgetRef ref, Json values);
+
 Future<void> showVitalsForm(BuildContext context, int admissionId) =>
+    showVitalsSheet(
+      context,
+      VitalsForm(
+        onSubmit: (ref, values) async {
+          await ref.read(wardApiProvider).recordVitals(admissionId, values);
+          refreshAdmission(ref, admissionId);
+        },
+      ),
+    );
+
+/// Full height: a complex form gets the whole screen.
+Future<void> showVitalsSheet(BuildContext context, VitalsForm form) =>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: false,
-      // Full height: a complex form gets the whole screen.
-      builder: (_) => FractionallySizedBox(
-        heightFactor: 1,
-        child: VitalsForm(admissionId: admissionId),
-      ),
+      builder: (_) => FractionallySizedBox(heightFactor: 1, child: form),
     );
 
 /// Every field optional, at least one reading required. Unusual values only
-/// warn (amber); impossible ones are refused before sending.
+/// warn (amber); impossible ones are refused before sending. Admission vitals
+/// use [vitalFields]; OPD passes its own list (°F, height).
 class VitalsForm extends ConsumerStatefulWidget {
-  const VitalsForm({super.key, required this.admissionId});
+  const VitalsForm({
+    super.key,
+    required this.onSubmit,
+    this.fields = vitalFields,
+    this.title = 'Record vitals',
+  });
 
-  final int admissionId;
+  final VitalsSubmit onSubmit;
+  final List<VitalField> fields;
+  final String title;
 
   @override
   ConsumerState<VitalsForm> createState() => _VitalsFormState();
 }
 
 class _VitalsFormState extends ConsumerState<VitalsForm> {
-  final _fields = {for (final f in vitalFields) f.key: TextEditingController()};
+  late final _fields = {
+    for (final f in widget.fields) f.key: TextEditingController(),
+  };
   final _notes = TextEditingController();
   bool _saving = false;
   String? _error;
@@ -58,7 +79,7 @@ class _VitalsFormState extends ConsumerState<VitalsForm> {
   Future<void> _save() async {
     unawaited(HapticFeedback.lightImpact());
     final values = <String, Object?>{};
-    for (final field in vitalFields) {
+    for (final field in widget.fields) {
       final value = _value(field);
       if (_fields[field.key]!.text.trim().isNotEmpty && value == null) {
         return setState(() => _error = '${field.label}: enter a number');
@@ -83,8 +104,7 @@ class _VitalsFormState extends ConsumerState<VitalsForm> {
       _error = null;
     });
     try {
-      await ref.read(wardApiProvider).recordVitals(widget.admissionId, values);
-      refreshAdmission(ref, widget.admissionId);
+      await widget.onSubmit(ref, values);
       showMessage('Vitals saved');
       if (mounted) Navigator.of(context).pop();
     } catch (error) {
@@ -107,7 +127,7 @@ class _VitalsFormState extends ConsumerState<VitalsForm> {
               children: [
                 Expanded(
                   child: Text(
-                    'Record vitals',
+                    widget.title,
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
@@ -132,7 +152,7 @@ class _VitalsFormState extends ConsumerState<VitalsForm> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 80),
               children: [
                 // One full-width row per reading.
-                for (final field in vitalFields)
+                for (final field in widget.fields)
                   Padding(
                     padding: const EdgeInsets.only(bottom: 4),
                     child: VitalInput(
