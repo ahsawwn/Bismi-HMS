@@ -36,7 +36,9 @@ export function LabTestBrowser({
 }) {
   const [query, setQuery] = useState("");
   const frequent = useFrequentLabTests();
-  const groups = groupTests(tests ?? [], query);
+  // Referral (lab_only) tests are ordered only from the lab's Referral Tests flow.
+  const orderable = (tests ?? []).filter((test) => test.visibility !== "lab_only");
+  const groups = groupTests(orderable, query);
   const shownProfiles = filterProfiles(profiles ?? [], query);
   const testCount = groups.reduce((sum, g) => sum + g.tests.length, 0);
   const scroll = `overflow-y-auto pr-1 ${listClassName}`;
@@ -81,7 +83,7 @@ export function LabTestBrowser({
           <TabsContent value="frequent" className={scroll}>
             <FrequentList
               frequent={frequent.data}
-              tests={tests ?? []}
+              tests={orderable}
               query={query}
               selection={selection}
               showPrices={showPrices}

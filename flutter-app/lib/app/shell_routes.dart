@@ -6,7 +6,9 @@ import '../features/chat/chat_list_screen.dart';
 import '../features/chat/chat_thread_screen.dart';
 import '../features/consult/consult_screen.dart';
 import '../features/lab_catalog/lab_tests_screen.dart';
+import '../features/earnings/earnings_screen.dart';
 import '../features/lab/lab_bench_screen.dart';
+import '../features/referrals/referral_tests_screen.dart';
 import '../features/lab/lab_order_screen.dart';
 import '../features/lab_walkin/lab_walkin_screen.dart';
 import '../features/lab/tests/lab_tests_page.dart';
@@ -271,6 +273,15 @@ final List<RouteBase> shellRoutes = [
     ),
   ),
   GoRoute(path: '/lab/walkin', builder: (_, _) => const LabWalkinScreen()),
+  GoRoute(
+    path: '/lab/referral',
+    builder: (_, _) => const ReferralTestsScreen(),
+  ),
+  for (final role in ['doctor', 'lab'])
+    GoRoute(
+      path: '/$role/earnings',
+      builder: (_, _) => const MyEarningsScreen(),
+    ),
   GoRoute(
     path: '/lab/order/:orderId',
     builder: (_, state) =>

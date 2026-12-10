@@ -37,7 +37,9 @@ bool testMatches(Json test, String query) =>
 List<(String, List<Json>)> groupTests(List<Json> tests, String query) {
   final groups = <String, List<Json>>{};
   for (final test in tests) {
-    if (test['active'] == false || !testMatches(test, query)) continue;
+    // Referral ("Lab only") tests go through the lab's referral flow.
+    if (test['active'] == false || test['visibility'] == 'lab_only') continue;
+    if (!testMatches(test, query)) continue;
     groups.putIfAbsent(categoryOf(test['category']), () => []).add(test);
   }
   return [

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { FlaskConical } from "lucide-react";
 import { toast } from "sonner";
 
+import { useAuthStatus } from "@/features/auth/hooks/useAuth";
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { LabOrderDialog } from "./LabOrderDialog";
@@ -17,6 +18,8 @@ export function LabOrdersPanel({
 }) {
   const [selectedOrder, setSelectedOrder] = useState<LabOrder | null>(null);
   const [orderOpen, setOrderOpen] = useState(false);
+  const role = useAuthStatus().data?.currentUser?.role;
+  const canShare = role === "admin" || role === "lab" || role === "reception";
 
   async function openOrder(id: number) {
     try {
@@ -40,7 +43,7 @@ export function LabOrdersPanel({
   return (
     <>
       <DataTable
-        columns={labOrderColumns((id) => void openOrder(id))}
+        columns={labOrderColumns((id) => void openOrder(id), canShare)}
         data={orders.data ?? []}
         isLoading={orders.isPending}
         searchKey="patientName"

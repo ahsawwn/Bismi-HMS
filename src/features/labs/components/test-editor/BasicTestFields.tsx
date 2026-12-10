@@ -6,6 +6,7 @@ import { FormMessage } from "@/shared/components/ui/form";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { ControlledMoneyInput } from "@/shared/components/ui/money-input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 import { LAB_CATEGORIES, SAMPLE_TYPES, canonicalCategory } from "../../lib/lab-catalog";
 import type { UpdateLabTestInput } from "../../schemas/labSchema";
@@ -113,6 +114,21 @@ export function BasicTestFields({
           />
         </Field>
       </div>
+      <Field id="lab-visibility" label="Visibility">
+        <Controller
+          control={control}
+          name="visibility"
+          render={({ field }) => (
+            <Select value={field.value} onValueChange={field.onChange}>
+              <SelectTrigger id="lab-visibility" className="pointer-coarse:h-11"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All — reception, doctors and lab can order it</SelectItem>
+                <SelectItem value="lab_only">Lab only — referral test, ordered from Referral Tests</SelectItem>
+              </SelectContent>
+            </Select>
+          )}
+        />
+      </Field>
     </div>
   );
 }

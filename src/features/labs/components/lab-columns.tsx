@@ -5,6 +5,7 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { PatientCnic } from "@/shared/components/ui/copy-text";
 import { DataTableColumnHeader } from "@/shared/components/data-table/DataTableColumnHeader";
+import { ShareReferralButton } from "@/features/referrals/components/ShareReferralButton";
 import type { LabOrderSummary } from "../schemas/labSchema";
 
 const statusVariant: Record<string, "default" | "secondary" | "outline"> = {
@@ -14,8 +15,10 @@ const statusVariant: Record<string, "default" | "secondary" | "outline"> = {
   cancelled: "outline",
 };
 
+/** `canShare`: lab and desk roles may open the referral WhatsApp link. */
 export function labOrderColumns(
-  onOpen: (id: number) => void
+  onOpen: (id: number) => void,
+  canShare = false,
 ): ColumnDef<LabOrderSummary>[] {
   return [
   {
@@ -53,6 +56,17 @@ export function labOrderColumns(
     accessorKey: "testCount",
     header: "Tests",
     cell: ({ row }) => row.getValue<number>("testCount"),
+  },
+  {
+    id: "referral",
+    header: "Referral",
+    cell: ({ row }) =>
+      row.original.isReferral ? (
+        <div className="flex items-center gap-2">
+          <Badge variant="secondary">IDC</Badge>
+          {canShare && <ShareReferralButton labOrderId={row.original.id} />}
+        </div>
+      ) : null,
   },
   {
     accessorKey: "orderedAt",
