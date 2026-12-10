@@ -509,6 +509,18 @@ pub fn call(
             arg_i64(&args, "admissionId")?,
             serde_json::from_value(with_aliases(arg(&args, "vitals")?))?,
         )),
+        "record_opd_vitals" => ok(crate::services::opd_vitals_service::record(
+            db,
+            user,
+            arg_i64(&args, "visitId")?,
+            serde_json::from_value(with_aliases(arg(&args, "vitals")?))?,
+        )),
+        "get_visit_vitals" => ok(crate::services::opd_vitals_service::list_for_visit(
+            db,
+            user,
+            arg_i64(&args, "visitId")?,
+        )),
+        "get_today_opd_vitals_queue" => ok(crate::services::opd_vitals_service::today_queue(db)),
         "list_vitals" => ok(nursing_service::list_vitals(
             db,
             user,

@@ -9,6 +9,7 @@ import { RolesSettings } from "@/features/roles/components/RolesSettings";
 import { PermissionsSettings } from "@/features/permissions/components/PermissionsSettings";
 import { DoctorsTable } from "@/features/doctors/components/DoctorsTable";
 import { DoctorAccessCard } from "./components/DoctorAccessCard";
+import { PrescriptionPrintCard } from "./components/PrescriptionPrintCard";
 import { ImportPatientsTab } from "@/features/patients/components/import/ImportPatientsTab";
 import { StaffTable } from "@/features/staff/components/StaffTable";
 import { UsersTable } from "@/features/users/components/UsersTable";
@@ -77,8 +78,8 @@ export const SETTINGS_TABS: SettingsTab[] = [
     <PermissionsSettings />),
 
   tab("doctors", "Clinical", "Doctors", Stethoscope, "Doctors",
-    "Patient-record access and the doctor catalog with default fees.",
-    <div className="space-y-4"><DoctorAccessCard /><DoctorsTable /></div>),
+    "Patient-record access, prescription printing and the doctor catalog with default fees.",
+    <div className="space-y-4"><DoctorAccessCard /><PrescriptionPrintCard /><DoctorsTable /></div>),
   tab("staff", "Clinical", "Staff", UsersRound, "Staff",
     "Employees and monthly salaries — deactivate, never delete.", <StaffTable />),
   tab("iv", "Clinical", "IV Catalog", BadgeCheck, "IV catalog",

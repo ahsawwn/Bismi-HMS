@@ -298,6 +298,8 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
         | "ot.enabled"
         | "ot.safety_checklist_required"
         | "clinical.doctors_see_all_patients"
+        | "prescription.show_vitals"
+        | "prescription.show_advised_tests"
         | "qr_attendance.enabled"
         | "qr_attendance.require_lan"
         | "qr_attendance.otp_fallback" => {

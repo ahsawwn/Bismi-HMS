@@ -100,7 +100,11 @@ class _ConsultEditorState extends ConsumerState<ConsultEditor> {
         children: [
           // Rebuilt when another device's changes replace what is shown.
           Expanded(
-            child: ConsultForm(_consult, key: ValueKey(_consult.completedAt)),
+            child: ConsultForm(
+              _consult,
+              key: ValueKey(_consult.completedAt),
+              tokenLabel: widget.tokenLabel,
+            ),
           ),
           if (_consult.completedAt == null)
             ConsultActionBar(

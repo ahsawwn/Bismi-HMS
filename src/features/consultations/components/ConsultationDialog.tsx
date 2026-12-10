@@ -15,6 +15,7 @@ import { Skeleton } from "@/shared/components/ui/skeleton";
 import { useGuardedClose } from "@/shared/hooks/useGuardedClose";
 import { useKeepFocusVisible } from "@/shared/hooks/useKeepFocusVisible";
 import { ObstetricSection } from "@/features/gynec/components/ObstetricSection";
+import { ConsultVitalsCard } from "@/features/opd-vitals/components/ConsultVitalsCard";
 import { useConsultationAutosave } from "../hooks/useConsultationAutosave";
 import { useConsultation, useSaveConsultation } from "../hooks/useConsultations";
 import { fromConsultation, toConsultationInput } from "../lib/consultationForm";
@@ -31,6 +32,7 @@ export function ConsultationDialog({
   visitId,
   patientName,
   doctorId,
+  tokenLabel,
   open,
   onOpenChange,
   onCompleted,
@@ -38,6 +40,7 @@ export function ConsultationDialog({
   visitId: number;
   patientName: string;
   doctorId: number;
+  tokenLabel?: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCompleted?: () => void;
@@ -119,6 +122,7 @@ export function ConsultationDialog({
 
           <DialogBody>
             <ConsultPatientBlock visitId={visitId} />
+            <ConsultVitalsCard visitId={visitId} patientName={patientName} tokenLabel={tokenLabel} />
 
             {consultation.isPending ? (
               <div className="space-y-2">

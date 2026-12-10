@@ -8,11 +8,12 @@ use serde::Serialize;
 
 use crate::db::{
     self,
-    repositories::{doctor_repo, lab_repo, patient_repo, prescription_repo, settings_repo, visit_repo},
+    repositories::{doctor_repo, patient_repo, prescription_repo, settings_repo, visit_repo},
 };
 use crate::errors::AppError;
 use crate::models::user::SessionUser;
 use crate::services::doctor_scope;
+use crate::services::opd_vitals_service::print as opd_vitals_print;
 use crate::services::gynec_service::prescription::{for_prescription, PrescriptionObstetrics};
 
 #[cfg(test)]
@@ -49,6 +50,9 @@ pub struct PrescriptionPrint {
     pub diagnosis: Option<String>,
     pub advice: Option<String>,
     pub follow_up_on: Option<String>,
+    /// This visit's newest vitals as one line; `None` hides the box.
+    pub vitals_line: Option<String>,
+    /// Single tests by name, profiles as "{name} (Profile)".
     pub investigations: Vec<String>,
     pub items: Vec<PrescriptionPrintItem>,
     /// Present only while the patient has an active pregnancy.
@@ -85,17 +89,9 @@ fn model(connection: &Connection, visit_id: i64) -> Result<PrescriptionPrint, Ap
         Some(id) => doctor_repo::find_by_id(connection, id)?,
         None => None,
     };
-    let mut investigations = Vec::new();
-    for order in lab_repo::list_visit_orders(connection, visit_id)? {
-        if order.status == "cancelled" {
-            continue;
-        }
-        for item in order.items {
-            if !investigations.contains(&item.test_name) {
-                investigations.push(item.test_name);
-            }
-        }
-    }
+    // Both follow Settings (`prescription.show_vitals` / `show_advised_tests`).
+    let investigations = opd_vitals_print::advised_tests(connection, visit_id)?;
+    let vitals_line = opd_vitals_print::for_prescription(connection, visit_id)?;
     let mut items = Vec::with_capacity(detail.items.len());
     for item in detail.items {
         items.push(PrescriptionPrintItem {
@@ -129,6 +125,7 @@ fn model(connection: &Connection, visit_id: i64) -> Result<PrescriptionPrint, Ap
         diagnosis: blank_to_none(p.diagnosis),
         advice: blank_to_none(p.advice),
         follow_up_on: blank_to_none(p.follow_up_on),
+        vitals_line,
         investigations,
         items,
         obstetrics,

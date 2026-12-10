@@ -35,6 +35,7 @@ pub fn clean(mut input: VitalsInput) -> Result<VitalsInput, AppError> {
         || input.respiratory_rate.is_some()
         || input.blood_sugar_mgdl.is_some()
         || input.weight_kg.is_some()
+        || input.height_cm.is_some()
         || input.pain_score.is_some();
     if !measured {
         return Err(AppError::Domain {
@@ -58,6 +59,7 @@ pub fn clean(mut input: VitalsInput) -> Result<VitalsInput, AppError> {
     range_i(input.respiratory_rate, "Respiratory rate", 4, 80)?;
     range_i(input.blood_sugar_mgdl, "Blood sugar", 10, 1000)?;
     range_f(input.weight_kg, "Weight (kg)", 0.3, 400.0)?;
+    range_f(input.height_cm, "Height (cm)", 20.0, 250.0)?;
     range_i(input.pain_score, "Pain score", 0, 10)?;
     if input.notes.as_ref().is_some_and(|notes| notes.chars().count() > 500) {
         return Err(AppError::Validation("Notes must be at most 500 characters".into()));

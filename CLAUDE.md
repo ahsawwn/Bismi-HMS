@@ -490,6 +490,32 @@ money-free and reception collects. Reporting time = max test turnaround + 10% bu
 - **Not built:** Bluetooth printing on the lab phone. The receipt carries prices, which the lab role never
   receives, so the phone does not print it; the ESC/POS endpoint stays `DESK_ROLES`.
 
+## OPD vitals + prescription extras
+
+OPD vitals via patient_vitals.visit_id; prescription PDF shows this-visit vitals + advised tests, controlled by
+settings. Migration 048 (v52).
+
+- **Table.** `patient_vitals` was rebuilt: `admission_id` nullable, new `visit_id` and `height_cm`, and
+  `CHECK (admission_id IS NOT NULL OR visit_id IS NOT NULL)`. Admission vitals are unchanged (`nursing_repo` still
+  writes and reads by admission only); OPD rows have `visit_id` and no admission (`opd_vitals_repo`).
+- **Service** `services/opd_vitals_service.rs`: `record_opd_vitals(visitId, vitals)` (`NURSING_ROLES` = nurse or
+  admin; visit not cancelled, not `ipd`, business date = today: `VISIT_CANCELLED`, `VISIT_IS_ADMISSION`,
+  `VISIT_NOT_TODAY`; same validation as the ward via `nursing_service::clean_vitals`; audit
+  `nursing.vitals.record_opd`), `get_visit_vitals(visitId)` (`NURSING_READ_ROLES`, doctor read scope, newest first),
+  `get_today_opd_vitals_queue` (`NURSING_ROLES`: today's `opd`/`walkin_lab` visits with `lastVitalsAt`).
+  Vitals are optional: nothing blocks a consult or a prescription without them.
+- **Phone.** Nurse tab "OPD" (`features/opd_vitals/`, `/nurse/opd`, badge = visits without vitals): search name/token,
+  Needs vitals / Done today, polls 30s. The form is the ward's `VitalsForm` with `opdVitalFields` (temperature typed
+  in °F, converted to °C by `toServerVitals`; height row). Doctor consult shows `ConsultVitalsCard` under Patient.
+- **Desktop.** `ConsultVitalsCard` (`src/features/opd-vitals/`) in `ConsultationDialog`. Both doctors' cards have
+  "Call Nurse for Vitals" = `create_task` to role `nurse` ("Vitals needed · {patient} · {token}", visit-linked, 2 h).
+- **Prescription.** `get_prescription_print_data` carries `vitalsLine` (newest reading of this visit only) and
+  `investigations` (single tests by name, profiles once as "{name} (Profile)", cancelled orders left out). Wording
+  lives in `opd_vitals_service/print.rs`, used by both engines: pdfme draws `vitalsBox`/`vitalsText` above the
+  sections (page 1 only; an older saved template falls back to the section-label style), printpdf a gray note under
+  the summary and an "Investigations advised" section. Settings → Doctors → Prescription printing:
+  `prescription.show_vitals`, `prescription.show_advised_tests` (default on).
+
 ## Earnings (doctor + staff shares)
 
 Earnings: accrual on billed service date. Share % stored per doctor/staff. Base salary monthly shown separately.
@@ -926,7 +952,7 @@ is in `src/features/auth/lib/roles.ts`. Never change role definitions casually.
 | lab | Lab orders/results/refusals, test catalog, and lab-led patient intake with a billing handoff to reception. **No money.** | `/labs` |
 | pharmacy | Pharmacy items, stock movements, low-stock, emergency trolley, own shift (QR close) | `/pharmacy` |
 | accountant | Dashboard, invoices, income, expenses, payroll, daily records, reports, own shift (QR close) | `/dashboard` |
-| nurse | Phone only, own ward: beds, admitted patients, vitals, doctor's orders (read), IV running/complete, nursing notes, call doctor/staff, tasks, attendance. **No money.** | phone `/nurse/beds` |
+| nurse | Phone only, own ward: beds, admitted patients, vitals (plus today's OPD vitals), doctor's orders (read), IV running/complete, nursing notes, call doctor/staff, tasks, attendance. **No money.** | phone `/nurse/beds` |
 | cleaner | Phone only: staff tasks (accept/start/complete), notifications, profile. **No clinical data, no money.** | phone `/cleaner/tasks` |
 
 The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL_READ_ROLES`,
@@ -1045,6 +1071,7 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 | Flutter patient lookup, call sheet | `flutter-app/lib/features/patients/`, `flutter-app/lib/features/call_staff/` |
 | Admin/reception phone Today, appointments | `services/today_service.rs`, SQL `db/repositories/today_repo.rs` (+ `/appointments.rs`); Flutter `features/today/`, `features/patients/desk_*.dart` |
 | Lab ordering screen + grouped test list | `src/features/labs/OrderLabTestsPage.tsx`, `components/order-page/`, `components/test-browser/`; Flutter `features/lab_catalog/` |
+| OPD vitals (record, queue, prescription line, advised tests) | `services/opd_vitals_service.rs` (+ `print.rs`); SQL `db/repositories/opd_vitals_repo.rs`; desktop `src/features/opd-vitals/`, `settings/components/PrescriptionPrintCard.tsx`; Flutter `features/opd_vitals/` |
 | Walk-in lab (dialog, reporting time, 80mm receipt, ESC/POS) | `src-tauri/src/services/walkin_lab_service.rs` (+ `walkin_lab_service/`: `turnaround.rs`, `receipt.rs`, `receipt_print.rs`); SQL `db/repositories/walkin_lab_repo.rs`; UI `src/features/walkin-lab/`; pdfme `scripts/walkin-lab-receipt-builtin.mjs` |
 | Flutter profile | `flutter-app/lib/features/profile/` |
 | Nursing (ward scope, vitals, notes, IV status) | `src-tauri/src/services/nursing_service.rs` (+ `nursing_service/`); SQL `db/repositories/nursing_repo.rs`, `nursing_orders_repo.rs`; desktop `src/features/nursing/` |
@@ -1247,6 +1274,9 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 44. **Share accrues on charge creation date, not payment date. Doctors see earnings the day they saw the patient.**
     Dated by the visit's shift business date; voided charges and cancelled visits never accrue. Never price a past day
     with today's rate — read `share_rates` for that day.
+
+45. **patient_vitals requires either admission_id or visit_id — never both null.** A CHECK refuses it. Admission
+    reads filter by `admission_id`, OPD reads by `visit_id`; the prescription prints only this visit's vitals.
 
 ## Known limitations
 

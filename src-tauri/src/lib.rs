@@ -81,6 +81,7 @@ use crate::commands::nursing::{
     list_admission_notes, list_nurse_wards, list_vitals, list_ward_admissions, list_ward_beds,
     record_vitals, update_iv_status,
 };
+use crate::commands::opd_vitals::{get_today_opd_vitals_queue, get_visit_vitals, record_opd_vitals};
 use crate::commands::chat::{
     add_chat_member, chat_unread_counts, create_chat_group, delete_chat_message, edit_chat_message,
     list_chat_groups, list_chat_members, list_chat_messages, list_chat_users, mark_chat_read,
@@ -500,6 +501,9 @@ pub fn run() {
             get_admission_detail,
             record_vitals,
             list_vitals,
+            record_opd_vitals,
+            get_visit_vitals,
+            get_today_opd_vitals_queue,
             list_active_iv_orders,
             get_admission_orders,
             update_iv_status,

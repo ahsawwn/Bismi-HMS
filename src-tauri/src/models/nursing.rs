@@ -77,6 +77,8 @@ pub struct VitalsInput {
     pub respiratory_rate: Option<i64>,
     pub blood_sugar_mgdl: Option<i64>,
     pub weight_kg: Option<f64>,
+    /// OPD only (`opd_vitals_repo`); admission vitals do not store it.
+    pub height_cm: Option<f64>,
     pub pain_score: Option<i64>,
     pub notes: Option<String>,
 }

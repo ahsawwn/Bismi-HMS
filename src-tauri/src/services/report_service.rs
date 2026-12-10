@@ -544,6 +544,9 @@ fn build_prescription(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
         ),
         ("Visit", format!("#{} · {}", visit.id, local_stamp(&visit.created_at))),
     ]);
+    if let Some(line) = crate::services::opd_vitals_service::print::for_prescription(&connection, visit_id)? {
+        pdf.note(&line);
+    }
     let prescriptions = prescription_repo::list_for_visit(&connection, visit_id)?;
     let names: Vec<String> = prescriptions
         .iter()
@@ -600,6 +603,13 @@ fn build_prescription(db_path: &Path, visit_id: i64) -> Result<PdfReport, AppErr
         );
         if let Some(follow_up) = follow_up_label(p.follow_up_on.as_deref()) {
             pdf.callout("Follow-up", &[follow_up]);
+        }
+    }
+    let advised = crate::services::opd_vitals_service::print::advised_tests(&connection, visit_id)?;
+    if !advised.is_empty() {
+        pdf.section("Investigations advised");
+        for name in &advised {
+            pdf.paragraph_wrapped(&format!("•  {name}"));
         }
     }
     if let Some(ob) = &obstetrics {

@@ -310,6 +310,41 @@
         }
       },
       {
+        "name": "vitalsBox",
+        "type": "rectangle",
+        "position": {
+          "x": 15,
+          "y": 80
+        },
+        "width": 180,
+        "height": 6,
+        "borderWidth": 0.176,
+        "borderColor": "#9CA3AF",
+        "color": "",
+        "radius": 0,
+        "readOnly": true,
+        "content": ""
+      },
+      {
+        "name": "vitalsText",
+        "type": "text",
+        "position": {
+          "x": 17,
+          "y": 81.2
+        },
+        "width": 176,
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSans",
+        "content": "Vitals (10:32 AM) — BP 120/80 · Pulse 76 · Temp 98.6°F · SpO2 98% · Wt 72 kg",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
         "name": "sectionLabel",
         "type": "text",
         "position": {
@@ -880,8 +915,9 @@
       "complaints": "Fever and sore throat for 3 days, mild cough at night.",
       "diagnosis": "Acute pharyngitis",
       "followUpOn": "2026-12-09",
+      "vitalsLine": "Vitals (10:32 AM) — BP 120/80 · Pulse 76 · Temp 98.6°F · SpO2 98% · Wt 72 kg",
       "advice": "Drink plenty of warm fluids.\nGargle with salt water three times a day.\nReturn earlier if fever stays above 102 F.",
-      "investigations": "[\"CBC\",\"Urine R/E\"]",
+      "investigations": "[\"CBC\",\"Lipid Profile (Profile)\"]",
       "items": "[{\"medicineName\":\"Augmentin 625 mg\",\"genericName\":\"amoxicillin + clavulanic acid\",\"dosage\":\"1 tab\",\"frequency\":\"1+0+1\",\"duration\":\"5 days\",\"notes\":\"After meals\"},{\"medicineName\":\"Panadol 500 mg\",\"genericName\":\"paracetamol\",\"dosage\":\"2 tab\",\"frequency\":\"SOS\",\"duration\":\"3 days\",\"notes\":\"Max 4 a day\"},{\"medicineName\":\"Brufen 400 mg\",\"genericName\":\"ibuprofen\",\"dosage\":\"1 tab\",\"frequency\":\"1+1+1\",\"duration\":\"3 days\",\"notes\":\"After meals\"},{\"medicineName\":\"Hydryllin syrup\",\"genericName\":null,\"dosage\":\"2 tsp\",\"frequency\":\"0+0+1\",\"duration\":\"5 days\",\"notes\":null},{\"medicineName\":\"Strepsils\",\"genericName\":null,\"dosage\":\"1 lozenge\",\"frequency\":\"When needed\",\"duration\":null,\"notes\":null}]"
     }
   ]

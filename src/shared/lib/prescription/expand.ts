@@ -6,7 +6,7 @@ import { drawMedicines } from "./table";
 
 /** Fields that are placed by this layout rather than printed where they sit. */
 const SAMPLES = new Set([
-  "showHospitalHeader", "headerName", "headerTagline", "headerRule",
+  "showHospitalHeader", "vitalsBox", "vitalsText", "headerName", "headerTagline", "headerRule",
   "sectionLabel", "complaintsText", "diagnosisText", "rxSymbol",
   "headNo", "headMedicine", "headDosage", "headFrequency", "headDuration", "headNotes", "headRule",
   "rowBand", "cellNo", "cellMedicine", "cellDosage", "cellFrequency", "cellDuration", "cellNotes",
@@ -38,6 +38,25 @@ async function section(canvas: RxCanvas, label: string, name: string, value: str
   canvas.draw("sectionLabel", label, { y: canvas.y });
   canvas.draw(name, value, { y: canvas.y + labelHeight, height });
   canvas.y += labelHeight + height + SECTION_GAP;
+}
+
+/** Below the patient block, above the sections. Templates saved before the
+ * vitals box existed print the line in the section-label style instead. */
+async function drawVitals(canvas: RxCanvas, line: string | null): Promise<void> {
+  if (!line) return;
+  if (!canvas.has("vitalsText")) {
+    canvas.draw("sectionLabel", line, { y: canvas.y });
+    canvas.y += canvas.style("sectionLabel").height + SECTION_GAP;
+    return;
+  }
+  const box = canvas.has("vitalsBox") ? canvas.style("vitalsBox") : null;
+  const text = canvas.style("vitalsText");
+  const inset = box ? text.position.y - box.position.y : 0;
+  const height = await canvas.heightOf("vitalsText", line);
+  const boxHeight = Math.max(box?.height ?? 0, height + inset * 2);
+  if (box) canvas.draw("vitalsBox", "", { y: canvas.y, height: boxHeight });
+  canvas.draw("vitalsText", line, { y: canvas.y + inset, height });
+  canvas.y += boxHeight + SECTION_GAP;
 }
 
 function drawRx(canvas: RxCanvas): void {
@@ -92,6 +111,7 @@ export async function expandPrescription(
   const canvas = new RxCanvas(template, font);
   drawFirstPage(canvas, template, data);
   canvas.y = canvas.style("sectionLabel").position.y;
+  await drawVitals(canvas, data.vitalsLine);
   const ob = data.obstetrics;
   const obLine = ob && [`Gravida/Para: ${ob.obstetricCode}`, ob.gestation && `Gestation: ${ob.gestation}`,
     ob.edd && `EDD: ${dayLabel(ob.edd)}`].filter(Boolean).join("   ·   ");

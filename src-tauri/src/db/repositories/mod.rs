@@ -21,6 +21,7 @@ pub mod lab_repo;
 pub mod notification_queue_repo;
 pub mod nursing_orders_repo;
 pub mod nursing_repo;
+pub mod opd_vitals_repo;
 pub mod notification_repo;
 pub mod ot_checklist_repo;
 pub mod ot_extra_repo;

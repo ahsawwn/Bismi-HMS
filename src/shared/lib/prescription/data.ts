@@ -50,6 +50,8 @@ export const prescriptionPrintSchema = z.object({
   diagnosis: optional,
   advice: optional,
   followUpOn: optional,
+  /** This visit's newest vitals as one line; null leaves the box out. */
+  vitalsLine: optional,
   investigations: z.preprocess(fromJson, z.array(z.string())),
   items: z.preprocess(fromJson, z.array(prescriptionPrintItemSchema)),
   obstetrics: z.preprocess(fromJsonObject, prescriptionObstetricsSchema.nullable()),
