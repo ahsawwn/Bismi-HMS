@@ -116,8 +116,8 @@ and printing remain desktop-only.
 - **Done** means a non-blank value or a refusal, not `completedAt` (stamped even when a result is
   cleared). Complete re-reads the order first: the server would reopen a cancelled one.
 - **Doctor and token** (`doctorName`, `tokenLabel`, null without one or when cancelled) come on lab
-  orders and print requests; age and gender do not. External lab dispatches do not exist on the
-  server.
+  orders and print requests; age and gender do not. External lab dispatches: see Sample tubes
+  + external lab.
 - **Reports.** The phone does not print or open reports. "Send to reception" is `request_print`,
   approved in Approvals. `shared/report_cache.dart` only clears, on logout, a report an earlier
   version left in the cache.
@@ -129,8 +129,8 @@ and printing remain desktop-only.
 
 ## Lab mobile parity
 
-Lab has full mobile parity — tests, profiles, blood (partial). External lab dispatches do not exist on the
-server, so there is nothing external to manage (desktop or phone).
+Lab has full mobile parity — tests, profiles, blood (partial), and the external lab dispatch (send tubes,
+mark received; no money). Tube collection by barcode is desk/desktop only.
 
 - **Shell:** Queue (top tabs Pending · Completed · Blood, `lab_bench_screen.dart`) · Tests · Approvals · Tasks ·
   Chat · Alerts. Completed moved into Queue so Tests fits without dropping Tasks/Chat/Alerts.
@@ -621,6 +621,72 @@ tauri-plugin-autostart.
   Updates (emits `tray:check_updates` → `/settings/about`) · Quit Bismi (`app.exit(0)`). Never remove it.
 - **Single instance** (`tauri-plugin-single-instance`): a second launch focuses the running window
   instead of failing to bind 3777. There is no auto-updater plugin yet; "Check for updates" is About.
+
+## Sample tubes + external lab
+
+Tubes per test, collected by barcode; referral tubes go to the external lab in a dispatch. The lab never
+sees money. Migrations 050–052.
+
+- **Tables.** `vial_types` (code unique, cap colour `#RRGGBB`), `lab_test_vials` (test → tube, volume mL,
+  quantity 1–5), `visit_vials` (`collected → dispatched_external | rejected`, barcode unique, UTC
+  `collected_at`), `test_vial_assignments` (tube ↔ order item), `external_lab_dispatches`
+  (`dispatched → received | cancelled`), `external_dispatch_vials` (a tube is in one dispatch only),
+  `lab_tests.external_cost_paise` (what the external lab charges the hospital; never on a lab DTO).
+- **Requirements** (`vial_service::collection`): live order items (order not cancelled, item not refused,
+  not auto-computed) grouped by (tube type, referral); quantity and volume are the largest any test asks.
+  Barcodes 3–40 printable ASCII, upper-cased; blank only while `lab.vial_barcode_required = 'false'`
+  (then `V{visit}-{n}`). `VIAL_BARCODE_TAKEN`, a tube no test needs is refused. Reject = lab, reason required;
+  a rejected tube counts as not collected, so the desk draws again.
+- **Dispatch** (`vial_service::dispatch`): only collected referral tubes not already sent
+  (`VIAL_NOT_DISPATCHABLE`); lab name from `whatsapp.idc_name` (else "IDC"); also sets the order's
+  `referral_sample_collected`. Cancel puts the tubes back; a paid dispatch cannot be cancelled. The bill
+  (`record_dispatch_payment`, desk) is a `supplies` expense on the actor's running shift (needs an active
+  session, refused on a finalized day), booked once (`DISPATCH_ALREADY_PAID`). `expectedCostPaise` = sum of
+  the tests' external costs. Cost fields are `null` for roles without desk/finance.
+- **Roles:** `VIAL_ROLES` (lab, desk) collect/dispatch/receive/cancel; `VIAL_READ_ROLES` read an order's
+  tubes; tube types and per-test tubes `LAB_ROLES`; costs `ADMIN_ONLY`; bill `DESK_ROLES`.
+- **UI.** Desktop: "Samples" on the visit Labs card and the lab order dialog (`features/vials/`),
+  `/labs/dispatches` (lab + desk; desk records the bill), tubes on the test editor, Settings → Tubes &
+  External Lab (types, external costs). Flutter `features/vials/`: tubes card on the lab order (reject),
+  "External Lab Tubes" on lab Pending → `/lab/dispatch`.
+
+## Consult library, drug picker, name suggestions
+
+Migrations 055–058. Code `services/catalog_service/` (`suggestions.rs`, `drugs.rs`, `names.rs`).
+
+- **Phrases** (`consult_suggestions`, categories complaint/examination/diagnosis/advice/followup_note):
+  `get_suggestions` (consult/prescriber), best first; a completed consult bumps every line that matches a
+  phrase exactly (`learn_in`, inside the save transaction) — free text is never added by itself.
+  Desktop `SuggestionStrip`, Flutter `SuggestionChips` (match the line being typed; a pick replaces it).
+- **Drugs**: `search_drugs` on `common_drugs` (brand prefix or generic word, preferred and most used first);
+  a pick sets `prescription_items.drug_id` and the server copies brand/generic/form/strength/pregnancy
+  label at save. Typing after a pick clears `drugId`. Desktop only (`DrugSuggestionStrip`); the phone still
+  suggests from the patient's earlier prescriptions.
+- **Names**: `search_name_suggestions` completes the last word from `pakistani_names` (desktop
+  registration, new patients only).
+
+## Expense attribution
+
+An expense may name a staff member or doctor and a kind (`general`, `salary_advance`, `reimbursement`,
+`bonus`, `penalty`, `loan`, `training`, `other`). Migration 054. `expense_service/attribution.rs` checks the
+person exists; reads carry `attributedToName`. `list_expense_people` (finance) gives names only — the staff
+list itself (salaries) stays admin-only. `list_expenses` takes optional filters
+(`attributedToType/Id`, `expenseKind`, `startDate`, `endDate`).
+
+## Doctor availability on the visit form
+
+`list_available_doctors` (desk): every active doctor with `onDuty`, `availableNow` and a status note
+("On duty", "Off duty", "On home visit"). The reception visit form lists them all; off-duty doctors are
+shown but not selectable (the server refuses them with `DOCTOR_NOT_ON_DUTY`).
+
+## Not built (decided against half-versions)
+
+- **Shift auto-creation at check-in.** Commit `2b9e1f5` built an unsaved `Shift { id: 0 }` and failed every
+  check-in with a foreign-key error; check-in is back to the pre-commit behaviour. Auto-opening shifts would
+  change the QR, OTP and cash-close rules above and needs its own design.
+- **Lab interpretations (053) and prescription "what to expect" / vitals sparkline.** The hand-edited
+  template JSON drifted from `scripts/*-builtin.mjs` and printed sample text; templates are as generated.
+  The seeded interpretation text also needs medical review before any report prints it.
 
 ## Architecture
 

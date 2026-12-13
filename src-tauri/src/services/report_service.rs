@@ -1379,6 +1379,7 @@ mod tests {
                 description: "Dressings".into(),
                 amount_paise: 5_000,
                 spent_on: "2026-11-26".into(),
+                ..Default::default()
             },
             "accountant",
         )
@@ -1562,6 +1563,7 @@ mod tests {
                     frequency: Some("twice daily".into()),
                     duration_days: Some(3),
                     instructions: Some("Take after food with a full glass of water".into()),
+                    drug_id: None,
                 }],
             },
             &SessionUser::test(Role::Admin, None),

@@ -30,6 +30,7 @@ const LabProfilesPage = lazyWithRetry(() => import("@/features/labs/LabProfilesP
 const LabsPage = lazyWithRetry(() => import("@/features/labs/LabsPage"));
 const LabTestsPage = lazyWithRetry(() => import("@/features/labs/LabTestsPage"));
 const OrderLabTestsPage = lazyWithRetry(() => import("@/features/labs/OrderLabTestsPage"));
+const ExternalDispatchesPage = lazyWithRetry(() => import("@/features/vials/ExternalDispatchesPage"));
 const LoginPage = lazyWithRetry(() => import("@/features/auth/LoginPage"));
 const OwnerPage = lazyWithRetry(() => import("@/features/owner/OwnerPage"));
 const PatientDetailPage = lazyWithRetry(() => import("@/features/patients/PatientDetailPage"));
@@ -117,6 +118,7 @@ export const router = createBrowserRouter([
               { path: "labs/order", element: <OrderLabTestsPage /> },
               { path: "labs/tests", element: <LabTestsPage /> },
               { path: "labs/profiles", element: <LabProfilesPage /> },
+              { path: "labs/dispatches", element: <ExternalDispatchesPage /> },
               { path: "lab/print-approvals", element: <PrintApprovalsPage /> },
               { path: "print-inbox", element: <PrintInboxPage /> },
               { path: "attendance", element: <AttendancePage /> },

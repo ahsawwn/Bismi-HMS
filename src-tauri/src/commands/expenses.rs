@@ -3,13 +3,27 @@ use tauri::State;
 use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
-use crate::models::expense::{CreateExpense, Expense};
+use crate::models::expense::{CreateExpense, Expense, ExpenseFilter};
 use crate::services::expense_service;
 
 #[tauri::command]
-pub fn list_expenses(state: State<'_, AppState>) -> Result<Vec<Expense>, AppError> {
+pub fn list_expenses(
+    attributed_to_type: Option<String>,
+    attributed_to_id: Option<i64>,
+    expense_kind: Option<String>,
+    start_date: Option<String>,
+    end_date: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<Vec<Expense>, AppError> {
     auth::require_any(&state, &auth::FINANCE_ROLES)?;
-    expense_service::list(&state.db_path)
+    let filter = ExpenseFilter { attributed_to_type, attributed_to_id, expense_kind, start_date, end_date };
+    expense_service::list_filtered(&state.db_path, filter)
+}
+
+#[tauri::command]
+pub fn list_expense_people(state: State<'_, AppState>) -> Result<Vec<expense_service::ExpensePerson>, AppError> {
+    auth::require_any(&state, &auth::FINANCE_ROLES)?;
+    expense_service::list_people(&state.db_path)
 }
 
 #[tauri::command]

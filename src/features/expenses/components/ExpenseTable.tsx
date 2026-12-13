@@ -3,7 +3,7 @@ import { AlertCircle } from "lucide-react";
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import type { FacetedFilterConfig } from "@/shared/components/data-table/DataTableFacetedFilter";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
-import { EXPENSE_CATEGORIES } from "../schemas/expenseSchema";
+import { EXPENSE_CATEGORIES, EXPENSE_KINDS, expenseKindLabel } from "../schemas/expenseSchema";
 import { useExpenses } from "../hooks/useExpenses";
 import { AddExpenseDialog } from "./AddExpenseDialog";
 import { expenseColumns } from "./expense-columns";
@@ -15,6 +15,12 @@ const categoryFilter: FacetedFilterConfig = {
     label: category.charAt(0).toUpperCase() + category.slice(1),
     value: category,
   })),
+};
+
+const kindFilter: FacetedFilterConfig = {
+  columnId: "expenseKind",
+  title: "Kind",
+  options: EXPENSE_KINDS.map((kind) => ({ label: expenseKindLabel(kind), value: kind })),
 };
 
 export function ExpenseTable() {
@@ -39,7 +45,7 @@ export function ExpenseTable() {
           isLoading={expenses.isPending}
           searchKey="description"
           searchPlaceholder="Search descriptions…"
-          facetedFilters={[categoryFilter]}
+          facetedFilters={[categoryFilter, kindFilter]}
         />
       )}
     </div>

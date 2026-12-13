@@ -25,6 +25,14 @@ pub struct PrescriptionItem {
     pub duration_days: Option<i64>,
     pub instructions: Option<String>,
     pub sort_order: i64,
+    /// Catalogue details when the line was picked from `common_drugs` (058).
+    pub drug_id: Option<i64>,
+    pub brand_name: Option<String>,
+    pub generic_name: Option<String>,
+    pub form: Option<String>,
+    pub strength: Option<String>,
+    pub pregnancy_safe: Option<String>,
+    pub is_preferred: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -43,6 +51,10 @@ pub struct PrescriptionItemInput {
     pub frequency: Option<String>,
     pub duration_days: Option<i64>,
     pub instructions: Option<String>,
+    /// Set by the drug picker; the server copies the catalogue details.
+    /// A typed medicine sends none.
+    #[serde(default)]
+    pub drug_id: Option<i64>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

@@ -15,6 +15,9 @@ export const prescriptionItemSchema = z.object({
   durationDays: quantitySchema.nullable(),
   instructions: z.string().max(300).nullable(),
   sortOrder: z.number().int().nonnegative(),
+  /** Catalogue drug the name was picked from (details copied at save). */
+  drugId: idSchema.nullable().optional(),
+  genericName: z.string().nullable().optional(),
 });
 
 export const prescriptionSchema = z.object({
@@ -39,6 +42,7 @@ const prescriptionItemInputSchema = z.object({
   frequency: z.string().max(100).nullable(),
   durationDays: quantitySchema.nullable(),
   instructions: z.string().max(300).nullable(),
+  drugId: idSchema.nullable().optional(),
 });
 
 export const createPrescriptionSchema = z.object({

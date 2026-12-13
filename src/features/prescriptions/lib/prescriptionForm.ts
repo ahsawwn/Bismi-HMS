@@ -11,6 +11,7 @@ export const emptyItem: CreatePrescriptionInput["items"][number] = {
   frequency: null,
   durationDays: null,
   instructions: null,
+  drugId: null,
 };
 
 export const emptyToNull = (value: unknown) =>
@@ -48,6 +49,7 @@ export function prescriptionDefaults(
       frequency: item.frequency,
       durationDays: item.durationDays,
       instructions: item.instructions,
+      drugId: item.drugId ?? null,
     })),
   };
 }
@@ -81,6 +83,7 @@ export function toPrescriptionInput(
       frequency: trimOrNull(item.frequency),
       durationDays: item.durationDays,
       instructions: trimOrNull(item.instructions),
+      drugId: item.drugId ?? null,
     })),
   };
 }

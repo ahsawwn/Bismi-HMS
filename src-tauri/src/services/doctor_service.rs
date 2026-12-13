@@ -2,7 +2,7 @@ use std::path::Path;
 
 use crate::db::{self, repositories::doctor_repo};
 use crate::errors::AppError;
-use crate::models::doctor::{CreateDoctor, Doctor, UpdateDoctor};
+use crate::models::doctor::{AvailableDoctor, CreateDoctor, Doctor, UpdateDoctor};
 use crate::models::user::{Role, SessionUser};
 
 pub fn list(db_path: &Path) -> Result<Vec<Doctor>, AppError> {
@@ -49,6 +49,10 @@ pub fn deactivate(db_path: &Path, id: i64) -> Result<Doctor, AppError> {
 
 pub fn list_on_duty(db_path: &Path) -> Result<Vec<Doctor>, AppError> {
     doctor_repo::list_on_duty(&db::open(db_path)?)
+}
+
+pub fn list_available_doctors(db_path: &Path) -> Result<Vec<AvailableDoctor>, AppError> {
+    doctor_repo::list_available_doctors(&db::open(db_path)?)
 }
 
 /// Administrators manage any doctor; doctors manage their own duty flag.

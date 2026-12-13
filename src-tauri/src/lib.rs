@@ -34,6 +34,16 @@ use crate::commands::auth::{
 use crate::commands::backup::{backup_database, restore_database};
 use crate::commands::seed::{get_seed_status, is_bismi_seeded, seed_bismi_defaults};
 use crate::commands::consultations::{get_consultation, get_print_readiness, save_consultation};
+use crate::commands::vials::{
+    cancel_external_dispatch, create_external_dispatch, get_lab_test_vials, get_vial_requirements,
+    list_external_dispatches, list_order_vials, list_vial_types, list_vials_awaiting_dispatch,
+    list_lab_external_costs, mark_dispatch_received, record_dispatch_payment, set_lab_test_external_cost, record_vial_collection, reject_vial, save_vial_type,
+    set_lab_test_vials,
+};
+use crate::commands::catalog::{
+    create_suggestion, get_suggestions, list_available_doctors, list_drug_alternatives, record_drug_pick,
+    record_suggestion_pick, search_drugs, search_name_suggestions,
+};
 use crate::commands::daily_records::{
     finalize_daily_record, get_daily_record, list_daily_records, reopen_daily_record,
     update_daily_record_notes,
@@ -43,7 +53,7 @@ use crate::commands::doctors::{
     create_doctor, deactivate_doctor, list_doctors, list_on_duty_doctors, set_doctor_duty,
     update_doctor,
 };
-use crate::commands::expenses::{create_expense, delete_expense, list_expenses};
+use crate::commands::expenses::{create_expense, delete_expense, list_expense_people, list_expenses};
 use crate::commands::income::{create_income, delete_income, list_incomes};
 use crate::commands::invoices::{
     generate_invoice_pdf, generate_invoice_receipt, get_invoice, list_invoices, print_packet,
@@ -357,6 +367,7 @@ pub fn run() {
             update_role,
             list_expenses,
             create_expense,
+            list_expense_people,
             delete_expense,
             list_incomes,
             create_income,
@@ -526,6 +537,30 @@ pub fn run() {
             update_doctor,
             deactivate_doctor,
             list_on_duty_doctors,
+            list_available_doctors,
+            get_suggestions,
+            create_suggestion,
+            record_suggestion_pick,
+            search_drugs,
+            list_drug_alternatives,
+            record_drug_pick,
+            search_name_suggestions,
+            list_vial_types,
+            save_vial_type,
+            get_lab_test_vials,
+            set_lab_test_vials,
+            get_vial_requirements,
+            record_vial_collection,
+            reject_vial,
+            list_order_vials,
+            list_vials_awaiting_dispatch,
+            list_external_dispatches,
+            create_external_dispatch,
+            mark_dispatch_received,
+            cancel_external_dispatch,
+            record_dispatch_payment,
+            list_lab_external_costs,
+            set_lab_test_external_cost,
             set_doctor_duty,
             list_doctor_notifications,
             mark_doctor_notification_read,

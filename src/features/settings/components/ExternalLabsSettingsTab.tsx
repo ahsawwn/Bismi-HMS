@@ -1,14 +1,12 @@
-import { TestTubes } from "lucide-react";
+import { ExternalCostsCard } from "@/features/vials/components/ExternalCostsCard";
+import { VialTypesCard } from "@/features/vials/components/VialTypesCard";
 
-import { EmptyState } from "@/shared/components/layout/EmptyState";
-
-/** Placeholder until send-out labs ship (the sidebar item is marked coming soon too). */
+/** Tube types and what the external (referral) lab charges per test. */
 export function ExternalLabsSettingsTab() {
   return (
-    <EmptyState
-      icon={TestTubes}
-      title="External labs are coming soon"
-      description="Partner laboratories, send-out tests and their turnaround times will be configured here."
-    />
+    <div className="space-y-6">
+      <VialTypesCard />
+      <ExternalCostsCard />
+    </div>
   );
 }

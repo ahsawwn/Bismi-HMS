@@ -1,6 +1,8 @@
 import { Controller, type UseFormReturn } from "react-hook-form";
 
-import { useOnDutyDoctors } from "@/features/doctors/hooks/useDoctors";
+import { useAvailableDoctors } from "@/features/doctors/hooks/useDoctors";
+import type { AvailableDoctor } from "@/features/doctors/schemas/doctorSchema";
+import { Badge } from "@/shared/components/ui/badge";
 import { Field } from "@/features/patients/components/registration/Field";
 import { ToggleRow } from "@/features/earnings/components/CompensationSection";
 import { Input } from "@/shared/components/ui/input";
@@ -12,10 +14,17 @@ const emptyToNull = {
     value === "" || value === null || value === undefined ? null : String(value),
 };
 
-/** On-duty doctor and reception notes. */
+function statusBadge(doctor: AvailableDoctor) {
+  const note = doctor.statusNote ?? (doctor.onDuty ? "On duty" : "Off duty");
+  const variant = !doctor.onDuty ? "outline" : doctor.availableNow ? "secondary" : "destructive";
+  return <Badge variant={variant} className="ml-2 font-normal">{note}</Badge>;
+}
+
+/** Doctor (off-duty doctors are listed but cannot take a visit) and reception notes. */
 export function VisitFields({ form }: { form: UseFormReturn<VisitFormValues> }) {
-  const doctors = useOnDutyDoctors();
-  const available = doctors.data ?? [];
+  const doctors = useAvailableDoctors();
+  const everyone = doctors.data ?? [];
+  const available = everyone.filter((doctor) => doctor.onDuty);
   const doctorId = form.watch("doctorId");
   const takesHomeVisits = available.some((doctor) => doctor.id === doctorId && doctor.homeVisitEnabled);
   return (
@@ -41,10 +50,11 @@ export function VisitFields({ form }: { form: UseFormReturn<VisitFormValues> }) 
                 <SelectValue placeholder="Select an on-duty doctor" />
               </SelectTrigger>
               <SelectContent>
-                {available.map((doctor) => (
-                  <SelectItem key={doctor.id} value={String(doctor.id)}>
+                {everyone.map((doctor) => (
+                  <SelectItem key={doctor.id} value={String(doctor.id)} disabled={!doctor.onDuty}>
                     {doctor.name}
                     {doctor.specialty ? ` · ${doctor.specialty}` : ""}
+                    {statusBadge(doctor)}
                   </SelectItem>
                 ))}
               </SelectContent>

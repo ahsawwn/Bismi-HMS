@@ -24,6 +24,7 @@ import { updateLabTestSchema, type LabTest, type UpdateLabTestInput } from "../s
 import { BasicTestFields } from "./test-editor/BasicTestFields";
 import { RangesSection } from "./test-editor/RangesSection";
 import { TestTypePanel } from "./test-editor/TestTypePanel";
+import { TestVialsEditor } from "@/features/vials/components/TestVialsEditor";
 
 export function LabTestDialog({
   test,
@@ -134,6 +135,7 @@ export function LabTestDialog({
                 onToggle={() => setShowRanges((v) => !v)}
                 title={test ? "Reference ranges" : "Add reference ranges now?"}
               />
+              {test && <TestVialsEditor labTestId={test.id} />}
             </DialogBody>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={guard.requestClose}>

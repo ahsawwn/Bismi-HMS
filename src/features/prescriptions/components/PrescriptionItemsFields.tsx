@@ -1,6 +1,8 @@
 import { useFieldArray, useWatch, type UseFormReturn } from "react-hook-form";
 import { Plus, Trash2 } from "lucide-react";
 
+import { DrugSuggestionStrip } from "@/features/catalog/components/DrugSuggestionStrip";
+import type { DrugOption } from "@/features/catalog/api/catalogApi";
 import { DrugSafetyNote } from "@/features/gynec/components/DrugSafetyNote";
 import { usePregnancyDrugWarnings } from "@/features/gynec/hooks/usePregnancyDrugWarnings";
 import { Button } from "@/shared/components/ui/button";
@@ -16,6 +18,19 @@ export function PrescriptionItemsFields({ form, visitId }: { form: UseFormReturn
   const errors = form.formState.errors.items;
   const items = useWatch({ control: form.control, name: "items" }) ?? [];
   const warnings = usePregnancyDrugWarnings(visitId, items.map((item) => item?.medicineName ?? ""));
+  const fill = (index: number, drug: DrugOption) => {
+    const at = `items.${index}` as const;
+    const keep = (value: string | number | null | undefined, fallback: string | number | null) => value || fallback;
+    const item = form.getValues(at);
+    form.setValue(at, {
+      medicineName: [drug.name, drug.strength].filter(Boolean).join(" "),
+      drugId: drug.id,
+      dosage: keep(item.dosage, drug.defaultDosage) as string | null,
+      frequency: keep(item.frequency, drug.defaultFrequency) as string | null,
+      durationDays: keep(item.durationDays, drug.defaultDurationDays) as number | null,
+      instructions: keep(item.instructions, drug.defaultInstructions) as string | null,
+    }, { shouldDirty: true });
+  };
 
   return (
     <div className="space-y-2">
@@ -56,7 +71,15 @@ export function PrescriptionItemsFields({ form, visitId }: { form: UseFormReturn
                   className="h-11 sm:h-9 sm:pointer-coarse:h-11"
                   placeholder="Medicine name"
                   aria-label={`Medicine ${n} name`}
-                  {...form.register(`items.${index}.medicineName`)}
+                  {...form.register(`items.${index}.medicineName`, {
+                    // Typing after a pick makes it free text again.
+                    onChange: () => form.setValue(`items.${index}.drugId`, null),
+                  })}
+                />
+                <DrugSuggestionStrip
+                  query={items[index]?.medicineName ?? ""}
+                  pickedId={items[index]?.drugId}
+                  onPick={(drug) => fill(index, drug)}
                 />
                 {errors?.[index]?.medicineName && (
                   <FormMessage>

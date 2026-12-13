@@ -2,6 +2,9 @@ import { FlaskConical } from "lucide-react";
 import { Link } from "react-router-dom";
 
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
+import { canAccess, LAB_ROLES, VIAL_ROLES } from "@/features/auth/lib/roles";
+import { useAuth } from "@/features/auth/providers/AuthProvider";
+import { CollectSamplesDialog } from "@/features/vials/components/CollectSamplesDialog";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
@@ -25,6 +28,9 @@ export function LabsCard({
   const byPatient = usePatientLabOrders(patientId ?? 0);
   const query = visitId ? byVisit : byPatient;
   const { canCollect } = usePermissions();
+  const { user } = useAuth();
+  const live = (query.data ?? []).some((order) => order.status !== "cancelled");
+  const drawsTubes = Boolean(visitId) && live && canAccess(user?.role, VIAL_ROLES);
 
   return (
     <div className="space-y-4">
@@ -34,6 +40,10 @@ export function LabsCard({
           <h3 className="text-sm font-medium">Lab orders</h3>
           {visitId && query.data && <LabProgressPill orders={query.data} />}
         </div>
+        <div className="flex items-center gap-2">
+        {drawsTubes && visitId && (
+          <CollectSamplesDialog visitId={visitId} canReject={canAccess(user?.role, LAB_ROLES)} />
+        )}
         {visitId && canCollect && (
           <Button size="sm" variant="outline" disabled={readOnly} asChild={!readOnly}>
             {readOnly ? (
@@ -46,6 +56,7 @@ export function LabsCard({
           </Button>
         )}
         {visitId && !canCollect && <NewLabOrderDialog visitId={visitId} readOnly={readOnly} />}
+        </div>
       </div>
       {query.isPending ? (
         <Skeleton className="h-24 w-full" />

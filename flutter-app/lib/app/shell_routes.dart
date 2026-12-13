@@ -9,6 +9,7 @@ import '../features/lab_catalog/lab_tests_screen.dart';
 import '../features/earnings/earnings_screen.dart';
 import '../features/lab/lab_bench_screen.dart';
 import '../features/referrals/referral_tests_screen.dart';
+import '../features/vials/dispatch_screen.dart';
 import '../features/lab/lab_order_screen.dart';
 import '../features/lab_walkin/lab_walkin_screen.dart';
 import '../features/lab/tests/lab_tests_page.dart';
@@ -288,6 +289,7 @@ final List<RouteBase> shellRoutes = [
     path: '/lab/referral',
     builder: (_, _) => const ReferralTestsScreen(),
   ),
+  GoRoute(path: '/lab/dispatch', builder: (_, _) => const DispatchScreen()),
   for (final role in ['doctor', 'lab'])
     GoRoute(
       path: '/$role/earnings',

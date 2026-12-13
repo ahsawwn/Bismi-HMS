@@ -71,6 +71,7 @@ fn prints_the_newest_prescription_with_signature_details_and_no_money() {
         frequency: Some("1+0+1".into()),
         duration_days: days,
         instructions: Some("  ".into()),
+        drug_id: None,
     };
     let input = CreatePrescription {
         visit_id: visit.id,

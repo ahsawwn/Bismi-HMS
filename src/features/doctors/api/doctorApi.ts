@@ -3,6 +3,8 @@ import { z } from "zod";
 import { apiCall } from "@/shared/lib/api";
 import {
   doctorSchema,
+  availableDoctorSchema,
+  type AvailableDoctor,
   type CreateDoctorInput,
   type Doctor,
   type UpdateDoctorInput,
@@ -14,6 +16,10 @@ export function listDoctors(): Promise<Doctor[]> {
 
 export function listOnDutyDoctors(): Promise<Doctor[]> {
   return apiCall("GET", "/list_on_duty_doctors", undefined, z.array(doctorSchema));
+}
+
+export function listAvailableDoctors(): Promise<AvailableDoctor[]> {
+  return apiCall("GET", "/list_available_doctors", undefined, z.array(availableDoctorSchema));
 }
 
 export function setDoctorDuty(id: number, onDuty: boolean): Promise<Doctor> {

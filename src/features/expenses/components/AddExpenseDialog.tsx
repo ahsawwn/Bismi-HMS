@@ -18,6 +18,7 @@ import { useCreateExpense } from "../hooks/useExpenses";
 import { createExpenseSchema, EXPENSE_CATEGORIES, type CreateExpenseInput } from "../schemas/expenseSchema";
 import { ControlledDatePicker } from "@/shared/components/ui/controlled-date-picker";
 import { FieldError, FormErrorBanner } from "@/shared/components/ui/form";
+import { ExpenseAttributionFields } from "./ExpenseAttributionFields";
 
 const defaultValues: CreateExpenseInput = {
   shiftId: null,
@@ -25,6 +26,9 @@ const defaultValues: CreateExpenseInput = {
   description: "",
   amountPaise: 0,
   spentOn: format(new Date(), "yyyy-MM-dd"),
+  attributedToType: null,
+  attributedToId: null,
+  expenseKind: "general",
 };
 
 
@@ -137,6 +141,8 @@ export function AddExpenseDialog() {
                   <FieldError message={form.formState.errors.spentOn?.message} />
                 </div>
               </div>
+
+              <ExpenseAttributionFields form={form} />
 
               <label className="flex items-center gap-2 text-sm">
                 <Checkbox

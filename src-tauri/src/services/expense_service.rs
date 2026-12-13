@@ -1,24 +1,26 @@
 use std::path::Path;
 
-use crate::db::{
-    self,
-    repositories::{daily_record_repo, expense_repo, shift_repo},
-};
+use crate::db::{self, repositories::{daily_record_repo, expense_repo, shift_repo}};
 use crate::errors::AppError;
-use crate::models::expense::{CreateExpense, Expense};
+use crate::models::expense::{CreateExpense, Expense, ExpenseFilter};
 use crate::services::audit_service;
+
+mod attribution;
+pub use attribution::ExpensePerson;
+
 
 const CATEGORIES: [&str; 5] = ["salary", "utilities", "supplies", "maintenance", "other"];
 
+#[cfg(test)]
 pub fn list(db_path: &Path) -> Result<Vec<Expense>, AppError> {
-    let connection = db::open(db_path)?;
-    expense_repo::list(&connection)
+    list_filtered(db_path, ExpenseFilter::default())
 }
 
-pub fn create(db_path: &Path, input: CreateExpense, actor: &str) -> Result<Expense, AppError> {
+pub fn create(db_path: &Path, mut input: CreateExpense, actor: &str) -> Result<Expense, AppError> {
     validate(&input)?;
     let mut connection = db::open(db_path)?;
     crate::services::shift_service::require_active_session_named(&connection, actor)?;
+    attribution::check(&connection, &mut input)?;
     if let Some(shift_id) = input.shift_id {
         if shift_id <= 0 {
             return Err(AppError::Validation("shiftId must be positive".into()));
@@ -76,6 +78,16 @@ pub fn delete(db_path: &Path, id: i64, actor: &str) -> Result<bool, AppError> {
     Ok(deleted)
 }
 
+/// Expenses filtered by person, kind and date range (any filter may be blank).
+pub fn list_people(db_path: &Path) -> Result<Vec<ExpensePerson>, AppError> {
+    attribution::people(&db::open(db_path)?)
+}
+
+pub fn list_filtered(db_path: &Path, filter: ExpenseFilter) -> Result<Vec<Expense>, AppError> {
+    let filter = attribution::clean_filter(filter)?;
+    expense_repo::list_filtered(&db::open(db_path)?, &filter)
+}
+
 fn validate(input: &CreateExpense) -> Result<(), AppError> {
     if !CATEGORIES.contains(&input.category.as_str()) {
         return Err(AppError::Validation("unknown expense category".into()));
@@ -94,12 +106,14 @@ fn validate(input: &CreateExpense) -> Result<(), AppError> {
     Ok(())
 }
 
-fn is_iso_date(value: &str) -> bool {
+pub(crate) fn is_iso_date(value: &str) -> bool {
     let bytes = value.as_bytes();
     if bytes.len() != 10 || bytes[4] != b'-' || bytes[7] != b'-' {
         return false;
     }
-    if ![0, 1, 2, 3, 5, 6, 8, 9]
+    if ![
+        0, 1, 2, 3, 5, 6, 8, 9,
+    ]
         .iter()
         .all(|&index| bytes[index].is_ascii_digit())
     {
@@ -111,63 +125,4 @@ fn is_iso_date(value: &str) -> bool {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::path::PathBuf;
-    use std::time::{SystemTime, UNIX_EPOCH};
-
-    use super::*;
-
-    fn test_db_path() -> PathBuf {
-        let nanos = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_nanos();
-        std::env::temp_dir().join(format!("bismi-expense-test-{nanos}.db"))
-    }
-
-    fn sample_input() -> CreateExpense {
-        CreateExpense {
-            shift_id: None,
-            category: "utilities".into(),
-            description: "Electricity bill".into(),
-            amount_paise: 12_550,
-            spent_on: "2026-11-26".into(),
-        }
-    }
-
-    #[test]
-    fn create_list_delete_round_trip() {
-        let path = test_db_path();
-        db::run_migrations(&path).expect("migrations to run");
-        crate::services::shift_service::open_for_test(&path, "accountant");
-
-        let created = create(&path, sample_input(), "accountant").expect("expense to be created");
-        assert_eq!(created.amount_paise, 12_550);
-        assert_eq!(list(&path).expect("list").len(), 1);
-
-        assert!(delete(&path, created.id, "accountant").expect("expense to be deleted"));
-        assert!(list(&path).expect("list after delete").is_empty());
-        let connection = db::open(&path).expect("open");
-        let count = |event: &str| -> i64 {
-            connection
-                .query_row(
-                    "SELECT COUNT(*) FROM audit_log WHERE event_type = ?1 AND actor = 'accountant'",
-                    [event],
-                    |row| row.get(0),
-                )
-                .expect("audit count")
-        };
-        assert_eq!(count("expense.create"), 1);
-        assert_eq!(count("expense.delete"), 1);
-        drop(connection);
-        std::fs::remove_file(path).ok();
-    }
-
-    #[test]
-    fn rejects_invalid_category() {
-        let path = test_db_path();
-        let mut input = sample_input();
-        input.category = "unknown".into();
-        assert!(create(&path, input, "accountant").is_err());
-    }
-}
+mod tests;

@@ -152,12 +152,11 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         roles: ["admin", "lab"],
       },
       {
-        to: "/lab/external",
-        label: "External Labs",
+        to: "/labs/dispatches",
+        label: "External Lab",
         shortLabel: "External",
         icon: FlaskConical,
-        roles: ["admin", "lab"],
-        comingSoon: true,
+        roles: ["admin", "reception", "lab"],
       },
       {
         to: "/lab/print-approvals",

@@ -291,6 +291,7 @@ mod tests {
             frequency: Some("after meals".into()),
             duration_days: Some(5),
             instructions: None,
+            drug_id: None,
         }
     }
 
