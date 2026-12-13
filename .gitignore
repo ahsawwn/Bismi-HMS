@@ -57,3 +57,6 @@ key.properties
 .claude/
 docs/acceptance-credentials.md
 tools/print-manuals/out/
+
+# Built installers and APKs (copied by hand, never committed)
+release/
