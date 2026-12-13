@@ -226,7 +226,15 @@ mod tests {
             },
         )
         .expect("doctor");
-        doctor_service::set_duty(&path, &admin, doctor.id, true).expect("duty");
+        doctor_service::set_duty(
+            &path,
+            &crate::services::events::EventBus::new(),
+            &admin,
+            doctor.id,
+            true,
+            None,
+        )
+        .expect("duty");
         let shift = shift_service::open(
             &path,
             OpenShift {

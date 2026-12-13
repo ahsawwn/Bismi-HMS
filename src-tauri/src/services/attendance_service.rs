@@ -38,7 +38,13 @@ pub fn check_in(db_path: &Path, user: &SessionUser, ip: IpAddr) -> Result<Attend
     let mut connection = db::open(db_path)?;
     let settings = qr::settings_in(&connection)?;
     let at_station = ip.is_loopback() || ip == lan_guard::loopback();
-    if settings.enabled && user.role != crate::models::role::RoleProfile::Admin && !at_station {
+    // Reception works a fixed physical desk; a button replaces the QR scan for
+    // that role only (`DO NOT` remove QR for doctor/lab/nurse/cleaner).
+    let exempt = matches!(
+        user.role,
+        crate::models::role::RoleProfile::Admin | crate::models::role::RoleProfile::Reception
+    );
+    if settings.enabled && !exempt && !at_station {
         return Err(qr::required());
     }
     let transaction = connection.transaction()?;
@@ -89,8 +95,23 @@ pub fn check_out(
     otp_code: &str,
     ip: IpAddr,
 ) -> Result<Attendance, AppError> {
+    // Reception's desk button checks out with no code at all (Part A): never
+    // extended to doctor/lab/nurse/cleaner, who still need the QR/OTP proof.
+    if user.role == crate::models::role::RoleProfile::Reception {
+        return check_out_manual(db_path, user.id, ip);
+    }
     let result = check_out_inner(db_path, user.id, otp_code, ip);
     otp_service::after_attempt(db_path, user.id, result)
+}
+
+fn check_out_manual(db_path: &Path, user_id: i64, ip: IpAddr) -> Result<Attendance, AppError> {
+    let mut connection = db::open(db_path)?;
+    let transaction = connection.transaction()?;
+    let open = require_open(&transaction, user_id)?;
+    let attendance = attendance_repo::check_out(&transaction, open.id, &ip.to_string(), None)?;
+    record_event(&transaction, user_id, "check_out", "manual", None, None, None)?;
+    transaction.commit()?;
+    Ok(attendance)
 }
 
 fn check_out_inner(

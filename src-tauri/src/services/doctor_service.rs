@@ -1,9 +1,12 @@
 use std::path::Path;
 
-use crate::db::{self, repositories::doctor_repo};
+use crate::db::{self, repositories::{doctor_repo, user_repo}};
 use crate::errors::AppError;
 use crate::models::doctor::{AvailableDoctor, CreateDoctor, Doctor, UpdateDoctor};
+use crate::models::notification::NewNotification;
 use crate::models::user::{Role, SessionUser};
+use crate::services::events::EventBus;
+use crate::services::notification_worker;
 
 pub fn list(db_path: &Path) -> Result<Vec<Doctor>, AppError> {
     doctor_repo::list(&db::open(db_path)?)
@@ -56,11 +59,16 @@ pub fn list_available_doctors(db_path: &Path) -> Result<Vec<AvailableDoctor>, Ap
 }
 
 /// Administrators manage any doctor; doctors manage their own duty flag.
+/// Going on duty needs today's attendance check-in first — a toggle alone
+/// must never show green for a doctor who is not actually in. Going off duty
+/// takes an optional reason (lunch, break, meeting...) and tells the desk.
 pub fn set_duty(
     db_path: &Path,
+    events: &EventBus,
     actor: &SessionUser,
     id: i64,
     on_duty: bool,
+    reason: Option<String>,
 ) -> Result<Doctor, AppError> {
     require_id(id)?;
     if !matches!(actor.role, Role::Admin | Role::Doctor) {
@@ -84,7 +92,60 @@ pub fn set_duty(
             message: "An inactive doctor cannot go on duty".into(),
         });
     }
-    doctor_repo::set_duty(&connection, id, on_duty)
+    // The doctor's own toggle may never show green without a real check-in;
+    // an admin override is a management action and stays unconditional
+    // (also keeps every existing admin-as-fixture test unaffected).
+    if on_duty && actor.role == Role::Doctor && !doctor_repo::checked_in_today(&connection, id)? {
+        return Err(AppError::Domain {
+            code: "NOT_CHECKED_IN",
+            message: "Check in first — on duty needs an open attendance check-in today".into(),
+        });
+    }
+    let reason = reason
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty());
+    let updated = doctor_repo::set_duty(&connection, id, on_duty, reason.as_deref())?;
+    if !on_duty {
+        notify_off_duty(db_path, events, actor, &updated, reason.as_deref());
+    }
+    Ok(updated)
+}
+
+/// Best-effort: a notification failure never blocks the duty change itself.
+fn notify_off_duty(
+    db_path: &Path,
+    events: &EventBus,
+    actor: &SessionUser,
+    doctor: &Doctor,
+    reason: Option<&str>,
+) {
+    let Ok(connection) = db::open(db_path) else { return };
+    let Ok(users) = user_repo::list(&connection) else { return };
+    let body = match reason {
+        Some(reason) => format!("Dr. {} is now off duty · {reason}", doctor.name),
+        None => format!("Dr. {} is now off duty", doctor.name),
+    };
+    for recipient in users {
+        if !recipient.active || recipient.id == actor.id {
+            continue;
+        }
+        if !matches!(recipient.role, Role::Reception | Role::Admin) {
+            continue;
+        }
+        let _ = notification_worker::enqueue_and_broadcast(
+            db_path,
+            events,
+            NewNotification {
+                user_id: recipient.id,
+                sender_user_id: Some(actor.id),
+                kind: "doctor_off_duty".into(),
+                title: "Doctor off duty".into(),
+                body: body.clone(),
+                payload: serde_json::json!({ "doctorId": doctor.id, "doctorName": doctor.name, "reason": reason }),
+                scheduled_for: None,
+            },
+        );
+    }
 }
 
 fn require_id(id: i64) -> Result<(), AppError> {

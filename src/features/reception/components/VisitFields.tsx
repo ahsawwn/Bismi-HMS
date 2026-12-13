@@ -16,14 +16,22 @@ const emptyToNull = {
 
 function statusBadge(doctor: AvailableDoctor) {
   const note = doctor.statusNote ?? (doctor.onDuty ? "On duty" : "Off duty");
-  const variant = !doctor.onDuty ? "outline" : doctor.availableNow ? "secondary" : "destructive";
+  const variant = doctor.availableNow ? "secondary" : doctor.statusNote === "Not checked in" ? "outline" : "destructive";
   return <Badge variant={variant} className="ml-2 font-normal">{note}</Badge>;
+}
+
+/** On duty first, then checked in but off duty, then never checked in today. */
+function rank(doctor: AvailableDoctor): number {
+  if (doctor.availableNow) return 0;
+  if (doctor.statusNote === "Not checked in") return 2;
+  return 1;
 }
 
 /** Doctor (off-duty doctors are listed but cannot take a visit) and reception notes. */
 export function VisitFields({ form }: { form: UseFormReturn<VisitFormValues> }) {
   const doctors = useAvailableDoctors();
-  const everyone = doctors.data ?? [];
+  // On duty first, then checked-in-but-off-duty, then never checked in today.
+  const everyone = [...(doctors.data ?? [])].sort((a, b) => rank(a) - rank(b));
   const available = everyone.filter((doctor) => doctor.onDuty);
   const doctorId = form.watch("doctorId");
   const takesHomeVisits = available.some((doctor) => doctor.id === doctorId && doctor.homeVisitEnabled);

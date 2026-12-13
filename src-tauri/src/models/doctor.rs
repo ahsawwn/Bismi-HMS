@@ -17,6 +17,12 @@ pub struct Doctor {
     /// The desk may book home visits with this doctor.
     #[serde(default)]
     pub home_visit_enabled: bool,
+    /// Set only while `on_duty` is false and the doctor chose a reason
+    /// (lunch, break, meeting...) rather than simply never checking in.
+    #[serde(default)]
+    pub off_duty_reason: Option<String>,
+    #[serde(default)]
+    pub off_duty_since: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -54,6 +60,7 @@ pub struct AvailableDoctor {
     pub home_visit_enabled: bool,
     /// On duty or checked in today, and not out on a home visit.
     pub available_now: bool,
-    /// "On duty" | "Off duty" | "On home visit" — shown as a visual badge
+    /// "On duty" | "Off duty" | "Off duty · {reason}" | "On home visit" |
+    /// "Not checked in" — shown as a visual badge.
     pub status_note: Option<String>,
 }

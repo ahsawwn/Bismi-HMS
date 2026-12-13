@@ -132,17 +132,20 @@ fn expired_sessions_are_paused_by_the_sweep_never_closed() {
 
 #[test]
 fn orphaned_shift_is_reported_resumed_and_closed_with_otp() {
+    // Pharmacy, not reception: reception's own shift close (including from
+    // recovery) is exempt from QR/OTP proof (Part A) — this test covers
+    // every other non-admin role.
     let path = test_db();
     let events = EventBus::new();
-    let recep = person(&path, "recep", RoleProfile::Reception, "reception");
-    let shift = open_for(&path, "recep").expect("open");
+    let recep = person(&path, "pharm", RoleProfile::Pharmacy, "pharmacy");
+    let shift = open_for(&path, "pharm").expect("open");
     // Integrity hole: open, not paused, no running session.
     db::open(&path)
         .expect("open")
         .execute("UPDATE shift_sessions SET ended_at = datetime('now'), ended_reason = 'crashed'", [])
         .expect("orphan");
     assert_eq!(state(&path, &recep), "orphaned");
-    let refused = open_for(&path, "recep").expect_err("blocked");
+    let refused = open_for(&path, "pharm").expect_err("blocked");
     assert_eq!(refused.data().expect("data")["state"], "orphaned");
 
     resume_orphaned_shift(&path, &events, shift.id, &recep).expect("resume");
@@ -162,7 +165,7 @@ fn orphaned_shift_is_reported_resumed_and_closed_with_otp() {
         .expect("close");
     assert!(closed.closed_at.is_some());
     assert!(context_for(&path, &recep).expect("context").is_none(), "a new shift can be opened");
-    open_for(&path, "recep").expect("new shift");
+    open_for(&path, "pharm").expect("new shift");
 
     let audit: i64 = db::open(&path)
         .expect("open")

@@ -60,13 +60,16 @@ fn close_inner(
     spent: &mut Option<crate::db::repositories::qr_attendance_repo::SpentToken>,
 ) -> Result<Shift, AppError> {
     let is_admin = actor.role == RoleProfile::Admin;
+    // Part A: reception closes its own shift by button, no QR/OTP proof —
+    // never extended to doctor/lab/nurse/cleaner.
     let qr_code = input.qr_code.as_deref().map(str::trim).filter(|code| !code.is_empty());
     let otp_code = input.otp_code.as_deref().map(str::trim).filter(|code| !code.is_empty());
+    let reception_button = actor.role == RoleProfile::Reception && qr_code.is_none() && otp_code.is_none();
     validate_money(input.actual_cash_paise, "actual cash")?;
 
     let mut connection = db::open(db_path)?;
     let settings = qr::settings_in(&connection)?;
-    if !is_admin && qr_code.is_none() && otp_code.is_none() {
+    if !is_admin && !reception_button && qr_code.is_none() && otp_code.is_none() {
         return Err(if settings.enabled { qr::required() } else { otp_service::required() });
     }
     let transaction = connection.transaction()?;
@@ -75,19 +78,20 @@ fn close_inner(
         return Err(domain("FORBIDDEN", "You can only close your own shift"));
     }
     assert_no_open_visits(&transaction, shift.id)?;
-    let (mark, otp_id) = match (is_admin, qr_code, otp_code) {
-        (true, _, _) => (Mark::default(), None),
-        (false, Some(code), _) => {
+    let (mark, otp_id) = match (is_admin, reception_button, qr_code, otp_code) {
+        (true, _, _, _) => (Mark::default(), None),
+        (false, true, _, _) => (Mark::with_method("manual"), None),
+        (false, false, Some(code), _) => {
             let token = qr::consume_in(&transaction, actor, code, AttendanceAction::ShiftClose, client_ip)?;
             let mark = Mark::qr(qr::method_of(code), token.id);
             *spent = Some(token);
             (mark, None)
         }
-        (false, None, Some(code)) => {
+        (false, false, None, Some(code)) => {
             qr::ensure_otp_allowed(&settings)?;
             (Mark::with_method("otp"), Some(otp_service::consume_in(&transaction, actor.id, code)?))
         }
-        (false, None, None) => unreachable!("checked above"),
+        (false, false, None, None) => unreachable!("checked above"),
     };
     let checkout = !is_admin;
     let shift = close_in(&transaction, &input, actor, client_ip, mark, otp_id, checkout)?;

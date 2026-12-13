@@ -37,7 +37,15 @@ fn send_sample_escpos_receipts() {
         },
     )
     .unwrap();
-    doctor_service::set_duty(&db_path, &admin, doctor.id, true).unwrap();
+    doctor_service::set_duty(
+        &db_path,
+        &crate::services::events::EventBus::new(),
+        &admin,
+        doctor.id,
+        true,
+        None,
+    )
+    .unwrap();
     let shift = shift_service::open(
         &db_path,
         OpenShift {

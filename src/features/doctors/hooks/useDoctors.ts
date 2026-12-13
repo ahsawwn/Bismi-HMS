@@ -70,7 +70,8 @@ export function useDeactivateDoctor() {
 export function useSetDoctorDuty() {
   const invalidate = useInvalidateDoctors();
   return useMutation({
-    mutationFn: ({ id, onDuty }: { id: number; onDuty: boolean }) => setDoctorDuty(id, onDuty),
+    mutationFn: ({ id, onDuty, reason }: { id: number; onDuty: boolean; reason?: string | null }) =>
+      setDoctorDuty(id, onDuty, reason),
     onSuccess: invalidate,
   });
 }

@@ -196,7 +196,15 @@ mod tests {
             },
         )
         .expect("doctor");
-        doctor_service::set_duty(db_path, &admin, doctor.id, on_duty).expect("duty");
+        doctor_service::set_duty(
+            db_path,
+            &crate::services::events::EventBus::new(),
+            &admin,
+            doctor.id,
+            on_duty,
+            None,
+        )
+        .expect("duty");
         doctor.id
     }
 
@@ -341,8 +349,15 @@ mod tests {
         input.new_patient = Some(serde_json::from_value(new_patient).expect("patient"));
         create(&db_path, &desk, input.clone()).expect_err("doctor off duty");
         assert!(patient_service::list(&db_path).expect("list").is_empty());
-        doctor_service::set_duty(&db_path, &actor(Role::Admin), input.doctor_id, true)
-            .expect("duty");
+        doctor_service::set_duty(
+            &db_path,
+            &crate::services::events::EventBus::new(),
+            &actor(Role::Admin),
+            input.doctor_id,
+            true,
+            None,
+        )
+        .expect("duty");
         let result = create(&db_path, &desk, input).expect("registered");
         assert_eq!(result.visit.patient_cnic.as_deref(), Some("35202-1234567-1"));
         std::fs::remove_file(db_path).ok();

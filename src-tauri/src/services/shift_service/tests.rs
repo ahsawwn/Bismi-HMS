@@ -103,9 +103,11 @@ fn late_minutes_come_from_the_roster_and_are_never_negative() {
 
 #[test]
 fn pause_resume_and_close_sum_session_minutes() {
+    // Pharmacy, not reception: reception's own shift close is exempt from
+    // QR/OTP proof (Part A) — this test covers every other non-admin role.
     let path = test_db();
-    let recep = user(&path, "recep", RoleProfile::Reception);
-    let shift = open_as(&path, "recep", "2026-12-02 09:00").expect("open");
+    let recep = user(&path, "pharm", RoleProfile::Pharmacy);
+    let shift = open_as(&path, "pharm", "2026-12-02 09:00").expect("open");
     let conn = db::open(&path).expect("open");
     assert!(gate::require_active_session(&conn, recep.id).is_ok());
 

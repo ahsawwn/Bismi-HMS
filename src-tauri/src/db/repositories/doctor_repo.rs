@@ -4,7 +4,7 @@ use crate::errors::AppError;
 use crate::models::doctor::{AvailableDoctor, CreateDoctor, Doctor, UpdateDoctor};
 
 const COLUMNS: &str =
-    "id, name, specialty, default_fee_paise, active, on_duty, created_at, pmdc_number, specialty_detail, home_visit_enabled";
+    "id, name, specialty, default_fee_paise, active, on_duty, created_at, pmdc_number, specialty_detail, home_visit_enabled, off_duty_reason, off_duty_since";
 
 fn map_row(row: &Row<'_>) -> rusqlite::Result<Doctor> {
     Ok(Doctor {
@@ -18,6 +18,8 @@ fn map_row(row: &Row<'_>) -> rusqlite::Result<Doctor> {
         pmdc_number: row.get(7)?,
         specialty_detail: row.get(8)?,
         home_visit_enabled: row.get::<_, i64>(9)? != 0,
+        off_duty_reason: row.get(10)?,
+        off_duty_since: row.get(11)?,
     })
 }
 
@@ -47,15 +49,28 @@ pub fn list_available_doctors(connection: &Connection) -> Result<Vec<AvailableDo
                 WHERE u.doctor_id = d.id AND a.check_out_at IS NULL
                   AND a.business_date = date('now', 'localtime')),
          EXISTS(SELECT 1 FROM visits v WHERE v.doctor_id = d.id AND v.visit_type = 'home_visit'
-                AND v.home_visit_started_at IS NOT NULL AND v.home_visit_ended_at IS NULL)
+                AND v.home_visit_started_at IS NOT NULL AND v.home_visit_ended_at IS NULL),
+         d.off_duty_reason
          FROM doctors d WHERE d.active = 1 ORDER BY d.name";
     let mut statement = connection.prepare(sql)?;
     let doctors = statement.query_map([], |row| {
         let on_duty = row.get::<_, i64>(4)? != 0;
         let checked_in = row.get::<_, i64>(6)? != 0;
         let on_home_visit = row.get::<_, i64>(7)? != 0;
+        let off_duty_reason: Option<String> = row.get(8)?;
         let available_now = (on_duty || checked_in) && !on_home_visit;
-        let status = if on_home_visit { "On home visit" } else if available_now { "On duty" } else { "Off duty" };
+        let status = if on_home_visit {
+            "On home visit".to_string()
+        } else if available_now {
+            "On duty".to_string()
+        } else if checked_in {
+            match &off_duty_reason {
+                Some(reason) => format!("Off duty · {reason}"),
+                None => "Off duty".to_string(),
+            }
+        } else {
+            "Not checked in".to_string()
+        };
         Ok(AvailableDoctor {
             id: row.get(0)?,
             name: row.get(1)?,
@@ -65,16 +80,42 @@ pub fn list_available_doctors(connection: &Connection) -> Result<Vec<AvailableDo
             on_duty,
             home_visit_enabled: row.get::<_, i64>(5)? != 0,
             available_now,
-            status_note: Some(status.into()),
+            status_note: Some(status),
         })
     })?;
     Ok(doctors.collect::<Result<Vec<_>, _>>()?)
 }
 
-pub fn set_duty(connection: &Connection, id: i64, on_duty: bool) -> Result<Doctor, AppError> {
+pub fn checked_in_today(connection: &Connection, doctor_id: i64) -> Result<bool, AppError> {
+    Ok(connection.query_row(
+        "SELECT EXISTS(SELECT 1 FROM users u JOIN attendance a ON a.user_id = u.id
+          WHERE u.doctor_id = ?1 AND a.check_out_at IS NULL
+            AND a.business_date = date('now', 'localtime'))",
+        params![doctor_id],
+        |row| row.get::<_, i64>(0),
+    )? != 0)
+}
+
+pub fn set_duty(
+    connection: &Connection,
+    id: i64,
+    on_duty: bool,
+    reason: Option<&str>,
+) -> Result<Doctor, AppError> {
+    if on_duty {
+        connection.execute(
+            "UPDATE doctors SET on_duty = 1, off_duty_reason = NULL, off_duty_since = NULL WHERE id = ?1",
+            params![id],
+        )?;
+    } else {
+        connection.execute(
+            "UPDATE doctors SET on_duty = 0, off_duty_reason = ?2, off_duty_since = datetime('now') WHERE id = ?1",
+            params![id, reason],
+        )?;
+    }
     connection.execute(
-        "UPDATE doctors SET on_duty = ?2 WHERE id = ?1",
-        params![id, i64::from(on_duty)],
+        "INSERT INTO duty_status_log (doctor_id, status, reason) VALUES (?1, ?2, ?3)",
+        params![id, if on_duty { "on_duty" } else { "off_duty" }, reason],
     )?;
     find_by_id(connection, id)?.ok_or_else(|| AppError::NotFound(format!("doctor {id}")))
 }

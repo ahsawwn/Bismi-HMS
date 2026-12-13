@@ -344,6 +344,7 @@ pub fn current_session(state: &AppState) -> Result<Option<SessionUser>, AppError
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::models::role::RoleProfile;
 
     #[test]
     fn command_matrix_is_explicit() {
@@ -380,6 +381,37 @@ mod tests {
         assert_eq!(capabilities_for("delete_document"), Some(&ADMIN_ONLY[..]));
         assert_eq!(capabilities_for("get_document_path"), None);
         assert_eq!(capabilities_for("create_lab_intake"), Some(&LAB_ROLES[..]));
+        assert_eq!(capabilities_for("record_lab_result"), Some(&LAB_ROLES[..]));
+        assert_eq!(capabilities_for("set_lab_order_status"), Some(&LAB_ROLES[..]));
+        assert_eq!(capabilities_for("refuse_lab_item"), Some(&LAB_ROLES[..]));
+        assert_eq!(
+            capabilities_for("approve_print_request"),
+            Some(&LAB_ROLES[..])
+        );
+        // Reception and doctors collect vials / print / view labs, but never
+        // enter or approve results (Part C): this is the real gate the
+        // dispatcher and every Tauri command check before calling the
+        // service, for the four commands the lab lockdown is about.
+        for command in [
+            "record_lab_result",
+            "set_lab_order_status",
+            "refuse_lab_item",
+            "approve_print_request",
+        ] {
+            let allowed = capabilities_for(command).expect("mapped");
+            let passes = |profile: RoleProfile| {
+                allowed.iter().any(|capability| Capability::allowed_for(profile, *capability))
+            };
+            assert!(passes(RoleProfile::Lab), "{command} should allow lab");
+            assert!(passes(RoleProfile::Admin), "{command} should allow admin");
+            assert!(!passes(RoleProfile::Reception), "{command} must refuse reception");
+            assert!(!passes(RoleProfile::Doctor), "{command} must refuse doctor");
+        }
+        // The exceptions the brief calls out stay open to reception.
+        assert_eq!(capabilities_for("create_walkin_lab_visit"), Some(&DESK_ROLES[..]));
+        assert_eq!(capabilities_for("record_vial_collection"), Some(&VIAL_ROLES[..]));
+        assert!(VIAL_ROLES.contains(&Capability::Desk));
+        assert_eq!(capabilities_for("request_print"), Some(&PRINT_REQUEST_ROLES[..]));
         assert_eq!(
             capabilities_for("get_lab_history_for_report"),
             Some(&LAB_READ_ROLES[..])

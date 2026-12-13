@@ -664,7 +664,15 @@ mod tests {
             },
         )
         .expect("doctor");
-        doctor_service::set_duty(path, &actor(Role::Admin, None), doctor.id, true).expect("duty");
+        doctor_service::set_duty(
+            path,
+            &crate::services::events::EventBus::new(),
+            &actor(Role::Admin, None),
+            doctor.id,
+            true,
+            None,
+        )
+        .expect("duty");
         let shift = shift_service::open(
             path,
             OpenShift {
@@ -796,8 +804,15 @@ mod tests {
             },
         )
         .expect("other doctor");
-        doctor_service::set_duty(&db_path, &actor(Role::Admin, None), other_doctor.id, true)
-            .expect("other duty");
+        doctor_service::set_duty(
+            &db_path,
+            &crate::services::events::EventBus::new(),
+            &actor(Role::Admin, None),
+            other_doctor.id,
+            true,
+            None,
+        )
+        .expect("other duty");
         let other_visit = visit_service::create(
             &db_path,
             crate::models::visit::CreateVisit {
@@ -827,8 +842,15 @@ mod tests {
     fn tokens_require_an_on_duty_doctor_and_the_open_shift() {
         let db_path = path();
         let (doctor_id, visit_id) = seed(&db_path);
-        doctor_service::set_duty(&db_path, &actor(Role::Admin, None), doctor_id, false)
-            .expect("off duty");
+        doctor_service::set_duty(
+            &db_path,
+            &crate::services::events::EventBus::new(),
+            &actor(Role::Admin, None),
+            doctor_id,
+            false,
+            None,
+        )
+        .expect("off duty");
         let error = issue(
             &db_path,
             &actor(Role::Reception, None),

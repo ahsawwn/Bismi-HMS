@@ -37,7 +37,9 @@ export function CloseShiftDialog({
   shift, onDone, recover = false,
 }: { shift: ShiftContext; onDone: () => void; recover?: boolean }) {
   const { user } = useAuth();
-  const needsProof = user?.role !== "admin";
+  // Reception closes by button — no QR/OTP proof (Part A); every other
+  // non-admin role still proves presence.
+  const needsProof = user?.role !== "admin" && user?.role !== "reception";
   const qr = useQrSettings();
   const qrOn = qr.data?.enabled !== false;
   const [chosen, setChosen] = useState<CloseProof>(null);

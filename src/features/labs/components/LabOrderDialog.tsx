@@ -73,38 +73,45 @@ export function LabOrderDialog({
             {order.status !== "cancelled" && canAccess(user?.role, VIAL_ROLES) && (
               <CollectSamplesDialog visitId={order.visitId} canReject={canRefuse} />
             )}
-            <form
-              onSubmit={statusForm.handleSubmit((values) =>
-                setStatus.mutate(
-                  { id: order.id, input: values },
-                  {
-                    onSuccess: () => toast.success("Order status updated"),
-                    onError: (error) => toast.error(error.message),
-                  }
-                )
-              )}
-              className="space-y-2"
-            >
-              <Label htmlFor="order-status">Status</Label>
-              <div className="flex gap-2">
-                <Select
-                  value={statusForm.watch("status")}
-                  onValueChange={(value) => statusForm.setValue("status", value as SetLabOrderStatusInput["status"])}
-                >
-                  <SelectTrigger id="order-status" className="flex-1">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {(["ordered", "in_progress", "completed", "cancelled"] as const).map((status) => (
-                      <SelectItem key={status} value={status}>
-                        {status.replace("_", " ")}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Button type="submit" loading={setStatus.isPending}>Update</Button>
+            {canRefuse ? (
+              <form
+                onSubmit={statusForm.handleSubmit((values) =>
+                  setStatus.mutate(
+                    { id: order.id, input: values },
+                    {
+                      onSuccess: () => toast.success("Order status updated"),
+                      onError: (error) => toast.error(error.message),
+                    }
+                  )
+                )}
+                className="space-y-2"
+              >
+                <Label htmlFor="order-status">Status</Label>
+                <div className="flex gap-2">
+                  <Select
+                    value={statusForm.watch("status")}
+                    onValueChange={(value) => statusForm.setValue("status", value as SetLabOrderStatusInput["status"])}
+                  >
+                    <SelectTrigger id="order-status" className="flex-1">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(["ordered", "in_progress", "completed", "cancelled"] as const).map((status) => (
+                        <SelectItem key={status} value={status}>
+                          {status.replace("_", " ")}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Button type="submit" loading={setStatus.isPending}>Update</Button>
+                </div>
+              </form>
+            ) : (
+              <div className="space-y-1">
+                <Label>Status</Label>
+                <p className="text-sm">{order.status.replace("_", " ")}</p>
               </div>
-            </form>
+            )}
 
             {order.notes && <p className="text-sm text-muted-foreground">{order.notes}</p>}
 
@@ -114,7 +121,7 @@ export function LabOrderDialog({
                   key={item.id}
                   item={item}
                   visitId={order.visitId}
-                  locked={order.status === "cancelled"}
+                  locked={order.status === "cancelled" || !canRefuse}
                   record={record}
                   canRefuse={canRefuse}
                   showPrice={canViewBilling}

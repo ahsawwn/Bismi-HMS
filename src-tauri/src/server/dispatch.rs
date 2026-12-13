@@ -200,9 +200,11 @@ pub fn call(
         "list_available_doctors" => ok(doctor_service::list_available_doctors(db)),
         "set_doctor_duty" => ok(doctor_service::set_duty(
             db,
+            &state.events,
             user,
             arg_i64(&args, "id")?,
             arg_bool(&args, "onDuty")?,
+            arg_string(&args, "reason").ok(),
         )),
 
         // Income and expenses.
