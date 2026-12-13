@@ -61,17 +61,17 @@ export function LabOrderCard({ order }: { order: LabOrder }) {
       {order.notes && <p className="text-sm text-muted-foreground">{order.notes}</p>}
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="text-muted-foreground">{order.items.length} test(s)</span>
-        {order.status === "ordered" && (
+        {canRefuse && order.status === "ordered" && (
           <Button size="sm" variant="outline" onClick={() => changeStatus("in_progress")}>
             <CircleDot /> Mark in progress
           </Button>
         )}
-        {(order.status === "ordered" || order.status === "in_progress") && (
+        {canRefuse && (order.status === "ordered" || order.status === "in_progress") && (
           <Button size="sm" variant="outline" onClick={() => changeStatus("completed")}>
             <CheckCircle2 /> Complete
           </Button>
         )}
-        {(order.status === "ordered" || order.status === "in_progress") && (
+        {canRefuse && (order.status === "ordered" || order.status === "in_progress") && (
           <Button size="sm" variant="ghost" onClick={() => changeStatus("cancelled")}>
             Cancel order
           </Button>
@@ -103,7 +103,7 @@ export function LabOrderCard({ order }: { order: LabOrder }) {
               item={item}
               visitId={order.visitId}
               record={record}
-              locked={order.status === "cancelled"}
+              locked={order.status === "cancelled" || !canRefuse}
               canRefuse={canRefuse}
             />
           ))}

@@ -170,7 +170,7 @@ fn open_shift(path: &Path) -> i64 {
         OpenShift {
             shift_type: "morning".into(),
             business_date: today(),
-            opened_by: Some("desk".into()),
+            opened_by: Some("pharm".into()),
             opening_cash_paise: 0,
         },
     )
@@ -190,9 +190,11 @@ fn close_input(shift_id: i64, otp_code: Option<&str>) -> CloseShift {
 
 #[test]
 fn non_admin_shift_close_needs_an_otp_and_checks_the_closer_out() {
+    // Pharmacy, not reception: reception's own shift close is exempt from
+    // QR/OTP proof (Part A) — this test covers every other non-admin role.
     let path = db_path("close");
     let admin = user(&path, "boss", RoleProfile::Admin);
-    let reception = user(&path, "desk", RoleProfile::Reception);
+    let reception = user(&path, "pharm", RoleProfile::Pharmacy);
     let shift_id = open_shift(&path);
     check_in(&path, &reception, lan()).expect("check in");
 

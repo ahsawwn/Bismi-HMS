@@ -14,6 +14,8 @@ export const doctorSchema = z.object({
   specialtyDetail: z.string().nullable().optional().default(null),
   /** Reception may book home visits with this doctor. */
   homeVisitEnabled: z.boolean().optional().default(false),
+  offDutyReason: z.string().nullable().optional().default(null),
+  offDutySince: z.string().nullable().optional().default(null),
 });
 
 export const availableDoctorSchema = z.object({

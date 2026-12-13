@@ -259,7 +259,15 @@ mod tests {
             },
         )
         .expect("doctor");
-        doctor_service::set_duty(path, &actor(Role::Admin, None), doctor.id, true).expect("duty");
+        doctor_service::set_duty(
+            path,
+            &crate::services::events::EventBus::new(),
+            &actor(Role::Admin, None),
+            doctor.id,
+            true,
+            None,
+        )
+        .expect("duty");
         let patient = patient_service::create_or_find(
             path,
             CreatePatient {

@@ -13,6 +13,7 @@ import 'queue_api.dart';
 import 'token_card.dart';
 import '../documents/recent_documents_card.dart';
 import '../earnings/earnings_card.dart';
+import 'duty_status.dart';
 
 class DoctorQueueScreen extends ConsumerWidget {
   const DoctorQueueScreen({super.key});
@@ -81,6 +82,8 @@ class _QueueTitle extends StatelessWidget {
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               CountPill(count),
+              const Spacer(),
+              const DutyStatusChip(),
             ],
           ),
           Text(group.doctorName, style: Theme.of(context).textTheme.bodySmall),

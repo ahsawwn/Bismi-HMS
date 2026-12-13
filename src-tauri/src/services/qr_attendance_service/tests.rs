@@ -176,7 +176,7 @@ fn open_desk_shift(path: &Path) -> i64 {
         OpenShift {
             shift_type: "morning".into(),
             business_date: attendance_service::today(),
-            opened_by: Some("desk".into()),
+            opened_by: Some("pharm".into()),
             opening_cash_paise: 0,
         },
     )
@@ -186,8 +186,10 @@ fn open_desk_shift(path: &Path) -> i64 {
 
 #[test]
 fn shift_close_with_the_station_code_or_a_phone_scan() {
+    // Pharmacy closes with the reception station's code: reception's own
+    // shift close is now exempt from QR/OTP proof (Part A).
     let path = db_path("close");
-    let desk = user(&path, "desk", RoleProfile::Reception);
+    let desk = user(&path, "pharm", RoleProfile::Pharmacy);
     let shift_id = open_desk_shift(&path);
     let code = |path: &Path| issue_qr_token(path, &desk, "pc1").expect("issue");
     scan(&path, None, &desk, by_code(&code(&path).manual_code, Some(AttendanceAction::CheckIn)), lan()).expect("in");

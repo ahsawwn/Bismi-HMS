@@ -44,8 +44,9 @@ pub fn list_on_duty_doctors(state: State<'_, AppState>) -> Result<Vec<Doctor>, A
 pub fn set_doctor_duty(
     id: i64,
     on_duty: bool,
+    reason: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<Doctor, AppError> {
     let actor = auth::require_any(&state, &auth::DUTY_ROLES)?;
-    doctor_service::set_duty(&state.db_path, &actor, id, on_duty)
+    doctor_service::set_duty(&state.db_path, &state.events, &actor, id, on_duty, reason)
 }

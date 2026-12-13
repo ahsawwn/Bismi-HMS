@@ -536,6 +536,30 @@ Migration 047 (v51).
   staff never see revenue). Flutter `features/earnings/`: card on the doctor queue and lab Pending (hidden without a
   share), `/{doctor|lab}/earnings` range screen.
 
+## Lab result-entry lockdown
+
+Lab result entry is lab+admin only; reception and doctors read the same lab queue but cannot act
+on it. The backend gate already existed (`capabilities_for` in `auth.rs` maps `record_lab_result`,
+`set_lab_order_status`, `refuse_lab_item` and `approve_print_request`/`reject_print_request` to
+`LAB_ROLES` = `[Capability::Lab]`, checked by every Tauri command and by `server/dispatch.rs`
+before the service runs — `auth.rs`'s `command_matrix_is_explicit` test now asserts reception and
+doctor fail that check for all four, and lab/admin pass). What was missing was the frontend's
+other half: `LabOrderCard`/`LabOrderDialog` (shared by the desk's `/labs` page, the patient's Labs
+tab and, until now, reception's and the doctor's own view of the same page) rendered the "Mark in
+progress/Complete/Cancel order" buttons, an editable status `<Select>`, and live result-value/notes
+fields for whoever had the dialog open, with no role check — a reception or doctor user saw working
+controls that would 403 on submit. Both now gate on `canRefuse` (`canAccess(user?.role, LAB_ROLES)`)
+and show plain text instead. `role_default_permissions` already matches the requested matrix exactly
+(verified against a fresh migrated DB): reception and doctor hold `view_lab_orders` only, lab holds
+`enter_lab_results`/`approve_print_lab`; the permission catalogue has no `manage_lab_tests` grant
+for lab by default (`create_lab_test`/`update_lab_test`/etc. are gated by role alone, since the
+additive-permissions layer isn't wired to them — see the Permissions layer invariant), and no
+`collect_vials`/`print_lab_reports`/`request_lab_print` permission rows exist at all: vial
+collection and print requests are gated by `VIAL_ROLES`/`PRINT_REQUEST_ROLES` capabilities, not by
+a named permission. `mark_dispatch_received` stays `VIAL_ROLES` (lab **and** desk) on purpose —
+desk/reception physically receives external-lab packages back, per Sample tubes + external lab —
+so it was not narrowed to lab-only.
+
 ## Referral tests (IDC)
 
 Referral tests: visibility='lab_only' hidden from reception/doctor. Shared to external lab via WhatsApp URL, not API.
@@ -721,9 +745,47 @@ list itself (salaries) stays admin-only. `list_expenses` takes optional filters
 
 ## Doctor availability on the visit form
 
+Reception uses button-based shift open/close (no QR). Doctor duty status is separate from
+attendance check-in. Lab result entry is lab+admin only.
+
 `list_available_doctors` (desk): every active doctor with `onDuty`, `availableNow` and a status note
-("On duty", "Off duty", "On home visit"). The reception visit form lists them all; off-duty doctors are
-shown but not selectable (the server refuses them with `DOCTOR_NOT_ON_DUTY`).
+("On duty", "Off duty", "Off duty · {reason}", "On home visit", "Not checked in"). The reception visit
+form lists them all, on-duty first; off-duty doctors are shown but not selectable (the server refuses
+them with `DOCTOR_NOT_ON_DUTY`) — reception books a patient to a doctor who will actually be seeing
+them, not one who stepped out, so this stays even though the doctor "may be back soon".
+
+- **Reception's own shift (migration 062 area, `attendance_service.rs`, `shift_service/close.rs`).**
+  Reception works a fixed desk, so its own check-in/out and shift close never need the attendance
+  QR or an OTP — a plain button, `method = 'manual'` in `attendance_events`. `attendance_service::
+  check_in` exempts `Reception` the same way it already exempted `Admin`/the station's own loopback
+  IP; `check_out` has a new `check_out_manual` path for it. `shift_service::close::close_inner` adds
+  a `reception_button` branch beside the existing admin bypass — same `checkout = !is_admin`, so
+  reception's attendance still gets checked out. **Never extended to doctor, lab, nurse or
+  cleaner** — they keep scanning the attendance station's QR exactly as before; the station itself
+  (`AttendanceQrCard`, `/attendance-qr`) stays on the reception dashboard because reception is the
+  one issuing codes for everyone else, not scanning its own. Desktop UI: `DutyStatusButton` renders
+  a `ManualDutyButton` for reception regardless of the global QR setting; `CloseShiftDialog` treats
+  reception like admin (`needsProof = role !== "admin" && role !== "reception"`). A few shift tests
+  that used reception as a stand-in "ordinary non-admin role" were moved to a pharmacy actor instead,
+  since they are about the general QR/OTP requirement, not reception specifically.
+- **Doctor duty toggle (migration 062, `doctor_service::set_duty`, `duty_status_log`).** `doctors.
+  on_duty` already existed (set by `set_duty`, read by `list_available_doctors`/`list_on_duty_doctors`);
+  062 adds `off_duty_reason`/`off_duty_since` plus an append-only `duty_status_log` (one row per
+  change, by `doctor_id`, not `user_id` — doctors are the entity with the duty flag). Going off duty
+  takes an optional reason (`DoctorDutyToggle`'s dropdown: Lunch/Break/Meeting/Home visit/Other) and
+  tells every active reception/admin login (`doctor_off_duty`, best-effort — a notification failure
+  never blocks the duty change). **Going on duty needs today's attendance check-in, but only when
+  the actor is the doctor themself** (`actor.role == Role::Doctor`) — an admin override stays
+  unconditional, both because it is a management action and because changing it for admin too would
+  have broken every existing test that uses an admin fixture to flip a doctor's duty flag for
+  unrelated setup. A doctor going on a home visit already shows as unavailable without touching
+  `on_duty` at all: `list_available_doctors` computes `on_home_visit` from the visit itself
+  (`visit_type = 'home_visit'`, started and not ended) and that wins over `on_duty` in both
+  `available_now` and the status text — so the "auto off duty during a home visit" and "back on duty?
+  prompt on completion" the brief asked for were not built as a second mechanism on top of this one.
+  Flutter: `features/queue/duty_status.dart` (`DutyStatusChip` on the doctor queue header, a plain
+  non-`@freezed` model to avoid a `build_runner` codegen step) reads `/list_doctors` and calls
+  `/set_doctor_duty` with the same reason picker as desktop, as a bottom sheet.
 
 ## Not built (decided against half-versions)
 
@@ -1411,6 +1473,20 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 46. **If minimize_to_tray is ON, window close does NOT quit the app — server keeps running. This is
     intentional for hospital use.** Only tray → Quit Bismi exits. Keep the tray icon and the
     `CloseRequested` handler together: hiding without a tray leaves no way back.
+
+47. **Lab result entry MUST check role at service layer, not just hide UI.** Here that check already
+    lives one layer up, at the command/dispatcher boundary (`capabilities_for` in `auth.rs`, run
+    before `lab_service` is ever called) rather than inside `lab_service` itself — that is this
+    codebase's normal place for a role gate (see pitfall 4), not a gap. Hiding the matching button
+    in `LabOrderCard`/`LabOrderDialog` is the other, necessary half: without it a reception or
+    doctor user sees live "Enter Result"/"Mark in progress" controls that 403 on submit.
+
+48. **Reception never gets `enter_lab_results` permission, even as an override.** The seeded
+    `role_default_permissions` for reception is `view_lab_orders` only; a one-off grant through
+    Settings → Permissions would be a user override on top of that, and would actually matter here
+    only if `enter_lab_results` were wired to `record_lab_result`'s command check (it is not — that
+    command is gated by role/capability alone). If a live install turns out to have granted it
+    anyway, list the affected users in Settings → Permissions → Audit before revoking anything.
 
 ## Known limitations
 
