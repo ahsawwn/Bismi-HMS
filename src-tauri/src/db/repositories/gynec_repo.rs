@@ -274,9 +274,16 @@ pub fn surgery_patient(conn: &Connection, surgery_id: i64) -> Result<Option<Opti
 // ===== Drugs =====
 
 pub fn active_drugs(conn: &Connection) -> Result<Vec<CommonDrug>, AppError> {
+    // is_generic_entry = 1 rows (bulk-imported generic-only catalogue entries,
+    // migration 060) carry no pregnancy category of their own and must stay
+    // out of this matcher: a generic-only row's `name` equals the generic
+    // text, which would satisfy the brand-prefix rule and outrank a real
+    // branded drug's weaker generic-contains match, replacing a real
+    // category with "unknown". Generic matching already works through each
+    // branded row's own generic_name column.
     let mut statement = conn.prepare(
         "SELECT name, generic_name, pregnancy_category, late_pregnancy_category, pregnancy_note
-           FROM common_drugs WHERE active = 1",
+           FROM common_drugs WHERE active = 1 AND COALESCE(is_generic_entry, 0) = 0",
     )?;
     let rows = statement.query_map([], |row| {
         Ok(CommonDrug {

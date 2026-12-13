@@ -30,11 +30,15 @@ use crate::errors::AppError;
 // as version 48, 045_visit_patient_relation.sql as version 49, 046_walkin_lab.sql
 // as version 50, 047_earnings_referrals.sql as version 51, 048_opd_vitals.sql as
 // version 52 (rebuilds patient_vitals so OPD rows carry visit_id instead).
+// 049_home_visit.sql through 058_prescription_drug_fields.sql run as versions
+// 53-62, and 059_bulk_pakistani_names.sql / 060_bulk_common_drugs.sql (bulk
+// import of real-dataset names and drug generics, see scripts/import-bulk-data.mjs)
+// run as versions 63-64.
 // The duplicate 005 label is intentional
 // and documented here. Versions 17 and 18 rebuild parent tables, so the runner
 // briefly sets foreign_keys=OFF outside its transaction and verifies the schema
 // afterwards.
-const MIGRATIONS: [&str; 62] = [
+const MIGRATIONS: [&str; 64] = [
     include_str!("migrations/001_init.sql"),
     include_str!("migrations/002_visits_shifts.sql"),
     include_str!("migrations/003_users.sql"),
@@ -97,6 +101,8 @@ const MIGRATIONS: [&str; 62] = [
     include_str!("migrations/056_common_drugs_extended.sql"),
     include_str!("migrations/057_pakistani_names.sql"),
     include_str!("migrations/058_prescription_drug_fields.sql"),
+    include_str!("migrations/059_bulk_pakistani_names.sql"),
+    include_str!("migrations/060_bulk_common_drugs.sql"),
 ];
 const CURRENT_VERSION: u32 = MIGRATIONS.len() as u32;
 

@@ -664,6 +664,21 @@ Migrations 055–058. Code `services/catalog_service/` (`suggestions.rs`, `drugs
   suggests from the patient's earlier prescriptions.
 - **Names**: `search_name_suggestions` completes the last word from `pakistani_names` (desktop
   registration, new patients only).
+- **Bulk import** (migrations 059/060): `scripts/import-bulk-data.mjs` fetches two real datasets —
+  HuggingFace `muhammadUsman31254/urdu-english-name-variants` (names) and
+  `opendoc-pakistan/pakistan_drug_registry` (essential-medicine generics + branded products) — and
+  regenerates `059_bulk_pakistani_names.sql` / `060_bulk_common_drugs.sql`. The npm package
+  `pakdatakit` has no name data (it's a CNIC/phone/IBAN validation utility) and was dropped as a
+  source. The two drug files share no join key: `is_generic_entry` rows (generics) and brand rows
+  are independent, and a brand's `generic_name` is set only on an unambiguous word-overlap match,
+  tagged `source = 'fuzzy-match-unverified'` for a human to review — never guessed further, because
+  this table feeds the pregnancy drug-safety advisory. `gynec_repo::active_drugs` (the advisory
+  matcher) excludes `is_generic_entry = 1` rows on purpose: a generic-only row's `name` would
+  otherwise satisfy the brand-prefix rule and outrank a real branded match. Bulk-imported names get
+  `frequency = 0` so the curated 057 seed names keep autocomplete priority. Real yields from these
+  two datasets are far below the dataset-size numbers a first pass assumed (1,119 base names before
+  variant expansion, 398 generics, 321 branded products) — don't re-run expecting it to reach a
+  fixed target; it's a straight re-fetch, idempotent against the seed and against itself.
 
 ## Expense attribution
 
