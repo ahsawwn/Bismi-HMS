@@ -148,10 +148,11 @@ fn dropping_the_ledger_restores_the_legacy_totals() {
     let connection = db::open(&path).expect("open");
     connection
         .execute_batch(
-            // Versions 66 (doctor duty log), 62 (prescription drug fields), 61 (names), 60 (drug prefill), 59 (consult suggestions), 58 (expense attribution), 57 (lab interpretations), 56 (external cost), 55 (vial collection, dispatch), 54 (vial types), 53 (home visit), 52 (OPD vitals), 51 (earnings, referrals), 50 (walk-in lab), 49 (visit relation), 46 (permissions), 45 (QR attendance), 44 (saved documents), 43 (chat), 42 (staff tasks, cleaner role), 41 (gynec), 40 (OT), 39 (blood bank), 38 (nursing), 37 (print documents), 36 (shift sessions), 35 (night
+            // Versions 67 (nurse duty), 66 (doctor duty log), 62 (prescription drug fields), 61 (names), 60 (drug prefill), 59 (consult suggestions), 58 (expense attribution), 57 (lab interpretations), 56 (external cost), 55 (vial collection, dispatch), 54 (vial types), 53 (home visit), 52 (OPD vitals), 51 (earnings, referrals), 50 (walk-in lab), 49 (visit relation), 46 (permissions), 45 (QR attendance), 44 (saved documents), 43 (chat), 42 (staff tasks, cleaner role), 41 (gynec), 40 (OT), 39 (blood bank), 38 (nursing), 37 (print documents), 36 (shift sessions), 35 (night
             // pharmacy), 34 (emergency trolley) and 32 (patient registration) sit on top and
             // go first. staff.assigned_ward_id is a foreign key, so staff is rebuilt.
-            "PRAGMA foreign_keys = OFF; ALTER TABLE doctors DROP COLUMN off_duty_since; ALTER TABLE doctors DROP COLUMN off_duty_reason; DROP TABLE duty_status_log; \
+            "PRAGMA foreign_keys = OFF; DROP TABLE nurse_duty_log; ALTER TABLE users DROP COLUMN nurse_duty_status; \
+             ALTER TABLE doctors DROP COLUMN off_duty_since; ALTER TABLE doctors DROP COLUMN off_duty_reason; DROP TABLE duty_status_log; \
              ALTER TABLE prescription_items DROP COLUMN is_preferred; ALTER TABLE prescription_items DROP COLUMN pregnancy_safe; ALTER TABLE prescription_items DROP COLUMN strength; ALTER TABLE prescription_items DROP COLUMN form; ALTER TABLE prescription_items DROP COLUMN generic_name; ALTER TABLE prescription_items DROP COLUMN brand_name; ALTER TABLE prescription_items DROP COLUMN drug_id; \
              DROP TRIGGER pakistani_names_ai; DROP TRIGGER pakistani_names_ad; DROP TRIGGER pakistani_names_au; DROP TABLE pakistani_names_fts; \
              DROP TABLE search_history; \

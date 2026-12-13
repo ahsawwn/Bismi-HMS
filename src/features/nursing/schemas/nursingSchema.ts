@@ -34,6 +34,14 @@ export const admissionNoteSchema = z.object({
 });
 export type AdmissionNote = z.infer<typeof admissionNoteSchema>;
 
+/** An active nurse, for reception's home-visit nurse picker. No money. */
+export const nurseOptionSchema = z.object({
+  userId: idSchema,
+  staffId: idSchema.nullable(),
+  name: z.string(),
+});
+export type NurseOption = z.infer<typeof nurseOptionSchema>;
+
 /** SQLite `datetime('now')` text is UTC without a zone marker. */
 export function parseUtc(value: string): Date {
   return new Date(`${value.replace(" ", "T")}Z`);

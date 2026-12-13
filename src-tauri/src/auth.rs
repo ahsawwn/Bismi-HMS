@@ -252,6 +252,11 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         "list_nurse_wards" | "list_ward_beds" | "list_ward_admissions" | "record_vitals"
         | "list_active_iv_orders" | "get_admission_orders" | "update_iv_status" => &NURSING_ROLES,
         "get_admission_detail" | "list_vitals" | "list_admission_notes" => &NURSING_READ_ROLES,
+        // Nurse duty pause/resume and home-visit start/complete: the nurse's
+        // own screen. Reception's on-duty picker is a desk read.
+        "get_nurse_duty_status" | "set_nurse_duty_status" | "start_home_visit_nurse"
+        | "complete_home_visit_nurse" | "list_my_home_visits" => &NURSING_ROLES,
+        "list_on_duty_nurses" => &DESK_ROLES,
         // OPD vitals: nurses (and admin) record; clinical readers see this visit's.
         "record_opd_vitals" | "get_today_opd_vitals_queue" => &NURSING_ROLES,
         "get_visit_vitals" => &NURSING_READ_ROLES,

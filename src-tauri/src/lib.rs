@@ -88,9 +88,10 @@ use crate::commands::ot::{
     get_ot_settings, list_ot_rooms, list_ot_nurses, create_ot_room, update_ot_room, list_surgeries, get_surgery, get_ot_dashboard, ot_room_schedule, list_surgery_blood_requests, list_admission_surgeries, schedule_surgery, update_surgery, reschedule_surgery, postpone_surgery, cancel_surgery, set_surgery_charges, add_surgery_consumable, price_surgery_consumable, remove_surgery_consumable, update_surgical_checklist, start_surgery, save_operative_notes, complete_surgery, sign_surgery, reopen_surgery, add_post_op_round, upload_consent_scan, get_consent_scan, generate_operative_notes, generate_surgical_checklist, generate_ot_booking_slip, print_ot_booking_slip,
 };
 use crate::commands::nursing::{
-    add_admission_note, get_admission_detail, get_admission_orders, list_active_iv_orders,
-    list_admission_notes, list_nurse_wards, list_vitals, list_ward_admissions, list_ward_beds,
-    record_vitals, update_iv_status,
+    add_admission_note, complete_home_visit_nurse, get_admission_detail, get_admission_orders,
+    get_nurse_duty_status, list_active_iv_orders, list_admission_notes, list_my_home_visits,
+    list_nurse_wards, list_on_duty_nurses, list_vitals, list_ward_admissions, list_ward_beds,
+    record_vitals, set_nurse_duty_status, start_home_visit_nurse, update_iv_status,
 };
 use crate::commands::opd_vitals::{get_today_opd_vitals_queue, get_visit_vitals, record_opd_vitals};
 use crate::commands::chat::{
@@ -617,6 +618,12 @@ pub fn run() {
             remove_chat_member,
             list_admission_notes,
             add_admission_note,
+            get_nurse_duty_status,
+            set_nurse_duty_status,
+            list_on_duty_nurses,
+            start_home_visit_nurse,
+            complete_home_visit_nurse,
+            list_my_home_visits,
             get_gynec_context,
             create_pregnancy,
             update_pregnancy,

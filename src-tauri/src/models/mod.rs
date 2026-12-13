@@ -15,6 +15,7 @@ pub mod iv;
 pub mod lab;
 pub mod lab_intake;
 pub mod nursing;
+pub mod nurse_duty;
 pub mod opd_vitals;
 pub mod ot;
 pub mod notification;

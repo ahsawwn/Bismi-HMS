@@ -2,6 +2,7 @@ import { Controller, type UseFormReturn } from "react-hook-form";
 
 import { useAvailableDoctors } from "@/features/doctors/hooks/useDoctors";
 import type { AvailableDoctor } from "@/features/doctors/schemas/doctorSchema";
+import { useOnDutyNurses } from "@/features/nursing/hooks/useNursing";
 import { Badge } from "@/shared/components/ui/badge";
 import { Field } from "@/features/patients/components/registration/Field";
 import { ToggleRow } from "@/features/earnings/components/CompensationSection";
@@ -35,6 +36,8 @@ export function VisitFields({ form }: { form: UseFormReturn<VisitFormValues> }) 
   const available = everyone.filter((doctor) => doctor.onDuty);
   const doctorId = form.watch("doctorId");
   const takesHomeVisits = available.some((doctor) => doctor.id === doctorId && doctor.homeVisitEnabled);
+  const homeVisit = form.watch("homeVisit");
+  const nurses = useOnDutyNurses();
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <Field
@@ -89,11 +92,45 @@ export function VisitFields({ form }: { form: UseFormReturn<VisitFormValues> }) 
             control={form.control}
             name="homeVisit"
             render={({ field }) => (
-              <ToggleRow id="reception-home-visit" checked={field.value} onChange={field.onChange} label="Home visit"
+              <ToggleRow id="reception-home-visit" checked={field.value} onChange={(checked) => {
+                field.onChange(checked);
+                if (!checked) form.setValue("homeVisitNurseStaffId", null);
+              }} label="Home visit"
                 hint="The doctor visits the patient at home; the fee counts as home-visit earnings." />
             )}
           />
         </div>
+      )}
+      {takesHomeVisits && homeVisit && (
+        <Field label="Nurse (optional)" htmlFor="reception-home-visit-nurse">
+          <Controller
+            control={form.control}
+            name="homeVisitNurseStaffId"
+            render={({ field }) => (
+              <Select
+                value={field.value ? String(field.value) : "none"}
+                onValueChange={(value) => field.onChange(value === "none" ? null : Number(value))}
+              >
+                <SelectTrigger id="reception-home-visit-nurse" className="w-full">
+                  <SelectValue placeholder="No nurse" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No nurse — doctor goes alone</SelectItem>
+                  {(nurses.data ?? []).map((nurse) => (
+                    <SelectItem key={nurse.userId} value={String(nurse.staffId)}>
+                      {nurse.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
+          {!nurses.isPending && (nurses.data ?? []).length === 0 && (
+            <p className="text-xs text-muted-foreground">
+              No nurses on duty right now — the home visit will go ahead without one.
+            </p>
+          )}
+        </Field>
       )}
     </div>
   );
