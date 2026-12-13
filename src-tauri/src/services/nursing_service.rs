@@ -16,7 +16,10 @@ mod orders;
 mod scope;
 mod vitals;
 
-pub use orders::{admission_orders, list_active_iv_orders, update_iv_status};
+pub use orders::{
+    add_iv_note, admission_orders, iv_vitals, list_active_iv_orders, list_iv_notes,
+    list_ward_iv_orders, pause_iv, resume_iv, update_iv_status,
+};
 pub use vitals::clean as clean_vitals;
 pub use scope::{ensure_admission, stay_ids, ward_scope, WardScope};
 

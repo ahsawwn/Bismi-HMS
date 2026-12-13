@@ -46,6 +46,30 @@ class WardApi {
     {'ivOrderId': ivOrderId, 'status': status},
   );
 
+  /// Active (ordered/running) IV orders across the whole ward, never money.
+  Future<List<Json>> wardIvOrders(int wardId) =>
+      _list('/list_ward_iv_orders', {'wardId': wardId});
+
+  Future<Json> pauseIv(int ivOrderId, String? reason) => _client.post<Json>(
+    '/pause_iv_order',
+    {'ivOrderId': ivOrderId, 'reason': reason},
+  );
+
+  Future<Json> resumeIv(int ivOrderId) =>
+      _client.post<Json>('/resume_iv_order', {'ivOrderId': ivOrderId});
+
+  Future<List<Json>> ivNotes(int ivOrderId) =>
+      _list('/list_iv_notes', {'ivOrderId': ivOrderId});
+
+  Future<Json> addIvNote(int ivOrderId, String note) => _client.post<Json>(
+    '/add_iv_note',
+    {'ivOrderId': ivOrderId, 'note': note},
+  );
+
+  /// Vitals recorded on this admission while this IV was running.
+  Future<List<Json>> ivVitals(int ivOrderId) =>
+      _list('/get_iv_vitals', {'ivOrderId': ivOrderId});
+
   /// Oldest first; append-only.
   Future<List<Json>> notes(int admissionId) =>
       _list('/list_admission_notes', {'admissionId': admissionId});
@@ -145,6 +169,37 @@ void refreshAdmission(WidgetRef ref, int admissionId) {
     ..invalidate(wardBedsProvider)
     ..invalidate(wardAdmissionsProvider);
 }
+
+final wardIvOrdersProvider = FutureProvider.autoDispose.family<List<Json>, int>((
+  ref,
+  wardId,
+) {
+  pollWhileVisible(ref, _wardPoll);
+  return ref.watch(wardApiProvider).wardIvOrders(wardId);
+});
+
+final ivNotesProvider = FutureProvider.autoDispose.family<List<Json>, int>(
+  (ref, ivOrderId) => ref.watch(wardApiProvider).ivNotes(ivOrderId),
+);
+
+final ivVitalsProvider = FutureProvider.autoDispose.family<List<Json>, int>(
+  (ref, ivOrderId) => ref.watch(wardApiProvider).ivVitals(ivOrderId),
+);
+
+/// After a write on one IV order: its own lists and the ward-wide list.
+void refreshIv(WidgetRef ref, int ivOrderId, int? admissionId) {
+  ref.invalidate(wardIvOrdersProvider);
+  ref.invalidate(ivNotesProvider(ivOrderId));
+  ref.invalidate(ivVitalsProvider(ivOrderId));
+  if (admissionId != null) refreshAdmission(ref, admissionId);
+}
+
+/// Active IVs in the current ward: the count badge on the nurse's Beds tab.
+final wardIvCountProvider = Provider.autoDispose<int>((ref) {
+  final wardId = ref.watch(currentWardIdProvider);
+  if (wardId == null) return 0;
+  return (ref.watch(wardIvOrdersProvider(wardId)).value ?? const <Json>[]).length;
+});
 
 /// Patients in the current ward whose vitals are overdue (over 4 h or never):
 /// the badge on the nurse's Patients tab.

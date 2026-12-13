@@ -179,7 +179,8 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
 
         "create_lab_order" | "list_prescriptions" | "list_patient_prescriptions"
         | "get_prescription" | "create_prescription" | "update_prescription"
-        | "delete_prescription" | "create_iv_recording" => &PRESCRIBER_ROLES,
+        | "delete_prescription" | "create_iv_recording" | "list_iv_fluids" | "list_iv_additives"
+        | "list_doctor_active_iv_orders" => &PRESCRIBER_ROLES,
 
         "delete_lab_test" | "seed_common_lab_tests" => &ADMIN_ONLY,
         "create_lab_test" | "update_lab_test" | "create_lab_profile" | "update_lab_profile"
@@ -250,8 +251,10 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         "call_staff" | "call_role" | "list_call_targets" => &CALL_ROLES,
         // Ward nursing (phone-only nurse role).
         "list_nurse_wards" | "list_ward_beds" | "list_ward_admissions" | "record_vitals"
-        | "list_active_iv_orders" | "get_admission_orders" | "update_iv_status" => &NURSING_ROLES,
-        "get_admission_detail" | "list_vitals" | "list_admission_notes" => &NURSING_READ_ROLES,
+        | "list_active_iv_orders" | "get_admission_orders" | "update_iv_status"
+        | "list_ward_iv_orders" | "pause_iv_order" | "resume_iv_order" => &NURSING_ROLES,
+        "get_admission_detail" | "list_vitals" | "list_admission_notes" | "list_iv_notes"
+        | "get_iv_vitals" => &NURSING_READ_ROLES,
         // Nurse duty pause/resume and home-visit start/complete: the nurse's
         // own screen. Reception's on-duty picker is a desk read.
         "get_nurse_duty_status" | "set_nurse_duty_status" | "start_home_visit_nurse"
@@ -260,7 +263,7 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         // OPD vitals: nurses (and admin) record; clinical readers see this visit's.
         "record_opd_vitals" | "get_today_opd_vitals_queue" => &NURSING_ROLES,
         "get_visit_vitals" => &NURSING_READ_ROLES,
-        "add_admission_note" => &NURSING_NOTE_ROLES,
+        "add_admission_note" | "add_iv_note" => &NURSING_NOTE_ROLES,
         // Blood bank (compatibility, verification and expiry enforced in bloodbank_service).
         "get_bloodbank_dashboard" | "list_blood_units" | "list_blood_requests"
         | "list_request_cross_matches" | "list_transfusions" | "blood_inventory_summary"

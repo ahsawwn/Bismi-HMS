@@ -141,6 +141,41 @@ fn iv_status_only_moves_forward() {
 }
 
 #[test]
+fn iv_pause_resume_notes_and_ward_listing() {
+    let path = setup();
+    let sana = nurse(Some(1));
+    // Pausing an order still ordered (not yet running) is refused.
+    assert_eq!(code(pause_iv(&path, &sana, 1, None).unwrap_err()), "IV_STATUS_INVALID");
+    update_iv_status(&path, &sana, 1, "running").expect("running");
+
+    let ward_orders = list_ward_iv_orders(&path, &sana, 1).expect("ward list");
+    assert_eq!(ward_orders.len(), 1);
+    assert_eq!(ward_orders[0].bed_label, "G-1");
+    assert_eq!(ward_orders[0].order.status, "running");
+
+    let paused = pause_iv(&path, &sana, 1, Some("Line blocked".into())).expect("pause");
+    assert!(paused.paused_at.is_some());
+    assert_eq!(paused.pause_reason.as_deref(), Some("Line blocked"));
+    assert_eq!(paused.status, "running", "pause never changes status");
+    assert_eq!(code(pause_iv(&path, &sana, 1, None).unwrap_err()), "IV_STATUS_INVALID");
+
+    let resumed = resume_iv(&path, &sana, 1).expect("resume");
+    assert!(resumed.paused_at.is_none());
+    assert_eq!(code(resume_iv(&path, &sana, 1).unwrap_err()), "IV_STATUS_INVALID");
+
+    let note = add_iv_note(&path, &sana, 1, "  Flow restarted  ").expect("note");
+    assert_eq!(note.note, "Flow restarted");
+    assert_eq!(list_iv_notes(&path, &sana, 1).expect("notes").len(), 1);
+    let connection = db::open(&path).expect("open");
+    assert!(connection.execute("UPDATE iv_notes SET note = 'x'", []).is_err());
+    assert!(connection.execute("DELETE FROM iv_notes", []).is_err());
+
+    update_iv_status(&path, &sana, 1, "completed").expect("complete");
+    assert_eq!(list_ward_iv_orders(&path, &sana, 1).expect("ward list").len(), 0, "completed drops off the ward list");
+    std::fs::remove_file(path).ok();
+}
+
+#[test]
 fn nurse_accounts_need_a_ward() {
     use crate::models::user::CreateUser;
     use crate::services::user_service;

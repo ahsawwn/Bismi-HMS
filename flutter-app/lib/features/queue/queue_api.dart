@@ -51,11 +51,27 @@ class QueueApi {
 
   Future<void> markDone(int tokenId) =>
       _client.post<Object?>('/mark_token_done', {'id': tokenId});
+
+  /// Active IVs across every patient this doctor is seeing. Read-only, no
+  /// money — mirrors the ward's IV order shape (`WardIvOrder`).
+  Future<List<Map<String, dynamic>>> activeIvOrders() async =>
+      (await _client.get<List<dynamic>>(
+        '/list_doctor_active_iv_orders',
+      )).cast<Map<String, dynamic>>();
 }
 
 final queueApiProvider = Provider<QueueApi>(
   (ref) => QueueApi(ref.watch(apiClientProvider)),
 );
+
+/// The doctor's "IVs running in your patients" card; polled like the queue.
+final doctorActiveIvOrdersProvider =
+    FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
+      final api = ref.watch(queueApiProvider);
+      final timer = Timer(queuePollInterval, ref.invalidateSelf);
+      ref.onDispose(timer.cancel);
+      return api.activeIvOrders();
+    });
 
 /// Null when the login has no doctor profile, or that doctor is inactive.
 final doctorQueueProvider = FutureProvider.autoDispose<QueueGroup?>((ref) {

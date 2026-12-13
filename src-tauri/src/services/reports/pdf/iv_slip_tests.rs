@@ -25,6 +25,14 @@ fn order(name: &str, dosage: Option<&str>, frequency: Option<&str>) -> IvRecordi
         status: "ordered".into(),
         status_updated_at: None,
         status_updated_by: None,
+        fluid_id: None,
+        volume_ml: None,
+        rate_ml_hr: None,
+        started_at: None,
+        paused_at: None,
+        pause_reason: None,
+        completed_at: None,
+        additives: Vec::new(),
     }
 }
 
@@ -108,6 +116,10 @@ fn one_slip_lists_every_iv_order_with_a_stable_code_and_no_prices() {
             dosage: Some("500 ml".into()),
             frequency: Some(frequency.into()),
             reason: None,
+            fluid_id: None,
+            volume_ml: None,
+            rate_ml_hr: None,
+            additives: Vec::new(),
         };
         iv_service::create(&path, &actor, input).expect("iv order");
     }

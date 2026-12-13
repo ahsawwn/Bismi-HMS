@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/chat/chat_api.dart';
 import '../features/chat/chat_list_screen.dart';
 import '../features/chat/chat_thread_screen.dart';
+import '../features/consult/consult_draft.dart';
 import '../features/consult/consult_screen.dart';
 import '../features/lab_catalog/lab_tests_screen.dart';
 import '../features/earnings/earnings_screen.dart';
@@ -34,8 +35,11 @@ import '../features/tasks/tasks_screen.dart';
 import '../features/today/today_screen.dart';
 import '../features/ward/admission_screen.dart';
 import '../features/ward/beds_screen.dart';
+import '../features/ward/iv_order_detail_screen.dart';
+import '../features/ward/iv_orders_screen.dart';
 import '../features/ward/ward_api.dart';
 import '../features/ward/ward_patients_screen.dart';
+import '../features/queue/doctor_iv_orders_screen.dart';
 import '../shared/widgets/main_scaffold.dart';
 
 const _profile = NavDestination('Profile', Icons.person_outline, Icons.person);
@@ -270,6 +274,26 @@ final List<RouteBase> shellRoutes = [
     path: '/nurse/admission/:admissionId',
     builder: (_, state) => AdmissionScreen(
       admissionId: int.parse(state.pathParameters['admissionId']!),
+    ),
+  ),
+  GoRoute(
+    path: '/nurse/iv-orders',
+    builder: (_, _) => const IvOrdersScreen(),
+  ),
+  GoRoute(
+    path: '/nurse/iv-orders/:ivOrderId',
+    builder: (_, state) =>
+        IvOrderDetailScreen(state.extra as Json? ?? const <String, Object?>{}),
+  ),
+  GoRoute(
+    path: '/doctor/iv-orders',
+    builder: (_, _) => const DoctorIvOrdersScreen(),
+  ),
+  GoRoute(
+    path: '/doctor/iv-orders/:ivOrderId',
+    builder: (_, state) => IvOrderDetailScreen(
+      state.extra as Json? ?? const <String, Object?>{},
+      readOnly: true,
     ),
   ),
   GoRoute(

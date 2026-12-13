@@ -1044,6 +1044,56 @@ Migration 033 (v37). Details: `docs/architecture.md` → IV pharmacy slip, Presc
   side check. There is no `printers.routing` setting: 80mm slips use `print.thermal_printer_name`,
   A4 documents spool to the OS default printer.
 
+## IV fluid/additive catalog and nurse tracking
+
+IV ordering has a fast fluid/additive catalog with defaults and pricing; nurses get a ward-wide
+running-IV tracker with pause/resume, notes and a vital log. Migration 064 (v68).
+
+- **Catalog is new, not a rename.** There was no `iv_fluids`/`iv_additives` table before this;
+  IV orders were (and still are, for a plain free-text order) just `medicine_name`/`dosage`/
+  `frequency` on `iv_recordings`. `iv_fluids` (defaults, price, `common_additive_ids` JSON) and
+  `iv_additives` (default dose, price) are a seeded catalog (NS/RL/D5W/D10W/D5NS/D5RL/Half-NS;
+  KCl/Vit C/Ranitidine/Ca Gluconate/Vit B Complex/Insulin R) read by `list_iv_fluids`/
+  `list_iv_additives` (`PRESCRIBER_ROLES`). Picking a fluid in `IvFluidPicker` autofills volume,
+  rate and the `IvFluidOrderFields` duration line (`volume/rate`, display-only); common-pair chips
+  (`IvAdditiveChips`) add additives with one tap, `IvAdditivePicker` searches the rest or adds a
+  custom one (price 0 — only a catalog match prices an additive).
+- **Pricing is a deliberate, scoped exception to "doctors never see money."** It is shown only in
+  `IvFluidPicker`/`IvAdditivePicker`/the live running total on the ordering screen (catalog data,
+  not a patient read) — confirmed with the user over the normal invariant. A catalog fluid books
+  one `pharmacy` visit charge at order time (`iv_service::create`, `visit_service::add_charge_in`
+  in the same transaction as the IV row) — never at start, never for a plain free-text IV (no
+  `fluid_id` ⇒ unpriced, exactly as before). **`IvRecording`/`WardIvOrder` never carry a price
+  field** — nurse and doctor mobile reads, and the desktop `IvOrdersCard`, stay money-free like
+  every other IV screen; only the one-time charge amount is derived server-side and never re-read.
+- **Pause is not a status.** `iv_recordings.status` still only ever moves `ordered → running →
+  completed` (or prescriber-only `cancelled`) — pausing sets `paused_at`/`pause_reason` on a
+  `running` order without touching `status`, so a paused IV still reads as `running` everywhere
+  outside the pause badge. `pause_iv`/`resume_iv` (`nursing_service/orders.rs`, `NURSING_ROLES`,
+  ward-scoped via `scope::ensure_admission`) are compare-and-set like `update_iv_status`, which
+  now also stamps `started_at`/`completed_at` on its own transitions. `iv_notes` is append-only
+  (same trigger pattern as `admission_notes`); `add_iv_note`/`list_iv_notes` are
+  `NURSING_NOTE_ROLES`/`NURSING_READ_ROLES`. The vital log on an IV's detail screen is not a new
+  table: `iv_vitals` filters the admission's existing `patient_vitals` to the window between the
+  order's `started_at` and `completed_at` (or now).
+- **Ward-wide, not just per-admission.** `list_ward_iv_orders` (→ `WardIvOrder`: an `IvRecording`
+  plus `wardId`/`wardName`/`bedLabel`) is new — the existing `list_active_iv_orders`/
+  `get_admission_orders` stay per-admission for the ward detail page. `list_doctor_active_iv_orders`
+  mirrors it across a doctor's patients (`doctor_scope::scope`), read-only.
+- **UI.** Desktop: `RecordIvDialog` (`features/iv/components/`) gained `IvFluidPicker` and, once a
+  fluid is picked, `IvFluidOrderFields` (volume/rate/duration/additives/total); a free-text IV
+  keeps the old dosage/frequency fields. `IvOrdersCard` shows volume/rate/additives and a "Paused"
+  badge. Flutter: nurse `features/ward/iv_orders_screen.dart` (`/nurse/iv-orders`, card on
+  `BedsScreen` when the ward has any) and `iv_order_detail_screen.dart` (timeline, vital log, Add
+  Note/Add Vitals — the latter reuses `showVitalsForm` unchanged, since vitals are still recorded
+  per-admission, not per-IV); doctor `features/queue/doctor_iv_orders_screen.dart`
+  (`DoctorIvCard` on the queue, `/doctor/iv-orders`, read-only detail via `IvOrderDetailScreen(...,
+  readOnly: true)`).
+- **Not built:** a "Stop" action distinct from Pause and Complete — nurses already cannot set
+  `cancelled` (reserved for prescribers, migration 034), so stopping early is Pause (resumable,
+  with a reason) or Complete; a catalog editor UI (fluids/additives are seed-only, like the OT/
+  blood-bank reference tables elsewhere); Bluetooth/thermal printing of anything new here.
+
 ## Shifts
 
 Shift redesign: multiple shifts per day, pause/resume, session-based working hours, action gating
@@ -1254,6 +1304,7 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 | Finance settings (Raast, wallets, reference rule) | `src/features/settings/components/FinanceSettingsTab.tsx` |
 | Offline strip (NETWORK_ERROR → banner, auto-retry 10s) | `shared/lib/queryClient.ts` + `connectivity.ts`; UI `features/connect/components/OfflineBanner.tsx` mounted in `app/AppShell.tsx` |
 | IV pharmacy slip (data, 80mm PDF, ESC/POS, code) | `src-tauri/src/services/reports/pdf/iv_slip.rs` (+ `iv_slip_print.rs`); template `scripts/iv-slip-builtin.mjs`; UI `features/iv/components/IvOrdersCard.tsx`, `PrintIvSlipButton.tsx`, `api/ivSlipApi.ts` |
+| IV fluid/additive catalog, pause/resume, notes, vital log | `src-tauri/src/services/iv_service.rs`, `services/nursing_service/orders.rs`; SQL `db/repositories/iv_repo.rs`; UI `src/features/iv/components/` (`IvFluidPicker`, `IvAdditivePicker`, `IvFluidOrderFields`); Flutter `flutter-app/lib/features/ward/iv_orders_screen.dart`, `iv_order_detail_screen.dart`, `flutter-app/lib/features/queue/doctor_iv_orders_screen.dart` |
 | Prescription A4 (data, layout, dispatch) | `services/prescription_print.rs`; `src/shared/lib/prescription/` (`expand.ts`, `table.ts`, `print.ts`); template `scripts/prescription-builtin.mjs` |
 | Flutter doctor flow (queue, consult, prescription, labs, IV, history) | `flutter-app/lib/features/queue/` and `flutter-app/lib/features/consult/` |
 | Flutter lab flow (queue, result entry, completed) | `flutter-app/lib/features/lab/` |

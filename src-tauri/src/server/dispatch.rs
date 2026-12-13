@@ -253,6 +253,9 @@ pub fn call(
         "list_admissions" => ok(ipd_service::list_admissions(db, user)),
         "list_bed_transfers" => ok(ipd_service::list_transfers_for(db, user)),
         "get_ipd_summary" => ok(ipd_service::summary(db)),
+        "list_iv_fluids" => ok(iv_service::list_fluids(db)),
+        "list_iv_additives" => ok(iv_service::list_additives(db)),
+        "list_doctor_active_iv_orders" => ok(iv_service::active_for_doctor(db, user)),
         "list_pending_iv_recordings" => ok(iv_service::pending(db)),
         "list_patient_iv_recordings" => ok(iv_service::for_patient(
             db,
@@ -555,6 +558,38 @@ pub fn call(
             user,
             arg_i64(&args, "ivOrderId")?,
             &arg_string(&args, "status")?,
+        )),
+        "list_ward_iv_orders" => ok(nursing_service::list_ward_iv_orders(
+            db,
+            user,
+            arg_i64(&args, "wardId")?,
+        )),
+        "pause_iv_order" => ok(nursing_service::pause_iv(
+            db,
+            user,
+            arg_i64(&args, "ivOrderId")?,
+            arg_optional_string(&args, "reason")?,
+        )),
+        "resume_iv_order" => ok(nursing_service::resume_iv(
+            db,
+            user,
+            arg_i64(&args, "ivOrderId")?,
+        )),
+        "add_iv_note" => ok(nursing_service::add_iv_note(
+            db,
+            user,
+            arg_i64(&args, "ivOrderId")?,
+            &arg_string(&args, "note")?,
+        )),
+        "list_iv_notes" => ok(nursing_service::list_iv_notes(
+            db,
+            user,
+            arg_i64(&args, "ivOrderId")?,
+        )),
+        "get_iv_vitals" => ok(nursing_service::iv_vitals(
+            db,
+            user,
+            arg_i64(&args, "ivOrderId")?,
         )),
         "list_admission_notes" => ok(nursing_service::list_admission_notes(
             db,

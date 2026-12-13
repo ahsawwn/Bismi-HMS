@@ -4,7 +4,7 @@ use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::ipd::Admission;
-use crate::models::iv::{ConvertIvToIpd, CreateIvRecording, IvRecording};
+use crate::models::iv::{ConvertIvToIpd, CreateIvRecording, IvAdditive, IvFluid, IvRecording, WardIvOrder};
 use crate::services::iv_service;
 use crate::services::reports::pdf::iv_slip::{self, IvSlip};
 
@@ -15,6 +15,26 @@ pub fn create_iv_recording(
 ) -> Result<IvRecording, AppError> {
     let actor = auth::require_any(&state, &auth::PRESCRIBER_ROLES)?;
     iv_service::create(&state.db_path, &actor, input)
+}
+
+#[tauri::command]
+pub fn list_iv_fluids(state: State<'_, AppState>) -> Result<Vec<IvFluid>, AppError> {
+    auth::require_any(&state, &auth::PRESCRIBER_ROLES)?;
+    iv_service::list_fluids(&state.db_path)
+}
+
+#[tauri::command]
+pub fn list_iv_additives(state: State<'_, AppState>) -> Result<Vec<IvAdditive>, AppError> {
+    auth::require_any(&state, &auth::PRESCRIBER_ROLES)?;
+    iv_service::list_additives(&state.db_path)
+}
+
+#[tauri::command]
+pub fn list_doctor_active_iv_orders(
+    state: State<'_, AppState>,
+) -> Result<Vec<WardIvOrder>, AppError> {
+    let actor = auth::require_any(&state, &auth::PRESCRIBER_ROLES)?;
+    iv_service::active_for_doctor(&state.db_path, &actor)
 }
 
 #[tauri::command]

@@ -57,14 +57,28 @@ export function IvOrdersCard({ visitId, canPrint }: { visitId: number; canPrint:
             <li key={order.id} className="rounded-md border p-3 text-sm">
               <div className="flex items-start justify-between gap-2">
                 <p className="font-medium">{order.medicineName}</p>
-                {order.status !== "ordered" && (
-                  <Badge variant={order.status === "running" ? "default" : "outline"} className="capitalize">
-                    {order.status}
-                  </Badge>
-                )}
+                <div className="flex items-center gap-1.5">
+                  {order.pausedAt && (
+                    <Badge variant="outline" className="text-amber-600">
+                      Paused
+                    </Badge>
+                  )}
+                  {order.status !== "ordered" && (
+                    <Badge variant={order.status === "running" ? "default" : "outline"} className="capitalize">
+                      {order.status}
+                    </Badge>
+                  )}
+                </div>
               </div>
               <p className="text-muted-foreground">
-                {[order.dosage, order.frequency, order.reason].filter(Boolean).join(" · ") || "—"}
+                {[
+                  order.volumeMl ? `${order.volumeMl}ml` : order.dosage,
+                  order.rateMlHr ? `${order.rateMlHr} ml/hr` : order.frequency,
+                  order.additives.map((item) => [item.name, item.dose].filter(Boolean).join(" ")).join(", ") || null,
+                  order.reason,
+                ]
+                  .filter(Boolean)
+                  .join(" · ") || "—"}
               </p>
             </li>
           ))}

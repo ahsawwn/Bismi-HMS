@@ -2,10 +2,15 @@ import { z } from "zod";
 
 import { apiCall } from "@/shared/lib/api";
 import { admissionSchema } from "@/features/ipd/schemas/ipdSchema";
+import { vitalsSchema } from "@/features/nursing/schemas/nursingSchema";
 import {
   convertIvToIpdSchema,
   createIvRecordingSchema,
+  ivAdditiveSchema,
+  ivFluidSchema,
+  ivNoteSchema,
   ivRecordingSchema,
+  wardIvOrderSchema,
   type ConvertIvToIpdInput,
   type CreateIvRecordingInput,
 } from "../schemas/ivSchema";
@@ -43,4 +48,40 @@ export function convertIvToIpd(input: ConvertIvToIpdInput) {
     { input: convertIvToIpdSchema.parse(input) },
     admissionSchema,
   );
+}
+
+export function listIvFluids() {
+  return apiCall("GET", "/list_iv_fluids", undefined, z.array(ivFluidSchema));
+}
+
+export function listIvAdditives() {
+  return apiCall("GET", "/list_iv_additives", undefined, z.array(ivAdditiveSchema));
+}
+
+export function listWardIvOrders(wardId: number) {
+  return apiCall("GET", "/list_ward_iv_orders", { wardId }, z.array(wardIvOrderSchema));
+}
+
+export function listDoctorActiveIvOrders() {
+  return apiCall("GET", "/list_doctor_active_iv_orders", undefined, z.array(wardIvOrderSchema));
+}
+
+export function pauseIvOrder(ivOrderId: number, reason: string | null) {
+  return apiCall("POST", "/pause_iv_order", { ivOrderId, reason }, ivRecordingSchema);
+}
+
+export function resumeIvOrder(ivOrderId: number) {
+  return apiCall("POST", "/resume_iv_order", { ivOrderId }, ivRecordingSchema);
+}
+
+export function addIvNote(ivOrderId: number, note: string) {
+  return apiCall("POST", "/add_iv_note", { ivOrderId, note }, ivNoteSchema);
+}
+
+export function listIvNotes(ivOrderId: number) {
+  return apiCall("GET", "/list_iv_notes", { ivOrderId }, z.array(ivNoteSchema));
+}
+
+export function getIvVitals(ivOrderId: number) {
+  return apiCall("GET", "/get_iv_vitals", { ivOrderId }, z.array(vitalsSchema));
 }
