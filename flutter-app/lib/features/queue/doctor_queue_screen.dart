@@ -13,6 +13,7 @@ import 'queue_api.dart';
 import 'token_card.dart';
 import '../documents/recent_documents_card.dart';
 import '../earnings/earnings_card.dart';
+import 'doctor_iv_orders_screen.dart';
 import 'duty_status.dart';
 
 class DoctorQueueScreen extends ConsumerWidget {
@@ -52,6 +53,7 @@ class DoctorQueueScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const EarningsCard(role: 'doctor'),
+                  const DoctorIvCard(),
                   _QueueTitle(group),
                 ],
               ),

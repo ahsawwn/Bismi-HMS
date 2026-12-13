@@ -49,6 +49,7 @@ class BedsScreen extends ConsumerWidget {
         const HomeVisitBanner(),
         const WardPicker(),
         const _OpenTasksCard(),
+        const _IvOrdersCard(),
         const RecentDocumentsCard(margin: EdgeInsets.fromLTRB(16, 8, 16, 0)),
         Expanded(
           child: RefreshIndicator(
@@ -211,6 +212,35 @@ class _BedCard extends StatelessWidget {
               style: AppText.rowSubtitle.copyWith(color: muted),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// "IVs running (2)" above the beds, hidden when the ward has none.
+class _IvOrdersCard extends ConsumerWidget {
+  const _IvOrdersCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final count = ref.watch(wardIvCountProvider);
+    if (count == 0) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: AppCard(
+        borderColor: scheme.primary,
+        onTap: () => context.push('/nurse/iv-orders'),
+        semanticLabel: 'IVs running ($count)',
+        padding: const EdgeInsets.all(AppSpace.md),
+        child: Row(
+          spacing: AppSpace.sm,
+          children: [
+            Icon(Icons.water_drop_outlined, color: scheme.primary),
+            Expanded(child: Text('IVs running ($count)', style: AppText.rowTitle)),
+            Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
+          ],
+        ),
       ),
     );
   }

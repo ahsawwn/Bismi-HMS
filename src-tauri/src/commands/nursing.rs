@@ -3,7 +3,7 @@ use tauri::State;
 use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
-use crate::models::iv::IvRecording;
+use crate::models::iv::{IvNote, IvRecording, WardIvOrder};
 use crate::models::nurse_duty::{NurseDutyStatus, NurseHomeVisit, NurseOption};
 use crate::models::nursing::{
     AdmissionDetail, AdmissionNote, AdmissionOrders, NurseWard, Vitals, VitalsInput,
@@ -87,6 +87,62 @@ pub fn update_iv_status(
 ) -> Result<IvRecording, AppError> {
     let actor = auth::require_any(&state, &auth::NURSING_ROLES)?;
     nursing_service::update_iv_status(&state.db_path, &actor, iv_order_id, &status)
+}
+
+#[tauri::command]
+pub fn list_ward_iv_orders(
+    ward_id: i64,
+    state: State<'_, AppState>,
+) -> Result<Vec<WardIvOrder>, AppError> {
+    let actor = auth::require_any(&state, &auth::NURSING_ROLES)?;
+    nursing_service::list_ward_iv_orders(&state.db_path, &actor, ward_id)
+}
+
+#[tauri::command]
+pub fn pause_iv_order(
+    iv_order_id: i64,
+    reason: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<IvRecording, AppError> {
+    let actor = auth::require_any(&state, &auth::NURSING_ROLES)?;
+    nursing_service::pause_iv(&state.db_path, &actor, iv_order_id, reason)
+}
+
+#[tauri::command]
+pub fn resume_iv_order(
+    iv_order_id: i64,
+    state: State<'_, AppState>,
+) -> Result<IvRecording, AppError> {
+    let actor = auth::require_any(&state, &auth::NURSING_ROLES)?;
+    nursing_service::resume_iv(&state.db_path, &actor, iv_order_id)
+}
+
+#[tauri::command]
+pub fn add_iv_note(
+    iv_order_id: i64,
+    note: String,
+    state: State<'_, AppState>,
+) -> Result<IvNote, AppError> {
+    let actor = auth::require_any(&state, &auth::NURSING_NOTE_ROLES)?;
+    nursing_service::add_iv_note(&state.db_path, &actor, iv_order_id, &note)
+}
+
+#[tauri::command]
+pub fn list_iv_notes(
+    iv_order_id: i64,
+    state: State<'_, AppState>,
+) -> Result<Vec<IvNote>, AppError> {
+    let actor = auth::require_any(&state, &auth::NURSING_READ_ROLES)?;
+    nursing_service::list_iv_notes(&state.db_path, &actor, iv_order_id)
+}
+
+#[tauri::command]
+pub fn get_iv_vitals(
+    iv_order_id: i64,
+    state: State<'_, AppState>,
+) -> Result<Vec<Vitals>, AppError> {
+    let actor = auth::require_any(&state, &auth::NURSING_READ_ROLES)?;
+    nursing_service::iv_vitals(&state.db_path, &actor, iv_order_id)
 }
 
 #[tauri::command]
