@@ -32,6 +32,7 @@ pub mod notification_center_service;
 pub mod notification_service;
 pub mod notification_worker;
 pub mod nursing_service;
+pub mod nurse_duty_service;
 pub mod opd_vitals_service;
 pub mod ot_service;
 pub mod otp_service;

@@ -11,6 +11,8 @@ export const visitFormSchema = z.object({
   notes: z.string().max(500).nullable(),
   /** A home visit: its fee earns the doctor's home-visit share (doctor must allow it). */
   homeVisit: z.boolean(),
+  /** An on-duty nurse to accompany a home visit (optional; picked from `list_on_duty_nurses`). */
+  homeVisitNurseStaffId: idSchema.nullable(),
 });
 export type VisitFormValues = z.infer<typeof visitFormSchema>;
 

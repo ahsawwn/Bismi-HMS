@@ -4,11 +4,12 @@ use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::iv::IvRecording;
+use crate::models::nurse_duty::{NurseDutyStatus, NurseHomeVisit, NurseOption};
 use crate::models::nursing::{
     AdmissionDetail, AdmissionNote, AdmissionOrders, NurseWard, Vitals, VitalsInput,
     WardAdmission, WardBed,
 };
-use crate::services::nursing_service;
+use crate::services::{nurse_duty_service, nursing_service};
 
 #[tauri::command]
 pub fn list_nurse_wards(state: State<'_, AppState>) -> Result<Vec<NurseWard>, AppError> {
@@ -105,4 +106,50 @@ pub fn add_admission_note(
 ) -> Result<AdmissionNote, AppError> {
     let actor = auth::require_any(&state, &auth::NURSING_NOTE_ROLES)?;
     nursing_service::add_admission_note(&state.db_path, &actor, admission_id, &note)
+}
+
+#[tauri::command]
+pub fn get_nurse_duty_status(state: State<'_, AppState>) -> Result<NurseDutyStatus, AppError> {
+    let actor = auth::require_any(&state, &auth::NURSING_ROLES)?;
+    nurse_duty_service::get_my_duty_status(&state.db_path, &actor)
+}
+
+#[tauri::command]
+pub fn set_nurse_duty_status(
+    status: String,
+    reason: Option<String>,
+    state: State<'_, AppState>,
+) -> Result<NurseDutyStatus, AppError> {
+    let actor = auth::require_any(&state, &auth::NURSING_ROLES)?;
+    nurse_duty_service::set_my_duty_status(&state.db_path, &actor, &status, reason)
+}
+
+#[tauri::command]
+pub fn list_on_duty_nurses(state: State<'_, AppState>) -> Result<Vec<NurseOption>, AppError> {
+    auth::require_any(&state, &auth::DESK_ROLES)?;
+    nurse_duty_service::list_on_duty_nurses(&state.db_path)
+}
+
+#[tauri::command]
+pub fn list_my_home_visits(state: State<'_, AppState>) -> Result<Vec<NurseHomeVisit>, AppError> {
+    let actor = auth::require_any(&state, &auth::NURSING_ROLES)?;
+    nurse_duty_service::list_my_home_visits(&state.db_path, &actor)
+}
+
+#[tauri::command]
+pub fn start_home_visit_nurse(
+    visit_id: i64,
+    state: State<'_, AppState>,
+) -> Result<NurseDutyStatus, AppError> {
+    let actor = auth::require_any(&state, &auth::NURSING_ROLES)?;
+    nurse_duty_service::start_home_visit(&state.db_path, &actor, visit_id)
+}
+
+#[tauri::command]
+pub fn complete_home_visit_nurse(
+    visit_id: i64,
+    state: State<'_, AppState>,
+) -> Result<NurseDutyStatus, AppError> {
+    let actor = auth::require_any(&state, &auth::NURSING_ROLES)?;
+    nurse_duty_service::complete_home_visit(&state.db_path, &actor, visit_id)
 }

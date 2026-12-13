@@ -19,7 +19,7 @@ use crate::services::{
     lan_guard,
     dashboard_service, doctor_service, expense_service, income_service, invoice_service,
     ipd_service, iv_service, lab_intake_service, lab_service, notification_center_service,
-    notification_service, nursing_service, otp_service,
+    notification_service, nurse_duty_service, nursing_service, otp_service,
     owner_service, today_service, patient_lookup_service, patient_service, patient_summary_service, patient_billing_service, payment_service, pdf_save_service, pdf_template_service, pharmacy_service, trolley_service, night_pharmacy_service as night,
     prescription_service, print_request_service, queue_service, raast_qr, reception_service,
     report_service,
@@ -566,6 +566,25 @@ pub fn call(
             user,
             arg_i64(&args, "admissionId")?,
             &arg_string(&args, "note")?,
+        )),
+        "get_nurse_duty_status" => ok(nurse_duty_service::get_my_duty_status(db, user)),
+        "set_nurse_duty_status" => ok(nurse_duty_service::set_my_duty_status(
+            db,
+            user,
+            &arg_string(&args, "status")?,
+            arg_optional_string(&args, "reason")?,
+        )),
+        "list_on_duty_nurses" => ok(nurse_duty_service::list_on_duty_nurses(db)),
+        "list_my_home_visits" => ok(nurse_duty_service::list_my_home_visits(db, user)),
+        "start_home_visit_nurse" => ok(nurse_duty_service::start_home_visit(
+            db,
+            user,
+            arg_i64(&args, "visitId")?,
+        )),
+        "complete_home_visit_nurse" => ok(nurse_duty_service::complete_home_visit(
+            db,
+            user,
+            arg_i64(&args, "visitId")?,
         )),
 
         // Blood bank (the service enforces compatibility, verification and expiry).

@@ -15,7 +15,7 @@ use crate::db::{self, repositories::attendance_event_repo, repositories::attenda
 use crate::errors::AppError;
 use crate::models::attendance::Attendance;
 use crate::models::user::SessionUser;
-use crate::services::{lan_guard, otp_service, qr_attendance_service as qr};
+use crate::services::{lan_guard, nurse_duty_service, otp_service, qr_attendance_service as qr};
 
 mod board;
 mod worked;
@@ -83,10 +83,14 @@ pub fn record_event(
     note: Option<&str>,
 ) -> Result<i64, AppError> {
     let metadata = note.map(|note| serde_json::json!({ "notes": note }).to_string());
-    attendance_event_repo::insert(
+    let id = attendance_event_repo::insert(
         connection,
         &attendance_event_repo::NewEvent { user_id, event_type, method, qr_token_id, shift_id, metadata },
-    )
+    )?;
+    // Best-effort: a nurse's duty status follows check-in/check-out; never
+    // blocks attendance itself, and is a no-op for every other role.
+    nurse_duty_service::sync_from_attendance(connection, user_id, event_type);
+    Ok(id)
 }
 
 pub fn check_out(

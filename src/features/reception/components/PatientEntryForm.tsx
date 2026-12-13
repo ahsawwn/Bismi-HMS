@@ -48,7 +48,7 @@ export function PatientEntryForm({
   const createVisit = useCreateReceptionVisit();
   const visitForm = useForm<VisitFormValues>({
     resolver: zodResolver(visitFormSchema),
-    defaultValues: { doctorId: 0, notes: null, homeVisit: false },
+    defaultValues: { doctorId: 0, notes: null, homeVisit: false, homeVisitNurseStaffId: null },
   });
 
   const creating = !patient && registration.creating;

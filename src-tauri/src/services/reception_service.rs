@@ -8,7 +8,7 @@ use rusqlite::{Connection, TransactionBehavior};
 
 use crate::db::{
     self,
-    repositories::{doctor_repo, ipd_repo, patient_search_repo, visit_repo},
+    repositories::{doctor_repo, ipd_repo, nurse_duty_repo, patient_search_repo, visit_repo},
 };
 use crate::errors::AppError;
 use crate::models::queue::IssueToken;
@@ -96,6 +96,15 @@ pub fn create(
             });
         }
         ipd_repo::set_visit_type(&transaction, visit.id, HOME_VISIT)?;
+        if let Some(nurse_staff_id) = input.home_visit_nurse_staff_id {
+            if !nurse_duty_repo::is_on_duty_nurse(&transaction, nurse_staff_id)? {
+                return Err(AppError::Domain {
+                    code: "NURSE_NOT_ON_DUTY",
+                    message: "That nurse is no longer on duty".into(),
+                });
+            }
+            nurse_duty_repo::set_home_visit_nurse(&transaction, visit.id, nurse_staff_id)?;
+        }
     }
     patient_search_repo::record_view(&transaction, actor.id, patient_id)?;
     transaction.commit()?;
@@ -247,6 +256,7 @@ mod tests {
                 notes: Some("Walk-in".into()),
                 patient_relation: None,
                 home_visit: false,
+                home_visit_nurse_staff_id: None,
             },
         )
         .expect("reception visit");
@@ -278,6 +288,7 @@ mod tests {
                 notes: None,
                 patient_relation: None,
                 home_visit: false,
+                home_visit_nurse_staff_id: None,
             },
         )
         .expect_err("doctor is off duty");
@@ -297,6 +308,7 @@ mod tests {
             notes: None,
             patient_relation: None,
             home_visit: false,
+            home_visit_nurse_staff_id: None,
         }
     }
 

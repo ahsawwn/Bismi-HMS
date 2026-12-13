@@ -25,6 +25,10 @@ pub struct NewReceptionVisit {
     /// the doctor's home-visit share instead of the consultation share.
     #[serde(default)]
     pub home_visit: bool,
+    /// Optional nurse (staff id) to accompany a home visit, picked from
+    /// `list_on_duty_nurses`. Ignored unless `home_visit` is set.
+    #[serde(default)]
+    pub home_visit_nurse_staff_id: Option<i64>,
 }
 
 #[derive(Debug, Clone, Serialize)]

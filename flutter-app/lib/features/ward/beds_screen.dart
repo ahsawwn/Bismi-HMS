@@ -7,6 +7,8 @@ import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/empty_state.dart';
 import '../consult/consult_draft.dart';
 import '../tasks/task_api.dart';
+import 'home_visit_banner.dart';
+import 'nurse_duty_chip.dart';
 import 'vitals_badge.dart';
 import 'ward_api.dart';
 import 'ward_picker.dart';
@@ -34,6 +36,17 @@ class BedsScreen extends ConsumerWidget {
     final beds = ref.watch(wardBedsProvider(wardId));
     return Column(
       children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: Row(
+            children: [
+              Text('Beds', style: Theme.of(context).textTheme.titleLarge),
+              const Spacer(),
+              const NurseDutyChip(),
+            ],
+          ),
+        ),
+        const HomeVisitBanner(),
         const WardPicker(),
         const _OpenTasksCard(),
         const RecentDocumentsCard(margin: EdgeInsets.fromLTRB(16, 8, 16, 0)),
