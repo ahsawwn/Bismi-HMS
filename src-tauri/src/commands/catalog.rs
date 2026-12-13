@@ -5,7 +5,7 @@ use tauri::State;
 use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
-use crate::services::catalog_service::{drugs, names, suggestions, DrugOption, NameSuggestion, Suggestion};
+use crate::services::catalog_service::{drugs, history, names, suggestions, DrugOption, NameSuggestion, Suggestion};
 
 #[tauri::command]
 pub fn get_suggestions(
@@ -42,8 +42,8 @@ pub fn search_drugs(
     limit: Option<i64>,
     state: State<'_, AppState>,
 ) -> Result<Vec<DrugOption>, AppError> {
-    auth::require_any(&state, &auth::CONSULT_LIBRARY_ROLES)?;
-    drugs::search(&state.db_path, q, limit)
+    let actor = auth::require_any(&state, &auth::CONSULT_LIBRARY_ROLES)?;
+    drugs::search(&state.db_path, q, Some(actor.id), limit)
 }
 
 #[tauri::command]
@@ -53,9 +53,15 @@ pub fn list_drug_alternatives(generic_name: String, state: State<'_, AppState>) 
 }
 
 #[tauri::command]
-pub fn record_drug_pick(id: i64, state: State<'_, AppState>) -> Result<i64, AppError> {
-    auth::require_any(&state, &auth::CONSULT_ROLES)?;
-    drugs::record_pick(&state.db_path, id)
+pub fn record_drug_pick(id: i64, query: Option<String>, state: State<'_, AppState>) -> Result<i64, AppError> {
+    let actor = auth::require_any(&state, &auth::CONSULT_ROLES)?;
+    drugs::record_pick(&state.db_path, id, Some(actor.id), query)
+}
+
+#[tauri::command]
+pub fn record_name_pick(id: i64, query: Option<String>, state: State<'_, AppState>) -> Result<(), AppError> {
+    let actor = auth::require_authenticated(&state)?;
+    history::record(&state.db_path, actor.id, "name", id, &query.unwrap_or_default())
 }
 
 #[tauri::command]
@@ -65,8 +71,8 @@ pub fn search_name_suggestions(
     limit: Option<i64>,
     state: State<'_, AppState>,
 ) -> Result<Vec<NameSuggestion>, AppError> {
-    auth::require_authenticated(&state)?;
-    names::search(&state.db_path, q, gender, limit)
+    let actor = auth::require_authenticated(&state)?;
+    names::search(&state.db_path, q, gender, Some(actor.id), limit)
 }
 
 #[tauri::command]

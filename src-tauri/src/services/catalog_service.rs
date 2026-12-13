@@ -3,6 +3,7 @@
 //! patient name autocomplete (057). Read-mostly lists; no money, no patients.
 
 pub mod drugs;
+pub mod history;
 pub mod names;
 pub mod suggestions;
 
@@ -24,6 +25,13 @@ fn like_escape(text: &str) -> String {
 
 fn clamp_limit(limit: Option<i64>, default: i64) -> i64 {
     limit.unwrap_or(default).clamp(1, 50)
+}
+
+/// An FTS5 phrase-prefix query for one token: `"word"*`. Quoting it turns off
+/// FTS5's own query-syntax operators (`AND`, `-`, `*`...), so a typed name or
+/// drug can never be read back as anything but a literal prefix match.
+fn fts_prefix(word: &str) -> String {
+    format!("\"{}\"*", word.replace('"', "\"\""))
 }
 
 #[cfg(test)]

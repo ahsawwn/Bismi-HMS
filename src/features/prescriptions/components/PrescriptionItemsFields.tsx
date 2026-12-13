@@ -66,7 +66,7 @@ export function PrescriptionItemsFields({ form, visitId }: { form: UseFormReturn
               </Button>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div>
+              <div className="relative">
                 <Input
                   className="h-11 sm:h-9 sm:pointer-coarse:h-11"
                   placeholder="Medicine name"

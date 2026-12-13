@@ -652,18 +652,49 @@ sees money. Migrations 050–052.
 
 ## Consult library, drug picker, name suggestions
 
-Migrations 055–058. Code `services/catalog_service/` (`suggestions.rs`, `drugs.rs`, `names.rs`).
+Migrations 055–058, 061. Code `services/catalog_service/` (`suggestions.rs`, `drugs.rs`, `names.rs`, `history.rs`).
 
 - **Phrases** (`consult_suggestions`, categories complaint/examination/diagnosis/advice/followup_note):
   `get_suggestions` (consult/prescriber), best first; a completed consult bumps every line that matches a
   phrase exactly (`learn_in`, inside the save transaction) — free text is never added by itself.
   Desktop `SuggestionStrip`, Flutter `SuggestionChips` (match the line being typed; a pick replaces it).
-- **Drugs**: `search_drugs` on `common_drugs` (brand prefix or generic word, preferred and most used first);
-  a pick sets `prescription_items.drug_id` and the server copies brand/generic/form/strength/pregnancy
-  label at save. Typing after a pick clears `drugId`. Desktop only (`DrugSuggestionStrip`); the phone still
-  suggests from the patient's earlier prescriptions.
-- **Names**: `search_name_suggestions` completes the last word from `pakistani_names` (desktop
-  registration, new patients only).
+  Unchanged by the FTS5 work below — it is a different, phrase-level suggestion system.
+- **Drugs**: `search_drugs` on `common_drugs` (brand prefix via FTS5, then generic prefix via FTS5 — every
+  brand of that generic — then a generic-contains fallback; preferred and most used first within each
+  tier); a pick sets `prescription_items.drug_id` and the server copies brand/generic/form/strength/
+  pregnancy label at save. Typing after a pick clears `drugId`. Desktop only (`DrugSuggestionStrip`); the
+  phone still suggests from the patient's earlier prescriptions.
+- **Names**: `search_name_suggestions` completes the last word from `pakistani_names` via FTS5 prefix
+  match, falling back to a substring LIKE (desktop registration, new patients only). Triggers at 1+
+  characters, not 2+.
+- **Search index + per-user recents** (migration 061, `history.rs`): `pakistani_names_fts` /
+  `common_drugs_fts` are FTS5 *external content* tables (`content = 'pakistani_names'` /
+  `'common_drugs'`, synced by `_ai`/`_ad`/`_au` triggers) — prefix queries run in well under 1ms even
+  cold, so there is no need for a second, smaller index. `common_drugs_fts` excludes
+  `is_generic_entry = 1` rows, same as `gynec_repo::active_drugs`. **Gotcha**: a bare
+  `SELECT COUNT(*) FROM common_drugs_fts` (no `MATCH`) reads through to the backing content table on an
+  external-content FTS5 table, not the real index — it is not a way to check what got indexed; use a
+  `MATCH` query for that. `search_history` (`entity_type` `name`|`drug`) records every pick
+  (`record_drug_pick`, the new `record_name_pick`) and ranks that user's own last 50 picks first on a
+  later matching search (`reason: "recent"` in the response; `"brand"`/`"generic"`/`"match"` otherwise).
+  A rollback test that drops later-migration schema to simulate an upgrade
+  (`payments_migration_tests::dropping_the_ledger_restores_the_legacy_totals`) now also drops the FTS
+  tables/triggers/`search_history`, or re-running migrations on top fails with "table ... already exists".
+- **Client recents cache** (`features/catalog/lib/recentsCache.ts`): a user's last 200 picks per kind,
+  in `localStorage` (no new dependency — no Zustand/Fuse.js), read synchronously so "Recent" rows render
+  before the 250ms-debounced server call resolves; the server's own `search_history` ranking is the
+  cross-device source of truth and wins once it answers. `useComboboxNav`
+  (`features/catalog/hooks/useComboboxNav.ts`) is a small shared ↑/↓/Enter/Tab/Esc handler for both
+  strips: the underlying `<Input>` never loses focus or gets wrapped in a combobox component, so a global
+  `keydown` listener is attached only while a dropdown is open (**known gap**: it does not reposition the
+  caret after a pick, and does not open an empty-state list on focus before any character is typed — both
+  listed as not implemented rather than silently skipped). `NameSuggestionStrip`/`DrugSuggestionStrip` are
+  now absolutely-positioned dropdowns (the parent wraps the `<Input>` in a `relative` div), not inline
+  chip rows; `DrugSuggestionStrip` groups brands under a generic once 3+ share it in the current result,
+  shows `pregnancySafe` as a pill (advisory, same rule as `DrugSafetyNote`), and offers "Add '…' as custom
+  medicine" when nothing matches. `apiCall` has no `AbortSignal` plumbing, so there is no true in-flight
+  request cancellation — debouncing plus TanStack Query's per-key caching keeps a stale response from ever
+  reaching the screen, but it still completes on the wire.
 - **Bulk import** (migrations 059/060): `scripts/import-bulk-data.mjs` fetches two real datasets —
   HuggingFace `muhammadUsman31254/urdu-english-name-variants` (names) and
   `opendoc-pakistan/pakistan_drug_registry` (essential-medicine generics + branded products) — and

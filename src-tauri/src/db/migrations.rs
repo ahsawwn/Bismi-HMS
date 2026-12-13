@@ -33,12 +33,14 @@ use crate::errors::AppError;
 // 049_home_visit.sql through 058_prescription_drug_fields.sql run as versions
 // 53-62, and 059_bulk_pakistani_names.sql / 060_bulk_common_drugs.sql (bulk
 // import of real-dataset names and drug generics, see scripts/import-bulk-data.mjs)
-// run as versions 63-64.
+// run as versions 63-64, and 061_search_fts_history.sql (FTS5 indexes for
+// pakistani_names/common_drugs + the search_history table, see
+// services/catalog_service::history) runs as version 65.
 // The duplicate 005 label is intentional
 // and documented here. Versions 17 and 18 rebuild parent tables, so the runner
 // briefly sets foreign_keys=OFF outside its transaction and verifies the schema
 // afterwards.
-const MIGRATIONS: [&str; 64] = [
+const MIGRATIONS: [&str; 65] = [
     include_str!("migrations/001_init.sql"),
     include_str!("migrations/002_visits_shifts.sql"),
     include_str!("migrations/003_users.sql"),
@@ -103,6 +105,7 @@ const MIGRATIONS: [&str; 64] = [
     include_str!("migrations/058_prescription_drug_fields.sql"),
     include_str!("migrations/059_bulk_pakistani_names.sql"),
     include_str!("migrations/060_bulk_common_drugs.sql"),
+    include_str!("migrations/061_search_fts_history.sql"),
 ];
 const CURRENT_VERSION: u32 = MIGRATIONS.len() as u32;
 

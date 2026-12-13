@@ -26,23 +26,23 @@ export function PersonFields({ isNew }: { isNew: boolean }) {
             control={control}
             name="name"
             render={({ field }) => (
-              <>
-              <Input
-                {...field}
-                id="patient-name"
-                maxLength={100}
-                autoComplete="off"
-                placeholder="e.g. Ayesha Khan"
-                aria-invalid={Boolean(errors.name)}
-                onBlur={() => {
-                  if (isNew && field.value.trim()) field.onChange(titleCase(field.value));
-                  field.onBlur();
-                }}
-              />
-              {isNew && (
-                <NameSuggestionStrip value={field.value} gender={watch("gender")} onPick={field.onChange} />
-              )}
-              </>
+              <div className="relative">
+                <Input
+                  {...field}
+                  id="patient-name"
+                  maxLength={100}
+                  autoComplete="off"
+                  placeholder="e.g. Ayesha Khan"
+                  aria-invalid={Boolean(errors.name)}
+                  onBlur={() => {
+                    if (isNew && field.value.trim()) field.onChange(titleCase(field.value));
+                    field.onBlur();
+                  }}
+                />
+                {isNew && (
+                  <NameSuggestionStrip value={field.value} gender={watch("gender")} onPick={field.onChange} />
+                )}
+              </div>
             )}
           />
         </Field>

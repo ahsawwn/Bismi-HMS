@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import {
   getSuggestions,
   recordDrugPick,
+  recordNamePick,
   recordSuggestionPick,
   searchDrugs,
   searchNameSuggestions,
@@ -31,13 +32,15 @@ export function useSuggestions(category: SuggestionCategory, query: string, enab
   });
 }
 
+/** 1+ characters triggers a search — instant on a warm cache, debounced 250ms on a cold one. */
 export function useDrugSearch(query: string) {
   const q = useDebounced(query.trim());
   return useQuery({
     queryKey: ["catalog", "drugs", q],
     queryFn: () => searchDrugs(q),
-    enabled: q.length >= 2,
+    enabled: q.length >= 1,
     staleTime: 60_000,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -45,10 +48,11 @@ export function useNameSuggestions(query: string, gender: string | null) {
   const q = useDebounced(query.trim());
   const lastWord = q.split(/\s+/).pop() ?? "";
   return useQuery({
-    queryKey: ["catalog", "names", q, gender],
-    queryFn: () => searchNameSuggestions(q, gender),
-    enabled: lastWord.length >= 2,
+    queryKey: ["catalog", "names", lastWord, gender],
+    queryFn: () => searchNameSuggestions(lastWord, gender),
+    enabled: lastWord.length >= 1,
     staleTime: 5 * 60_000,
+    placeholderData: keepPreviousData,
   });
 }
 
@@ -58,5 +62,15 @@ export function useRecordSuggestionPick() {
 }
 
 export function useRecordDrugPick() {
-  return useMutation({ mutationFn: recordDrugPick, onError: (error) => console.warn(error) });
+  return useMutation({
+    mutationFn: ({ id, query }: { id: number; query?: string }) => recordDrugPick(id, query),
+    onError: (error) => console.warn(error),
+  });
+}
+
+export function useRecordNamePick() {
+  return useMutation({
+    mutationFn: ({ id, query }: { id: number; query?: string }) => recordNamePick(id, query),
+    onError: (error) => console.warn(error),
+  });
 }

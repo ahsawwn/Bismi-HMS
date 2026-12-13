@@ -126,7 +126,7 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         // Consult typing helpers (no patient data, no money).
         "get_suggestions" | "search_drugs" | "list_drug_alternatives" => &CONSULT_LIBRARY_ROLES,
         "create_suggestion" | "record_suggestion_pick" | "record_drug_pick" => &CONSULT_ROLES,
-        "search_name_suggestions" => &ALL_ROLES,
+        "search_name_suggestions" | "record_name_pick" => &ALL_ROLES,
         "list_available_doctors" => &DESK_ROLES,
         // Sample tubes (vial_service). Dispatch cost is booked by the desk only.
         "list_vial_types" | "get_lab_test_vials" => &ALL_ROLES,
