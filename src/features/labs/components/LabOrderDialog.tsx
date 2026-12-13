@@ -4,7 +4,8 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { useAuth } from "@/features/auth/providers/AuthProvider";
-import { canAccess, LAB_ROLES } from "@/features/auth/lib/roles";
+import { canAccess, LAB_ROLES, VIAL_ROLES } from "@/features/auth/lib/roles";
+import { CollectSamplesDialog } from "@/features/vials/components/CollectSamplesDialog";
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -69,6 +70,9 @@ export function LabOrderDialog({
         </DialogHeader>
         <DialogBody>
           <div className="space-y-4">
+            {order.status !== "cancelled" && canAccess(user?.role, VIAL_ROLES) && (
+              <CollectSamplesDialog visitId={order.visitId} canReject={canRefuse} />
+            )}
             <form
               onSubmit={statusForm.handleSubmit((values) =>
                 setStatus.mutate(

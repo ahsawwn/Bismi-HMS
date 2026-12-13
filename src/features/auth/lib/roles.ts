@@ -23,6 +23,8 @@ export const TROLLEY_ROLES: readonly Role[] = ["admin", "reception", "pharmacy"]
 export const NIGHT_PHARMACY_ROLES: readonly Role[] = ["admin", "reception", "pharmacy"];
 /** Blood bank page: backend BLOODBANK_ROLES (lab or desk capability). */
 export const BLOODBANK_ROLES: readonly Role[] = ["admin", "reception", "lab"];
+/** Sample tubes and external dispatch: backend VIAL_ROLES (lab or desk capability). */
+export const VIAL_ROLES: readonly Role[] = ["admin", "reception", "lab"];
 /** Surgery / OT pages: backend OT_READ_ROLES (clinical read; nurses use the phone). */
 export const OT_ROLES: readonly Role[] = ["admin", "reception", "doctor"];
 /** Roles that work in their own shifts: backend SHIFT_ROLES (desk, pharmacy, finance). */
@@ -55,6 +57,7 @@ const DESK_PATHS = ["/print-inbox", "/attendance", "/attendance-qr", "/roster"];
 const IPD_PATHS = ["/ipd"];
 const TROLLEY_PATHS = ["/pharmacy/trolley"];
 const BLOODBANK_PATHS = ["/blood-bank"];
+const VIAL_PATHS = ["/labs/dispatches"];
 const OT_PATHS = ["/ot"];
 const TASK_PATHS = ["/tasks"];
 /** Chat: every signed-in role (membership is checked in chat_service). */
@@ -87,6 +90,7 @@ export function rolesForPath(pathname: string): readonly Role[] {
   // A patient's billing tab carries money: finance roles only.
   if (/^\/patients\/\d+\/billing$/.test(path)) return FINANCE_ROLES;
   if (matches(path, CLINICAL_PATHS)) return CLINICAL_READ_ROLES;
+  if (matches(path, VIAL_PATHS)) return VIAL_ROLES;
   if (matches(path, LAB_DESK_PATHS)) return DESK_ROLES;
   if (matches(path, LAB_ADMIN_PATHS)) return LAB_ROLES;
   if (matches(path, LAB_PATHS)) return LAB_READ_ROLES;
@@ -114,6 +118,8 @@ export function capabilityForPath(pathname: string): Capability | undefined {
   if (matches(path, ADMIN_PATHS)) return "admin";
   if (matches(path, FINANCE_PATHS)) return "finance";
   if (matches(path, CLINICAL_PATHS) || matches(path, IPD_PATHS) || matches(path, OT_PATHS)) return "clinical_read";
+  // Lab or desk capability; the backend checks per command.
+  if (matches(path, VIAL_PATHS)) return undefined;
   if (matches(path, LAB_DESK_PATHS)) return "desk";
   if (matches(path, LAB_ADMIN_PATHS)) return "lab";
   if (matches(path, LAB_PATHS)) return "lab_read";

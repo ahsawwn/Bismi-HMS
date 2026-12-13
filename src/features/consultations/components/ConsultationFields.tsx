@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import { Controller, type UseFormReturn } from "react-hook-form";
 
+import { SuggestionStrip } from "@/features/catalog/components/SuggestionStrip";
 import { Label } from "@/shared/components/ui/label";
 import { Textarea } from "@/shared/components/ui/textarea";
 import type { SaveConsultationInput } from "../schemas/consultationSchema";
@@ -11,10 +12,10 @@ const emptyToNull = (value: unknown) =>
   value === "" || value === null || value === undefined ? null : String(value);
 
 const TEXT_FIELDS = [
-  { name: "chiefComplaints", label: "Chief complaints (doctor)", hint: "In the patient's words, as told to you." },
-  { name: "examinationNotes", label: "Examination notes" },
-  { name: "diagnosis", label: "Diagnosis" },
-  { name: "advice", label: "Advice" },
+  { name: "chiefComplaints", label: "Chief complaints (doctor)", hint: "In the patient's words, as told to you.", category: "complaint" },
+  { name: "examinationNotes", label: "Examination notes", category: "examination" },
+  { name: "diagnosis", label: "Diagnosis", category: "diagnosis" },
+  { name: "advice", label: "Advice", category: "advice" },
 ] as const;
 
 export function ConsultationFields({
@@ -39,6 +40,12 @@ export function ConsultationFields({
             id={`consultation-${field.name}`}
             rows={2}
             {...form.register(field.name, { setValueAs: emptyToNull })}
+          />
+          <SuggestionStrip
+            category={field.category}
+            value={form.watch(field.name) ?? ""}
+            disabled={disabled}
+            onChange={(next) => form.setValue(field.name, next, { shouldDirty: true })}
           />
           {form.formState.errors[field.name] && (
             <FormMessage>

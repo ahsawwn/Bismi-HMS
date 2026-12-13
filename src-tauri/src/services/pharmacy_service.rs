@@ -158,6 +158,7 @@ pub fn record_movement_in(
                     description: format!("Pharmacy purchase: {}", item.name),
                     amount_paise: total_paise,
                     spent_on: business_date.clone(),
+                    ..Default::default()
                 },
             )?;
             audit_service::record_in(
@@ -426,7 +427,7 @@ mod tests {
         .expect("adjustment");
         let connection = db::open(&path).expect("connection");
         assert_eq!(income_repo::list(&connection).expect("income").len(), 0);
-        assert_eq!(expense_repo::list(&connection).expect("expenses").len(), 0);
+        assert_eq!(expense_repo::list_filtered(&connection, &Default::default()).expect("expenses").len(), 0);
         drop(connection);
         std::fs::remove_file(path).ok();
     }

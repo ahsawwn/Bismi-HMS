@@ -10,7 +10,7 @@ use crate::errors::AppError;
 use crate::models::consultation::{Consultation, LabReadiness, PrintReadiness, SaveConsultation};
 use crate::models::queue::TokenStatus;
 use crate::models::user::{Role, SessionUser};
-use crate::services::{audit_service, doctor_scope, visit_service};
+use crate::services::{audit_service, catalog_service, doctor_scope, visit_service};
 
 pub fn get(db_path: &Path, visit_id: i64) -> Result<Option<Consultation>, AppError> {
     if visit_id <= 0 {
@@ -77,6 +77,7 @@ pub fn save(
             message: "A completed consultation cannot be changed".into(),
         })?;
     if input.complete {
+        catalog_service::suggestions::learn_in(&transaction, &input)?;
         if let Some(token) = token_repo::find_by_visit(&transaction, input.visit_id)? {
             if token.status == TokenStatus::InConsult
                 && !token_repo::set_status(

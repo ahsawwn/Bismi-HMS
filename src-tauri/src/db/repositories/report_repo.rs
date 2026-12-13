@@ -1,3 +1,4 @@
+use crate::db::repositories::expense_repo::{map_row as map_expense, COLUMNS as EXPENSE_COLUMNS};
 use rusqlite::{params, Connection, Row};
 
 use crate::errors::AppError;
@@ -14,8 +15,6 @@ const VISIT_SELECT: &str =
      LEFT JOIN doctors d ON d.id = v.doctor_id \
      LEFT JOIN visit_charges c ON c.visit_id = v.id AND c.voided_at IS NULL";
 
-const EXPENSE_COLUMNS: &str =
-    "id, shift_id, category, description, amount_paise, spent_on, created_at";
 
 fn map_visit(row: &Row<'_>) -> rusqlite::Result<Visit> {
     Ok(Visit {
@@ -36,18 +35,6 @@ fn map_visit(row: &Row<'_>) -> rusqlite::Result<Visit> {
         total_paise: row.get(14)?,
         patient_cnic: None,
         visit_type: row.get(15)?,
-    })
-}
-
-fn map_expense(row: &Row<'_>) -> rusqlite::Result<Expense> {
-    Ok(Expense {
-        id: row.get(0)?,
-        shift_id: row.get(1)?,
-        category: row.get(2)?,
-        description: row.get(3)?,
-        amount_paise: row.get(4)?,
-        spent_on: row.get(5)?,
-        created_at: row.get(6)?,
     })
 }
 

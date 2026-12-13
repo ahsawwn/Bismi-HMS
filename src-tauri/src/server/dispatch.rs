@@ -15,7 +15,7 @@ use crate::models::shift::{CloseShift, OpenShift};
 use crate::models::payment::ReversePayment;
 use crate::models::user::SessionUser;
 use crate::services::{
-    attendance_service, earnings_service as earnings, referral_service, qr_attendance_service, audit_service, backup_service, bloodbank_service as blood, ot_service as ot, gynec_service as gynec, consultation_service, daily_record_service,
+    attendance_service, catalog_service as catalog, vial_service as vials, earnings_service as earnings, referral_service, qr_attendance_service, audit_service, backup_service, bloodbank_service as blood, ot_service as ot, gynec_service as gynec, consultation_service, daily_record_service,
     lan_guard,
     dashboard_service, doctor_service, expense_service, income_service, invoice_service,
     ipd_service, iv_service, lab_intake_service, lab_service, notification_center_service,
@@ -197,6 +197,7 @@ pub fn call(
         )),
         "deactivate_doctor" => ok(doctor_service::deactivate(db, arg_i64(&args, "id")?)),
         "list_on_duty_doctors" => ok(doctor_service::list_on_duty(db)),
+        "list_available_doctors" => ok(doctor_service::list_available_doctors(db)),
         "set_doctor_duty" => ok(doctor_service::set_duty(
             db,
             user,
@@ -205,7 +206,17 @@ pub fn call(
         )),
 
         // Income and expenses.
-        "list_expenses" => ok(expense_service::list(db)),
+        "list_expenses" => ok(expense_service::list_filtered(
+            db,
+            crate::models::expense::ExpenseFilter {
+                attributed_to_type: arg_string(&args, "attributedToType").ok(),
+                attributed_to_id: arg_i64(&args, "attributedToId").ok(),
+                expense_kind: arg_string(&args, "expenseKind").ok(),
+                start_date: arg_string(&args, "startDate").ok(),
+                end_date: arg_string(&args, "endDate").ok(),
+            },
+        )),
+        "list_expense_people" => ok(expense_service::list_people(db)),
         "create_expense" => ok(expense_service::create(db, parse(&args)?, &user.username)),
         "delete_expense" => ok(expense_service::delete(
             db,
@@ -999,6 +1010,57 @@ pub fn call(
             db,
             arg_i64(&args, "visitId")?,
             user,
+        )),
+        "get_suggestions" => ok(catalog::suggestions::list(
+            db,
+            &arg_string(&args, "category")?,
+            arg_string(&args, "specialty").ok(),
+            arg_string(&args, "q").ok(),
+            arg_i64(&args, "limit").ok(),
+        )),
+        "create_suggestion" => ok(catalog::suggestions::create(
+            db,
+            &arg_string(&args, "category")?,
+            &arg_string(&args, "text")?,
+            arg_string(&args, "specialty").ok(),
+            user.id,
+        )),
+        "record_suggestion_pick" => ok(catalog::suggestions::record_pick(db, arg_i64(&args, "id")?)),
+        "search_drugs" => ok(catalog::drugs::search(db, arg_string(&args, "q").ok(), arg_i64(&args, "limit").ok())),
+        "list_drug_alternatives" => ok(catalog::drugs::alternatives(db, &arg_string(&args, "genericName")?)),
+        "record_drug_pick" => ok(catalog::drugs::record_pick(db, arg_i64(&args, "id")?)),
+        // Sample tubes and external dispatch.
+        "list_vial_types" => ok(vials::list_types(db, arg_bool(&args, "includeInactive").unwrap_or(false))),
+        "save_vial_type" => ok(vials::save_type(db, user, arg_i64(&args, "id").ok(), parse(&args)?)),
+        "get_lab_test_vials" => ok(vials::test_vials(db, arg_i64(&args, "labTestId")?)),
+        "set_lab_test_vials" => ok(vials::set_test_vials(
+            db,
+            user,
+            arg_i64(&args, "labTestId")?,
+            serde_json::from_value(arg(&args, "vials")?)?,
+        )),
+        "get_vial_requirements" => ok(vials::collection::requirements(db, arg_i64(&args, "visitId")?)),
+        "record_vial_collection" => ok(vials::collection::record(db, user, parse(&args)?)),
+        "reject_vial" => ok(vials::collection::reject(db, user, arg_i64(&args, "id")?, &arg_string(&args, "reason")?)),
+        "list_order_vials" => ok(vials::collection::for_order(db, arg_i64(&args, "labOrderId")?)),
+        "list_vials_awaiting_dispatch" => ok(vials::dispatch::awaiting(db)),
+        "list_external_dispatches" => ok(vials::dispatch::list(db, user, arg_string(&args, "status").ok())),
+        "create_external_dispatch" => ok(vials::dispatch::create(db, user, parse(&args)?)),
+        "mark_dispatch_received" => ok(vials::dispatch::finish(db, user, arg_i64(&args, "id")?, "received")),
+        "cancel_external_dispatch" => ok(vials::dispatch::finish(db, user, arg_i64(&args, "id")?, "cancelled")),
+        "list_lab_external_costs" => ok(vials::costs::list(db)),
+        "set_lab_test_external_cost" => ok(vials::costs::set(
+            db,
+            user,
+            arg_i64(&args, "labTestId")?,
+            arg_i64(&args, "externalCostPaise")?,
+        )),
+        "record_dispatch_payment" => ok(vials::dispatch::pay(db, user, arg_i64(&args, "id")?, parse(&args)?)),
+        "search_name_suggestions" => ok(catalog::names::search(
+            db,
+            arg_string(&args, "q").ok(),
+            arg_string(&args, "gender").ok(),
+            arg_i64(&args, "limit").ok(),
         )),
 
         // PDF reports.

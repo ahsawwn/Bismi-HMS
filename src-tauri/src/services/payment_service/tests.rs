@@ -333,6 +333,7 @@ fn shift_close_counts_only_cash_and_lists_the_rest() {
         description: "Gloves".into(),
         amount_paise: 3_000,
         spent_on: DAY.into(),
+        ..Default::default()
     };
     expense_service::create(&desk.path, expense, "desk").expect("expense");
     let summary = shift_close_summary(&desk.path, desk.shift).expect("summary");

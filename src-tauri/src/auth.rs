@@ -76,6 +76,13 @@ pub const DOCUMENT_ROLES: [Capability; 5] =
 /// Referral WhatsApp link: the lab that ordered it, or the desk that collects.
 pub const REFERRAL_SHARE_ROLES: [Capability; 2] = [Capability::Lab, Capability::Desk];
 pub const TASK_CREATE_ROLES: [Capability; 2] = [Capability::Consult, Capability::Desk];
+/// Consult text library and drug catalogue reads: anyone who writes consults
+/// or prescriptions. Picks and new phrases are the doctor's (CONSULT_ROLES).
+pub const CONSULT_LIBRARY_ROLES: [Capability; 2] = [Capability::Consult, Capability::Prescriber];
+/// Drawing and dispatching sample tubes: the lab bench and the desk.
+pub const VIAL_ROLES: [Capability; 2] = [Capability::Lab, Capability::Desk];
+/// A lab order's tubes are also shown to lab readers (doctors' result view).
+pub const VIAL_READ_ROLES: [Capability; 2] = [Capability::LabRead, Capability::Desk];
 
 /// HTTP command names resolve to the same capability groups used by Tauri
 /// commands. Unknown names are rejected by the dispatcher rather than opening
@@ -116,6 +123,20 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         "get_my_earnings" | "get_my_earnings_visits" => &ALL_ROLES,
         // External lab referrals (lab_only tests are refused on every other order path).
         "create_referral_order" | "search_referral_patients" => &LAB_ROLES,
+        // Consult typing helpers (no patient data, no money).
+        "get_suggestions" | "search_drugs" | "list_drug_alternatives" => &CONSULT_LIBRARY_ROLES,
+        "create_suggestion" | "record_suggestion_pick" | "record_drug_pick" => &CONSULT_ROLES,
+        "search_name_suggestions" => &ALL_ROLES,
+        "list_available_doctors" => &DESK_ROLES,
+        // Sample tubes (vial_service). Dispatch cost is booked by the desk only.
+        "list_vial_types" | "get_lab_test_vials" => &ALL_ROLES,
+        "save_vial_type" | "set_lab_test_vials" | "reject_vial" => &LAB_ROLES,
+        "get_vial_requirements" | "record_vial_collection" | "list_vials_awaiting_dispatch"
+        | "list_external_dispatches" | "create_external_dispatch" | "mark_dispatch_received"
+        | "cancel_external_dispatch" => &VIAL_ROLES,
+        "list_order_vials" => &VIAL_READ_ROLES,
+        "record_dispatch_payment" => &DESK_ROLES,
+        "list_lab_external_costs" | "set_lab_test_external_cost" => &ADMIN_ONLY,
         "get_referral_share" | "mark_referral_shared" => &REFERRAL_SHARE_ROLES,
         "get_whatsapp_settings" | "save_whatsapp_settings" => &ADMIN_ONLY,
 
@@ -130,7 +151,7 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "attendance_roster" | "create_shift_close_otp"
         | "list_roster" | "get_week_roster" | "save_roster_entry" | "bulk_assign_roster" => &DESK_ROLES,
 
-        "list_daily_records" | "get_daily_record" | "get_dashboard_summary" | "list_expenses"
+        "list_daily_records" | "get_daily_record" | "get_dashboard_summary" | "list_expenses" | "list_expense_people"
         | "create_expense" | "list_incomes" | "create_income"
         | "list_invoices" | "get_invoice" | "generate_invoice_pdf"
         | "generate_invoice_receipt" | "generate_invoice_document"

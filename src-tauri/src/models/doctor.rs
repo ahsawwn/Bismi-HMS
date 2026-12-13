@@ -41,3 +41,19 @@ pub struct UpdateDoctor {
     #[serde(default)]
     pub specialty_detail: Option<String>,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AvailableDoctor {
+    pub id: i64,
+    pub name: String,
+    pub specialty: Option<String>,
+    pub default_fee_paise: i64,
+    pub active: bool,
+    pub on_duty: bool,
+    pub home_visit_enabled: bool,
+    /// On duty or checked in today, and not out on a home visit.
+    pub available_now: bool,
+    /// "On duty" | "Off duty" | "On home visit" — shown as a visual badge
+    pub status_note: Option<String>,
+}

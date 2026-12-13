@@ -13,6 +13,7 @@ import 'lab_groups.dart';
 import '../documents/recent_documents_card.dart';
 import '../earnings/earnings_card.dart';
 import '../referrals/referral_tests_button.dart';
+import '../vials/dispatch_button.dart';
 
 class LabQueueScreen extends ConsumerWidget {
   const LabQueueScreen({super.key});
@@ -29,6 +30,7 @@ class LabQueueScreen extends ConsumerWidget {
         children: [
           EarningsCard(role: 'lab'),
           ReferralTestsButton(),
+          DispatchButton(),
           RecentDocumentsCard(),
         ],
       ),

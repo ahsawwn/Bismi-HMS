@@ -9,6 +9,7 @@ import '../../shared/widgets/app_messages.dart';
 import '../../shared/widgets/async_list.dart';
 import '../../shared/widgets/confirm.dart';
 import '../consult/section_card.dart' show closeKeyboard;
+import '../vials/order_tubes_card.dart';
 import 'lab_groups.dart';
 import 'lab_item_card.dart';
 import 'lab_order_actions.dart';
@@ -119,6 +120,7 @@ class _LabOrderScreenState extends ConsumerState<LabOrderScreen> {
             empty: (_) => 'This order has no tests.',
             items: (order) => [
               LabOrderHeader(order),
+              OrderTubesCard(order.id),
               for (final item in order.items)
                 LabItemCard(
                   key: ValueKey(item.id),

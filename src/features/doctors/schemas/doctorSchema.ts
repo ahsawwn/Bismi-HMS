@@ -16,6 +16,19 @@ export const doctorSchema = z.object({
   homeVisitEnabled: z.boolean().optional().default(false),
 });
 
+export const availableDoctorSchema = z.object({
+  id: idSchema,
+  name: z.string().min(1),
+  specialty: z.string().nullable(),
+  defaultFeePaise: moneyPaiseSchema,
+  active: z.boolean(),
+  onDuty: z.boolean(),
+  availableNow: z.boolean(),
+  statusNote: z.string().nullable(),
+  homeVisitEnabled: z.boolean(),
+});
+export type AvailableDoctor = z.infer<typeof availableDoctorSchema>;
+
 export type Doctor = z.infer<typeof doctorSchema>;
 
 const doctorFields = z.object({

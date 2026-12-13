@@ -22,6 +22,7 @@ fn expense() -> CreateExpense {
         description: "Gas cylinder".into(),
         amount_paise: 5_000,
         spent_on: "2026-12-02".into(),
+        ..Default::default()
     }
 }
 

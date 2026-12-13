@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createDoctor,
   deactivateDoctor,
+  listAvailableDoctors,
   listDoctors,
   listOnDutyDoctors,
   setDoctorDuty,
@@ -18,6 +19,15 @@ export const doctorKeys = {
 
 export function useDoctors() {
   return useQuery({ queryKey: doctorKeys.list(), queryFn: listDoctors });
+}
+
+/** Every active doctor with today's status (on duty, off duty, home visit). */
+export function useAvailableDoctors() {
+  return useQuery({
+    queryKey: [...doctorKeys.onDuty(), "available"],
+    queryFn: listAvailableDoctors,
+    refetchInterval: 30_000,
+  });
 }
 
 export function useOnDutyDoctors() {

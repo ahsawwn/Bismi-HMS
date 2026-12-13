@@ -1,5 +1,6 @@
 import { Controller, useFormContext } from "react-hook-form";
 
+import { NameSuggestionStrip } from "@/features/catalog/components/NameSuggestionStrip";
 import { Button } from "@/shared/components/ui/button";
 import { ControlledDatePicker } from "@/shared/components/ui/controlled-date-picker";
 import { Input } from "@/shared/components/ui/input";
@@ -25,6 +26,7 @@ export function PersonFields({ isNew }: { isNew: boolean }) {
             control={control}
             name="name"
             render={({ field }) => (
+              <>
               <Input
                 {...field}
                 id="patient-name"
@@ -37,6 +39,10 @@ export function PersonFields({ isNew }: { isNew: boolean }) {
                   field.onBlur();
                 }}
               />
+              {isNew && (
+                <NameSuggestionStrip value={field.value} gender={watch("gender")} onPick={field.onChange} />
+              )}
+              </>
             )}
           />
         </Field>

@@ -35,6 +35,13 @@ fn map_item(row: &Row<'_>) -> rusqlite::Result<PrescriptionItem> {
         duration_days: row.get(5)?,
         instructions: row.get(6)?,
         sort_order: row.get(7)?,
+        drug_id: row.get(8)?,
+        brand_name: row.get(9)?,
+        generic_name: row.get(10)?,
+        form: row.get(11)?,
+        strength: row.get(12)?,
+        pregnancy_safe: row.get(13)?,
+        is_preferred: row.get::<_, i64>(14)? != 0,
     })
 }
 
@@ -44,7 +51,8 @@ fn items_for(
 ) -> Result<Vec<PrescriptionItem>, AppError> {
     let mut statement = connection.prepare(
         "SELECT id, prescription_id, medicine_name, dosage, frequency, \
-         duration_days, instructions, sort_order FROM prescription_items \
+         duration_days, instructions, sort_order, drug_id, brand_name, generic_name, \
+         form, strength, pregnancy_safe, is_preferred FROM prescription_items \
          WHERE prescription_id = ?1 ORDER BY sort_order, id",
     )?;
     let rows = statement.query_map(params![prescription_id], map_item)?;
@@ -191,6 +199,21 @@ fn insert_items(
                 index as i64,
             ],
         )?;
+        if let Some(drug_id) = item.drug_id {
+            // Copy the catalogue's details onto the line. Picks are counted when the
+            // doctor picks (`record_drug_pick`): an edit re-inserts every line.
+            let line_id = connection.last_insert_rowid();
+            let copied = connection.execute(
+                "UPDATE prescription_items SET (drug_id, brand_name, generic_name, form, strength, \
+                 pregnancy_safe, is_preferred) = (SELECT d.id, d.name, d.generic_name, d.form, d.strength, \
+                 d.pregnancy_safe, COALESCE(d.is_preferred, 0) FROM common_drugs d WHERE d.id = ?2) \
+                 WHERE id = ?1 AND EXISTS (SELECT 1 FROM common_drugs WHERE id = ?2)",
+                params![line_id, drug_id],
+            )?;
+            if copied == 0 {
+                return Err(AppError::NotFound(format!("drug {drug_id}")));
+            }
+        }
     }
     Ok(())
 }

@@ -385,6 +385,7 @@ mod tests {
                 description: "Gloves".into(),
                 amount_paise: 5_000,
                 spent_on: "2026-11-26".into(),
+                ..Default::default()
             },
         )
         .expect("expense");

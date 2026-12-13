@@ -14,7 +14,7 @@ import {
 } from "@/shared/components/ui/dropdown-menu";
 import { formatMoney } from "@/shared/lib/utils";
 import { useDeleteExpense } from "../hooks/useExpenses";
-import type { Expense } from "../schemas/expenseSchema";
+import { expenseKindLabel, type Expense } from "../schemas/expenseSchema";
 
 function ExpenseRowActions({ expense }: { expense: Expense }) {
   const deleteExpense = useDeleteExpense();
@@ -86,6 +86,22 @@ export const expenseColumns: ColumnDef<Expense>[] = [
     cell: ({ row }) => (
       <span className="font-medium">{row.getValue("description")}</span>
     ),
+  },
+  {
+    id: "person",
+    accessorFn: (expense) => expense.attributedToName ?? "",
+    header: "For",
+    cell: ({ row }) => {
+      const { attributedToName, attributedToType } = row.original;
+      if (!attributedToType) return <span className="text-muted-foreground">—</span>;
+      return `${attributedToName ?? "Removed"} · ${attributedToType === "doctor" ? "Doctor" : "Staff"}`;
+    },
+  },
+  {
+    accessorKey: "expenseKind",
+    header: "Kind",
+    filterFn: "arrIncludesSome",
+    cell: ({ row }) => expenseKindLabel(row.original.expenseKind),
   },
   {
     accessorKey: "amountPaise",
