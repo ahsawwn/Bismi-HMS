@@ -1026,9 +1026,26 @@ pub fn call(
             user.id,
         )),
         "record_suggestion_pick" => ok(catalog::suggestions::record_pick(db, arg_i64(&args, "id")?)),
-        "search_drugs" => ok(catalog::drugs::search(db, arg_string(&args, "q").ok(), arg_i64(&args, "limit").ok())),
+        "search_drugs" => ok(catalog::drugs::search(
+            db,
+            arg_string(&args, "q").ok(),
+            Some(user.id),
+            arg_i64(&args, "limit").ok(),
+        )),
         "list_drug_alternatives" => ok(catalog::drugs::alternatives(db, &arg_string(&args, "genericName")?)),
-        "record_drug_pick" => ok(catalog::drugs::record_pick(db, arg_i64(&args, "id")?)),
+        "record_drug_pick" => ok(catalog::drugs::record_pick(
+            db,
+            arg_i64(&args, "id")?,
+            Some(user.id),
+            arg_string(&args, "query").ok(),
+        )),
+        "record_name_pick" => ok(catalog::history::record(
+            db,
+            user.id,
+            "name",
+            arg_i64(&args, "id")?,
+            &arg_string(&args, "query").unwrap_or_default(),
+        )),
         // Sample tubes and external dispatch.
         "list_vial_types" => ok(vials::list_types(db, arg_bool(&args, "includeInactive").unwrap_or(false))),
         "save_vial_type" => ok(vials::save_type(db, user, arg_i64(&args, "id").ok(), parse(&args)?)),
@@ -1060,6 +1077,7 @@ pub fn call(
             db,
             arg_string(&args, "q").ok(),
             arg_string(&args, "gender").ok(),
+            Some(user.id),
             arg_i64(&args, "limit").ok(),
         )),
 
