@@ -50,7 +50,14 @@ class _ConsultEditorState extends ConsumerState<ConsultEditor> {
 
   void _failed(Object error) => error is ConsultProblem
       ? showMessage(error.message)
-      : showFailure(error, saving: _consult.kept);
+      : showFailure(
+          error,
+          saving: _consult.kept,
+          username: switch (ref.read(authProvider)) {
+            SignedIn(:final user) => user.username,
+            _ => null,
+          },
+        );
 
   @override
   void dispose() {

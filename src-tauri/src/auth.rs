@@ -107,7 +107,8 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "create_shift_definition" | "update_shift_definition" | "delete_shift_definition"
         | "delete_shift" | "delete_visit_charge" | "delete_visit" | "delete_expense"
         | "delete_income" | "list_roles" | "list_role_profiles" | "create_role"
-        | "update_role" | "list_pdf_templates" | "save_pdf_template"
+        | "update_role" | "list_role_capability_changes" | "undo_role_capability_change"
+        | "list_pdf_templates" | "save_pdf_template"
         | "reset_pdf_template" | "set_pdf_engine" | "list_pdf_engines"
         // Deletes are admin-only; reception sets a day to "off" instead.
         | "delete_roster_entry"

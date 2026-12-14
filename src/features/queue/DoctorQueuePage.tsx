@@ -16,6 +16,8 @@ import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
+import { ApiError } from "@/shared/lib/api";
+import { showForbiddenToast } from "@/shared/lib/forbiddenError";
 import { DoctorQueueCards } from "./components/DoctorQueueCards";
 import { DoctorQueueTable } from "./components/DoctorQueueTable";
 import { QueueFilters } from "./components/QueueFilters";
@@ -98,7 +100,10 @@ export default function DoctorQueuePage() {
     setBusyId(token.id);
     markDone.mutate(token.id, {
       onSuccess: (updated) => toast.success(`${updated.tokenLabel} marked done`),
-      onError: (error) => toast.error(error.message),
+      onError: (error) => {
+        if (error instanceof ApiError) showForbiddenToast(error, user?.username ?? "");
+        else toast.error(error.message);
+      },
       onSettled: () => setBusyId(null),
     });
   }

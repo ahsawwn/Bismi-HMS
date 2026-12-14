@@ -163,3 +163,15 @@ Salaries are 0 and phone numbers blank: fill them in under Settings → Staff.
   while the admin is the only account and nothing else exists. Once loaded it shows the date instead.
 - **Starting over:** delete `%APPDATA%/bismi-complex-hospital/bismi.db` and reinstall, or add
   records by hand in Settings.
+
+## 8. Troubleshooting
+
+**"Your role does not allow this action" / "Your role (…) does not have the '…' capability"**
+
+Ask the admin to open Settings → Roles and check the capability the error names for that user's
+role. If it's **already checked**, the user just needs to log out and log back in (every request
+re-reads permissions live, so this is a rare case — usually the role was fixed a moment ago and
+the client still shows the old error). If it's **unchecked**, that's the cause: re-check it, save,
+and have the user log out and log back in. Removing `consult`, `queue`, `prescriber` or `duty`
+from a role now needs typed "REMOVE" confirmation precisely to make this mistake rare — see the
+CLAUDE.md pitfall on critical capabilities.

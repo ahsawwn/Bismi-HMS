@@ -11,6 +11,7 @@ import {
 } from "@/shared/components/ui/table";
 import { useRoles } from "../hooks/useRoles";
 import type { RoleDefinition } from "../schemas/roleSchema";
+import { RecentRoleChanges } from "./RecentRoleChanges";
 import { RoleDialog } from "./RoleDialog";
 
 export function RolesSettings() {
@@ -74,6 +75,7 @@ export function RolesSettings() {
             </TableBody>
           </Table>
         )}
+        <RecentRoleChanges />
       </CardContent>
       <RoleDialog
         key={editing?.code ?? "new"}

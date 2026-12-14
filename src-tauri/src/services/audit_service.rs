@@ -48,6 +48,29 @@ pub fn record_in(
     Ok(())
 }
 
+/// Same as `record_in`, plus a JSON `metadata` blob (e.g. a role-capability
+/// change: `{capability, roleCode, affectedUserCount, wasCritical}`).
+pub fn record_in_meta(
+    connection: &Connection,
+    event_type: &str,
+    entity: &str,
+    entity_id: Option<&str>,
+    summary: &str,
+    actor: Option<&str>,
+    metadata: &serde_json::Value,
+) -> Result<(), AppError> {
+    audit_repo::create_with_metadata(
+        connection,
+        event_type,
+        entity,
+        entity_id,
+        summary,
+        actor,
+        Some(&metadata.to_string()),
+    )?;
+    Ok(())
+}
+
 fn normalize(mut filter: AuditFilter) -> Result<AuditFilter, AppError> {
     filter.actor = clean(filter.actor, 100, "actor")?;
     filter.event_type = clean(filter.event_type, 100, "eventType")?;

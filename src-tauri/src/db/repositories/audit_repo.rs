@@ -3,7 +3,7 @@ use rusqlite::{params, params_from_iter, types::Value, Connection, Row};
 use crate::errors::AppError;
 use crate::models::audit_log::{AuditFilter, AuditLog};
 
-const COLUMNS: &str = "id, event_type, entity, entity_id, summary, actor, created_at";
+const COLUMNS: &str = "id, event_type, entity, entity_id, summary, actor, created_at, metadata";
 
 fn map_row(row: &Row<'_>) -> rusqlite::Result<AuditLog> {
     Ok(AuditLog {
@@ -14,6 +14,7 @@ fn map_row(row: &Row<'_>) -> rusqlite::Result<AuditLog> {
         summary: row.get(4)?,
         actor: row.get(5)?,
         created_at: row.get(6)?,
+        metadata: row.get(7)?,
     })
 }
 
@@ -25,15 +26,50 @@ pub fn create(
     summary: &str,
     actor: Option<&str>,
 ) -> Result<AuditLog, AppError> {
+    create_with_metadata(connection, event_type, entity, entity_id, summary, actor, None)
+}
+
+pub fn create_with_metadata(
+    connection: &Connection,
+    event_type: &str,
+    entity: &str,
+    entity_id: Option<&str>,
+    summary: &str,
+    actor: Option<&str>,
+    metadata: Option<&str>,
+) -> Result<AuditLog, AppError> {
     connection.execute(
-        "INSERT INTO audit_log (event_type, entity, entity_id, summary, actor) \
-         VALUES (?1, ?2, ?3, ?4, ?5)",
-        params![event_type, entity, entity_id, summary, actor],
+        "INSERT INTO audit_log (event_type, entity, entity_id, summary, actor, metadata) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+        params![event_type, entity, entity_id, summary, actor, metadata],
     )?;
     let sql = format!("SELECT {COLUMNS} FROM audit_log WHERE id = ?1");
     connection
         .query_row(&sql, params![connection.last_insert_rowid()], map_row)
         .map_err(AppError::from)
+}
+
+/// Newest-first rows for a fixed set of event types (role-capability change
+/// feed). `event_types` is a small hardcoded slice from the service layer,
+/// never caller text, so it is safe to inline as `?` placeholders.
+pub fn list_by_event_types(
+    connection: &Connection,
+    event_types: &[&str],
+    limit: i64,
+) -> Result<Vec<AuditLog>, AppError> {
+    let placeholders = event_types.iter().map(|_| "?").collect::<Vec<_>>().join(", ");
+    let sql = format!(
+        "SELECT {COLUMNS} FROM audit_log WHERE event_type IN ({placeholders}) \
+         ORDER BY id DESC LIMIT ?"
+    );
+    let mut values: Vec<Value> = event_types
+        .iter()
+        .map(|event| Value::Text((*event).to_owned()))
+        .collect();
+    values.push(Value::Integer(limit));
+    let mut statement = connection.prepare(&sql)?;
+    let rows = statement.query_map(params_from_iter(values), map_row)?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 
 pub fn list(connection: &Connection) -> Result<Vec<AuditLog>, AppError> {

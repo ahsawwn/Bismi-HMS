@@ -96,6 +96,7 @@ fn admin_role_is_immutable_and_inactive_roles_cannot_be_assigned() {
             active: true,
             permissions: vec![Capability::Authenticated],
             sort_order: 0,
+            confirmed: false,
         },
         "admin",
     )
@@ -128,6 +129,7 @@ fn admin_role_is_immutable_and_inactive_roles_cannot_be_assigned() {
             active: false,
             permissions: vec![Capability::Authenticated, Capability::Lab],
             sort_order: 7,
+            confirmed: false,
         },
         "admin",
     )
@@ -153,5 +155,116 @@ fn admin_role_is_immutable_and_inactive_roles_cannot_be_assigned() {
             ..
         }
     ));
+    std::fs::remove_file(path).ok();
+}
+
+#[test]
+fn removing_a_critical_capability_needs_confirmation_then_logs_and_can_be_undone() {
+    let path = test_db_path("critical");
+    let doctor = role_repo::get(&db::open(&path).expect("open"), "doctor")
+        .expect("get")
+        .expect("doctor role");
+    assert!(doctor.permissions.contains(&Capability::Consult));
+    let without_consult: Vec<Capability> = doctor
+        .permissions
+        .iter()
+        .copied()
+        .filter(|c| *c != Capability::Consult)
+        .collect();
+
+    // Unconfirmed removal of a critical capability is refused with the detail
+    // the Settings -> Roles confirmation dialog needs.
+    let error = update(
+        &path,
+        "doctor",
+        UpdateRole {
+            label: doctor.label.clone(),
+            active: true,
+            permissions: without_consult.clone(),
+            sort_order: doctor.sort_order,
+            confirmed: false,
+        },
+        "admin",
+    )
+    .expect_err("needs confirmation");
+    match error {
+        AppError::WithData { code, data, .. } => {
+            assert_eq!(code, "CRITICAL_CAPABILITY_REMOVAL_REQUIRES_CONFIRMATION");
+            assert_eq!(data["capabilities"], serde_json::json!(["consult"]));
+            assert_eq!(data["roleCode"], serde_json::json!("doctor"));
+        }
+        other => panic!("expected WithData, got {other:?}"),
+    }
+    // Refusing it must not have touched the stored permissions.
+    let doctor = role_repo::get(&db::open(&path).expect("open"), "doctor")
+        .expect("get")
+        .expect("doctor role");
+    assert!(doctor.permissions.contains(&Capability::Consult));
+
+    // Confirmed removal succeeds and is logged with metadata.
+    let updated = update(
+        &path,
+        "doctor",
+        UpdateRole {
+            label: doctor.label.clone(),
+            active: true,
+            permissions: without_consult,
+            sort_order: doctor.sort_order,
+            confirmed: true,
+        },
+        "admin",
+    )
+    .expect("confirmed removal");
+    assert!(!updated.permissions.contains(&Capability::Consult));
+
+    let changes = list_capability_changes(&path).expect("changes");
+    let last = changes.first().expect("one change");
+    assert_eq!(last.event_type, CAPABILITY_REMOVED);
+    assert_eq!(last.capability, Capability::Consult);
+    assert_eq!(last.role_code, "doctor");
+    assert!(last.was_critical);
+
+    // Undo restores it and logs the reversal as a new event.
+    let restored = undo_last_capability_change(&path, "admin").expect("undo");
+    assert!(restored.permissions.contains(&Capability::Consult));
+    let changes = list_capability_changes(&path).expect("changes after undo");
+    assert_eq!(changes.first().expect("undo event").event_type, CAPABILITY_ADDED);
+
+    std::fs::remove_file(path).ok();
+}
+
+#[test]
+fn removing_a_non_critical_capability_saves_without_confirmation() {
+    let path = test_db_path("non-critical");
+    let doctor = role_repo::get(&db::open(&path).expect("open"), "doctor")
+        .expect("get")
+        .expect("doctor role");
+    let without_lab_read: Vec<Capability> = doctor
+        .permissions
+        .iter()
+        .copied()
+        .filter(|c| *c != Capability::LabRead)
+        .collect();
+
+    let updated = update(
+        &path,
+        "doctor",
+        UpdateRole {
+            label: doctor.label.clone(),
+            active: true,
+            permissions: without_lab_read,
+            sort_order: doctor.sort_order,
+            confirmed: false,
+        },
+        "admin",
+    )
+    .expect("non-critical removal needs no confirmation");
+    assert!(!updated.permissions.contains(&Capability::LabRead));
+
+    let changes = list_capability_changes(&path).expect("changes");
+    let last = changes.first().expect("one change");
+    assert_eq!(last.capability, Capability::LabRead);
+    assert!(!last.was_critical);
+
     std::fs::remove_file(path).ok();
 }
