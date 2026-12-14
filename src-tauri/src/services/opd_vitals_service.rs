@@ -68,3 +68,11 @@ pub fn today_queue(db_path: &Path) -> Result<Vec<OpdVitalsQueueRow>, AppError> {
     let connection = db::open(db_path)?;
     opd_vitals_repo::queue(&connection, &attendance_service::today())
 }
+
+/// Every reading on this patient's visits, newest first — the doctor's
+/// historical view. Doctors are held to their read scope.
+pub fn list_for_patient(db_path: &Path, actor: &SessionUser, patient_id: i64) -> Result<Vec<VisitVitals>, AppError> {
+    let connection = db::open(db_path)?;
+    doctor_scope::ensure_patient_read(&connection, actor, patient_id)?;
+    opd_vitals_repo::list_for_patient(&connection, patient_id)
+}

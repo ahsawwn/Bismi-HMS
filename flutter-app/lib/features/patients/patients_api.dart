@@ -35,6 +35,10 @@ class PatientsApi {
   Future<List<Json>> ivOrders(int patientId) =>
       _list('/list_patient_iv_recordings', {'patientId': patientId});
 
+  /// Every reading across this patient's visits, newest first.
+  Future<List<Json>> vitals(int patientId) =>
+      _list('/list_patient_vitals', {'patientId': patientId});
+
   Future<List<Json>> _list(String path, Map<String, Object?> query) async =>
       (await _client.get<List<dynamic>>(path, query: query)).cast<Json>();
 }
@@ -88,6 +92,12 @@ final patientIvOrdersProvider = FutureProvider.autoDispose
     .family<List<Json>, int>((ref, patientId) {
       _cache(ref);
       return ref.watch(patientsApiProvider).ivOrders(patientId);
+    });
+
+final patientVitalsProvider = FutureProvider.autoDispose
+    .family<List<Json>, int>((ref, patientId) {
+      _cache(ref);
+      return ref.watch(patientsApiProvider).vitals(patientId);
     });
 
 /// A visit's consultation, read-only.

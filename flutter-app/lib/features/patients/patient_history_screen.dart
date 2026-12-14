@@ -8,6 +8,7 @@ import '../documents/documents_tab.dart';
 import 'history_tabs.dart';
 import 'patient_header.dart';
 import 'patients_api.dart';
+import 'vitals_tab.dart';
 import '../../shared/widgets/error_card.dart';
 import '../../shared/widgets/skeleton.dart';
 
@@ -31,7 +32,7 @@ class PatientHistoryScreen extends ConsumerWidget {
     final patient = data?['patient'] as Json?;
     final name = patient?['name'] as String?;
     return DefaultTabController(
-      length: 5,
+      length: 6,
       initialIndex: initialTab == 'labs' ? 2 : 0,
       child: Scaffold(
         appBar: AppBar(
@@ -42,6 +43,7 @@ class PatientHistoryScreen extends ConsumerWidget {
               Tab(text: 'Visits'),
               Tab(text: 'Prescriptions'),
               Tab(text: 'Labs'),
+              Tab(text: 'Vitals'),
               Tab(text: 'IVs'),
               Tab(text: 'Documents'),
             ],
@@ -68,6 +70,7 @@ class PatientHistoryScreen extends ConsumerWidget {
                     VisitsTab(patientId),
                     PrescriptionsTab(patientId),
                     LabsTab(patientId),
+                    VitalsTab(patientId),
                     IvsTab(patientId),
                     DocumentsTab(patientId),
                   ],

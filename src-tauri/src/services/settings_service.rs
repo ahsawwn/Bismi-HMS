@@ -4,7 +4,7 @@ use rusqlite::Connection;
 
 use crate::db::{self, repositories::settings_repo};
 use crate::errors::AppError;
-use crate::models::settings::{normalize_invoice_format, PrintPreferences};
+use crate::models::settings::{normalize_invoice_format, PrintPreferences, VitalsThresholds};
 
 pub fn all(db_path: &Path) -> Result<Vec<(String, String)>, AppError> {
     settings_repo::all(&db::open(db_path)?)
@@ -43,6 +43,35 @@ pub fn print_preferences(db_path: &Path) -> Result<PrintPreferences, AppError> {
         pathologist_pmdc: text("lab.pathologist_pmdc")?,
         show_prior_results: flag("lab.show_prior_results", true)?,
         prior_results_count: prior_results_count(&connection)?,
+    })
+}
+
+/// Informational abnormal-vitals bands for the doctor's phone (never a
+/// blocking rule). Each is read with its own fallback so a half-configured
+/// install still gets sane defaults.
+pub fn vitals_thresholds(db_path: &Path) -> Result<VitalsThresholds, AppError> {
+    let connection = db::open(db_path)?;
+    let int = |key: &str, fallback: i64| -> Result<i64, AppError> {
+        Ok(settings_repo::get(&connection, key)?
+            .and_then(|value| value.trim().parse::<i64>().ok())
+            .unwrap_or(fallback))
+    };
+    let float = |key: &str, fallback: f64| -> Result<f64, AppError> {
+        Ok(settings_repo::get(&connection, key)?
+            .and_then(|value| value.trim().parse::<f64>().ok())
+            .unwrap_or(fallback))
+    };
+    Ok(VitalsThresholds {
+        bp_systolic_max: int("vitals.normal_bp_systolic_max", 140)?,
+        bp_systolic_crisis: int("vitals.normal_bp_systolic_crisis", 180)?,
+        bp_diastolic_max: int("vitals.normal_bp_diastolic_max", 90)?,
+        bp_diastolic_crisis: int("vitals.normal_bp_diastolic_crisis", 120)?,
+        temp_f_max: float("vitals.normal_temp_f_max", 100.4)?,
+        temp_f_min: float("vitals.normal_temp_f_min", 96.0)?,
+        pulse_max: int("vitals.normal_pulse_max", 100)?,
+        pulse_min: int("vitals.normal_pulse_min", 60)?,
+        spo2_min: int("vitals.normal_spo2_min", 94)?,
+        resp_max: int("vitals.normal_resp_max", 20)?,
     })
 }
 
@@ -93,6 +122,29 @@ mod tests {
 
     use super::*;
     use crate::db;
+
+    #[test]
+    fn vitals_thresholds_default_and_read_overrides() {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let path = std::env::temp_dir().join(format!("bch-vitals-thresholds-{nanos}.db"));
+        db::run_migrations(&path).expect("migrations");
+
+        let defaults = vitals_thresholds(&path).expect("defaults");
+        assert_eq!(defaults.bp_systolic_max, 140);
+        assert_eq!(defaults.bp_systolic_crisis, 180);
+        assert_eq!(defaults.temp_f_max, 100.4);
+        assert_eq!(defaults.spo2_min, 94);
+
+        let connection = db::open(&path).expect("open");
+        settings_repo::set(&connection, "vitals.normal_bp_systolic_max", "150").expect("override");
+        drop(connection);
+        let updated = vitals_thresholds(&path).expect("updated");
+        assert_eq!(updated.bp_systolic_max, 150);
+        assert_eq!(updated.bp_diastolic_max, 90, "untouched keys keep their default");
+    }
 
     #[test]
     fn print_preferences_read_saved_flags_and_invoice_format() {

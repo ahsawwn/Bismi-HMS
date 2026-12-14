@@ -88,6 +88,16 @@ pub fn list_for_visit(connection: &Connection, visit_id: i64) -> Result<Vec<Visi
     Ok(rows.collect::<Result<Vec<_>, _>>()?)
 }
 
+/// Newest first, across every visit of this patient.
+pub fn list_for_patient(connection: &Connection, patient_id: i64) -> Result<Vec<VisitVitals>, AppError> {
+    let mut statement = connection.prepare(&format!(
+        "{SELECT} JOIN visits vis ON vis.id = v.visit_id \
+         WHERE vis.patient_id = ?1 ORDER BY v.recorded_at DESC, v.id DESC"
+    ))?;
+    let rows = statement.query_map(params![patient_id], map)?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+
 pub fn find(connection: &Connection, id: i64) -> Result<Option<VisitVitals>, AppError> {
     Ok(connection.query_row(&format!("{SELECT} WHERE v.id = ?1"), params![id], map).optional()?)
 }

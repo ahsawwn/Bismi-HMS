@@ -14,9 +14,10 @@ fn setup() -> PathBuf {
         .execute_batch(&format!(
             "INSERT INTO doctors (id, name) VALUES (1, 'Dr Ayesha');
              INSERT INTO shifts (id, shift_type, business_date) VALUES (1, 'morning', '{today}'), (2, 'morning', '2026-01-01');
-             INSERT INTO visits (id, shift_id, patient_name, doctor_id, status) VALUES
-               (1, 1, 'Today Patient', 1, 'open'), (2, 2, 'Old Patient', 1, 'open'),
-               (3, 1, 'Cancelled Patient', 1, 'cancelled');
+             INSERT INTO patients (id, name) VALUES (401, 'Repeat Patient');
+             INSERT INTO visits (id, shift_id, patient_name, patient_id, doctor_id, status) VALUES
+               (1, 1, 'Today Patient', 401, 1, 'open'), (2, 2, 'Old Patient', 401, 1, 'open'),
+               (3, 1, 'Cancelled Patient', 401, 1, 'cancelled');
              INSERT INTO users (id, username, display_name, password_hash, role) VALUES
                (2, 'sana', 'Nurse Sana', 'x', 'nurse');
              INSERT INTO lab_tests (id, code, name) VALUES (901, 'T_CBC', 'Test CBC'), (902, 'T_HB', 'Test Hb'), (903, 'T_ALT', 'Test ALT');
@@ -31,6 +32,10 @@ fn setup() -> PathBuf {
 
 fn nurse() -> SessionUser {
     SessionUser::test_as(2, "sana", "Nurse Sana", Role::Nurse, None)
+}
+
+fn admin() -> SessionUser {
+    SessionUser::test_as(1, "admin", "Admin", Role::Admin, None)
 }
 
 fn reading() -> VitalsInput {
@@ -94,6 +99,28 @@ fn prescription_prints_this_visits_vitals_and_tests_by_setting() {
         .expect("toggle");
     assert_eq!(print::for_prescription(&connection, 1).expect("off"), None);
     assert!(print::advised_tests(&connection, 1).expect("off").is_empty());
+}
+
+#[test]
+fn patient_history_spans_every_visit_newest_first() {
+    let path = setup();
+    record(&path, &nurse(), 1, reading()).expect("today's reading");
+    db::open(&path)
+        .expect("open")
+        .execute(
+            "INSERT INTO patient_vitals (visit_id, recorded_by, pulse_bpm, recorded_at)
+             VALUES (2, 2, 60, '2026-01-01 08:00:00')",
+            [],
+        )
+        .expect("backdated reading");
+
+    let history = list_for_patient(&path, &admin(), 401).expect("history");
+    assert_eq!(history.len(), 2, "both visits of this patient");
+    assert_eq!(history[0].visit_id, 1, "today's reading is newest");
+    assert_eq!(history[1].pulse_bpm, Some(60));
+
+    let other_patient = list_for_patient(&path, &admin(), 999).expect("no readings");
+    assert!(other_patient.is_empty());
 }
 
 #[test]
