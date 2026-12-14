@@ -21,6 +21,24 @@ pub struct PrintPreferences {
     pub prior_results_count: u8,
 }
 
+/// Informational abnormal-vitals bands, settings-configurable
+/// (`vitals.normal_*`), so the hospital can tune them for its patients.
+/// Never used to block anything — advisory only.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VitalsThresholds {
+    pub bp_systolic_max: i64,
+    pub bp_systolic_crisis: i64,
+    pub bp_diastolic_max: i64,
+    pub bp_diastolic_crisis: i64,
+    pub temp_f_max: f64,
+    pub temp_f_min: f64,
+    pub pulse_max: i64,
+    pub pulse_min: i64,
+    pub spo2_min: i64,
+    pub resp_max: i64,
+}
+
 /// Unknown or legacy values fall back to the 80mm receipt instead of making
 /// every invoice command fail.
 pub fn normalize_invoice_format(value: Option<&str>) -> String {

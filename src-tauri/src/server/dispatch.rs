@@ -541,6 +541,12 @@ pub fn call(
             arg_i64(&args, "visitId")?,
         )),
         "get_today_opd_vitals_queue" => ok(crate::services::opd_vitals_service::today_queue(db)),
+        "list_patient_vitals" => ok(crate::services::opd_vitals_service::list_for_patient(
+            db,
+            user,
+            arg_i64(&args, "patientId")?,
+        )),
+        "get_vitals_thresholds" => ok(crate::services::settings_service::vitals_thresholds(db)),
         "list_vitals" => ok(nursing_service::list_vitals(
             db,
             user,

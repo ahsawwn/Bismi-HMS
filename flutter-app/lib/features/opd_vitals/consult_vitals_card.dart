@@ -1,15 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../shared/theme/app_theme.dart';
 import '../../shared/time.dart';
 import '../../shared/widgets/app_messages.dart';
 import '../consult/consult_api.dart';
 import '../consult/section_card.dart';
 import 'opd_vitals_api.dart';
 import 'opd_vitals_rules.dart';
+import 'vitals_badges_row.dart';
+import 'vitals_history_sheet.dart';
 
 /// The doctor's read-only view of the vitals a nurse took for this visit,
-/// with a button that offers a "Vitals needed" task to every nurse.
+/// with a button that offers a "Vitals needed" task to every nurse. Only
+/// this visit's readings — the patient's history lives on their record page.
 class ConsultVitalsCard extends ConsumerStatefulWidget {
   const ConsultVitalsCard({super.key, required this.visitId, this.tokenLabel});
 
@@ -45,33 +49,49 @@ class _ConsultVitalsCardState extends ConsumerState<ConsultVitalsCard> {
   @override
   Widget build(BuildContext context) {
     final vitals = ref.watch(visitVitalsProvider(widget.visitId));
-    final latest = vitals.value?.firstOrNull;
+    final readings = vitals.value;
+    final latest = readings?.firstOrNull;
+    final thresholds = ref.watch(vitalsThresholdsProvider).value;
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     return SectionCard(
-      title: 'Vitals',
+      title: latest == null ? 'Vitals' : 'Vitals — Today, ${clockText(latest['recordedAt'] as String)}',
       children: [
         if (latest != null) ...[
           Text(
             vitalsSummary(latest),
             style: Theme.of(context).textTheme.bodyLarge,
           ),
+          if (thresholds != null)
+            VitalsBadgesRow(badges: vitalsBadges(latest, thresholds)),
           Text(
             'Recorded by ${latest['recordedByName']} at ${clockText(latest['recordedAt'] as String)}',
             style: TextStyle(color: muted),
           ),
+          if (readings case final rows? when rows.length > 1)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => showVitalsHistorySheet(context, rows, thresholds),
+                child: Text('Show all (${rows.length})'),
+              ),
+            ),
         ] else if (vitals.hasError)
           Text('Could not load vitals.', style: TextStyle(color: muted))
         else if (vitals.hasValue)
-          Text(
-            'No vitals recorded yet — you can call the nurse.',
-            style: TextStyle(color: muted),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: StatusTone.warning.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(radiusCard),
+            ),
+            child: const Text('No vitals recorded yet. Request vitals from nurse.'),
           ),
         Align(
           alignment: Alignment.centerLeft,
           child: OutlinedButton.icon(
             onPressed: _calling ? null : _callNurse,
             icon: const Icon(Icons.notifications_active_outlined),
-            label: const Text('Call Nurse for Vitals'),
+            label: const Text('Request vitals from nurse'),
           ),
         ),
       ],

@@ -96,7 +96,10 @@ use crate::commands::nursing::{
     pause_iv_order, record_vitals, resume_iv_order, set_nurse_duty_status, start_home_visit_nurse,
     update_iv_status,
 };
-use crate::commands::opd_vitals::{get_today_opd_vitals_queue, get_visit_vitals, record_opd_vitals};
+use crate::commands::opd_vitals::{
+    get_today_opd_vitals_queue, get_visit_vitals, get_vitals_thresholds, list_patient_vitals,
+    record_opd_vitals,
+};
 use crate::commands::chat::{
     add_chat_member, chat_unread_counts, create_chat_group, delete_chat_message, edit_chat_message,
     list_chat_groups, list_chat_members, list_chat_messages, list_chat_users, mark_chat_read,
@@ -594,6 +597,8 @@ pub fn run() {
             record_opd_vitals,
             get_visit_vitals,
             get_today_opd_vitals_queue,
+            list_patient_vitals,
+            get_vitals_thresholds,
             list_active_iv_orders,
             get_admission_orders,
             update_iv_status,

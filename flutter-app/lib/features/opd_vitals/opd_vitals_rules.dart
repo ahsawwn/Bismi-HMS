@@ -43,6 +43,60 @@ String _trim(num value) => value == value.roundToDouble()
     ? '${value.round()}'
     : value.toStringAsFixed(1);
 
+/// One abnormal-vitals flag: informational only, never blocks anything.
+typedef VitalsBadge = ({String label, bool critical});
+
+/// Badges for a reading against the hospital's (settings-configurable)
+/// thresholds. The doctor decides what to do; nothing here is a refusal.
+List<VitalsBadge> vitalsBadges(Json v, Json thresholds) {
+  num? n(String key) => v[key] as num?;
+  int t(String key) => thresholds[key] as int? ?? 0;
+  double f(String key) => (thresholds[key] as num?)?.toDouble() ?? 0;
+  final badges = <VitalsBadge>[];
+
+  final sys = n('bpSystolic'), dia = n('bpDiastolic');
+  if (sys != null || dia != null) {
+    final crisis =
+        (sys != null && sys > t('bpSystolicCrisis')) ||
+        (dia != null && dia > t('bpDiastolicCrisis'));
+    final high =
+        (sys != null && sys > t('bpSystolicMax')) ||
+        (dia != null && dia > t('bpDiastolicMax'));
+    if (crisis) {
+      badges.add((label: 'Hypertensive crisis', critical: true));
+    } else if (high) {
+      badges.add((label: 'High BP', critical: false));
+    }
+  }
+
+  if (n('temperatureC') case final celsius?) {
+    final fahrenheit = celsius * 9 / 5 + 32;
+    if (fahrenheit > f('tempFMax')) {
+      badges.add((label: 'Fever', critical: true));
+    } else if (fahrenheit < f('tempFMin')) {
+      badges.add((label: 'Hypothermia', critical: false));
+    }
+  }
+
+  if (n('pulseBpm') case final pulse?) {
+    if (pulse > t('pulseMax')) {
+      badges.add((label: 'Tachycardia', critical: false));
+    } else if (pulse < t('pulseMin')) {
+      badges.add((label: 'Bradycardia', critical: false));
+    }
+  }
+
+  if (n('spo2') case final spo2?) {
+    if (spo2 < t('spo2Min')) badges.add((label: 'Low oxygen', critical: true));
+  }
+
+  if (n('respiratoryRate') case final resp?) {
+    if (resp > t('respMax')) badges.add((label: 'Tachypnea', critical: false));
+  }
+
+  return badges;
+}
+
 /// "BP 120/80 · Pulse 76 · Temp 98.6 °F · SpO₂ 98% · Wt 72 kg": taken readings only.
 String vitalsSummary(Json v) {
   num? n(String key) => v[key] as num?;
