@@ -10,6 +10,9 @@ pub struct AuditLog {
     pub summary: String,
     pub actor: Option<String>,
     pub created_at: String,
+    /// Raw JSON, when the event carries structured detail (e.g. a role
+    /// capability change). `None` for every older/plain event.
+    pub metadata: Option<String>,
 }
 
 /// Server-side filters for the audit viewer. Every field is optional so the

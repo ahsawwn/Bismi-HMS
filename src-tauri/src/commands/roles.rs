@@ -36,3 +36,19 @@ pub fn update_role(
     let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
     role_service::update(&state.db_path, &code, input, &actor.username)
 }
+
+#[tauri::command]
+pub fn list_role_capability_changes(
+    state: State<'_, AppState>,
+) -> Result<Vec<crate::models::role::RoleCapabilityChange>, AppError> {
+    auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    role_service::list_capability_changes(&state.db_path)
+}
+
+#[tauri::command]
+pub fn undo_role_capability_change(
+    state: State<'_, AppState>,
+) -> Result<RoleDefinition, AppError> {
+    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    role_service::undo_last_capability_change(&state.db_path, &actor.username)
+}

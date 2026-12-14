@@ -1539,6 +1539,30 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
     command is gated by role/capability alone). If a live install turns out to have granted it
     anyway, list the affected users in Settings → Permissions → Audit before revoking anything.
 
+49. **Critical capabilities (`consult`, `queue`, `prescriber`, `duty`) require typed "REMOVE"
+    confirmation in Settings → Roles. Never remove these from a role without admin confirmation.**
+    These are `Capability` enum values edited as checkboxes on the **Roles** page
+    (`role_permissions` table) — removing one from a role that currently has it blocks a core
+    doctor workflow (consult completion, the queue, prescriptions, duty toggling) for every active
+    user of that role. `role_service::update` refuses the save with
+    `CRITICAL_CAPABILITY_REMOVAL_REQUIRES_CONFIRMATION` unless `UpdateRole.confirmed = true`; the
+    SPA's `CriticalCapabilityConfirmDialog` only sets it once the admin types "REMOVE". Every add
+    or remove of a capability is logged to `audit_log` as `role.capability.added`/`.removed` with
+    JSON `metadata` (`capability`, `roleCode`, `affectedUserCount`, `wasCritical`); Settings →
+    Roles' "Recent changes" panel reads the last 20 and can undo only the single most recent one
+    (`undo_role_capability_change` reverses it and logs the reversal as a new event — never edits
+    or deletes the original row, keeping the log append-only). **`record_payment`, `close_shift`
+    and `enter_lab_results` are not `Capability` values** — they are rows in the separate additive
+    Permissions layer (`permissions`/`role_default_permissions`, migration 042, Settings →
+    Permissions), which already has its own double-confirm and append-only `permission_audit`
+    trail; don't try to add them to the Roles page's capability picker.
+    A capability-gate 403 now names the missing capability and role (`Capability::forbidden_detail`,
+    shared by `session_service.rs` and `server::dispatch.rs`) instead of the old generic "Your role
+    does not allow this action"; for a critical capability the SPA and Flutter error toast add a
+    "Copy error details" action (role, missing capability, time, user, build) wired at the doctor
+    queue's Mark done and the Flutter Complete Consult paths — the one proven real-world site, not
+    retrofitted into every mutation's `onError`.
+
 ## Known limitations
 
 - The visit packet still uses the Rust builder (old layout). Reception's individual lab report

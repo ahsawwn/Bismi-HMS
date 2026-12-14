@@ -186,7 +186,10 @@ use crate::commands::permissions::{
     get_user_permissions, grant_permission, list_permission_audit, list_permissions,
     list_role_default_permissions, restore_role_default, revoke_role_default, revoke_user_grant,
 };
-use crate::commands::roles::{create_role, list_role_profiles, list_roles, update_role};
+use crate::commands::roles::{
+    create_role, list_role_capability_changes, list_role_profiles, list_roles,
+    undo_role_capability_change, update_role,
+};
 use crate::commands::search::global_search;
 use crate::commands::settings::{
     get_lan_info, get_local_ip, get_pdf_engine, get_print_preferences, list_pdf_engines, list_settings, set_pdf_engine,
@@ -369,6 +372,8 @@ pub fn run() {
             list_role_profiles,
             create_role,
             update_role,
+            list_role_capability_changes,
+            undo_role_capability_change,
             list_expenses,
             create_expense,
             list_expense_people,

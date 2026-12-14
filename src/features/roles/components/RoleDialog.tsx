@@ -1,8 +1,10 @@
+import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Save } from "lucide-react";
 import { toast } from "sonner";
 
+import { ApiError } from "@/shared/lib/api";
 import type { Capability } from "@/features/auth/schemas/authSchema";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -18,11 +20,15 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/shared/components/ui/select";
 import { useCreateRole, useRoleProfiles, useUpdateRole } from "../hooks/useRoles";
+import { CriticalCapabilityConfirmDialog } from "./CriticalCapabilityConfirmDialog";
 import { RoleActiveToggle } from "./RoleActiveToggle";
 import { RolePermissionPicker } from "./RolePermissionPicker";
 import {
-  roleFormSchema, type RoleDefinition, type RoleFormValues,
+  criticalRemovalDetailSchema,
+  roleFormSchema, type CriticalRemovalDetail, type RoleDefinition, type RoleFormValues,
 } from "../schemas/roleSchema";
+
+const CRITICAL_REMOVAL_CODE = "CRITICAL_CAPABILITY_REMOVAL_REQUIRES_CONFIRMATION";
 
 interface RoleDialogProps {
   role: RoleDefinition | null;
@@ -56,6 +62,7 @@ export function RoleDialog({ role, open, onOpenChange }: RoleDialogProps) {
   const selected = watch("permissions");
   const allowed = profiles.data?.find((item) => item.profile === profile)?.allowedPermissions ?? [];
   const busy = createRole.isPending || updateRole.isPending;
+  const [criticalDetail, setCriticalDetail] = useState<CriticalRemovalDetail | null>(null);
 
   function toggle(capability: Capability, checked: boolean) {
     const next = checked
@@ -64,28 +71,47 @@ export function RoleDialog({ role, open, onOpenChange }: RoleDialogProps) {
     setValue("permissions", next, { shouldValidate: true });
   }
 
+  function submitRoleUpdate(values: RoleFormValues, confirmed: boolean) {
+    if (!role) return;
+    updateRole.mutate(
+      {
+        code: role.code,
+        input: {
+          label: values.label, active: values.active,
+          permissions: values.permissions, sortOrder: values.sortOrder, confirmed,
+        },
+      },
+      {
+        onSuccess: () => {
+          setCriticalDetail(null);
+          onOpenChange(false);
+        },
+        onError: (error: Error) => {
+          if (error instanceof ApiError && error.code === CRITICAL_REMOVAL_CODE) {
+            const parsed = criticalRemovalDetailSchema.safeParse(error.data);
+            if (parsed.success) {
+              setCriticalDetail(parsed.data);
+              return;
+            }
+          }
+          toast.error(error.message);
+        },
+      },
+    );
+  }
+
   const onSubmit = handleSubmit((values) => {
-    const onError = (error: Error) => toast.error(error.message);
     if (role) {
-      updateRole.mutate(
-        {
-          code: role.code,
-          input: {
-            label: values.label, active: values.active,
-            permissions: values.permissions, sortOrder: values.sortOrder,
-          },
-        },
-        { onSuccess: () => onOpenChange(false), onError },
-      );
-    } else {
-      createRole.mutate(
-        {
-          code: values.code, label: values.label, profile: values.profile,
-          permissions: values.permissions, sortOrder: values.sortOrder,
-        },
-        { onSuccess: () => onOpenChange(false), onError },
-      );
+      submitRoleUpdate(values, false);
+      return;
     }
+    createRole.mutate(
+      {
+        code: values.code, label: values.label, profile: values.profile,
+        permissions: values.permissions, sortOrder: values.sortOrder,
+      },
+      { onSuccess: () => onOpenChange(false), onError: (error: Error) => toast.error(error.message) },
+    );
   });
 
   const guard = useDirtyGuard(form, () => onOpenChange(false));
@@ -156,6 +182,12 @@ export function RoleDialog({ role, open, onOpenChange }: RoleDialogProps) {
         </DialogContent>
       </Dialog>
       {guard.confirm}
+      <CriticalCapabilityConfirmDialog
+        detail={criticalDetail}
+        busy={updateRole.isPending}
+        onCancel={() => setCriticalDetail(null)}
+        onConfirm={() => submitRoleUpdate(form.getValues(), true)}
+      />
     </>
   );
 }

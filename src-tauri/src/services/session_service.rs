@@ -256,10 +256,9 @@ fn validate_token(
             user.permissions.contains(capability) && Capability::allowed_for(user.role, *capability)
         });
         if !permitted {
-            return Err(AppError::Domain {
-                code: "FORBIDDEN",
-                message: "Your role does not allow this action".into(),
-            });
+            let (message, data) =
+                Capability::forbidden_detail(&user.role_label, &user.permissions, allowed);
+            return Err(AppError::with_data("FORBIDDEN", message, data));
         }
     }
 
@@ -392,8 +391,20 @@ mod tests {
             .expect("user");
         let user = authenticate(&path, &slot, &[Capability::Desk]).expect("authenticate");
         assert_eq!(user.username, "reception");
-        let forbidden = authenticate(&path, &slot, &[Capability::Consult]);
-        assert_eq!(forbidden.err().map(|error| error.code()), Some("FORBIDDEN"));
+        let forbidden = authenticate(&path, &slot, &[Capability::Consult])
+            .expect_err("reception has no consult capability");
+        assert_eq!(forbidden.code(), "FORBIDDEN");
+        assert!(
+            forbidden.to_string().contains("Consultations & calls"),
+            "message should name the missing capability: {forbidden}"
+        );
+        assert!(
+            forbidden.to_string().contains("Reception"),
+            "message should name the role: {forbidden}"
+        );
+        let data = forbidden.data().expect("structured detail");
+        assert_eq!(data["critical"], serde_json::json!(true));
+        assert_eq!(data["missingCapabilities"], serde_json::json!(["consult"]));
 
         clear(&fake_state).expect("clear");
         assert!(authenticate(&path, &slot, &[Capability::Desk]).is_err());

@@ -2,12 +2,20 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { authKeys } from "@/features/auth/hooks/useAuth";
 import { userKeys } from "@/features/users/hooks/useUsers";
-import { createRole, listRoleProfiles, listRoles, updateRole } from "../api/roleApi";
+import {
+  createRole,
+  listRoleCapabilityChanges,
+  listRoleProfiles,
+  listRoles,
+  undoRoleCapabilityChange,
+  updateRole,
+} from "../api/roleApi";
 
 export const roleKeys = {
   all: ["roles"] as const,
   list: () => [...roleKeys.all, "list"] as const,
   profiles: () => [...roleKeys.all, "profiles"] as const,
+  changes: () => [...roleKeys.all, "changes"] as const,
 };
 
 export function useRoles() {
@@ -42,5 +50,25 @@ export function useUpdateRole() {
     mutationFn: ({ code, input }: { code: string; input: Parameters<typeof updateRole>[1] }) =>
       updateRole(code, input),
     onSuccess: invalidate,
+  });
+}
+
+export function useRoleCapabilityChanges() {
+  return useQuery({
+    queryKey: roleKeys.changes(),
+    queryFn: listRoleCapabilityChanges,
+    staleTime: 15_000,
+  });
+}
+
+export function useUndoRoleCapabilityChange() {
+  const invalidate = useInvalidateRoles();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: undoRoleCapabilityChange,
+    onSuccess: () => {
+      invalidate();
+      void queryClient.invalidateQueries({ queryKey: roleKeys.changes() });
+    },
   });
 }

@@ -43,6 +43,15 @@ impl ApiError {
         )
     }
 
+    /// Same as `forbidden()`, with the capability detail `data` the SPA/
+    /// Flutter client reads to name the missing capability (see
+    /// `Capability::forbidden_detail`).
+    pub fn forbidden_detail(message: impl Into<String>, data: Value) -> Self {
+        let mut error = Self::new(StatusCode::FORBIDDEN, "FORBIDDEN", message);
+        error.data = Some(json!({ "data": data }));
+        error
+    }
+
     pub fn not_found() -> Self {
         Self::new(StatusCode::NOT_FOUND, "NOT_FOUND", "Unknown API command")
     }

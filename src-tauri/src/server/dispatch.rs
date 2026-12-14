@@ -47,7 +47,9 @@ pub fn call(
         user.permissions.contains(capability) && Capability::allowed_for(user.role, *capability)
     });
     if !permitted {
-        return Err(ApiError::forbidden());
+        let (message, data) =
+            Capability::forbidden_detail(&user.role_label, &user.permissions, allowed);
+        return Err(ApiError::forbidden_detail(message, data));
     }
     // Second gate: the same permission the Tauri command checks (auth::permissions).
     if let Some(permission) = auth::permissions::permission_for(command) {
@@ -70,6 +72,8 @@ pub fn call(
                 &user.username,
             ))
         }
+        "list_role_capability_changes" => ok(role_service::list_capability_changes(db)),
+        "undo_role_capability_change" => ok(role_service::undo_last_capability_change(db, &user.username)),
         // Permissions layer (admin-only changes; reads scoped in the service).
         "list_permissions" => ok(permission_service::list(db)),
         "get_user_permissions" => ok(permission_service::for_user(db, user, arg_i64(&args, "userId")?)),

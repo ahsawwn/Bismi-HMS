@@ -33,13 +33,42 @@ export const createRoleSchema = roleDefinitionSchema.pick({
 });
 export type CreateRoleInput = z.infer<typeof createRoleSchema>;
 
-export const updateRoleSchema = roleDefinitionSchema.pick({
-  label: true,
-  active: true,
-  permissions: true,
-  sortOrder: true,
-});
+export const updateRoleSchema = roleDefinitionSchema
+  .pick({
+    label: true,
+    active: true,
+    permissions: true,
+    sortOrder: true,
+  })
+  .extend({
+    /** Admin has typed "REMOVE" in the critical-capability confirmation dialog. */
+    confirmed: z.boolean().optional(),
+  });
 export type UpdateRoleInput = z.infer<typeof updateRoleSchema>;
+
+/** `data` on a 403 CRITICAL_CAPABILITY_REMOVAL_REQUIRES_CONFIRMATION error. */
+export const criticalRemovalDetailSchema = z.object({
+  roleCode: z.string(),
+  roleLabel: z.string(),
+  capabilities: z.array(capabilitySchema),
+  capabilityLabels: z.array(z.string()),
+  affectedUserCount: z.number().int(),
+});
+export type CriticalRemovalDetail = z.infer<typeof criticalRemovalDetailSchema>;
+
+export const roleCapabilityChangeSchema = z.object({
+  id: z.number().int(),
+  eventType: z.enum(["role.capability.added", "role.capability.removed"]),
+  roleCode: z.string(),
+  roleLabel: z.string(),
+  capability: capabilitySchema,
+  capabilityLabel: z.string(),
+  wasCritical: z.boolean(),
+  affectedUserCount: z.number().int(),
+  actor: z.string().nullable(),
+  createdAt: z.string(),
+});
+export type RoleCapabilityChange = z.infer<typeof roleCapabilityChangeSchema>;
 
 export const roleFormSchema = z
   .object({
