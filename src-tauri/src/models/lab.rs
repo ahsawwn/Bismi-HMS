@@ -370,3 +370,34 @@ pub struct LabSeedResult {
     pub profiles_added: i64,
     pub duplicates_skipped: i64,
 }
+
+/// One row of `lab_test_interpretations` (migration 053): clinical meaning
+/// for an abnormal flag on a test. `reviewed_at` is only set once a medical
+/// director has reviewed the wording through `interpretations::review` —
+/// `interpretations::reviewed_for` is the only reader allowed to surface
+/// this text, and only for rows where it is set.
+// No production caller reads this yet: Task 8 of the premium-documents plan
+// wires `reviewed_for` into an existing report-data response. Not dead code.
+#[allow(dead_code)]
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LabInterpretation {
+    pub id: i64,
+    pub lab_test_id: i64,
+    /// `low` | `high` | `critical_low` | `critical_high`
+    pub flag: String,
+    pub short_meaning: String,
+    pub long_meaning: Option<String>,
+    /// `note` | `warning` | `urgent`
+    pub severity: String,
+    pub reviewed_by_doctor_id: Option<i64>,
+    pub reviewed_at: Option<String>,
+}
+
+/// Admin action input: names the medical director who reviewed the wording
+/// (not necessarily the admin account performing the save).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReviewLabInterpretation {
+    pub reviewer_doctor_id: i64,
+}

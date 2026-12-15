@@ -1092,6 +1092,12 @@ pub fn call(
             user.id,
         )),
         "record_suggestion_pick" => ok(catalog::suggestions::record_pick(db, arg_i64(&args, "id")?)),
+        "review_lab_interpretation" => {
+            let id = arg_i64(&args, "id")?;
+            let reviewer_doctor_id = arg_i64(&args, "reviewerDoctorId")?;
+            ok(crate::db::open(db)
+                .and_then(|connection| catalog::interpretations::review(&connection, id, reviewer_doctor_id)))
+        }
         "search_drugs" => ok(catalog::drugs::search(
             db,
             arg_string(&args, "q").ok(),
