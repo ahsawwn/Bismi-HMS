@@ -6,6 +6,7 @@ import { TurnaroundSettingsCard } from "@/features/walkin-lab/components/Turnaro
 
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/ui/card";
+import { LabReportContentCard } from "./LabReportContentCard";
 import { PriorResultsCard } from "./PriorResultsCard";
 import { ReportSignatoryCard } from "./ReportSignatoryCard";
 
@@ -14,6 +15,7 @@ export function LabSettingsTab() {
     <div className="space-y-4">
       <ReportSignatoryCard />
       <PriorResultsCard />
+      <LabReportContentCard />
       <TurnaroundSettingsCard />
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
