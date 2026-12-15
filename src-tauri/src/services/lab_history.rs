@@ -1,29 +1,26 @@
 //! Earlier results of the same patient and test, printed on the lab report
 //! (Trend column) so the doctor sees a trend without opening older reports.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
-use rusqlite::{params, Connection};
+use rusqlite::{params, params_from_iter, Connection};
 
 use crate::db;
 use crate::db::repositories::{lab_repo, settings_repo};
 use crate::errors::AppError;
-use crate::models::lab::{DeltaFlag, LabOrder, PriorResult, ReportLabHistory, TestHistory};
+use crate::models::lab::{
+    DeltaFlag, LabOrder, LabReportMeta, PriorResult, ReportLabHistory, TestHistory, TestMethod,
+};
 use crate::models::user::SessionUser;
-use crate::services::{doctor_scope, lab_ranges, lab_results, settings_service};
+use crate::services::catalog_service::interpretations;
+use crate::services::{doctor_scope, document_verification, lab_ranges, lab_results, settings_service};
 
 /// Default when `lab.delta_check_percent` is missing or unparsable.
-// No production caller reads this yet: the lab-report wiring task (Task 8/9
-// of the premium-documents plan) calls `compute_delta_flags`, which uses it.
-// Not dead code.
-#[allow(dead_code)]
 const DEFAULT_DELTA_PERCENT: f64 = 20.0;
 
 /// A non-existent order id, so the single-most-recent-prior lookup below
 /// never excludes a real row (`priors`' `o.id <> ?` clause).
-// Same as above: used only by `compute_delta_flags`, not wired in yet.
-#[allow(dead_code)]
 const NO_ORDER: i64 = 0;
 
 /// Older results are clinical noise.
@@ -49,12 +46,19 @@ pub fn history_for(
 ) -> Result<ReportLabHistory, AppError> {
     let enabled = settings_service::show_prior_results(conn)?;
     let count = settings_service::prior_results_count(conn)?;
+    let test_ids = ordered_test_ids(order);
+    let meta = build_meta(conn, order, &test_ids)?;
+    let interpretations_list = interpretations::reviewed_for(conn, &test_ids)?;
+    let delta_flags = delta_flags_for(conn, order)?;
     let mut tests = Vec::new();
     let Some(patient_id) = order.patient_id.filter(|_| enabled) else {
         return Ok(ReportLabHistory {
             enabled,
             count,
             tests,
+            meta,
+            interpretations: interpretations_list,
+            delta_flags,
         });
     };
     let anchor: String = conn.query_row(
@@ -92,7 +96,130 @@ pub fn history_for(
         enabled,
         count,
         tests,
+        meta,
+        interpretations: interpretations_list,
+        delta_flags,
     })
+}
+
+/// Distinct `lab_test_id`s on the order, first-seen order.
+fn ordered_test_ids(order: &LabOrder) -> Vec<i64> {
+    let mut seen = HashSet::new();
+    order
+        .items
+        .iter()
+        .filter(|item| seen.insert(item.lab_test_id))
+        .map(|item| item.lab_test_id)
+        .collect()
+}
+
+/// Sample/order sibling data for the printed report: sample type, the
+/// order's collection/received/generated timestamps, referred-by, the
+/// verification QR, and each test's method. Uses `order.visit_id` and
+/// `order.doctor_name`, already loaded by the order read, instead of a
+/// second round trip for data it already has.
+fn build_meta(
+    conn: &Connection,
+    order: &LabOrder,
+    test_ids: &[i64],
+) -> Result<LabReportMeta, AppError> {
+    let referred_by = Some(
+        order
+            .doctor_name
+            .clone()
+            .unwrap_or_else(|| "Self".to_owned()),
+    );
+    let sample_type = sample_type_for(conn, order.id)?;
+    let collected_at: Option<String> = conn.query_row(
+        "SELECT MIN(collected_at) FROM visit_vials WHERE visit_id = ?1",
+        params![order.visit_id],
+        |row| row.get(0),
+    )?;
+    let received_at: Option<String> = conn.query_row(
+        "SELECT MIN(d.received_at) FROM external_lab_dispatches d \
+         JOIN external_dispatch_vials edv ON edv.dispatch_id = d.id \
+         JOIN visit_vials vv ON vv.id = edv.visit_vial_id \
+         JOIN test_vial_assignments tva ON tva.visit_vial_id = vv.id \
+         JOIN lab_order_items i ON i.id = tva.lab_order_item_id \
+         WHERE i.lab_order_id = ?1",
+        params![order.id],
+        |row| row.get(0),
+    )?;
+    let report_generated_at = Some(chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string());
+    let qr_data_uri = document_verification::qr("BISMI-LAB", order.id)?;
+    let test_methods = test_methods_for(conn, test_ids)?;
+    Ok(LabReportMeta {
+        sample_type,
+        collected_at,
+        received_at,
+        report_generated_at,
+        referred_by,
+        qr_data_uri,
+        test_methods,
+    })
+}
+
+/// Distinct, comma-joined `lab_tests.sample_type` of this order's tests;
+/// `None` when none of them has one set.
+fn sample_type_for(conn: &Connection, order_id: i64) -> Result<Option<String>, AppError> {
+    let mut statement = conn.prepare(
+        "SELECT DISTINCT t.sample_type FROM lab_order_items i \
+         JOIN lab_tests t ON t.id = i.lab_test_id \
+         WHERE i.lab_order_id = ?1 AND t.sample_type IS NOT NULL AND TRIM(t.sample_type) <> '' \
+         ORDER BY t.sample_type",
+    )?;
+    let types = statement
+        .query_map(params![order_id], |row| row.get::<_, String>(0))?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok((!types.is_empty()).then(|| types.join(", ")))
+}
+
+/// `lab_tests.method` for each given test id (migration 066).
+fn test_methods_for(conn: &Connection, test_ids: &[i64]) -> Result<Vec<TestMethod>, AppError> {
+    if test_ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let placeholders = test_ids.iter().map(|_| "?").collect::<Vec<_>>().join(",");
+    let sql = format!("SELECT id, method FROM lab_tests WHERE id IN ({placeholders})");
+    let mut statement = conn.prepare(&sql)?;
+    let rows = statement.query_map(params_from_iter(test_ids.iter()), |row| {
+        Ok(TestMethod {
+            lab_test_id: row.get(0)?,
+            method: row.get(1)?,
+        })
+    })?;
+    Ok(rows.collect::<Result<Vec<_>, _>>()?)
+}
+
+/// This order's delta flags (`compute_delta_flags`) for every numeric test
+/// with a recorded, unrefused result, keyed by test code.
+fn delta_flags_for(conn: &Connection, order: &LabOrder) -> Result<HashMap<String, DeltaFlag>, AppError> {
+    let Some(patient_id) = order.patient_id else {
+        return Ok(HashMap::new());
+    };
+    let mut current_results = HashMap::new();
+    for item in &order.items {
+        if item.result_type != "numeric" || item.refused_at.is_some() {
+            continue;
+        }
+        let Some(code) = item.test_code.clone().filter(|code| !code.is_empty()) else {
+            continue;
+        };
+        let Some(value) = item
+            .result_value
+            .as_deref()
+            .and_then(|value| value.replace(',', "").parse::<f64>().ok())
+            .filter(|value| value.is_finite())
+        else {
+            continue;
+        };
+        current_results.insert(code, value);
+    }
+    if current_results.is_empty() {
+        return Ok(HashMap::new());
+    }
+    let test_codes: Vec<String> = current_results.keys().cloned().collect();
+    compute_delta_flags(conn, patient_id, &test_codes, &current_results)
 }
 
 struct Query {
@@ -203,11 +330,8 @@ fn flag_of(
 /// A code absent from `current_results`, not in the configured tracked
 /// list, with no catalogue test, with no prior result, or whose prior value
 /// is exactly `0` (division by zero) is simply left out of the returned map
-/// — never a panic.
-// No production caller reads this yet: the lab-report wiring task (Task 8/9
-// of the premium-documents plan) calls it from the lab result save path.
-// Not dead code — see lab_history_tests.rs for callers.
-#[allow(dead_code)]
+/// — never a panic. Wired into the printed lab report via
+/// `delta_flags_for`/`history_for` (Task 8).
 pub fn compute_delta_flags(
     conn: &Connection,
     patient_id: i64,

@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize)]
@@ -339,15 +341,54 @@ pub struct ReportLabHistory {
     pub enabled: bool,
     pub count: u8,
     pub tests: Vec<TestHistory>,
+    /// Sample/order sibling data for the printed report (sample type,
+    /// collection/received/report timestamps, referred-by, verification QR,
+    /// per-test method). Always present, every field individually optional.
+    pub meta: LabReportMeta,
+    /// Reviewed interpretation text (`catalog_service::interpretations::
+    /// reviewed_for`) for every test on this order. Never includes a row a
+    /// medical director has not reviewed.
+    pub interpretations: Vec<LabInterpretation>,
+    /// `lab_history::compute_delta_flags` keyed by test code, for this
+    /// order's numeric tests with a recorded result.
+    pub delta_flags: HashMap<String, DeltaFlag>,
+}
+
+/// `lab_tests.method` for one test on the order (migration 066; not read
+/// anywhere before this).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TestMethod {
+    pub lab_test_id: i64,
+    pub method: Option<String>,
+}
+
+/// Sample/order metadata the lab report template needs beside the test
+/// results themselves. Built fresh on every read — nothing here is cached.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LabReportMeta {
+    /// Distinct, comma-joined `lab_tests.sample_type` values ordered for this
+    /// test; `None` when no test on the order has one set.
+    pub sample_type: Option<String>,
+    /// Earliest `visit_vials.collected_at` for the order's visit (UTC).
+    pub collected_at: Option<String>,
+    /// Earliest `external_lab_dispatches.received_at` among this order's
+    /// tubes (UTC); `None` unless a referral tube has come back.
+    pub received_at: Option<String>,
+    /// Host local time at the moment this payload was built.
+    pub report_generated_at: Option<String>,
+    /// The visit's doctor name, or `"Self"` when the visit has no doctor
+    /// (e.g. a walk-in lab visit).
+    pub referred_by: Option<String>,
+    /// `data:image/png;base64,…` from `document_verification::qr("BISMI-LAB", lab_order_id)`.
+    pub qr_data_uri: String,
+    pub test_methods: Vec<TestMethod>,
 }
 
 /// A current result's change against the immediately preceding one, for a
 /// delta check (e.g. creatinine, Hb, K). Absent from the map, never built,
 /// when there is no prior result or the prior value is `0`.
-// No production caller constructs this yet: the lab-report wiring task
-// (Task 8/9 of the premium-documents plan) calls
-// `lab_history::compute_delta_flags`, which returns it. Not dead code.
-#[allow(dead_code)]
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DeltaFlag {
@@ -389,10 +430,8 @@ pub struct LabSeedResult {
 /// for an abnormal flag on a test. `reviewed_at` is only set once a medical
 /// director has reviewed the wording through `interpretations::review` —
 /// `interpretations::reviewed_for` is the only reader allowed to surface
-/// this text, and only for rows where it is set.
-// No production caller reads this yet: Task 8 of the premium-documents plan
-// wires `reviewed_for` into an existing report-data response. Not dead code.
-#[allow(dead_code)]
+/// this text, and only for rows where it is set. Surfaced on the printed
+/// lab report's `ReportLabHistory::interpretations` (Task 8).
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LabInterpretation {

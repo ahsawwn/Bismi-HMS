@@ -15,16 +15,12 @@ use crate::errors::AppError;
 use crate::models::lab::LabInterpretation;
 use crate::services::audit_service;
 
-// No production caller yet: Task 8 of the premium-documents plan wires
-// `reviewed_for` into an existing report-data response. Not dead code —
-// see the test module for both callers.
-#[allow(dead_code)]
 const COLUMNS: &str = "id, lab_test_id, flag, short_meaning, long_meaning, severity, \
      reviewed_by_doctor_id, reviewed_at";
 
 /// Only rows a medical director has reviewed (`reviewed_at IS NOT NULL`).
-/// Never add a path that reads interpretation text any other way.
-#[allow(dead_code)]
+/// Never add a path that reads interpretation text any other way. Wired
+/// into the printed lab report via `lab_history::history_for` (Task 8).
 pub fn reviewed_for(
     connection: &Connection,
     test_ids: &[i64],
@@ -49,7 +45,6 @@ pub fn reviewed_for(
     Ok(out)
 }
 
-#[allow(dead_code)]
 fn map_row(row: &Row<'_>) -> rusqlite::Result<LabInterpretation> {
     Ok(LabInterpretation {
         id: row.get(0)?,
