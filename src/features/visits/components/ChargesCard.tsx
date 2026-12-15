@@ -1,3 +1,4 @@
+import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/card";
 import { formatMoney } from "@/shared/lib/utils";
 import type { VisitDetail } from "../schemas/visitSchema";
@@ -6,6 +7,7 @@ import { ChargeRow } from "./ChargeRow";
 
 /** The visit's bill. Balances can be collected after the bill itself is frozen. */
 export function ChargesCard({ visit, readOnly }: { visit: VisitDetail; readOnly: boolean }) {
+  const { canCollect } = usePermissions();
   const charges = visit.charges ?? [];
   const paid = charges.reduce((sum, charge) => sum + charge.paidPaise, 0);
   const balance = charges.reduce((sum, charge) => sum + charge.balancePaise, 0);
@@ -21,7 +23,9 @@ export function ChargesCard({ visit, readOnly }: { visit: VisitDetail; readOnly:
               {formatMoney(balance)}
             </p>
           </div>
-          {!readOnly && <AddChargeDialog visitId={visit.id} />}
+          {/* add_visit_charge is desk-only (Capability::Desk); doctors have no path to
+              it, so hide the trigger instead of letting it 403 on submit. */}
+          {canCollect && !readOnly && <AddChargeDialog visitId={visit.id} />}
         </div>
       </CardHeader>
       <CardContent className="space-y-2">
