@@ -82,6 +82,18 @@
         "content": ""
       },
       {
+        "name": "qrCode",
+        "type": "image",
+        "position": {
+          "x": 177,
+          "y": 2
+        },
+        "width": 18,
+        "height": 18,
+        "readOnly": true,
+        "content": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+      },
+      {
         "name": "rxMeta",
         "type": "text",
         "position": {
@@ -308,6 +320,76 @@
           "max": 9.5,
           "fit": "horizontal"
         }
+      },
+      {
+        "name": "allergyBox",
+        "type": "rectangle",
+        "position": {
+          "x": 15,
+          "y": 80
+        },
+        "width": 180,
+        "height": 6,
+        "borderWidth": 0.176,
+        "borderColor": "#B91C1C",
+        "color": "#FEF2F2",
+        "radius": 0,
+        "readOnly": true,
+        "content": ""
+      },
+      {
+        "name": "allergyText",
+        "type": "text",
+        "position": {
+          "x": 17,
+          "y": 81.2
+        },
+        "width": 176,
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "Allergies: Penicillin",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#B91C1C",
+        "readOnly": true
+      },
+      {
+        "name": "redFlagBox",
+        "type": "rectangle",
+        "position": {
+          "x": 15,
+          "y": 87.5
+        },
+        "width": 180,
+        "height": 6,
+        "borderWidth": 0.176,
+        "borderColor": "#F59E0B",
+        "color": "#FFFBEB",
+        "radius": 0,
+        "readOnly": true,
+        "content": ""
+      },
+      {
+        "name": "redFlagText",
+        "type": "text",
+        "position": {
+          "x": 17,
+          "y": 88.7
+        },
+        "width": 176,
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "Return immediately if fever above 102 F",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#F59E0B",
+        "readOnly": true
       },
       {
         "name": "vitalsBox",
@@ -697,6 +779,44 @@
         "readOnly": true
       },
       {
+        "name": "cellPurpose",
+        "type": "text",
+        "position": {
+          "x": 23,
+          "y": 136.5
+        },
+        "width": 66,
+        "height": 3.5,
+        "fontSize": 7.5,
+        "fontName": "SourceSansItalic",
+        "content": "Use: Fever / pain relief",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "cellInstructions",
+        "type": "text",
+        "position": {
+          "x": 163,
+          "y": 133
+        },
+        "width": 31,
+        "height": 3.5,
+        "fontSize": 7.5,
+        "fontName": "SourceSansItalic",
+        "content": "After meals",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
         "name": "emptyMedicines",
         "type": "text",
         "position": {
@@ -878,6 +998,44 @@
         "readOnly": true
       },
       {
+        "name": "footerRedFlagText",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 278
+        },
+        "width": 180,
+        "height": 3.5,
+        "fontSize": 7,
+        "fontName": "SourceSans",
+        "content": "Return to hospital immediately if symptoms worsen or new symptoms appear.",
+        "alignment": "center",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "validityFooter",
+        "type": "text",
+        "position": {
+          "x": 15,
+          "y": 282
+        },
+        "width": 180,
+        "height": 3.5,
+        "fontSize": 7,
+        "fontName": "SourceSans",
+        "content": "Valid for 30 days from issue · Not valid without doctor's signature",
+        "alignment": "center",
+        "verticalAlignment": "top",
+        "lineHeight": 1.2,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
         "name": "pageFooter",
         "type": "text",
         "position": {
@@ -918,7 +1076,12 @@
       "vitalsLine": "Vitals (10:32 AM) — BP 120/80 · Pulse 76 · Temp 98.6°F · SpO2 98% · Wt 72 kg",
       "advice": "Drink plenty of warm fluids.\nGargle with salt water three times a day.\nReturn earlier if fever stays above 102 F.",
       "investigations": "[\"CBC\",\"Lipid Profile (Profile)\"]",
-      "items": "[{\"medicineName\":\"Augmentin 625 mg\",\"genericName\":\"amoxicillin + clavulanic acid\",\"dosage\":\"1 tab\",\"frequency\":\"1+0+1\",\"duration\":\"5 days\",\"notes\":\"After meals\"},{\"medicineName\":\"Panadol 500 mg\",\"genericName\":\"paracetamol\",\"dosage\":\"2 tab\",\"frequency\":\"SOS\",\"duration\":\"3 days\",\"notes\":\"Max 4 a day\"},{\"medicineName\":\"Brufen 400 mg\",\"genericName\":\"ibuprofen\",\"dosage\":\"1 tab\",\"frequency\":\"1+1+1\",\"duration\":\"3 days\",\"notes\":\"After meals\"},{\"medicineName\":\"Hydryllin syrup\",\"genericName\":null,\"dosage\":\"2 tsp\",\"frequency\":\"0+0+1\",\"duration\":\"5 days\",\"notes\":null},{\"medicineName\":\"Strepsils\",\"genericName\":null,\"dosage\":\"1 lozenge\",\"frequency\":\"When needed\",\"duration\":null,\"notes\":null}]"
+      "allergies": "Penicillin",
+      "redFlags": "Return immediately if fever stays above 102 F or rash appears",
+      "defaultRedFlagText": "Return to hospital immediately if symptoms worsen or new symptoms appear.",
+      "validDays": 30,
+      "qrDataUri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
+      "items": "[{\"medicineName\":\"Augmentin 625 mg\",\"genericName\":\"amoxicillin + clavulanic acid\",\"dosage\":\"1 tab\",\"frequency\":\"1+0+1\",\"duration\":\"5 days\",\"notes\":\"After meals\",\"indication\":\"Fever / throat infection\",\"instructions\":\"Complete the full course even if symptoms improve\"},{\"medicineName\":\"Panadol 500 mg\",\"genericName\":\"paracetamol\",\"dosage\":\"2 tab\",\"frequency\":\"SOS\",\"duration\":\"3 days\",\"notes\":\"Max 4 a day\",\"indication\":\"Fever / pain\",\"instructions\":null},{\"medicineName\":\"Brufen 400 mg\",\"genericName\":\"ibuprofen\",\"dosage\":\"1 tab\",\"frequency\":\"1+1+1\",\"duration\":\"3 days\",\"notes\":\"After meals\",\"indication\":null,\"instructions\":null},{\"medicineName\":\"Hydryllin syrup\",\"genericName\":null,\"dosage\":\"2 tsp\",\"frequency\":\"0+0+1\",\"duration\":\"5 days\",\"notes\":null,\"indication\":null,\"instructions\":null},{\"medicineName\":\"Strepsils\",\"genericName\":null,\"dosage\":\"1 lozenge\",\"frequency\":\"When needed\",\"duration\":null,\"notes\":null,\"indication\":null,\"instructions\":null}]"
     }
   ]
 }
