@@ -18,7 +18,10 @@ export interface LabReportSources {
   priorHistory: ReportLabHistory;
   tests: LabTest[];
   profiles: LabProfile[];
-  signatory: Pick<PrintPreferences, "pathologistName" | "pathologistPmdc">;
+  signatory: Pick<
+    PrintPreferences,
+    "pathologistName" | "pathologistPmdc" | "accreditationText" | "reportFooterExtra"
+  >;
 }
 
 /** The day the result was finished; `completedAt` is hospital time, `orderedAt` is UTC. */
@@ -67,8 +70,10 @@ function testRow(item: LabOrderItem, sources: LabReportSources) {
   const profile = sources.profiles.find((row) => row.id === item.orderedViaProfileId);
   const range = item.referenceRange;
   const history = historyOf(item, sources);
+  const method = sources.priorHistory.meta.testMethods.find((m) => m.labTestId === item.labTestId);
   return {
     name: item.testName,
+    code: test?.code ?? history?.testCode ?? null,
     category: test?.category ?? profile?.category ?? null,
     profile: profile?.name ?? null,
     result: item.refusedAt ? `Refused: ${item.refusedReason ?? "no reason given"}` : item.resultValue,
@@ -76,6 +81,9 @@ function testRow(item: LabOrderItem, sources: LabReportSources) {
     reference: referenceOf(item, test),
     refMin: range?.minValue ?? null,
     refMax: range?.maxValue ?? null,
+    criticalLow: range?.criticalLow ?? null,
+    criticalHigh: range?.criticalHigh ?? null,
+    method: method?.method ?? null,
     note: item.resultNotes,
     calculated: item.isCalculated,
     history: pointsOf(history),
@@ -99,6 +107,9 @@ export function labReportInput(sources: LabReportSources): Record<string, unknow
     doctor_name: visit.doctorName ?? order.doctorName ?? "",
     pathologist_name: signatory.pathologistName,
     pathologist_pmdc: signatory.pathologistPmdc,
+    accreditation_text: signatory.accreditationText,
+    report_footer_extra: signatory.reportFooterExtra,
+    qr_data_uri: priorHistory.meta.qrDataUri,
     show_trend: priorHistory.enabled,
     prior_dates_note: priorDatesNote(priorDates),
     tests: order.items.map((item) => testRow(item, sources)),

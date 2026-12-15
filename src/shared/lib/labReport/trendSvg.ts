@@ -62,3 +62,75 @@ export function labTrendSvg(options: TrendOptions): string {
   });
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}">${parts.join("")}</svg>`;
 }
+
+/** Result flag colours, shared by the Flag column and the range-bar marker. */
+export const FLAG_COLORS = { low: "#1E40AF", high: "#B91C1C", normal: "#6B7280" };
+/** A result past a panic value: darker and larger than an ordinary high/low. */
+const CRITICAL_COLOR = "#7F1D1D";
+
+interface RangeBarOptions {
+  value: number;
+  refMin?: number | null;
+  refMax?: number | null;
+  criticalLow?: number | null;
+  criticalHigh?: number | null;
+  /** The row's Flag column (`testFlag`); worked out from the range when absent. */
+  flag?: keyof typeof FLAG_COLORS | null;
+  /** Millimetres on paper. */
+  width: number;
+  height: number;
+}
+
+/** Same comparison as `is_critical` in `lab_results.rs`: strictly past either panic value. */
+export function isCriticalValue(
+  value: number,
+  criticalLow?: number | null,
+  criticalHigh?: number | null,
+): boolean {
+  return (criticalLow != null && value < criticalLow) || (criticalHigh != null && value > criticalHigh);
+}
+
+/**
+ * Where the result sits against its reference range: gray track, green normal band, a marker
+ * coloured like the Flag column. Every bound and the value are inside the scale, so the marker
+ * never falls off an edge. Null without a reference bound to compare with.
+ */
+export function rangeBarSvg(options: RangeBarOptions): string | null {
+  const { value, refMin, refMax, criticalLow, criticalHigh } = options;
+  if (!Number.isFinite(value) || (refMin == null && refMax == null)) return null;
+  const w = options.width * 10;
+  const h = options.height * 10;
+  const values = [value, refMin, refMax, criticalLow, criticalHigh].filter(
+    (bound): bound is number => bound != null && Number.isFinite(bound),
+  );
+  const low = Math.min(...values);
+  const span = Math.max(...values) - low || Math.abs(low) || 1;
+  const radius = h * 0.3;
+  const inset = radius * 1.6;
+  const px = (v: number) => inset + ((w - 2 * inset) * (v - low + span * 0.08)) / (span * 1.16);
+  const mid = h / 2;
+  const track = h * 0.3;
+
+  const parts = [
+    `<rect x="0" y="${n(mid - track / 2)}" width="${w}" height="${n(track)}" rx="${n(track / 2)}" fill="#E5E7EB"/>`,
+  ];
+  const start = refMin == null ? 0 : px(refMin);
+  const end = refMax == null ? w : px(refMax);
+  parts.push(`<rect x="${n(start)}" y="${n(mid - track / 2)}" width="${n(Math.max(end - start, 2))}" height="${n(track)}" fill="#86EFAC"/>`);
+  for (const bound of [criticalLow, criticalHigh]) {
+    if (bound == null) continue;
+    parts.push(`<rect x="${n(px(bound) - 2)}" y="${n(mid - track)}" width="4" height="${n(track * 2)}" fill="${FLAG_COLORS.high}"/>`);
+  }
+  const critical = isCriticalValue(value, criticalLow, criticalHigh);
+  const flag =
+    options.flag ??
+    (refMin != null && value < refMin ? "low" : refMax != null && value > refMax ? "high" : "normal");
+  const x = n(px(value));
+  if (critical) {
+    parts.push(`<circle cx="${x}" cy="${n(mid)}" r="${n(radius * 1.45)}" fill="${CRITICAL_COLOR}" stroke="#FFFFFF" stroke-width="3"/>`);
+    parts.push(`<circle cx="${x}" cy="${n(mid)}" r="${n(radius * 0.5)}" fill="#FFFFFF"/>`);
+  } else {
+    parts.push(`<circle cx="${x}" cy="${n(mid)}" r="${n(radius)}" fill="${FLAG_COLORS[flag]}" stroke="#FFFFFF" stroke-width="2"/>`);
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}">${parts.join("")}</svg>`;
+}

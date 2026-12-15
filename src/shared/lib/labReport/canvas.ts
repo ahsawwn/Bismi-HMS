@@ -8,13 +8,20 @@ type Overrides = {
   width?: number;
   height?: number;
   fontColor?: string;
+  /** Rectangle fill and border. */
+  color?: string;
+  borderColor?: string;
   fontSize?: number;
   alignment?: string;
   verticalAlignment?: string;
   readOnly?: boolean;
 };
 
-const SIGNATURE = ["signatureLine", "signatureName", "signatureTitle", "signaturePmdc"];
+/** The last page's closing block; body rows stop above the highest of these. */
+const SIGNATURE = [
+  "signatureLine", "signatureName", "signatureTitle", "signaturePmdc",
+  "labQrCode", "accreditationLine", "footerExtra",
+];
 
 /** Collects pages of placed elements, cloning their look from the designer template. */
 export class ReportCanvas {
