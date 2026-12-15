@@ -54,6 +54,7 @@ pub fn save(
     validate_optional(&input.examination_notes, 2000, "examinationNotes")?;
     validate_optional(&input.diagnosis, 1000, "diagnosis")?;
     validate_optional(&input.advice, 2000, "advice")?;
+    validate_optional(&input.red_flags, 1000, "redFlags")?;
     validate_date(input.follow_up_on.as_deref())?;
 
     let mut connection = db::open(db_path)?;
@@ -319,6 +320,7 @@ mod tests {
             diagnosis: Some("Viral fever".into()),
             advice: Some("Rest and fluids".into()),
             follow_up_on: Some("2026-11-30".into()),
+            red_flags: None,
             complete,
         }
     }

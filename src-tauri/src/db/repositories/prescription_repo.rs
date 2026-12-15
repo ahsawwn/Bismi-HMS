@@ -241,3 +241,17 @@ pub fn generic_name(connection: &Connection, medicine: &str) -> Result<Option<St
         )
         .optional()?)
 }
+
+/// `(indication, default_instructions)` for the catalogue drug this item was
+/// picked from (migration 066 adds `indication`; `default_instructions` is
+/// from 056). `None` for a free-typed item (no `drug_id`).
+pub fn catalog_notes(connection: &Connection, drug_id: i64) -> Result<(Option<String>, Option<String>), AppError> {
+    Ok(connection
+        .query_row(
+            "SELECT indication, default_instructions FROM common_drugs WHERE id = ?1",
+            params![drug_id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .optional()?
+        .unwrap_or((None, None)))
+}
