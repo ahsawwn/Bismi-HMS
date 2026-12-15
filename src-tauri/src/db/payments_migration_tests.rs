@@ -178,7 +178,11 @@ fn dropping_the_ledger_restores_the_legacy_totals() {
              CREATE UNIQUE INDEX idx_one_open_shift ON shifts((1)) WHERE closed_at IS NULL; \
              DROP TABLE night_pharmacy_movements; DROP TABLE night_pharmacy_stock; \
              DROP TABLE night_pharmacy_cycles; DROP TABLE night_pharmacy_items; \
-             DROP TABLE trolley_restocks; DROP TABLE trolley_consumption; DROP TABLE trolley_stock;              DROP TABLE trolley_items; DROP TABLE patient_views; ALTER TABLE patients DROP COLUMN imported_at;              DROP TABLE payments; ALTER TABLE audit_log DROP COLUMN metadata; PRAGMA user_version = 30;",
+             DROP TABLE trolley_restocks; DROP TABLE trolley_consumption; DROP TABLE trolley_stock;              DROP TABLE trolley_items; DROP TABLE patient_views; ALTER TABLE patients DROP COLUMN imported_at;              DROP TABLE payments; ALTER TABLE audit_log DROP COLUMN metadata; \
+             ALTER TABLE consultations DROP COLUMN red_flags; ALTER TABLE lab_tests DROP COLUMN method; \
+             ALTER TABLE lab_reference_ranges DROP COLUMN critical_high; ALTER TABLE lab_reference_ranges DROP COLUMN critical_low; \
+             DELETE FROM settings WHERE key IN ('prescription.valid_days', 'prescription.default_red_flag_text', 'lab.delta_check_percent', 'lab.delta_check_min_tests', 'lab.accreditation_text', 'lab.report_footer_extra'); \
+             PRAGMA user_version = 30;",
         )
         .expect("roll back");
     assert_eq!(legacy_totals(&connection), before);
