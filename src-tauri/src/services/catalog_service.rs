@@ -4,6 +4,7 @@
 
 pub mod drugs;
 pub mod history;
+pub mod interpretations;
 pub mod names;
 pub mod suggestions;
 

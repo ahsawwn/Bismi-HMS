@@ -183,7 +183,7 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "delete_prescription" | "create_iv_recording" | "list_iv_fluids" | "list_iv_additives"
         | "list_doctor_active_iv_orders" => &PRESCRIBER_ROLES,
 
-        "delete_lab_test" | "seed_common_lab_tests" => &ADMIN_ONLY,
+        "delete_lab_test" | "seed_common_lab_tests" | "review_lab_interpretation" => &ADMIN_ONLY,
         "create_lab_test" | "update_lab_test" | "create_lab_profile" | "update_lab_profile"
         | "bulk_update_lab_tests"
         | "create_lab_intake" | "set_lab_order_status" | "record_lab_result" | "refuse_lab_item" => {
@@ -397,6 +397,12 @@ mod tests {
         assert_eq!(
             capabilities_for("approve_print_request"),
             Some(&LAB_ROLES[..])
+        );
+        // Reviewing lab-test interpretation text is the gate itself: only an
+        // admin may stamp reviewed_at, never lab/doctor roles.
+        assert_eq!(
+            capabilities_for("review_lab_interpretation"),
+            Some(&ADMIN_ONLY[..])
         );
         // Reception and doctors collect vials / print / view labs, but never
         // enter or approve results (Part C): this is the real gate the
