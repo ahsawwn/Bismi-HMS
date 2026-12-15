@@ -59,7 +59,7 @@ fn review_then_reviewed_for_includes_it() {
         )
         .expect("HGB low interpretation seeded");
 
-    review(&connection, interpretation_id, doctor_id).expect("review");
+    review(&connection, interpretation_id, doctor_id, "admin_tester").expect("review");
 
     let rows = reviewed_for(&connection, &[test_id]).expect("reviewed_for");
     assert!(
@@ -71,12 +71,16 @@ fn review_then_reviewed_for_includes_it() {
 
     let audited: i64 = connection
         .query_row(
-            "SELECT COUNT(*) FROM audit_log WHERE event_type = 'lab.interpretation.review' AND entity_id = ?1",
+            "SELECT COUNT(*) FROM audit_log WHERE event_type = 'lab.interpretation.review' \
+             AND entity_id = ?1 AND actor = 'admin_tester'",
             rusqlite::params![interpretation_id.to_string()],
             |row| row.get(0),
         )
         .expect("audit count");
-    assert_eq!(audited, 1, "review must write exactly one audit row");
+    assert_eq!(
+        audited, 1,
+        "review must write exactly one audit row, with the real caller as actor"
+    );
 
     drop(connection);
     std::fs::remove_file(path).ok();

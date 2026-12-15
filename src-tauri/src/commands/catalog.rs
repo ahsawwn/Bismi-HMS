@@ -87,9 +87,9 @@ pub fn review_lab_interpretation(
     input: ReviewLabInterpretation,
     state: State<'_, AppState>,
 ) -> Result<(), AppError> {
-    auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
     let connection = db::open(&state.db_path)?;
-    interpretations::review(&connection, id, input.reviewer_doctor_id)
+    interpretations::review(&connection, id, input.reviewer_doctor_id, &actor.username)
 }
 
 #[tauri::command]
