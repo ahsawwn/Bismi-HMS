@@ -6,12 +6,14 @@ import { drawMedicines } from "./table";
 
 /** Fields that are placed by this layout rather than printed where they sit. */
 const SAMPLES = new Set([
-  "showHospitalHeader", "vitalsBox", "vitalsText", "headerName", "headerTagline", "headerRule",
+  "showHospitalHeader", "vitalsBox", "vitalsText", "headerName", "headerTagline", "headerRule", "qrCode",
+  "allergyBox", "allergyText", "redFlagBox", "redFlagText",
   "sectionLabel", "complaintsText", "diagnosisText", "rxSymbol",
   "headNo", "headMedicine", "headDosage", "headFrequency", "headDuration", "headNotes", "headRule",
   "rowBand", "cellNo", "cellMedicine", "cellDosage", "cellFrequency", "cellDuration", "cellNotes",
-  "cellGeneric", "emptyMedicines", "listText", "adviceText", "followUpBox", "followUpText",
-  "continuedLabel", "signatureLine", "signatureName", "signaturePmdc", "signatureSpecialty", "pageFooter",
+  "cellGeneric", "cellPurpose", "cellInstructions", "emptyMedicines", "listText", "adviceText",
+  "followUpBox", "followUpText", "continuedLabel", "signatureLine", "signatureName", "signaturePmdc",
+  "signatureSpecialty", "pageFooter", "footerRedFlagText", "validityFooter",
 ]);
 const SECTION_GAP = 3;
 const SIGNING_SPACE = 8;
@@ -22,6 +24,9 @@ function drawFirstPage(canvas: RxCanvas, template: Template, data: PrescriptionP
     if (SAMPLES.has(schema.name)) continue;
     canvas.draw(schema.name, fields[schema.name] ?? String(schema.content ?? ""));
   }
+  // Anti-forgery QR: independent of the hospital-header toggle, left out
+  // entirely when the backend could not build one.
+  if (data.qrDataUri) canvas.draw("qrCode", data.qrDataUri);
   const toggle = String(canvas.style("showHospitalHeader").content ?? "").trim().toLowerCase();
   if (toggle !== "true") return;
   canvas.draw("headerName", data.hospitalName);
@@ -59,6 +64,21 @@ async function drawVitals(canvas: RxCanvas, line: string | null): Promise<void> 
   canvas.y += boxHeight + SECTION_GAP;
 }
 
+/** A tinted box with one line of text; skipped on an older saved template
+ * that lacks the box, or entirely when there is nothing to show — the same
+ * pattern `drawVitals` already uses for `vitalsBox`/`vitalsText`. */
+async function drawFlagBox(canvas: RxCanvas, boxName: string, textName: string, line: string | null): Promise<void> {
+  if (!line || !canvas.has(boxName) || !canvas.has(textName)) return;
+  const box = canvas.style(boxName);
+  const text = canvas.style(textName);
+  const inset = text.position.y - box.position.y;
+  const height = await canvas.heightOf(textName, line);
+  const boxHeight = Math.max(box.height, height + inset * 2);
+  canvas.draw(boxName, "", { y: canvas.y, height: boxHeight });
+  canvas.draw(textName, line, { y: canvas.y + inset, height });
+  canvas.y += boxHeight + SECTION_GAP;
+}
+
 function drawRx(canvas: RxCanvas): void {
   const rx = canvas.style("rxSymbol");
   canvas.y = Math.max(canvas.y, rx.position.y);
@@ -93,11 +113,15 @@ function drawSignature(canvas: RxCanvas, data: PrescriptionPrint): void {
   });
 }
 
-/** "Page X of Y" only: no generation stamp (docs/pdf-design-system.md). */
-function drawFooters(canvas: RxCanvas): void {
+/** "Page X of Y", plus the always-on red-flag disclaimer and validity note,
+ * on every page — no generation stamp (docs/pdf-design-system.md). */
+function drawFooters(canvas: RxCanvas, data: PrescriptionPrint): void {
   const total = canvas.pages.length;
+  const validity = `Valid for ${data.validDays} days from issue · Not valid without doctor's signature`;
   canvas.pages.forEach((_, page) => {
     canvas.draw("pageFooter", `Page ${page + 1} of ${total}`, {}, page);
+    canvas.draw("footerRedFlagText", data.defaultRedFlagText, {}, page);
+    canvas.draw("validityFooter", validity, {}, page);
   });
 }
 
@@ -111,6 +135,9 @@ export async function expandPrescription(
   const canvas = new RxCanvas(template, font);
   drawFirstPage(canvas, template, data);
   canvas.y = canvas.style("sectionLabel").position.y;
+  // Safety-critical, so above everything else: allergies, then red flags.
+  await drawFlagBox(canvas, "allergyBox", "allergyText", data.allergies && `Allergies: ${data.allergies}`);
+  await drawFlagBox(canvas, "redFlagBox", "redFlagText", data.redFlags);
   await drawVitals(canvas, data.vitalsLine);
   const ob = data.obstetrics;
   const obLine = ob && [`Gravida/Para: ${ob.obstetricCode}`, ob.gestation && `Gestation: ${ob.gestation}`,
@@ -131,6 +158,6 @@ export async function expandPrescription(
   await section(canvas, "ANTENATAL PLAN:", "listText", plan || null);
   drawFollowUp(canvas, data.followUpOn);
   drawSignature(canvas, data);
-  drawFooters(canvas);
+  drawFooters(canvas, data);
   return { template: { ...template, schemas: canvas.pages }, input: canvas.input };
 }
