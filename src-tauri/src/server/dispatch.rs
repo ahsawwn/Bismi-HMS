@@ -1095,8 +1095,9 @@ pub fn call(
         "review_lab_interpretation" => {
             let id = arg_i64(&args, "id")?;
             let reviewer_doctor_id = arg_i64(&args, "reviewerDoctorId")?;
-            ok(crate::db::open(db)
-                .and_then(|connection| catalog::interpretations::review(&connection, id, reviewer_doctor_id)))
+            ok(crate::db::open(db).and_then(|connection| {
+                catalog::interpretations::review(&connection, id, reviewer_doctor_id, &user.username)
+            }))
         }
         "search_drugs" => ok(catalog::drugs::search(
             db,
