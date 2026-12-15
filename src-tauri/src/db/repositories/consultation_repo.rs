@@ -5,7 +5,7 @@ use crate::models::consultation::{Consultation, SaveConsultation};
 
 const SELECT: &str = "SELECT c.id, c.visit_id, c.doctor_id, d.name, \
     c.chief_complaints, c.examination_notes, c.diagnosis, c.advice, \
-    c.follow_up_on, c.completed_at, c.created_at \
+    c.follow_up_on, c.red_flags, c.completed_at, c.created_at \
     FROM consultations c JOIN doctors d ON d.id = c.doctor_id";
 
 fn normalized(value: Option<&str>) -> Option<String> {
@@ -26,8 +26,9 @@ fn map_row(row: &Row<'_>) -> rusqlite::Result<Consultation> {
         diagnosis: row.get(6)?,
         advice: row.get(7)?,
         follow_up_on: row.get(8)?,
-        completed_at: row.get(9)?,
-        created_at: row.get(10)?,
+        red_flags: row.get(9)?,
+        completed_at: row.get(10)?,
+        created_at: row.get(11)?,
     })
 }
 
@@ -50,8 +51,8 @@ pub fn save(
 ) -> Result<Option<Consultation>, AppError> {
     let changed = connection.execute(
         "INSERT INTO consultations (visit_id, doctor_id, chief_complaints, \
-         examination_notes, diagnosis, advice, follow_up_on, completed_at) \
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8) \
+         examination_notes, diagnosis, advice, follow_up_on, red_flags, completed_at) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9) \
          ON CONFLICT(visit_id) DO UPDATE SET \
          doctor_id = excluded.doctor_id, \
          chief_complaints = excluded.chief_complaints, \
@@ -59,6 +60,7 @@ pub fn save(
          diagnosis = excluded.diagnosis, \
          advice = excluded.advice, \
          follow_up_on = excluded.follow_up_on, \
+         red_flags = excluded.red_flags, \
          completed_at = excluded.completed_at \
          WHERE consultations.completed_at IS NULL",
         params![
@@ -69,6 +71,7 @@ pub fn save(
             normalized(input.diagnosis.as_deref()),
             normalized(input.advice.as_deref()),
             normalized(input.follow_up_on.as_deref()),
+            normalized(input.red_flags.as_deref()),
             completed_at,
         ],
     )?;

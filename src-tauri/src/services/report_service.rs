@@ -1632,6 +1632,7 @@ mod tests {
                 diagnosis: Some("Migraine".into()),
                 advice: None,
                 follow_up_on: None,
+                red_flags: None,
                 complete: true,
             },
         )
