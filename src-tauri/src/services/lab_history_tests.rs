@@ -163,6 +163,47 @@ fn priors_are_the_same_patient_and_test_oldest_first() {
     std::fs::remove_file(&path).ok();
 }
 
+#[test]
+fn report_meta_defaults_referred_by_to_self_for_a_walkin_lab_visit() {
+    let (path, conn) = database();
+    // `order()` inserts a visit with no `doctor_id`, same as a walk-in lab visit.
+    order(
+        &conn,
+        40,
+        1,
+        "2025-09-01 10:00:00",
+        "completed",
+        &[("HGB", "13.0")],
+    );
+
+    let report = history(&conn, 40);
+
+    assert_eq!(report.meta.referred_by.as_deref(), Some("Self"));
+    std::fs::remove_file(&path).ok();
+}
+
+#[test]
+fn report_meta_carries_the_order_qr() {
+    let (path, conn) = database();
+    order(
+        &conn,
+        41,
+        1,
+        "2025-09-01 10:00:00",
+        "completed",
+        &[("HGB", "13.0")],
+    );
+
+    let report = history(&conn, 41);
+
+    assert!(report.meta.qr_data_uri.starts_with("data:image/png;base64,"));
+    // Deterministic from `document_verification::qr`, which is itself the
+    // thing that encodes "BISMI-LAB:{id}:{hash}" into the QR image.
+    let expected = crate::services::document_verification::qr("BISMI-LAB", 41).expect("qr");
+    assert_eq!(report.meta.qr_data_uri, expected);
+    std::fs::remove_file(&path).ok();
+}
+
 fn current(code: &str, value: f64) -> std::collections::HashMap<String, f64> {
     std::collections::HashMap::from([(code.to_owned(), value)])
 }
