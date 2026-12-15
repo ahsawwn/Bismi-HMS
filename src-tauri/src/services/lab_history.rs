@@ -219,7 +219,11 @@ fn delta_flags_for(conn: &Connection, order: &LabOrder) -> Result<HashMap<String
         return Ok(HashMap::new());
     }
     let test_codes: Vec<String> = current_results.keys().cloned().collect();
-    compute_delta_flags(conn, patient_id, &test_codes, &current_results)
+    // Exclude this very order: it is already saved (status/completed_at set)
+    // by the time a report is printed, so without this it would otherwise
+    // win its own "most recent prior" slot (0% change, never significant),
+    // masking the real delta against the true previous order.
+    compute_delta_flags(conn, patient_id, &test_codes, &current_results, Some(order.id))
 }
 
 struct Query {
@@ -332,11 +336,18 @@ fn flag_of(
 /// is exactly `0` (division by zero) is simply left out of the returned map
 /// — never a panic. Wired into the printed lab report via
 /// `delta_flags_for`/`history_for` (Task 8).
+///
+/// `exclude_order_id` leaves out one order's own rows from the "most recent
+/// prior" search. `delta_flags_for` always calls this on an order already
+/// saved as completed, so without excluding it, that very order would win
+/// its own search (0% change, never significant) ahead of the real prior.
+/// `None` keeps the original behaviour for a result not yet saved anywhere.
 pub fn compute_delta_flags(
     conn: &Connection,
     patient_id: i64,
     test_codes: &[String],
     current_results: &HashMap<String, f64>,
+    exclude_order_id: Option<i64>,
 ) -> Result<HashMap<String, DeltaFlag>, AppError> {
     let percent_threshold = settings_repo::get(conn, "lab.delta_check_percent")?
         .and_then(|value| value.trim().parse::<f64>().ok())
@@ -363,7 +374,7 @@ pub fn compute_delta_flags(
         let query = Query {
             patient_id,
             test_id,
-            order_id: NO_ORDER,
+            order_id: exclude_order_id.unwrap_or(NO_ORDER),
             doctor: None,
         };
         let prior_value = priors(conn, &query, &anchor, 1, true)?

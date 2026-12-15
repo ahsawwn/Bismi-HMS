@@ -224,7 +224,7 @@ fn large_change_on_a_tracked_test_is_significant() {
         &[("HGB", "85")],
     );
 
-    let flags = compute_delta_flags(&conn, 1, &["HGB".to_owned()], &current("HGB", 120.0))
+    let flags = compute_delta_flags(&conn, 1, &["HGB".to_owned()], &current("HGB", 120.0), None)
         .expect("flags");
 
     let flag = flags.get("HGB").expect("flag present");
@@ -246,7 +246,7 @@ fn small_change_is_not_significant() {
     );
 
     let flags =
-        compute_delta_flags(&conn, 1, &["HGB".to_owned()], &current("HGB", 90.0)).expect("flags");
+        compute_delta_flags(&conn, 1, &["HGB".to_owned()], &current("HGB", 90.0), None).expect("flags");
 
     let flag = flags.get("HGB").expect("flag present");
     assert!(!flag.significant);
@@ -257,7 +257,7 @@ fn small_change_is_not_significant() {
 fn test_with_no_prior_result_is_absent_from_the_map() {
     let (path, conn) = database();
 
-    let flags = compute_delta_flags(&conn, 1, &["HGB".to_owned()], &current("HGB", 100.0))
+    let flags = compute_delta_flags(&conn, 1, &["HGB".to_owned()], &current("HGB", 100.0), None)
         .expect("flags");
 
     assert!(flags.is_empty());
@@ -278,7 +278,7 @@ fn respects_the_configured_percent_setting() {
     settings_repo::set(&conn, "lab.delta_check_percent", "50").expect("percent");
 
     // A 30% change no longer clears the raised 50% threshold.
-    let flags = compute_delta_flags(&conn, 1, &["HGB".to_owned()], &current("HGB", 130.0))
+    let flags = compute_delta_flags(&conn, 1, &["HGB".to_owned()], &current("HGB", 130.0), None)
         .expect("flags");
 
     let flag = flags.get("HGB").expect("flag present");
@@ -310,6 +310,7 @@ fn only_codes_in_the_configured_min_tests_list_are_checked() {
         1,
         &["ALT".to_owned(), "HGB".to_owned()],
         &requested,
+        None,
     )
     .expect("flags");
 
@@ -327,6 +328,7 @@ fn only_codes_in_the_configured_min_tests_list_are_checked() {
         1,
         &["ALT".to_owned(), "HGB".to_owned()],
         &requested,
+        None,
     )
     .expect("flags");
     assert!(flags.contains_key("ALT"));
