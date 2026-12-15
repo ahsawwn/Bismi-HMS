@@ -48,6 +48,8 @@ export const printPreferencesSchema = z.object({
   pathologistPmdc: z.string(),
   showPriorResults: z.boolean(),
   priorResultsCount: z.number().int().min(1).max(10),
+  accreditationText: z.string(),
+  reportFooterExtra: z.string(),
 });
 export type PrintPreferences = z.infer<typeof printPreferencesSchema>;
 

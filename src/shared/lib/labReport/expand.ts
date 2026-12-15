@@ -4,16 +4,19 @@ import { ReportCanvas } from "./canvas";
 import { CATEGORY_GAP, drawBand, drawCategory } from "./category";
 import { parseLabReport, reportFields, type LabReportData } from "./data";
 import { groupTests, trendPoints } from "./group";
+import { deltaCodes, drawAtAGlance, drawDeltaLegend, drawInterpretations } from "./summary";
 import { drawPriorDates, withoutTrendColumn } from "./trend";
 import { labTrendSvg } from "./trendSvg";
 
 /** Style samples: repeated per category/test, or placed on the last page. */
 const SAMPLES = new Set([
   "categoryBand", "categoryTitle", "profileName", "profileSuffix", "headRule",
-  "headTest", "headResult", "headUnit", "headRef", "headFlag", "headTrend",
+  "headTest", "headResult", "headUnit", "headRef", "headFlag", "headRange", "headTrend",
   "cellTest", "cellResult", "cellUnit", "cellRef", "cellFlag", "cellTrend", "cellCalc", "cellNote",
-  "trendChart", "trendLabel", "continuedLabel",
+  "deltaMarker", "rangeBar", "trendChart", "trendLabel", "interpretationSection", "continuedLabel",
+  "atAGlanceBanner", "atAGlanceText",
   "signatureLine", "signatureName", "signatureTitle", "signaturePmdc",
+  "labQrCode", "accreditationLine", "footerExtra",
 ]);
 /** Room to sign above the signature line. */
 const SIGNING_SPACE = 7;
@@ -31,6 +34,7 @@ function drawFirstPage(
     const given = fields[schema.name] ?? (schema.readOnly ? undefined : raw[schema.name]);
     canvas.draw(schema.name, String(given ?? schema.content ?? ""));
   }
+  drawAtAGlance(canvas, data);
   if (!data.show_hospital_header) return;
   canvas.draw("categoryTitle", data.hospital_name, { x: 15, y: 15, width: 180 });
   canvas.draw("cellUnit", data.hospital_address, { x: 15, y: 21, width: 180 });
@@ -78,6 +82,23 @@ function drawSignature(canvas: ReportCanvas, data: LabReportData): void {
   };
   below("signatureTitle", canvas.has("signatureTitle") ? String(canvas.style("signatureTitle").content ?? "") : "");
   below("signaturePmdc", signaturePmdc);
+  drawFooter(canvas, data);
+}
+
+/** Verification QR, accreditation and extra footer text, left of the signature; each optional. */
+function drawFooter(canvas: ReportCanvas, data: LabReportData): void {
+  const { labQrCode, accreditationLine, footerExtra } = reportFields(data);
+  const qr = Boolean(labQrCode && canvas.has("labQrCode"));
+  if (qr) canvas.draw("labQrCode", labQrCode);
+  // Without a QR the text moves left into its place.
+  const shift = (name: string) => {
+    if (qr || !canvas.has("labQrCode")) return {};
+    const { position, width } = canvas.style(name);
+    const left = canvas.style("labQrCode").position.x;
+    return { x: left, width: width + position.x - left };
+  };
+  if (accreditationLine) canvas.draw("accreditationLine", accreditationLine, shift("accreditationLine"));
+  if (footerExtra) canvas.draw("footerExtra", footerExtra, shift("footerExtra"));
 }
 
 /** Turns the designer template plus report data into finished, fixed pages. */
@@ -90,11 +111,14 @@ export async function expandLabReport(
   const layout = data.show_trend ? template : withoutTrendColumn(template);
   const canvas = new ReportCanvas(layout, font);
   drawFirstPage(canvas, layout, data, raw);
+  const context = { date: data.visit_date, deltaCodes: deltaCodes(data) };
   for (const category of groupTests(data.tests)) {
-    await drawCategory(canvas, category, data.visit_date);
+    await drawCategory(canvas, category, context);
   }
+  drawDeltaLegend(canvas, data);
   drawPriorDates(canvas, data.prior_dates_note);
   drawTrends(canvas, data);
+  await drawInterpretations(canvas, data);
   drawSignature(canvas, data);
   return { template: { ...layout, schemas: canvas.pages }, input: canvas.input };
 }

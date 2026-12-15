@@ -298,11 +298,46 @@
         "content": ""
       },
       {
+        "name": "atAGlanceBanner",
+        "type": "rectangle",
+        "position": {
+          "x": 15,
+          "y": 74.5
+        },
+        "width": 180,
+        "height": 6,
+        "color": "#FFFFFF",
+        "borderWidth": 0.4,
+        "borderColor": "#B91C1C",
+        "radius": 1,
+        "readOnly": true,
+        "content": ""
+      },
+      {
+        "name": "atAGlanceText",
+        "type": "text",
+        "position": {
+          "x": 18,
+          "y": 74.5
+        },
+        "width": 174,
+        "height": 6,
+        "fontSize": 9.5,
+        "fontName": "SourceSansBold",
+        "content": "▲ 1 critical result — review immediately",
+        "alignment": "left",
+        "verticalAlignment": "middle",
+        "lineHeight": 1,
+        "characterSpacing": 0,
+        "fontColor": "#B91C1C",
+        "readOnly": true
+      },
+      {
         "name": "categoryBand",
         "type": "rectangle",
         "position": {
           "x": 15,
-          "y": 77
+          "y": 82
         },
         "width": 180,
         "height": 6,
@@ -318,7 +353,7 @@
         "type": "text",
         "position": {
           "x": 18,
-          "y": 77
+          "y": 82
         },
         "width": 174,
         "height": 6,
@@ -337,7 +372,7 @@
         "type": "text",
         "position": {
           "x": 15,
-          "y": 83
+          "y": 88
         },
         "width": 150,
         "height": 5,
@@ -356,7 +391,7 @@
         "type": "text",
         "position": {
           "x": 24,
-          "y": 83
+          "y": 88
         },
         "width": 30,
         "height": 5,
@@ -375,9 +410,9 @@
         "type": "text",
         "position": {
           "x": 15,
-          "y": 87
+          "y": 92
         },
-        "width": 54,
+        "width": 48,
         "height": 5,
         "fontSize": 8,
         "fontName": "SourceSansSemibold",
@@ -393,10 +428,10 @@
         "name": "headResult",
         "type": "text",
         "position": {
-          "x": 69,
-          "y": 87
+          "x": 63,
+          "y": 92
         },
-        "width": 28,
+        "width": 24,
         "height": 5,
         "fontSize": 8,
         "fontName": "SourceSansSemibold",
@@ -412,10 +447,10 @@
         "name": "headUnit",
         "type": "text",
         "position": {
-          "x": 97,
-          "y": 87
+          "x": 87,
+          "y": 92
         },
-        "width": 18,
+        "width": 16,
         "height": 5,
         "fontSize": 8,
         "fontName": "SourceSansSemibold",
@@ -431,10 +466,10 @@
         "name": "headRef",
         "type": "text",
         "position": {
-          "x": 115,
-          "y": 87
+          "x": 103,
+          "y": 92
         },
-        "width": 40,
+        "width": 30,
         "height": 5,
         "fontSize": 8,
         "fontName": "SourceSansSemibold",
@@ -450,10 +485,10 @@
         "name": "headFlag",
         "type": "text",
         "position": {
-          "x": 155,
-          "y": 87
+          "x": 133,
+          "y": 92
         },
-        "width": 20,
+        "width": 16,
         "height": 5,
         "fontSize": 8,
         "fontName": "SourceSansSemibold",
@@ -466,11 +501,30 @@
         "readOnly": true
       },
       {
+        "name": "headRange",
+        "type": "text",
+        "position": {
+          "x": 149,
+          "y": 92
+        },
+        "width": 26,
+        "height": 5,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "Range",
+        "alignment": "left",
+        "verticalAlignment": "middle",
+        "lineHeight": 1,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
         "name": "headTrend",
         "type": "text",
         "position": {
           "x": 175,
-          "y": 87
+          "y": 92
         },
         "width": 20,
         "height": 5,
@@ -489,7 +543,7 @@
         "type": "line",
         "position": {
           "x": 15,
-          "y": 92
+          "y": 97
         },
         "width": 180,
         "height": 0.176,
@@ -502,9 +556,9 @@
         "type": "text",
         "position": {
           "x": 15,
-          "y": 92.5
+          "y": 97.5
         },
-        "width": 54,
+        "width": 48,
         "height": 5,
         "fontSize": 9.5,
         "fontName": "SourceSans",
@@ -520,10 +574,10 @@
         "name": "cellResult",
         "type": "text",
         "position": {
-          "x": 69,
-          "y": 92.5
+          "x": 63,
+          "y": 97.5
         },
-        "width": 28,
+        "width": 24,
         "height": 5,
         "fontSize": 9.5,
         "fontName": "SourceSansSemibold",
@@ -539,10 +593,10 @@
         "name": "cellUnit",
         "type": "text",
         "position": {
-          "x": 97,
-          "y": 92.5
+          "x": 87,
+          "y": 97.5
         },
-        "width": 18,
+        "width": 16,
         "height": 5,
         "fontSize": 8.5,
         "fontName": "SourceSans",
@@ -558,10 +612,10 @@
         "name": "cellRef",
         "type": "text",
         "position": {
-          "x": 115,
-          "y": 92.5
+          "x": 103,
+          "y": 97.5
         },
-        "width": 40,
+        "width": 30,
         "height": 5,
         "fontSize": 8.5,
         "fontName": "SourceSans",
@@ -577,10 +631,10 @@
         "name": "cellFlag",
         "type": "text",
         "position": {
-          "x": 155,
-          "y": 92.5
+          "x": 133,
+          "y": 97.5
         },
-        "width": 20,
+        "width": 16,
         "height": 5,
         "fontSize": 8,
         "fontName": "SourceSansBold",
@@ -597,7 +651,7 @@
         "type": "text",
         "position": {
           "x": 40,
-          "y": 92.5
+          "y": 97.5
         },
         "width": 12,
         "height": 5,
@@ -616,7 +670,7 @@
         "type": "text",
         "position": {
           "x": 18,
-          "y": 97.5
+          "y": 102.5
         },
         "width": 157,
         "height": 3,
@@ -631,11 +685,42 @@
         "readOnly": true
       },
       {
+        "name": "deltaMarker",
+        "type": "text",
+        "position": {
+          "x": 73,
+          "y": 97.5
+        },
+        "width": 4,
+        "height": 5,
+        "fontSize": 8,
+        "fontName": "SourceSansBold",
+        "content": "Δ",
+        "alignment": "left",
+        "verticalAlignment": "middle",
+        "lineHeight": 1,
+        "characterSpacing": 0,
+        "fontColor": "#F59E0B",
+        "readOnly": true
+      },
+      {
+        "name": "rangeBar",
+        "type": "svg",
+        "position": {
+          "x": 150,
+          "y": 98
+        },
+        "width": 24,
+        "height": 4,
+        "readOnly": true,
+        "content": ""
+      },
+      {
         "name": "cellTrend",
         "type": "svg",
         "position": {
           "x": 176,
-          "y": 92.5
+          "y": 97.5
         },
         "width": 18,
         "height": 5,
@@ -647,7 +732,7 @@
         "type": "svg",
         "position": {
           "x": 15,
-          "y": 110
+          "y": 115
         },
         "width": 90,
         "height": 40,
@@ -659,7 +744,7 @@
         "type": "text",
         "position": {
           "x": 15,
-          "y": 150
+          "y": 155
         },
         "width": 90,
         "height": 5,
@@ -669,6 +754,25 @@
         "alignment": "left",
         "verticalAlignment": "middle",
         "lineHeight": 1,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280",
+        "readOnly": true
+      },
+      {
+        "name": "interpretationSection",
+        "type": "text",
+        "position": {
+          "x": 18,
+          "y": 162
+        },
+        "width": 177,
+        "height": 4.5,
+        "fontSize": 8.5,
+        "fontName": "SourceSans",
+        "content": "Hemoglobin (11.8): Below the reference range.",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.15,
         "characterSpacing": 0,
         "fontColor": "#6B7280",
         "readOnly": true
@@ -759,6 +863,54 @@
         "lineHeight": 1,
         "characterSpacing": 0,
         "fontColor": "#6B7280"
+      },
+      {
+        "name": "labQrCode",
+        "type": "image",
+        "position": {
+          "x": 15,
+          "y": 263
+        },
+        "width": 18,
+        "height": 18,
+        "readOnly": true,
+        "content": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="
+      },
+      {
+        "name": "accreditationLine",
+        "type": "text",
+        "position": {
+          "x": 36,
+          "y": 266
+        },
+        "width": 76,
+        "height": 4,
+        "fontSize": 8,
+        "fontName": "SourceSansSemibold",
+        "content": "",
+        "alignment": "left",
+        "verticalAlignment": "middle",
+        "lineHeight": 1,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280"
+      },
+      {
+        "name": "footerExtra",
+        "type": "text",
+        "position": {
+          "x": 36,
+          "y": 270.5
+        },
+        "width": 76,
+        "height": 8,
+        "fontSize": 7.5,
+        "fontName": "SourceSans",
+        "content": "",
+        "alignment": "left",
+        "verticalAlignment": "top",
+        "lineHeight": 1.1,
+        "characterSpacing": 0,
+        "fontColor": "#6B7280"
       }
     ]
   ],
@@ -775,7 +927,13 @@
       "pathologist_pmdc": "",
       "show_hospital_header": "false",
       "prior_dates_note": "Prior results shown from: 11-May-2026, 20-Aug-2026",
-      "tests": "[{\"name\":\"Hemoglobin\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"11.8\",\"unit\":\"g/dL\",\"reference\":\"13 - 17\",\"refMin\":13,\"refMax\":17,\"calculated\":false},{\"name\":\"RBC Count\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"4.62\",\"unit\":\"10^6/µL\",\"reference\":\"4.5 - 5.9\",\"refMin\":4.5,\"refMax\":5.9,\"calculated\":false},{\"name\":\"Hematocrit\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"36.1\",\"unit\":\"%\",\"reference\":\"40 - 52\",\"refMin\":40,\"refMax\":52,\"calculated\":false},{\"name\":\"MCV\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"78.1\",\"unit\":\"fL\",\"reference\":\"80 - 100\",\"refMin\":80,\"refMax\":100,\"calculated\":true},{\"name\":\"MCH\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"25.5\",\"unit\":\"pg\",\"reference\":\"27 - 33\",\"refMin\":27,\"refMax\":33,\"calculated\":true},{\"name\":\"MCHC\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"32.7\",\"unit\":\"g/dL\",\"reference\":\"32 - 36\",\"refMin\":32,\"refMax\":36,\"calculated\":true},{\"name\":\"WBC Count\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"12.4\",\"unit\":\"10^3/µL\",\"reference\":\"4 - 11\",\"refMin\":4,\"refMax\":11,\"calculated\":false},{\"name\":\"Platelets\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"268\",\"unit\":\"10^3/µL\",\"reference\":\"150 - 400\",\"refMin\":150,\"refMax\":400,\"calculated\":false},{\"name\":\"Bilirubin Total\",\"category\":\"Biochemistry\",\"profile\":\"LFT Profile\",\"result\":\"0.8\",\"unit\":\"mg/dL\",\"reference\":\"0.2 - 1.2\",\"refMin\":0.2,\"refMax\":1.2,\"calculated\":false},{\"name\":\"ALT (SGPT)\",\"category\":\"Biochemistry\",\"profile\":\"LFT Profile\",\"result\":\"62\",\"unit\":\"U/L\",\"reference\":\"7 - 56\",\"refMin\":7,\"refMax\":56,\"calculated\":false},{\"name\":\"AST (SGOT)\",\"category\":\"Biochemistry\",\"profile\":\"LFT Profile\",\"result\":\"38\",\"unit\":\"U/L\",\"reference\":\"10 - 40\",\"refMin\":10,\"refMax\":40,\"calculated\":false},{\"name\":\"Alkaline Phosphatase\",\"category\":\"Biochemistry\",\"profile\":\"LFT Profile\",\"result\":\"96\",\"unit\":\"U/L\",\"reference\":\"44 - 147\",\"refMin\":44,\"refMax\":147,\"calculated\":false},{\"name\":\"Fasting Blood Sugar\",\"category\":\"Biochemistry\",\"profile\":null,\"result\":\"104\",\"unit\":\"mg/dL\",\"reference\":\"70 - 100\",\"refMin\":70,\"refMax\":100,\"calculated\":false,\"note\":\"Fasting sample\"},{\"name\":\"Cholesterol, Total\",\"category\":\"Biochemistry\",\"profile\":null,\"result\":\"214\",\"unit\":\"mg/dL\",\"reference\":\"125 - 200\",\"refMin\":125,\"refMax\":200,\"calculated\":false,\"history\":[{\"date\":\"2026-05-11\",\"value\":251},{\"date\":\"2026-08-20\",\"value\":238}],\"trend\":\"Trend: 251 → 238 → 214\"}]"
+      "accreditation_text": "Sample accreditation line",
+      "report_footer_extra": "Sample footer text: results relate only to the sample received.",
+      "qr_data_uri": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABUAAAAVCAAAAACMfPpKAAAAFElEQVR4nGP4z4ANEi84qnYQqQUAsP3cJPb6O6IAAAAASUVORK5CYII=",
+      "tests": "[{\"name\":\"Hemoglobin\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"11.8\",\"unit\":\"g/dL\",\"reference\":\"13 - 17\",\"refMin\":13,\"refMax\":17,\"calculated\":false,\"code\":\"HB\",\"criticalLow\":7,\"criticalHigh\":20},{\"name\":\"RBC Count\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"4.62\",\"unit\":\"10^6/µL\",\"reference\":\"4.5 - 5.9\",\"refMin\":4.5,\"refMax\":5.9,\"calculated\":false},{\"name\":\"Hematocrit\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"36.1\",\"unit\":\"%\",\"reference\":\"40 - 52\",\"refMin\":40,\"refMax\":52,\"calculated\":false},{\"name\":\"MCV\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"78.1\",\"unit\":\"fL\",\"reference\":\"80 - 100\",\"refMin\":80,\"refMax\":100,\"calculated\":true},{\"name\":\"MCH\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"25.5\",\"unit\":\"pg\",\"reference\":\"27 - 33\",\"refMin\":27,\"refMax\":33,\"calculated\":true},{\"name\":\"MCHC\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"32.7\",\"unit\":\"g/dL\",\"reference\":\"32 - 36\",\"refMin\":32,\"refMax\":36,\"calculated\":true},{\"name\":\"WBC Count\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"12.4\",\"unit\":\"10^3/µL\",\"reference\":\"4 - 11\",\"refMin\":4,\"refMax\":11,\"calculated\":false},{\"name\":\"Platelets\",\"category\":\"Hematology\",\"profile\":\"CBC Profile\",\"result\":\"268\",\"unit\":\"10^3/µL\",\"reference\":\"150 - 400\",\"refMin\":150,\"refMax\":400,\"calculated\":false},{\"name\":\"Bilirubin Total\",\"category\":\"Biochemistry\",\"profile\":\"LFT Profile\",\"result\":\"0.8\",\"unit\":\"mg/dL\",\"reference\":\"0.2 - 1.2\",\"refMin\":0.2,\"refMax\":1.2,\"calculated\":false},{\"name\":\"ALT (SGPT)\",\"category\":\"Biochemistry\",\"profile\":\"LFT Profile\",\"result\":\"62\",\"unit\":\"U/L\",\"reference\":\"7 - 56\",\"refMin\":7,\"refMax\":56,\"calculated\":false},{\"name\":\"AST (SGOT)\",\"category\":\"Biochemistry\",\"profile\":\"LFT Profile\",\"result\":\"38\",\"unit\":\"U/L\",\"reference\":\"10 - 40\",\"refMin\":10,\"refMax\":40,\"calculated\":false},{\"name\":\"Alkaline Phosphatase\",\"category\":\"Biochemistry\",\"profile\":\"LFT Profile\",\"result\":\"96\",\"unit\":\"U/L\",\"reference\":\"44 - 147\",\"refMin\":44,\"refMax\":147,\"calculated\":false},{\"name\":\"Fasting Blood Sugar\",\"category\":\"Biochemistry\",\"profile\":null,\"result\":\"104\",\"unit\":\"mg/dL\",\"reference\":\"70 - 100\",\"refMin\":70,\"refMax\":100,\"calculated\":false,\"note\":\"Fasting sample\"},{\"name\":\"Cholesterol, Total\",\"category\":\"Biochemistry\",\"profile\":null,\"result\":\"214\",\"unit\":\"mg/dL\",\"reference\":\"125 - 200\",\"refMin\":125,\"refMax\":200,\"calculated\":false,\"code\":\"CHOL\",\"method\":\"Enzymatic (CHOD-PAP)\",\"history\":[{\"date\":\"2026-05-11\",\"value\":251},{\"date\":\"2026-08-20\",\"value\":238}],\"trend\":\"Trend: 251 → 238 → 214\"},{\"name\":\"Potassium\",\"category\":\"Biochemistry\",\"profile\":\"Electrolytes\",\"result\":\"6.8\",\"unit\":\"mmol/L\",\"reference\":\"3.5 - 5.1\",\"refMin\":3.5,\"refMax\":5.1,\"calculated\":false,\"code\":\"K\",\"criticalLow\":2.5,\"criticalHigh\":6.5,\"method\":\"Ion-selective electrode\"},{\"name\":\"HBsAg\",\"category\":\"Serology\",\"result\":\"Negative\",\"reference\":\"Expected: Negative\"}]",
+      "atAGlance": "{\"totalTests\":16,\"abnormalCount\":9,\"criticalCount\":1,\"allNormal\":false}",
+      "interpretationRows": "[{\"testName\":\"Potassium\",\"result\":\"6.8\",\"shortMeaning\":\"Sample interpretation text (urgent).\",\"longMeaning\":null,\"severity\":\"urgent\"},{\"testName\":\"Hemoglobin\",\"result\":\"11.8\",\"shortMeaning\":\"Sample interpretation text (warning).\",\"longMeaning\":\"A second sentence of sample text shows how a longer meaning wraps.\",\"severity\":\"warning\"}]",
+      "deltaFlags": "{\"CHOL\":{\"percentChange\":-10.1,\"significant\":true},\"HB\":{\"percentChange\":-2,\"significant\":false}}"
     }
   ]
 }

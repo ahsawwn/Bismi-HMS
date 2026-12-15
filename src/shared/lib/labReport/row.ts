@@ -1,10 +1,16 @@
 import type { ReportCanvas } from "./canvas";
 import { EXPECTED_NEGATIVE, type LabReportTest } from "./data";
-import { testFlag, trendPoints } from "./group";
+import { numericResult, testFlag, trendPoints } from "./group";
 import { drawNote, fitNote, NOTE_LINE } from "./notes";
-import { labTrendSvg } from "./trendSvg";
+import { FLAG_COLORS, labTrendSvg, rangeBarSvg } from "./trendSvg";
 
-const FLAG_COLORS = { low: "#1E40AF", high: "#B91C1C", normal: "#6B7280" };
+/** What every row needs besides its own test. */
+export interface RowContext {
+  /** The report date, the last point of each trend. */
+  date: string;
+  /** Test codes whose change since the previous result is significant (`deltaFlags`). */
+  deltaCodes: ReadonlySet<string>;
+}
 
 export interface Row {
   test: LabReportTest;
@@ -47,8 +53,12 @@ export async function measureRow(canvas: ReportCanvas, test: LabReportTest): Pro
   }
   const tallest = Math.max(resultHeight, ...heights);
   const cells = line * Math.max(1, Math.ceil(tallest / line - 0.05));
-  // The trend line comes first, then the lab's own remark.
-  const notes = [...(await fitNote(canvas, test.trend)), ...(await fitNote(canvas, test.note))];
+  // The trend line comes first, then the test's method, then the lab's own remark.
+  const notes = [
+    ...(await fitNote(canvas, test.trend)),
+    ...(await fitNote(canvas, test.method ? `Method: ${test.method}` : null)),
+    ...(await fitNote(canvas, test.note)),
+  ];
   return { test, result, wide, cells, notes, height: cells + notes.length * NOTE_LINE };
 }
 
@@ -62,7 +72,29 @@ async function drawName(canvas: ReportCanvas, { test, cells }: Row): Promise<voi
   if (separate) canvas.draw("cellCalc", "(calc)", { ...at, x: cell.position.x + used + 1 });
 }
 
-export async function drawRow(canvas: ReportCanvas, row: Row, date: string): Promise<void> {
+/** Numeric tests only: positive/negative and text tests keep their plain reference. */
+function drawRangeBar(canvas: ReportCanvas, { test, cells }: Row): void {
+  const value = numericResult(test);
+  if (value === null || test.reference === EXPECTED_NEGATIVE || !canvas.has("rangeBar")) return;
+  const { width, height } = canvas.style("rangeBar");
+  const { refMin, refMax, criticalLow, criticalHigh } = test;
+  const flag = testFlag(test);
+  const svg = rangeBarSvg({ value, refMin, refMax, criticalLow, criticalHigh, flag, width, height });
+  if (svg) canvas.draw("rangeBar", svg, { y: canvas.y + (cells - height) / 2 });
+}
+
+/** "Δ" just after the value when it moved significantly since the previous result. */
+async function drawDelta(canvas: ReportCanvas, row: Row, deltaCodes: ReadonlySet<string>): Promise<void> {
+  const code = row.test.code?.trim();
+  if (row.wide || !code || !deltaCodes.has(code) || !canvas.has("deltaMarker")) return;
+  const cell = canvas.style("cellResult");
+  const marker = canvas.style("deltaMarker");
+  const used = await canvas.textWidth("cellResult", row.result);
+  const x = Math.min(cell.position.x + used + 0.5, cell.position.x + cell.width - marker.width);
+  canvas.draw("deltaMarker", String(marker.content || "Δ"), { x, y: canvas.y, height: row.cells });
+}
+
+export async function drawRow(canvas: ReportCanvas, row: Row, { date, deltaCodes }: RowContext): Promise<void> {
   const { test, height, cells, wide } = row;
   const at = { y: canvas.y, height: cells };
   await drawName(canvas, row);
@@ -73,6 +105,8 @@ export async function drawRow(canvas: ReportCanvas, row: Row, date: string): Pro
   }
   const flag = testFlag(test);
   if (flag) canvas.draw("cellFlag", flag.toUpperCase(), { ...at, fontColor: FLAG_COLORS[flag] });
+  await drawDelta(canvas, row, deltaCodes);
+  drawRangeBar(canvas, row);
 
   const points = trendPoints(test, date);
   if (points && canvas.has("cellTrend")) {

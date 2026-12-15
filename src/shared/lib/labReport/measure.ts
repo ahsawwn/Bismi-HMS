@@ -23,6 +23,8 @@ export async function textWidth(
   font: Font,
   cache: Cache,
 ): Promise<number> {
+  // One glyph never wraps, so the search below would shrink to nothing: measure two, halve it.
+  if ([...value].length === 1) return (await textWidth(style, value + value, font, cache)) / 2;
   let narrow = 0;
   let wide = style.width;
   const oneLine = await textHeight(style, "x", font, cache);
