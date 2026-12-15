@@ -1,15 +1,24 @@
 //! Earlier results of the same patient and test, printed on the lab report
 //! (Trend column) so the doctor sees a trend without opening older reports.
 
+use std::collections::HashMap;
 use std::path::Path;
 
 use rusqlite::{params, Connection};
 
 use crate::db;
+use crate::db::repositories::{lab_repo, settings_repo};
 use crate::errors::AppError;
-use crate::models::lab::{LabOrder, PriorResult, ReportLabHistory, TestHistory};
+use crate::models::lab::{DeltaFlag, LabOrder, PriorResult, ReportLabHistory, TestHistory};
 use crate::models::user::SessionUser;
 use crate::services::{doctor_scope, lab_ranges, lab_results, settings_service};
+
+/// Default when `lab.delta_check_percent` is missing or unparsable.
+const DEFAULT_DELTA_PERCENT: f64 = 20.0;
+
+/// A non-existent order id, so the single-most-recent-prior lookup below
+/// never excludes a real row (`priors`' `o.id <> ?` clause).
+const NO_ORDER: i64 = 0;
 
 /// Older results are clinical noise.
 const WINDOW: &str = "-5 years";
@@ -172,6 +181,64 @@ fn flag_of(
         "Normal"
     };
     Ok(Some(flag.into()))
+}
+
+/// Flags a current result against the single most recent prior result of
+/// the same patient and test, for the delta-change check (e.g. creatinine,
+/// Hb, K after a sudden jump). `test_codes` is the caller's chosen set —
+/// this function does not itself read `lab.delta_check_min_tests`; that
+/// setting documents the hospital's default list and is read by whoever
+/// decides which codes to pass in (the lab result save path), not here,
+/// since `test_codes` is already an explicit parameter.
+///
+/// A code absent from `current_results`, with no catalogue test, with no
+/// prior result, or whose prior value is exactly `0` (division by zero)
+/// is simply left out of the returned map — never a panic.
+pub fn compute_delta_flags(
+    conn: &Connection,
+    patient_id: i64,
+    test_codes: &[String],
+    current_results: &HashMap<String, f64>,
+) -> Result<HashMap<String, DeltaFlag>, AppError> {
+    let percent_threshold = settings_repo::get(conn, "lab.delta_check_percent")?
+        .and_then(|value| value.trim().parse::<f64>().ok())
+        .unwrap_or(DEFAULT_DELTA_PERCENT);
+    let anchor: String = conn.query_row(
+        "SELECT strftime('%Y-%m-%d %H:%M:%S', 'now', 'localtime')",
+        [],
+        |row| row.get(0),
+    )?;
+    let mut flags = HashMap::new();
+    for code in test_codes {
+        let Some(&current) = current_results.get(code) else {
+            continue;
+        };
+        let Some(test_id) = lab_repo::find_test_id_by_code(conn, code)? else {
+            continue;
+        };
+        let query = Query {
+            patient_id,
+            test_id,
+            order_id: NO_ORDER,
+            doctor: None,
+        };
+        let prior_value = priors(conn, &query, &anchor, 1, true)?
+            .into_iter()
+            .next()
+            .and_then(|prior| prior.numeric_value);
+        let Some(prior) = prior_value.filter(|value| *value != 0.0) else {
+            continue;
+        };
+        let percent_change = (current - prior).abs() / prior.abs() * 100.0;
+        flags.insert(
+            code.clone(),
+            DeltaFlag {
+                percent_change,
+                significant: percent_change >= percent_threshold,
+            },
+        );
+    }
+    Ok(flags)
 }
 
 #[cfg(test)]
