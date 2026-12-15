@@ -204,6 +204,41 @@ fn report_meta_carries_the_order_qr() {
     std::fs::remove_file(&path).ok();
 }
 
+/// Regression test: `delta_flags_for`/`history_for` must find the genuine
+/// earlier order, not the order being reported itself. Unlike the
+/// `compute_delta_flags` tests below (which pass a synthetic "current" value
+/// that is never saved anywhere), this persists the order being reported —
+/// completed, with its own numeric result in the database — exactly the
+/// state production is always in by the time a report is printed. Before
+/// `delta_flags_for` excluded `order.id` from the lookup, that saved order
+/// always won its own "most recent completed prior" search (0% change,
+/// never significant), silently hiding the real delta against the true
+/// earlier order.
+#[test]
+fn delta_flags_for_the_current_order_finds_the_true_prior_not_itself() {
+    let (path, conn) = database();
+    // The genuine, earlier prior: a different, completed order.
+    order(&conn, 50, 1, "2025-09-01 10:00:00", "completed", &[("HGB", "85")]);
+    // The order being reported: also already completed and saved, with its
+    // own result in the database — same as every real report print.
+    order(&conn, 51, 1, "2025-12-01 10:00:00", "completed", &[("HGB", "120")]);
+
+    let report = history(&conn, 51);
+
+    let flag = report.delta_flags.get("HGB").expect("HGB delta flag present (HGB is tracked by default)");
+    assert!(
+        flag.significant,
+        "a 41% change against the true prior (85) must be significant"
+    );
+    assert!(
+        (flag.percent_change - 41.176).abs() < 0.01,
+        "percent_change must be computed against the real prior (85), not the \
+         order's own saved value (120, which would give 0%): {}",
+        flag.percent_change
+    );
+    std::fs::remove_file(&path).ok();
+}
+
 fn current(code: &str, value: f64) -> std::collections::HashMap<String, f64> {
     std::collections::HashMap::from([(code.to_owned(), value)])
 }
