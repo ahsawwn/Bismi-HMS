@@ -329,6 +329,7 @@ fn map_item(row: &Row<'_>) -> rusqlite::Result<LabOrderItem> {
             .is_some_and(|f| !f.trim().is_empty()),
         formula: row.get(14)?,
         reference_range: None,
+        is_critical: false,
         pending_inputs: Vec::new(),
     })
 }

@@ -142,6 +142,11 @@ pub struct LabOrderItem {
     pub is_calculated: bool,
     /// Range resolved for the patient's gender/age (filled by lab_results).
     pub reference_range: Option<LabReferenceRange>,
+    /// Numeric result crosses a critical bound of the resolved range (filled
+    /// by lab_results, alongside `reference_range`). Informational for every
+    /// role, so never redacted.
+    #[serde(default)]
+    pub is_critical: bool,
     /// Formula input codes that still have no numeric result.
     pub pending_inputs: Vec<String>,
     #[serde(skip)]
@@ -288,6 +293,13 @@ pub struct LabReferenceRange {
     pub age_max_months: Option<i64>,
     pub min_value: Option<f64>,
     pub max_value: Option<f64>,
+    /// Life-threatening bounds, distinct from the ordinary low/high range:
+    /// a value can be HIGH without being critical, or inside range at all
+    /// (ranges and critical bounds are independent per migration 066).
+    #[serde(default)]
+    pub critical_low: Option<f64>,
+    #[serde(default)]
+    pub critical_high: Option<f64>,
     pub text_range: Option<String>,
     pub unit: Option<String>,
     pub notes: Option<String>,

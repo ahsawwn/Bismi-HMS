@@ -158,9 +158,19 @@ fn notifying_when_ready<T>(
     let written = write()?;
     if !was_ready {
         match lab_notifications::find_ready(db_path, order_id) {
-            Ok(Some(order)) => {
+            Ok(Some(mut order)) => {
                 lab_notifications::report_ready(db_path, events, &order, actor);
                 lab_notifications::results_ready_for_doctor(db_path, events, &order, actor);
+                // `find_ready`'s order is unenriched; critical detection needs
+                // `is_critical`, resolved the same way result-entry reads do.
+                match db::open(db_path).and_then(|conn| {
+                    crate::services::lab_results::enrich_order(&conn, &mut order)
+                }) {
+                    Ok(()) => lab_notifications::critical_values_for_doctor(
+                        db_path, events, &order, actor,
+                    ),
+                    Err(error) => lab_notifications::log(Err(error)),
+                }
             }
             Ok(None) => {}
             // The write is committed; failing it now would make the client retry.
@@ -1933,6 +1943,8 @@ mod tests {
             age_max_months: None,
             min_value: Some(min),
             max_value: Some(max),
+            critical_low: None,
+            critical_high: None,
             text_range: None,
             unit: Some("ng/mL".into()),
             notes: None,
