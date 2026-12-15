@@ -6,7 +6,7 @@ use chrono::{Datelike, NaiveDate, Utc};
 use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::errors::AppError;
-use crate::models::lab::{LabOrder, LabOrderItem};
+use crate::models::lab::{LabOrder, LabOrderItem, LabReferenceRange};
 use crate::services::lab_formula::parse_dependencies;
 use crate::services::lab_ranges::resolve_reference_range;
 
@@ -47,13 +47,28 @@ pub fn patient_profile(
     ))
 }
 
-fn has_number(value: &Option<String>) -> bool {
-    value
-        .as_deref()
-        .is_some_and(|v| v.trim().parse::<f64>().is_ok())
+fn numeric_value(value: &Option<String>) -> Option<f64> {
+    value.as_deref().and_then(|v| v.trim().parse::<f64>().ok())
 }
 
-/// Fills `reference_range` and `pending_inputs` on every item of the order.
+fn has_number(value: &Option<String>) -> bool {
+    numeric_value(value).is_some()
+}
+
+/// True when a numeric result crosses either critical bound of the resolved
+/// range. False for a non-numeric result, a refused item, or when either
+/// bound (or the range itself) is unset — never a panic on a text result.
+fn is_critical(range: Option<&LabReferenceRange>, value: &Option<String>) -> bool {
+    let Some(range) = range else { return false };
+    let Some(value) = numeric_value(value) else {
+        return false;
+    };
+    range.critical_low.is_some_and(|low| value < low)
+        || range.critical_high.is_some_and(|high| value > high)
+}
+
+/// Fills `reference_range`, `is_critical` and `pending_inputs` on every item
+/// of the order.
 pub fn enrich_order(conn: &Connection, order: &mut LabOrder) -> Result<(), AppError> {
     let (gender, age) = patient_profile(conn, order.id)?;
     let done: HashSet<String> = order
@@ -65,6 +80,8 @@ pub fn enrich_order(conn: &Connection, order: &mut LabOrder) -> Result<(), AppEr
     for item in &mut order.items {
         item.reference_range =
             resolve_reference_range(conn, item.lab_test_id, gender.as_deref(), age)?;
+        item.is_critical =
+            item.refused_at.is_none() && is_critical(item.reference_range.as_ref(), &item.result_value);
         if let Some(formula) = item.formula.as_deref().filter(|f| !f.trim().is_empty()) {
             item.pending_inputs = parse_dependencies(formula)
                 .into_iter()
@@ -93,4 +110,52 @@ pub fn enrich_item(conn: &Connection, item: LabOrderItem) -> Result<LabOrderItem
         .into_iter()
         .find(|i| i.id == item.id)
         .unwrap_or(item))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn range(critical_low: Option<f64>, critical_high: Option<f64>) -> LabReferenceRange {
+        LabReferenceRange {
+            id: 0,
+            lab_test_id: 0,
+            gender: None,
+            age_min_months: None,
+            age_max_months: None,
+            min_value: Some(7.0),
+            max_value: Some(55.0),
+            critical_low,
+            critical_high,
+            text_range: None,
+            unit: None,
+            notes: None,
+            sort_order: 0,
+        }
+    }
+
+    #[test]
+    fn value_below_critical_low_flags_is_critical() {
+        // ALT with critical_low = 20 (hypothetical); a result of 10 is below it.
+        let range = range(Some(20.0), Some(500.0));
+        assert!(is_critical(Some(&range), &Some("10".into())));
+        // Also crosses the high critical bound.
+        assert!(is_critical(Some(&range), &Some("600".into())));
+    }
+
+    #[test]
+    fn value_inside_critical_bounds_is_not_critical() {
+        let range = range(Some(20.0), Some(500.0));
+        assert!(!is_critical(Some(&range), &Some("120".into())));
+    }
+
+    #[test]
+    fn null_critical_bounds_never_flag_critical() {
+        let range = range(None, None);
+        assert!(!is_critical(Some(&range), &Some("99999".into())));
+        assert!(!is_critical(None, &Some("99999".into())));
+        // A non-numeric (text-type) result never panics and is never critical.
+        assert!(!is_critical(Some(&range), &Some("Positive".into())));
+        assert!(!is_critical(Some(&range), &None));
+    }
 }

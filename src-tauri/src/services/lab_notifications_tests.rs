@@ -105,6 +105,41 @@ impl Lab {
         lab_service::create_order_for(&self.path, &self.bus, input, &user(ADMIN)).expect("order")
     }
 
+    /// A single numeric test ("ALT") whose resolved range carries a critical
+    /// high bound of 100.
+    fn order_with_critical_test(&self) -> LabOrder {
+        use crate::models::lab::LabReferenceRange;
+        let test = CreateLabTest {
+            name: format!("ALT {:?}", std::time::Instant::now()),
+            price_paise: 100,
+            result_type: "numeric".into(),
+            ranges: vec![LabReferenceRange {
+                id: 0,
+                lab_test_id: 0,
+                gender: None,
+                age_min_months: None,
+                age_max_months: None,
+                min_value: Some(7.0),
+                max_value: Some(55.0),
+                critical_low: None,
+                critical_high: Some(100.0),
+                text_range: None,
+                unit: None,
+                notes: None,
+                sort_order: 0,
+            }],
+            ..Default::default()
+        };
+        let test_id = lab_service::create_test(&self.path, test).expect("test").id;
+        let input = CreateLabOrder {
+            visit_id: self.visit_id,
+            test_ids: vec![test_id],
+            profile_ids: Vec::new(),
+            notes: None,
+        };
+        lab_service::create_order_for(&self.path, &self.bus, input, &user(ADMIN)).expect("order")
+    }
+
     fn result(&self, item: &LabOrderItem, value: &str) {
         let input = RecordLabResult {
             result_value: Some(value.into()),
@@ -380,4 +415,45 @@ fn a_visit_without_a_doctor_tells_no_doctor() {
     lab.result(&order.items[0], "12");
     lab.status(&order, "completed");
     assert!(lab.rows(RESULTS_FOR_DOCTOR).is_empty());
+}
+
+#[test]
+fn critical_result_notifies_the_visits_doctor_once() {
+    let lab = Lab::new();
+    with_visit_doctor(&lab);
+    let order = lab.order_with_critical_test();
+    lab.result(&order.items[0], "120"); // above critical_high = 100
+    assert!(lab.rows(CRITICAL_VALUE).is_empty(), "still open");
+
+    lab.status(&order, "completed");
+    assert_eq!(lab.told(CRITICAL_VALUE), vec![DOCTOR]);
+    let payload: String = db::open(&lab.path)
+        .expect("open")
+        .query_row(
+            "SELECT payload FROM notification_queue WHERE kind = ?1",
+            [CRITICAL_VALUE],
+            |r| r.get(0),
+        )
+        .expect("payload");
+    let payload: serde_json::Value = serde_json::from_str(&payload).expect("json");
+    assert_eq!(payload["visit_id"], lab.visit_id);
+    assert_eq!(payload["lab_order_id"], order.id);
+    assert_eq!(payload["lab_order_item_id"], order.items[0].id);
+
+    // Re-saving the same result, or flipping status again, must not re-notify.
+    lab.result(&order.items[0], "120");
+    lab.status(&order, "in_progress");
+    lab.status(&order, "completed");
+    assert_eq!(lab.rows(CRITICAL_VALUE).len(), 1, "once per item");
+}
+
+#[test]
+fn a_non_critical_result_never_queues_a_critical_notification() {
+    let lab = Lab::new();
+    with_visit_doctor(&lab);
+    let order = lab.order_with_critical_test();
+    lab.result(&order.items[0], "40"); // inside both the normal and critical bounds
+    lab.status(&order, "completed");
+    assert!(lab.rows(CRITICAL_VALUE).is_empty());
+    assert_eq!(lab.told(RESULTS_FOR_DOCTOR), vec![DOCTOR], "still ready, just not critical");
 }
