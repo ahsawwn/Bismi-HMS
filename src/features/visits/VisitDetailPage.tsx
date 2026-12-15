@@ -46,6 +46,11 @@ export default function VisitDetailPage() {
   const { user } = useAuth();
   const { canViewBilling, canPrintPackets, canDelete } = usePermissions();
   const canPrintReceipt = canAccess(user?.role, DESK_ROLES);
+  // set_visit_status is a desk/billing action (it can trigger invoice
+  // numbering) gated to Capability::Desk on the backend; doctors have no
+  // path to that capability (see Capability::ceiling), so the button must
+  // not be shown to them — it would 403 on every click.
+  const canChangeStatus = canAccess(user?.role, DESK_ROLES);
   const preferences = usePrintPreferences(canPrintReceipt);
   const visit = useVisit(visitId);
   const ivOrders = useVisitIvRecordings(visitId);
@@ -131,17 +136,17 @@ export default function VisitDetailPage() {
           {detail.notes && <Info label="Reception notes" value={detail.notes} />}
         </CardContent>
         <CardContent className="flex flex-wrap gap-2">
-          {!readOnly && detail.status !== "completed" && (
+          {canChangeStatus && !readOnly && detail.status !== "completed" && (
             <Button size="sm" onClick={() => changeStatus("completed")} loading={setStatus.isPending}>
               <Check /> Mark completed
             </Button>
           )}
-          {!readOnly && detail.status !== "cancelled" && (
+          {canChangeStatus && !readOnly && detail.status !== "cancelled" && (
             <Button size="sm" variant="outline" onClick={() => changeStatus("cancelled")} loading={setStatus.isPending}>
               <CircleSlash /> Cancel visit
             </Button>
           )}
-          {!readOnly && detail.status !== "open" && (
+          {canChangeStatus && !readOnly && detail.status !== "open" && (
             <Button size="sm" variant="outline" onClick={() => changeStatus("open")} loading={setStatus.isPending}>
               <RotateCcw /> Reopen
             </Button>

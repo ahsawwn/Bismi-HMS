@@ -363,6 +363,7 @@ mod tests {
             Some(&CONSULT_ROLES[..])
         );
         assert_eq!(capabilities_for("create_visit"), Some(&DESK_ROLES[..]));
+        assert_eq!(capabilities_for("set_visit_status"), Some(&DESK_ROLES[..]));
         assert_eq!(capabilities_for("delete_visit"), Some(&ADMIN_ONLY[..]));
         assert_eq!(
             capabilities_for("delete_visit_charge"),
@@ -418,6 +419,16 @@ mod tests {
         }
         // The exceptions the brief calls out stay open to reception.
         assert_eq!(capabilities_for("create_walkin_lab_visit"), Some(&DESK_ROLES[..]));
+        // "Mark completed"/"Cancel"/"Reopen" on VisitDetailPage call
+        // set_visit_status, a desk/billing action (it can trigger invoice
+        // numbering). A doctor's ceiling never includes Desk, no matter what
+        // role_permissions holds for their role_code, so this gate refuses
+        // every doctor deterministically. The frontend must hide the button
+        // from doctors (VisitDetailPage's canChangeStatus) instead of
+        // letting them hit a 403 — this proves the gate side of that fix.
+        assert!(!Capability::allowed_for(RoleProfile::Doctor, Capability::Desk));
+        assert!(Capability::allowed_for(RoleProfile::Reception, Capability::Desk));
+        assert!(Capability::allowed_for(RoleProfile::Admin, Capability::Desk));
         assert_eq!(capabilities_for("record_vial_collection"), Some(&VIAL_ROLES[..]));
         assert!(VIAL_ROLES.contains(&Capability::Desk));
         assert_eq!(capabilities_for("request_print"), Some(&PRINT_REQUEST_ROLES[..]));
