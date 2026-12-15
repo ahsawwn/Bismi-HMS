@@ -167,6 +167,10 @@ fn current(code: &str, value: f64) -> std::collections::HashMap<String, f64> {
     std::collections::HashMap::from([(code.to_owned(), value)])
 }
 
+// `HGB` is in migration 066's default `lab.delta_check_min_tests`
+// (`["CREAT","HGB","K"]`), so these tests exercise the real seeded default
+// without having to set the setting themselves.
+
 #[test]
 fn large_change_on_a_tracked_test_is_significant() {
     let (path, conn) = database();
@@ -176,13 +180,13 @@ fn large_change_on_a_tracked_test_is_significant() {
         1,
         "2025-09-01 10:00:00",
         "completed",
-        &[("ALT", "85")],
+        &[("HGB", "85")],
     );
 
-    let flags = compute_delta_flags(&conn, 1, &["ALT".to_owned()], &current("ALT", 120.0))
+    let flags = compute_delta_flags(&conn, 1, &["HGB".to_owned()], &current("HGB", 120.0))
         .expect("flags");
 
-    let flag = flags.get("ALT").expect("flag present");
+    let flag = flags.get("HGB").expect("flag present");
     assert!(flag.significant);
     assert!((flag.percent_change - 41.176).abs() < 0.01);
     std::fs::remove_file(&path).ok();
@@ -197,13 +201,13 @@ fn small_change_is_not_significant() {
         1,
         "2025-09-01 10:00:00",
         "completed",
-        &[("ALT", "85")],
+        &[("HGB", "85")],
     );
 
     let flags =
-        compute_delta_flags(&conn, 1, &["ALT".to_owned()], &current("ALT", 90.0)).expect("flags");
+        compute_delta_flags(&conn, 1, &["HGB".to_owned()], &current("HGB", 90.0)).expect("flags");
 
-    let flag = flags.get("ALT").expect("flag present");
+    let flag = flags.get("HGB").expect("flag present");
     assert!(!flag.significant);
     std::fs::remove_file(&path).ok();
 }
@@ -212,7 +216,7 @@ fn small_change_is_not_significant() {
 fn test_with_no_prior_result_is_absent_from_the_map() {
     let (path, conn) = database();
 
-    let flags = compute_delta_flags(&conn, 1, &["ALT".to_owned()], &current("ALT", 100.0))
+    let flags = compute_delta_flags(&conn, 1, &["HGB".to_owned()], &current("HGB", 100.0))
         .expect("flags");
 
     assert!(flags.is_empty());
@@ -228,15 +232,63 @@ fn respects_the_configured_percent_setting() {
         1,
         "2025-09-01 10:00:00",
         "completed",
-        &[("ALT", "100")],
+        &[("HGB", "100")],
     );
     settings_repo::set(&conn, "lab.delta_check_percent", "50").expect("percent");
 
     // A 30% change no longer clears the raised 50% threshold.
-    let flags = compute_delta_flags(&conn, 1, &["ALT".to_owned()], &current("ALT", 130.0))
+    let flags = compute_delta_flags(&conn, 1, &["HGB".to_owned()], &current("HGB", 130.0))
         .expect("flags");
 
-    let flag = flags.get("ALT").expect("flag present");
+    let flag = flags.get("HGB").expect("flag present");
     assert!(!flag.significant);
+    std::fs::remove_file(&path).ok();
+}
+
+#[test]
+fn only_codes_in_the_configured_min_tests_list_are_checked() {
+    let (path, conn) = database();
+    // ALT is not in the default lab.delta_check_min_tests ("CREAT","HGB","K"),
+    // so a large change on it must be ignored even though the caller asks
+    // for it and a qualifying prior result exists.
+    order(
+        &conn,
+        23,
+        1,
+        "2025-09-01 10:00:00",
+        "completed",
+        &[("ALT", "85"), ("HGB", "85")],
+    );
+
+    let mut requested = std::collections::HashMap::new();
+    requested.insert("ALT".to_owned(), 120.0);
+    requested.insert("HGB".to_owned(), 120.0);
+
+    let flags = compute_delta_flags(
+        &conn,
+        1,
+        &["ALT".to_owned(), "HGB".to_owned()],
+        &requested,
+    )
+    .expect("flags");
+
+    assert!(
+        !flags.contains_key("ALT"),
+        "ALT is not in lab.delta_check_min_tests"
+    );
+    assert!(flags.contains_key("HGB"), "HGB is in lab.delta_check_min_tests");
+
+    // Explicitly configuring ALT in too brings it into scope.
+    settings_repo::set(&conn, "lab.delta_check_min_tests", r#"["ALT","HGB","K"]"#)
+        .expect("min tests");
+    let flags = compute_delta_flags(
+        &conn,
+        1,
+        &["ALT".to_owned(), "HGB".to_owned()],
+        &requested,
+    )
+    .expect("flags");
+    assert!(flags.contains_key("ALT"));
+    assert!(flags.contains_key("HGB"));
     std::fs::remove_file(&path).ok();
 }

@@ -14,10 +14,16 @@ use crate::models::user::SessionUser;
 use crate::services::{doctor_scope, lab_ranges, lab_results, settings_service};
 
 /// Default when `lab.delta_check_percent` is missing or unparsable.
+// No production caller reads this yet: the lab-report wiring task (Task 8/9
+// of the premium-documents plan) calls `compute_delta_flags`, which uses it.
+// Not dead code.
+#[allow(dead_code)]
 const DEFAULT_DELTA_PERCENT: f64 = 20.0;
 
 /// A non-existent order id, so the single-most-recent-prior lookup below
 /// never excludes a real row (`priors`' `o.id <> ?` clause).
+// Same as above: used only by `compute_delta_flags`, not wired in yet.
+#[allow(dead_code)]
 const NO_ORDER: i64 = 0;
 
 /// Older results are clinical noise.
@@ -185,15 +191,23 @@ fn flag_of(
 
 /// Flags a current result against the single most recent prior result of
 /// the same patient and test, for the delta-change check (e.g. creatinine,
-/// Hb, K after a sudden jump). `test_codes` is the caller's chosen set —
-/// this function does not itself read `lab.delta_check_min_tests`; that
-/// setting documents the hospital's default list and is read by whoever
-/// decides which codes to pass in (the lab result save path), not here,
-/// since `test_codes` is already an explicit parameter.
+/// Hb, K after a sudden jump). Both `lab.delta_check_percent` and
+/// `lab.delta_check_min_tests` are this function's own inputs (per the task
+/// brief's "Consumes" list): the tracked-test codes are the intersection of
+/// the caller's `test_codes` and the configured `lab.delta_check_min_tests`
+/// JSON array, so this function is the single source of truth for which
+/// tests get delta-checked regardless of what a future caller passes. A
+/// missing/unparsable `lab.delta_check_min_tests` means no test is tracked
+/// (fail closed, same spirit as the rest of this file's settings reads).
 ///
-/// A code absent from `current_results`, with no catalogue test, with no
-/// prior result, or whose prior value is exactly `0` (division by zero)
-/// is simply left out of the returned map — never a panic.
+/// A code absent from `current_results`, not in the configured tracked
+/// list, with no catalogue test, with no prior result, or whose prior value
+/// is exactly `0` (division by zero) is simply left out of the returned map
+/// — never a panic.
+// No production caller reads this yet: the lab-report wiring task (Task 8/9
+// of the premium-documents plan) calls it from the lab result save path.
+// Not dead code — see lab_history_tests.rs for callers.
+#[allow(dead_code)]
 pub fn compute_delta_flags(
     conn: &Connection,
     patient_id: i64,
@@ -203,6 +217,9 @@ pub fn compute_delta_flags(
     let percent_threshold = settings_repo::get(conn, "lab.delta_check_percent")?
         .and_then(|value| value.trim().parse::<f64>().ok())
         .unwrap_or(DEFAULT_DELTA_PERCENT);
+    let tracked: Vec<String> = settings_repo::get(conn, "lab.delta_check_min_tests")?
+        .and_then(|json| serde_json::from_str::<Vec<String>>(&json).ok())
+        .unwrap_or_default();
     let anchor: String = conn.query_row(
         "SELECT strftime('%Y-%m-%d %H:%M:%S', 'now', 'localtime')",
         [],
@@ -210,6 +227,9 @@ pub fn compute_delta_flags(
     )?;
     let mut flags = HashMap::new();
     for code in test_codes {
+        if !tracked.iter().any(|tracked_code| tracked_code == code) {
+            continue;
+        }
         let Some(&current) = current_results.get(code) else {
             continue;
         };

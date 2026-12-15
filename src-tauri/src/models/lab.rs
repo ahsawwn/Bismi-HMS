@@ -344,6 +344,10 @@ pub struct ReportLabHistory {
 /// A current result's change against the immediately preceding one, for a
 /// delta check (e.g. creatinine, Hb, K). Absent from the map, never built,
 /// when there is no prior result or the prior value is `0`.
+// No production caller constructs this yet: the lab-report wiring task
+// (Task 8/9 of the premium-documents plan) calls
+// `lab_history::compute_delta_flags`, which returns it. Not dead code.
+#[allow(dead_code)]
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DeltaFlag {
