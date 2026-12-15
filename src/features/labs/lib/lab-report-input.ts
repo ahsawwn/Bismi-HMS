@@ -5,9 +5,10 @@ import type { PrintPreferences } from "@/features/settings/schemas/settingsSchem
 import type { Visit } from "@/features/visits/schemas/visitSchema";
 import { EXPECTED_NEGATIVE } from "@/shared/lib/labReport/data";
 import { priorDatesNote, trendText } from "@/shared/lib/labReport/trend";
-import { classifyResult, formatRange } from "../components/result-entry/range-status";
-import type { DeltaFlag, LabInterpretation, ReportLabHistory, TestHistory } from "../schemas/labHistorySchema";
+import { formatRange } from "../components/result-entry/range-status";
+import type { ReportLabHistory, TestHistory } from "../schemas/labHistorySchema";
 import type { LabOrder, LabOrderItem, LabProfile, LabTest } from "../schemas/labSchema";
+import { atAGlanceOf, deltaFlagsOf, interpretationRowsOf } from "./lab-report-summary";
 
 export interface LabReportSources {
   order: LabOrder;
@@ -82,62 +83,6 @@ function testRow(item: LabOrderItem, sources: LabReportSources) {
   };
 }
 
-/** `low`/`high` for a non-critical item, or `critical_low`/`critical_high` for a critical one. */
-function flagOf(item: LabOrderItem): "low" | "high" | "critical_low" | "critical_high" | null {
-  const range = item.referenceRange;
-  if (item.isCritical) {
-    if (item.refusedAt || item.resultValue == null || item.resultValue.trim() === "") return null;
-    const n = Number(item.resultValue.trim());
-    if (!Number.isFinite(n) || !range) return null;
-    if (range.criticalLow != null && n < range.criticalLow) return "critical_low";
-    if (range.criticalHigh != null && n > range.criticalHigh) return "critical_high";
-    return null;
-  }
-  const status = classifyResult(item.refusedAt ? null : item.resultValue, range);
-  return status === "low" || status === "high" ? status : null;
-}
-
-const SEVERITY_ORDER: Record<LabInterpretation["severity"], number> = { urgent: 0, warning: 1, note: 2 };
-
-function interpretationRowsOf(sources: LabReportSources) {
-  const { order, priorHistory } = sources;
-  const rows = order.items.flatMap((item) => {
-    const flag = flagOf(item);
-    if (!flag) return [];
-    const matches = priorHistory.interpretations.filter(
-      (row) => row.labTestId === item.labTestId && row.flag === flag,
-    );
-    return matches.map((row) => ({
-      test_name: item.testName,
-      result: item.resultValue,
-      short_meaning: row.shortMeaning,
-      long_meaning: row.longMeaning,
-      severity: row.severity,
-    }));
-  });
-  return rows.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity]);
-}
-
-function atAGlanceOf(sources: LabReportSources) {
-  const items = sources.order.items;
-  const totalTests = items.length;
-  const abnormalCount = items.filter((item) => {
-    const status = classifyResult(item.refusedAt ? null : item.resultValue, item.referenceRange);
-    return status === "low" || status === "high" || item.isCritical;
-  }).length;
-  const criticalCount = items.filter((item) => item.isCritical).length;
-  return {
-    total_tests: totalTests,
-    abnormal_count: abnormalCount,
-    critical_count: criticalCount,
-    all_normal: abnormalCount === 0,
-  };
-}
-
-function deltaFlagsOf(priorHistory: ReportLabHistory): Record<string, DeltaFlag> {
-  return priorHistory.deltaFlags;
-}
-
 /** The lab_report_a4 template's input (see shared/lib/labReport/data.ts). */
 export function labReportInput(sources: LabReportSources): Record<string, unknown> {
   const { order, visit, patient, signatory, priorHistory } = sources;
@@ -157,8 +102,8 @@ export function labReportInput(sources: LabReportSources): Record<string, unknow
     show_trend: priorHistory.enabled,
     prior_dates_note: priorDatesNote(priorDates),
     tests: order.items.map((item) => testRow(item, sources)),
-    at_a_glance: atAGlanceOf(sources),
-    interpretation_rows: interpretationRowsOf(sources),
-    delta_flags: deltaFlagsOf(priorHistory),
+    atAGlance: atAGlanceOf(sources),
+    interpretationRows: interpretationRowsOf(sources),
+    deltaFlags: deltaFlagsOf(priorHistory),
   };
 }
