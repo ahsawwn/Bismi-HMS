@@ -23,6 +23,8 @@ export const labReferenceRangeSchema = z.object({
   unit: z.string().max(100).nullable(),
   notes: z.string().max(200).nullable(),
   sortOrder: z.number().int().optional(),
+  criticalLow: z.number().nullable(),
+  criticalHigh: z.number().nullable(),
 });
 export type LabReferenceRange = z.infer<typeof labReferenceRangeSchema>;
 
@@ -142,6 +144,7 @@ export const labOrderItemSchema = z.object({
   isCalculated: z.boolean().default(false),
   referenceRange: labReferenceRangeSchema.nullable().optional(),
   pendingInputs: z.array(z.string()).default([]),
+  isCritical: z.boolean().default(false),
 });
 
 export const labOrderSchema = z.object({
