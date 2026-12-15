@@ -341,6 +341,16 @@ pub struct ReportLabHistory {
     pub tests: Vec<TestHistory>,
 }
 
+/// A current result's change against the immediately preceding one, for a
+/// delta check (e.g. creatinine, Hb, K). Absent from the map, never built,
+/// when there is no prior result or the prior value is `0`.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeltaFlag {
+    pub percent_change: f64,
+    pub significant: bool,
+}
+
 /// One catalog edit applied to many tests at once.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]

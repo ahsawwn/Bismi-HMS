@@ -162,3 +162,81 @@ fn priors_are_the_same_patient_and_test_oldest_first() {
     assert!(!off.enabled && off.tests.is_empty());
     std::fs::remove_file(&path).ok();
 }
+
+fn current(code: &str, value: f64) -> std::collections::HashMap<String, f64> {
+    std::collections::HashMap::from([(code.to_owned(), value)])
+}
+
+#[test]
+fn large_change_on_a_tracked_test_is_significant() {
+    let (path, conn) = database();
+    order(
+        &conn,
+        20,
+        1,
+        "2025-09-01 10:00:00",
+        "completed",
+        &[("ALT", "85")],
+    );
+
+    let flags = compute_delta_flags(&conn, 1, &["ALT".to_owned()], &current("ALT", 120.0))
+        .expect("flags");
+
+    let flag = flags.get("ALT").expect("flag present");
+    assert!(flag.significant);
+    assert!((flag.percent_change - 41.176).abs() < 0.01);
+    std::fs::remove_file(&path).ok();
+}
+
+#[test]
+fn small_change_is_not_significant() {
+    let (path, conn) = database();
+    order(
+        &conn,
+        21,
+        1,
+        "2025-09-01 10:00:00",
+        "completed",
+        &[("ALT", "85")],
+    );
+
+    let flags =
+        compute_delta_flags(&conn, 1, &["ALT".to_owned()], &current("ALT", 90.0)).expect("flags");
+
+    let flag = flags.get("ALT").expect("flag present");
+    assert!(!flag.significant);
+    std::fs::remove_file(&path).ok();
+}
+
+#[test]
+fn test_with_no_prior_result_is_absent_from_the_map() {
+    let (path, conn) = database();
+
+    let flags = compute_delta_flags(&conn, 1, &["ALT".to_owned()], &current("ALT", 100.0))
+        .expect("flags");
+
+    assert!(flags.is_empty());
+    std::fs::remove_file(&path).ok();
+}
+
+#[test]
+fn respects_the_configured_percent_setting() {
+    let (path, conn) = database();
+    order(
+        &conn,
+        22,
+        1,
+        "2025-09-01 10:00:00",
+        "completed",
+        &[("ALT", "100")],
+    );
+    settings_repo::set(&conn, "lab.delta_check_percent", "50").expect("percent");
+
+    // A 30% change no longer clears the raised 50% threshold.
+    let flags = compute_delta_flags(&conn, 1, &["ALT".to_owned()], &current("ALT", 130.0))
+        .expect("flags");
+
+    let flag = flags.get("ALT").expect("flag present");
+    assert!(!flag.significant);
+    std::fs::remove_file(&path).ok();
+}
