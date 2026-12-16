@@ -446,11 +446,3 @@ pub struct LabInterpretation {
     pub reviewed_by_doctor_id: Option<i64>,
     pub reviewed_at: Option<String>,
 }
-
-/// Admin action input: names the medical director who reviewed the wording
-/// (not necessarily the admin account performing the save).
-#[derive(Debug, Clone, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ReviewLabInterpretation {
-    pub reviewer_doctor_id: i64,
-}

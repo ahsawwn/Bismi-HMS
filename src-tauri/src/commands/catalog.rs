@@ -5,7 +5,6 @@ use tauri::State;
 use crate::auth;
 use crate::db::{self, AppState};
 use crate::errors::AppError;
-use crate::models::lab::ReviewLabInterpretation;
 use crate::services::catalog_service::{
     drugs, history, interpretations, names, suggestions, DrugOption, NameSuggestion, Suggestion,
 };
@@ -81,15 +80,20 @@ pub fn search_name_suggestions(
 /// Stamps the medical-director review that unlocks one interpretation row
 /// for use in a report (`interpretations::reviewed_for`). Admin-only: this
 /// is the action, not a reader — the row itself still redacts nothing.
+///
+/// Flat `{id, reviewerDoctorId}`, matching the HTTP handler's shape exactly
+/// (`server::dispatch`'s `"review_lab_interpretation"` arm) — not a nested
+/// `{id, input: {reviewerDoctorId}}`, so a future `apiCall` can send one
+/// payload that satisfies both transports.
 #[tauri::command]
 pub fn review_lab_interpretation(
     id: i64,
-    input: ReviewLabInterpretation,
+    reviewer_doctor_id: i64,
     state: State<'_, AppState>,
 ) -> Result<(), AppError> {
     let actor = auth::require_any(&state, &auth::ADMIN_ONLY)?;
     let connection = db::open(&state.db_path)?;
-    interpretations::review(&connection, id, input.reviewer_doctor_id, &actor.username)
+    interpretations::review(&connection, id, reviewer_doctor_id, &actor.username)
 }
 
 #[tauri::command]
