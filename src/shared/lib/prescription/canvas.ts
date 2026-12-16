@@ -4,6 +4,9 @@ import { textHeight } from "../labReport/measure";
 
 type Overrides = { x?: number; y?: number; width?: number; height?: number };
 
+/** Clearance between the last body row and the footer's topmost element. */
+const FOOTER_GAP = 2;
+
 /** Pages of placed elements, each cloned from a designer style sample (prescription, statement). */
 export class RxCanvas {
   readonly pages: Schema[][] = [[]];
@@ -22,8 +25,13 @@ export class RxCanvas {
     this.styles = new Map(template.schemas.flat().map((schema) => [schema.name, schema]));
     const base = template.basePdf as { height: number; padding: number[] };
     const continued = this.style("continuedLabel");
-    // The footer sits in the bottom margin, so the body runs to the padding.
-    this.bottom = base.height - base.padding[2];
+    // The always-on footer (footerRedFlagText, then validityFooter below it) is drawn per page,
+    // not in the padding margin like the lab report's static page-number line - so the body must
+    // stop clear of its topmost element, never run down to the page padding itself. A template
+    // saved before footerRedFlagText existed has no such element to measure, so it keeps the old
+    // padding-only bottom.
+    const footer = this.styles.get("footerRedFlagText");
+    this.bottom = footer ? footer.position.y - FOOTER_GAP : base.height - base.padding[2];
     this.pageTop = continued.position.y + continued.height + 3;
   }
 
