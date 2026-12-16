@@ -122,6 +122,7 @@ function drawSignature(canvas: RxCanvas, data: PrescriptionPrint): void {
  * never overflow into `validityFooter`/the page-number line below.
  */
 async function fitOneLine(canvas: RxCanvas, name: string, text: string): Promise<string> {
+  if (!canvas.has(name)) return text;
   const line = canvas.style(name).height;
   if ((await canvas.heightOf(name, text)) <= line + 0.01) return text;
   const words = text.split(/\s+/).filter(Boolean);
