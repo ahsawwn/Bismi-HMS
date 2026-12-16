@@ -86,9 +86,16 @@ Code: `flutter-app/lib/features/notifications/`.
   and the phone. Without the file push is simply off.
 - **Type `specialUse`, not `dataSync`:** Android 15 forbids starting `dataSync` at boot and stops
   it after 6 hours a day. Boot restart is the plugin's own `BootReceiver`; no custom receiver.
-- **Call UI.** Only `staff_call_urgent` rings. `staff_call.dart` → `flutter_callkit_incoming`: 30s ring (`res/raw/staff_call.ogg`),
-  Acknowledge → `POST /api/notifications/{id}/read`; Dismiss and timeout leave it unread. The call
-  is shown twice on purpose: first the ringing notification, then (with "display over other
+- **Call UI.** Only `staff_call_urgent` and `task_urgent` ring (`NotificationEvent.rings`,
+  `notification_event.dart`). A plain `staff_call` (urgent toggle off in the call sheet) is, by
+  design, an ordinary `flutter_local_notifications` push on `bismi_general` — no ring, no
+  full-screen, same as roster/lab/print/task/chat notifications. This is intentional (since
+  `bffa2cf`), not a regression: before that commit every call rang, and some staff still expect
+  that. If a call "stopped ringing," check first whether it was sent urgent — the fix is to use
+  the urgent/emergency call option, not a code change. `staff_call.dart` →
+  `flutter_callkit_incoming`: 30s ring (`res/raw/staff_call.ogg`), Acknowledge → `POST
+  /api/notifications/{id}/read`; Dismiss and timeout leave it unread. The call is shown twice on
+  purpose: first the ringing notification, then (with "display over other
   apps") `isFullScreen`, which only opens the screen and never rings by itself.
 - **No Telecom.** The manifest removes `MANAGE_OWN_CALLS`. With it the plugin registers a call
   shown twice as two phone calls and one keeps ringing in Android's phone system. Keep it removed.
@@ -157,7 +164,9 @@ Doctor has patient lookup tab. Urgent calls ring phones.
   Doctors). Reads use `doctor_scope::read_scope`; writes keep `ensure_visit_access`.
 - **Calls.** `call_staff` takes `urgent`; `call_role` sends to `reception`, `lab` or `all` (there is
   no nurse role). Urgent rows use kind `staff_call_urgent` (title `URGENT: … needs help`): the
-  phone rings CallKit and push wake fires. A plain `staff_call` is now an ordinary notification on
+  phone rings CallKit and push wake fires. The desktop `CallStaffDialog` (`features/notifications/`)
+  has its own Urgent checkbox (default off, destructive-styled Send button when checked) so desk
+  roles can send either kind too — not only Flutter's call sheet. A plain `staff_call` is now an ordinary notification on
   the phone, no ring. A role call shares one `payload.callId` and counts once against 3 calls/min.
   Code: `services/notification_center_service/calls.rs`.
 - **Call sheet** (`features/call_staff/`): FAB on the queue (names the token in consult) and on

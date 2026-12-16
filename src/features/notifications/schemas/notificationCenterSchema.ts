@@ -27,6 +27,7 @@ export const callStaffSchema = z.object({
   targetUserId: idSchema,
   message: z.string().trim().min(1, "Enter a message").max(200, "Keep it under 200 characters"),
   visitId: idSchema.nullable().optional(),
+  urgent: z.boolean(),
 });
 
 export type AppNotification = z.infer<typeof appNotificationSchema>;
@@ -36,6 +37,7 @@ export type CallStaffInput = z.infer<typeof callStaffSchema>;
 export const callStaffFormSchema = z.object({
   targetUserId: z.number().int().positive("Choose who to call"),
   message: z.string().trim().min(1, "Pick or type a message").max(200, "Keep it under 200 characters"),
+  urgent: z.boolean(),
 });
 
 export type CallStaffFormInput = z.infer<typeof callStaffFormSchema>;

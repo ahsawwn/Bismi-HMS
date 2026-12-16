@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 
 import { Button } from "@/shared/components/ui/button";
+import { Checkbox } from "@/shared/components/ui/checkbox";
 import {
   Dialog,
   DialogBody,
@@ -35,9 +36,10 @@ export function CallStaffDialog({ open, onOpenChange, visitId }: CallStaffDialog
   const [custom, setCustom] = useState(false);
   const form = useForm<CallStaffFormInput>({
     resolver: zodResolver(callStaffFormSchema),
-    defaultValues: { targetUserId: 0, message: "" },
+    defaultValues: { targetUserId: 0, message: "", urgent: false },
   });
   const message = form.watch("message");
+  const urgent = form.watch("urgent");
   const close = () => {
     form.reset();
     setCustom(false);
@@ -123,13 +125,38 @@ export function CallStaffDialog({ open, onOpenChange, visitId }: CallStaffDialog
                   <FormMessage>{form.formState.errors.message.message}</FormMessage>
                 )}
               </div>
+              <div className="flex items-start gap-3">
+                <Controller
+                  control={form.control}
+                  name="urgent"
+                  render={({ field }) => (
+                    <Checkbox
+                      id="call-staff-urgent"
+                      className="mt-0.5"
+                      checked={field.value}
+                      onCheckedChange={(checked) => field.onChange(checked === true)}
+                    />
+                  )}
+                />
+                <div className="flex flex-col gap-0.5">
+                  <Label htmlFor="call-staff-urgent">Urgent</Label>
+                  <p className="text-sm text-muted-foreground">
+                    Rings the phone full-screen like a call. Leave off for a normal notification.
+                  </p>
+                </div>
+              </div>
             </DialogBody>
             <DialogFooter>
               <Button type="button" variant="outline" className="pointer-coarse:h-11" onClick={guard.requestClose}>
                 Cancel
               </Button>
-              <Button type="submit" className="pointer-coarse:h-11" loading={callStaff.isPending}>
-                {callStaff.isPending ? "Sending…" : "Send"}
+              <Button
+                type="submit"
+                variant={urgent ? "destructive" : "default"}
+                className="pointer-coarse:h-11"
+                loading={callStaff.isPending}
+              >
+                {callStaff.isPending ? "Sending…" : urgent ? "Send urgent call" : "Send"}
               </Button>
             </DialogFooter>
           </form>
