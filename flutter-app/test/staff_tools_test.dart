@@ -418,5 +418,16 @@ void main() {
       '/doctor/patient/12?tab=labs',
     );
     expect(route('lab_result_ready_for_doctor', {'visit_id': 3}), isNull);
+    expect(
+      route('lab_critical_value', {
+        'visit_id': 3,
+        'lab_order_id': 7,
+        'patient_id': 12,
+        'lab_order_item_id': 99,
+        'test_name': 'Potassium',
+      }),
+      '/doctor/patient/12?tab=labs',
+    );
+    expect(route('lab_critical_value', {'visit_id': 3}), isNull);
   });
 }
