@@ -69,9 +69,6 @@ const schemas = [
   fixed("headerName", LEFT, 15, WIDTH, 7, 14, SEMIBOLD, "Bismi Complex Hospital"),
   fixed("headerTagline", LEFT, 22.5, WIDTH, 4, 8, REGULAR, "Prescription", gray),
   line("headerRule", LEFT, 28.5, WIDTH),
-  // Anti-forgery verification QR (document_verification::qr), top-right near
-  // the header rule. Left out entirely when the backend could not build one.
-  image("qrCode", LEFT + WIDTH - 18, 2, 18, 18),
 
   text("rxMeta", 95, 31 + DY, 100, 9, 8, REGULAR, "Rx #: 1042 · 02-Dec-2026\nRef: Dr. Ahmed Khan", { ...gray, ...right }),
   label("patientNameLabel", LEFT, 41 + DY, "Name"),
@@ -126,6 +123,13 @@ const schemas = [
   fixed("followUpText", LEFT + 2.8, 182.3 + DY, 66, 5, 9.5, SEMIBOLD, "Follow-up: 09-Dec-2026"),
   fixed("continuedLabel", LEFT, 15, 120, 4, 8, REGULAR, "Continued from page 1", gray),
 
+  // Anti-forgery verification QR (document_verification::qr), beside the signature on the
+  // LAST page only — never on page 1, which is inside the letterhead reserve (CLAUDE.md #19)
+  // and likely a printer's unprintable top margin. Left out entirely when the backend could
+  // not build one (`drawSignature`, same page-placement rule as the signature itself). Height
+  // kept short enough (15, not a full 18) to clear footerRedFlagText (y=278) below it, which
+  // (unlike the signature block) prints on every page, including this one.
+  image("qrCode", LEFT, 262, 15, 15),
   // Signature: 60 mm, right-aligned block, text under a 0.5 pt line.
   line("signatureLine", 135, 262, 60, RULE),
   fixed("signatureName", 135, 263.5, 60, 5, 9.5, SEMIBOLD, "Dr. Ahmed Khan"),
