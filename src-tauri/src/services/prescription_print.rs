@@ -95,6 +95,16 @@ fn duration(days: Option<i64>) -> Option<String> {
     }
 }
 
+/// `prescription.show_drug_purpose` (migration 067): off by default, pending medical-director
+/// review of the seeded `indication`/`default_instructions` text (migration 066, 061's catalogue
+/// import). Opposite default from `opd_vitals_service::print::enabled`'s helper, which is why
+/// this is its own small check rather than a shared one.
+fn show_drug_purpose(connection: &Connection) -> Result<bool, AppError> {
+    Ok(settings_repo::get(connection, "prescription.show_drug_purpose")?
+        .map(|value| value.trim().eq_ignore_ascii_case("true"))
+        .unwrap_or(false))
+}
+
 /// The newest prescription on the visit, which is the one the doctor just wrote.
 fn model(connection: &Connection, visit_id: i64) -> Result<PrescriptionPrint, AppError> {
     let visit = visit_repo::find_summary(connection, visit_id)?
@@ -118,11 +128,12 @@ fn model(connection: &Connection, visit_id: i64) -> Result<PrescriptionPrint, Ap
     let investigations = opd_vitals_print::advised_tests(connection, visit_id)?;
     let vitals_line = opd_vitals_print::for_prescription(connection, visit_id)?;
     let (weight_kg, height_cm) = opd_vitals_print::weight_height(connection, visit_id)?;
+    let show_drug_purpose = show_drug_purpose(connection)?;
     let mut items = Vec::with_capacity(detail.items.len());
     for item in detail.items {
         let (indication, instructions) = match item.drug_id {
-            Some(drug_id) => prescription_repo::catalog_notes(connection, drug_id)?,
-            None => (None, None),
+            Some(drug_id) if show_drug_purpose => prescription_repo::catalog_notes(connection, drug_id)?,
+            _ => (None, None),
         };
         items.push(PrescriptionPrintItem {
             generic_name: prescription_repo::generic_name(connection, &item.medicine_name)?,
