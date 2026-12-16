@@ -44,6 +44,12 @@ pub fn find_by_visit(
 
 /// Returns `None` when a concurrent writer completed the consultation first:
 /// the conditional `DO UPDATE` is the final guard, not a pre-transaction check.
+///
+/// `red_flags` alone is `COALESCE`d against its own stored value on update: no desktop or
+/// Flutter UI sends it yet (`SaveConsultation.red_flags` is `#[serde(default)]` precisely so a
+/// caller may omit it), so a future partial save that leaves it out must not silently null out
+/// a value a caller previously did set. Every other field here is a real, exercised input today
+/// and keeps the plain overwrite-on-save behaviour.
 pub fn save(
     connection: &Connection,
     input: &SaveConsultation,
@@ -60,7 +66,7 @@ pub fn save(
          diagnosis = excluded.diagnosis, \
          advice = excluded.advice, \
          follow_up_on = excluded.follow_up_on, \
-         red_flags = excluded.red_flags, \
+         red_flags = COALESCE(excluded.red_flags, consultations.red_flags), \
          completed_at = excluded.completed_at \
          WHERE consultations.completed_at IS NULL",
         params![
