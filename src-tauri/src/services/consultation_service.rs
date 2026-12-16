@@ -435,4 +435,34 @@ mod tests {
         );
         std::fs::remove_file(path).ok();
     }
+
+    /// No UI sends `redFlags` yet, so a draft save omitting it must never silently clear a
+    /// previously saved value (`consultation_repo::save`'s `COALESCE` guard).
+    #[test]
+    fn a_save_that_omits_red_flags_does_not_clear_a_previously_saved_value() {
+        let path = test_db_path();
+        let (doctor_id, visit_id) = seed(&path);
+        let doctor = actor(Role::Doctor, Some(doctor_id));
+
+        let mut with_flags = new_input(visit_id, doctor_id, false);
+        with_flags.red_flags = Some("Return if fever persists beyond 3 days".into());
+        let saved = save(&path, &doctor, with_flags).expect("first save");
+        assert_eq!(
+            saved.red_flags.as_deref(),
+            Some("Return if fever persists beyond 3 days")
+        );
+
+        // A later draft save (e.g. the doctor editing another field) that omits red_flags.
+        let mut later = new_input(visit_id, doctor_id, false);
+        later.red_flags = None;
+        later.diagnosis = Some("Viral fever, improving".into());
+        let saved = save(&path, &doctor, later).expect("second save");
+        assert_eq!(
+            saved.red_flags.as_deref(),
+            Some("Return if fever persists beyond 3 days"),
+            "omitting redFlags on a later save must not null out the previously saved value"
+        );
+        assert_eq!(saved.diagnosis.as_deref(), Some("Viral fever, improving"));
+        std::fs::remove_file(path).ok();
+    }
 }
