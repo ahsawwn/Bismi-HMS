@@ -172,9 +172,12 @@ fn item_with_no_drug_match_has_no_indication_or_instructions() {
     std::fs::remove_file(path).ok();
 }
 
+/// `prescription.show_drug_purpose` is off by default (migration 067) pending medical-director
+/// review of the seeded catalogue text, so a catalogue-matched drug prints no indication/
+/// instructions until an admin turns it on.
 #[test]
-fn item_with_drug_match_carries_indication_and_instructions() {
-    let path = temp_db("drug-match");
+fn drug_purpose_is_withheld_until_the_setting_is_turned_on() {
+    let path = temp_db("drug-match-gated");
     let (visit_id, actor) = setup(&path, None);
     let connection = db::open(&path).expect("open");
     connection
@@ -207,8 +210,18 @@ fn item_with_drug_match_carries_indication_and_instructions() {
     };
     prescription_service::create(&path, input, &actor).expect("prescription");
 
+    // Default (unreviewed): the purpose/instructions column stays empty.
     let print = data(&path, &actor, visit_id).expect("print data");
     assert_eq!(print.items.len(), 1);
+    assert!(print.items[0].indication.is_none(), "must be withheld by default");
+    assert!(print.items[0].instructions.is_none(), "must be withheld by default");
+
+    // Turned on (medical director reviewed): the same item now carries it.
+    let connection = db::open(&path).expect("open");
+    crate::db::repositories::settings_repo::set(&connection, "prescription.show_drug_purpose", "true")
+        .expect("enable setting");
+    drop(connection);
+    let print = data(&path, &actor, visit_id).expect("print data");
     assert_eq!(print.items[0].indication.as_deref(), Some("Fever / pain"));
     assert_eq!(print.items[0].instructions.as_deref(), Some("Take after meals"));
     std::fs::remove_file(path).ok();

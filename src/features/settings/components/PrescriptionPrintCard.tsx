@@ -17,6 +17,10 @@ const OPTIONS = [
 
 const VALID_DAYS = "prescription.valid_days";
 const RED_FLAG_TEXT = "prescription.default_red_flag_text";
+/** Off by default (migration 067) pending medical-director review of the seeded catalogue
+ * indication/instructions text (066/056) — opposite default from OPTIONS above, so it is not
+ * lumped into that array's "unset means on" checkbox logic. */
+const SHOW_DRUG_PURPOSE = "prescription.show_drug_purpose";
 
 /** What the printed prescription adds beyond the doctor's own notes. */
 export function PrescriptionPrintCard() {
@@ -77,6 +81,14 @@ export function PrescriptionPrintCard() {
                 {label}
               </Label>
             ))}
+            <Label className="flex items-center gap-2 text-sm font-normal">
+              <Checkbox
+                checked={data[SHOW_DRUG_PURPOSE] === "true"}
+                disabled={update.isPending}
+                onCheckedChange={(checked) => save(SHOW_DRUG_PURPOSE, checked === true ? "true" : "false")}
+              />
+              Show drug purpose on prescriptions (requires medical director review of seeded drug data)
+            </Label>
             <SettingsField id={VALID_DAYS} label="Prescription valid for (days)" hint="1 to 365">
               <Input
                 id={VALID_DAYS}
