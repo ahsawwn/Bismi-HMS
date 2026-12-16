@@ -13,12 +13,20 @@ const MIN_TESTS = "lab.delta_check_min_tests";
 const ACCREDITATION = "lab.accreditation_text";
 const FOOTER_EXTRA = "lab.report_footer_extra";
 
-const TEXT_FIELDS: { key: string; label: string; hint?: string }[] = [
-  { key: ACCREDITATION, label: "Lab accreditation line (optional, printed in the report footer)" },
+// Caps match each printed box's real capacity (accreditationLine ~50 chars at 8pt semibold in
+// 76x4mm; footerExtra ~140 chars at 7.5pt in 76x8mm) — not the earlier, much larger 200-char cap
+// that let either field overflow its box.
+const TEXT_FIELDS: { key: string; label: string; hint?: string; maxLength: number }[] = [
+  {
+    key: ACCREDITATION,
+    label: "Lab accreditation line (optional, printed in the report footer)",
+    maxLength: 50,
+  },
   {
     key: FOOTER_EXTRA,
     label: "Extra footer text on lab reports (optional)",
     hint: "Shown beside the verification QR on the last page of every lab report.",
+    maxLength: 140,
   },
 ];
 
@@ -121,12 +129,12 @@ export function LabReportContentCard() {
                 onBlur={saveTests}
               />
             </SettingsField>
-            {TEXT_FIELDS.map(({ key, label, hint }) => (
+            {TEXT_FIELDS.map(({ key, label, hint, maxLength }) => (
               <SettingsField key={key} id={key} label={label} hint={hint}>
                 <Textarea
                   id={key}
                   rows={2}
-                  maxLength={200}
+                  maxLength={maxLength}
                   value={textDrafts[key] ?? (data[key] ?? "")}
                   onChange={(event) => setTextDrafts((all) => ({ ...all, [key]: event.target.value }))}
                   onBlur={() => saveText(key, label)}
