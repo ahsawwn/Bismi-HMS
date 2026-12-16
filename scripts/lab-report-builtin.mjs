@@ -167,6 +167,8 @@ function atAGlance() {
   const abnormalCount = tests.filter((test) => outside(test) || critical(test)).length;
   return {
     totalTests: tests.length, abnormalCount, criticalCount: tests.filter(critical).length,
+    // Every sample test has a real, parseable result, so all of them were reviewed.
+    reviewedCount: tests.length,
     allNormal: abnormalCount === 0,
   };
 }

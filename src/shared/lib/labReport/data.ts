@@ -39,6 +39,8 @@ const atAGlanceSchema = z.object({
   totalTests: z.number(),
   abnormalCount: z.number(),
   criticalCount: z.number(),
+  /** Items a flag could actually be computed for (not refused/blank/unclassifiable). */
+  reviewedCount: z.number(),
   allNormal: z.boolean(),
 });
 export type AtAGlance = z.infer<typeof atAGlanceSchema>;

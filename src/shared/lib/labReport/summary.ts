@@ -13,14 +13,22 @@ const SEVERITY_COLORS = { urgent: FLAG_COLORS.high, warning: AMBER, note: FLAG_C
 
 const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
-/** Banner wording and colour: red with a critical result, amber when abnormal, else gray. */
+/**
+ * Banner wording and colour: red with a critical result, amber when something is confirmed
+ * abnormal, gray for "all normal" or, when nothing is actually abnormal but not everything could
+ * be judged (refused/pending/unparseable results), a neutral "N of M reviewed" — never a false
+ * "all normal" claim.
+ */
 export function atAGlanceBanner(summary: AtAGlance): { text: string; color: string } {
   if (summary.criticalCount > 0) {
     const text = `${WARNING_MARK} ${plural(summary.criticalCount, "critical result")} — review immediately`;
     return { text, color: FLAG_COLORS.high };
   }
   if (summary.allNormal) return { text: "All results within reference range", color: FLAG_COLORS.normal };
-  return { text: `${plural(summary.abnormalCount, "result")} outside reference range`, color: AMBER };
+  if (summary.abnormalCount > 0) {
+    return { text: `${plural(summary.abnormalCount, "result")} outside reference range`, color: AMBER };
+  }
+  return { text: `${summary.reviewedCount} of ${summary.totalTests} results reviewed`, color: FLAG_COLORS.normal };
 }
 
 /** Page 1, between the patient block and the first results table. */
