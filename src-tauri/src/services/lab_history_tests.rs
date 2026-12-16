@@ -243,6 +243,45 @@ fn current(code: &str, value: f64) -> std::collections::HashMap<String, f64> {
     std::collections::HashMap::from([(code.to_owned(), value)])
 }
 
+/// "Now" as the anchor, for a `compute_delta_flags` call with no real order of its own
+/// (the synthetic "current" value is never saved anywhere in these tests).
+fn now(conn: &Connection) -> String {
+    conn.query_row(
+        "SELECT strftime('%Y-%m-%d %H:%M:%S', 'now', 'localtime')",
+        [],
+        |row| row.get(0),
+    )
+    .expect("now")
+}
+
+/// Regression test: the "most recent prior" lookup must anchor on the order actually being
+/// printed/reported, not on "now". Reprinting an OLDER order after a newer one already exists
+/// must still find the true, older prior — never the later order's "future" value.
+#[test]
+fn reprinting_an_older_order_does_not_anchor_on_a_later_order() {
+    let (path, conn) = database();
+    // The true, older prior.
+    order(&conn, 60, 1, "2024-12-01 09:00:00", "completed", &[("HGB", "80")]);
+    // The order being (re)printed.
+    order(&conn, 61, 1, "2025-01-15 09:00:00", "completed", &[("HGB", "100")]);
+    // Completed AFTER the order being reprinted — must never be treated as its prior.
+    order(&conn, 62, 1, "2025-03-01 09:00:00", "completed", &[("HGB", "200")]);
+
+    let report = history(&conn, 61);
+
+    let flag = report
+        .delta_flags
+        .get("HGB")
+        .expect("HGB delta flag present (HGB is tracked by default)");
+    assert!(
+        (flag.percent_change - 25.0).abs() < 0.01,
+        "must compare the reprinted order (100) against its true older prior (80, \
+         a 25% change), not the later order's value (200, which would give 50%): {}",
+        flag.percent_change
+    );
+    std::fs::remove_file(&path).ok();
+}
+
 // `HGB` is in migration 066's default `lab.delta_check_min_tests`
 // (`["CREAT","HGB","K"]`), so these tests exercise the real seeded default
 // without having to set the setting themselves.
@@ -259,7 +298,8 @@ fn large_change_on_a_tracked_test_is_significant() {
         &[("HGB", "85")],
     );
 
-    let flags = compute_delta_flags(&conn, 1, &["HGB".to_owned()], &current("HGB", 120.0), None)
+    let anchor = now(&conn);
+    let flags = compute_delta_flags(&conn, 1, &["HGB".to_owned()], &current("HGB", 120.0), None, &anchor)
         .expect("flags");
 
     let flag = flags.get("HGB").expect("flag present");
@@ -280,8 +320,9 @@ fn small_change_is_not_significant() {
         &[("HGB", "85")],
     );
 
+    let anchor = now(&conn);
     let flags =
-        compute_delta_flags(&conn, 1, &["HGB".to_owned()], &current("HGB", 90.0), None).expect("flags");
+        compute_delta_flags(&conn, 1, &["HGB".to_owned()], &current("HGB", 90.0), None, &anchor).expect("flags");
 
     let flag = flags.get("HGB").expect("flag present");
     assert!(!flag.significant);
@@ -292,7 +333,8 @@ fn small_change_is_not_significant() {
 fn test_with_no_prior_result_is_absent_from_the_map() {
     let (path, conn) = database();
 
-    let flags = compute_delta_flags(&conn, 1, &["HGB".to_owned()], &current("HGB", 100.0), None)
+    let anchor = now(&conn);
+    let flags = compute_delta_flags(&conn, 1, &["HGB".to_owned()], &current("HGB", 100.0), None, &anchor)
         .expect("flags");
 
     assert!(flags.is_empty());
@@ -313,7 +355,8 @@ fn respects_the_configured_percent_setting() {
     settings_repo::set(&conn, "lab.delta_check_percent", "50").expect("percent");
 
     // A 30% change no longer clears the raised 50% threshold.
-    let flags = compute_delta_flags(&conn, 1, &["HGB".to_owned()], &current("HGB", 130.0), None)
+    let anchor = now(&conn);
+    let flags = compute_delta_flags(&conn, 1, &["HGB".to_owned()], &current("HGB", 130.0), None, &anchor)
         .expect("flags");
 
     let flag = flags.get("HGB").expect("flag present");
@@ -340,12 +383,14 @@ fn only_codes_in_the_configured_min_tests_list_are_checked() {
     requested.insert("ALT".to_owned(), 120.0);
     requested.insert("HGB".to_owned(), 120.0);
 
+    let anchor = now(&conn);
     let flags = compute_delta_flags(
         &conn,
         1,
         &["ALT".to_owned(), "HGB".to_owned()],
         &requested,
         None,
+        &anchor,
     )
     .expect("flags");
 
@@ -364,6 +409,7 @@ fn only_codes_in_the_configured_min_tests_list_are_checked() {
         &["ALT".to_owned(), "HGB".to_owned()],
         &requested,
         None,
+        &anchor,
     )
     .expect("flags");
     assert!(flags.contains_key("ALT"));

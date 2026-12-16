@@ -49,7 +49,17 @@ pub fn history_for(
     let test_ids = ordered_test_ids(order);
     let meta = build_meta(conn, order, &test_ids)?;
     let interpretations_list = interpretations::reviewed_for(conn, &test_ids)?;
-    let delta_flags = delta_flags_for(conn, order)?;
+    // The order's own completed day (falling back to "now" only for an order not yet
+    // completed) — not "now" itself. A delta must be anchored on the day the order being
+    // printed/reported actually happened, so reprinting an older order after a newer one
+    // already exists still finds the true, older prior instead of that later result.
+    let anchor: String = conn.query_row(
+        "SELECT COALESCE(completed_at, strftime('%Y-%m-%d %H:%M:%S', 'now', 'localtime'))
+         FROM lab_orders WHERE id = ?1",
+        params![order.id],
+        |row| row.get(0),
+    )?;
+    let delta_flags = delta_flags_for(conn, order, &anchor)?;
     let mut tests = Vec::new();
     let Some(patient_id) = order.patient_id.filter(|_| enabled) else {
         return Ok(ReportLabHistory {
@@ -61,12 +71,6 @@ pub fn history_for(
             delta_flags,
         });
     };
-    let anchor: String = conn.query_row(
-        "SELECT COALESCE(completed_at, strftime('%Y-%m-%d %H:%M:%S', 'now', 'localtime'))
-         FROM lab_orders WHERE id = ?1",
-        params![order.id],
-        |row| row.get(0),
-    )?;
     let mut seen = std::collections::HashSet::new();
     for item in &order.items {
         let trended = matches!(item.result_type.as_str(), "numeric" | "positive_negative");
@@ -192,8 +196,14 @@ fn test_methods_for(conn: &Connection, test_ids: &[i64]) -> Result<Vec<TestMetho
 }
 
 /// This order's delta flags (`compute_delta_flags`) for every numeric test
-/// with a recorded, unrefused result, keyed by test code.
-fn delta_flags_for(conn: &Connection, order: &LabOrder) -> Result<HashMap<String, DeltaFlag>, AppError> {
+/// with a recorded, unrefused result, keyed by test code. `anchor` is the
+/// order's own completed day (`history_for`'s anchor) — never "now" — so a
+/// reprint of an older order still compares against its true, older prior.
+fn delta_flags_for(
+    conn: &Connection,
+    order: &LabOrder,
+    anchor: &str,
+) -> Result<HashMap<String, DeltaFlag>, AppError> {
     let Some(patient_id) = order.patient_id else {
         return Ok(HashMap::new());
     };
@@ -223,7 +233,14 @@ fn delta_flags_for(conn: &Connection, order: &LabOrder) -> Result<HashMap<String
     // by the time a report is printed, so without this it would otherwise
     // win its own "most recent prior" slot (0% change, never significant),
     // masking the real delta against the true previous order.
-    compute_delta_flags(conn, patient_id, &test_codes, &current_results, Some(order.id))
+    compute_delta_flags(
+        conn,
+        patient_id,
+        &test_codes,
+        &current_results,
+        Some(order.id),
+        anchor,
+    )
 }
 
 struct Query {
@@ -342,12 +359,20 @@ fn flag_of(
 /// saved as completed, so without excluding it, that very order would win
 /// its own search (0% change, never significant) ahead of the real prior.
 /// `None` keeps the original behaviour for a result not yet saved anywhere.
+///
+/// `anchor` is the day the "current" result belongs to — the printed order's
+/// own completed day for `delta_flags_for`'s production call, "now" for a
+/// result not yet saved. It must NEVER be computed independently as "now"
+/// here: reprinting an older order after a newer one already exists would
+/// otherwise let the lookup see (and match against) that later, "future"
+/// result as if it were the most recent prior.
 pub fn compute_delta_flags(
     conn: &Connection,
     patient_id: i64,
     test_codes: &[String],
     current_results: &HashMap<String, f64>,
     exclude_order_id: Option<i64>,
+    anchor: &str,
 ) -> Result<HashMap<String, DeltaFlag>, AppError> {
     let percent_threshold = settings_repo::get(conn, "lab.delta_check_percent")?
         .and_then(|value| value.trim().parse::<f64>().ok())
@@ -355,11 +380,6 @@ pub fn compute_delta_flags(
     let tracked: Vec<String> = settings_repo::get(conn, "lab.delta_check_min_tests")?
         .and_then(|json| serde_json::from_str::<Vec<String>>(&json).ok())
         .unwrap_or_default();
-    let anchor: String = conn.query_row(
-        "SELECT strftime('%Y-%m-%d %H:%M:%S', 'now', 'localtime')",
-        [],
-        |row| row.get(0),
-    )?;
     let mut flags = HashMap::new();
     for code in test_codes {
         if !tracked.iter().any(|tracked_code| tracked_code == code) {
@@ -377,7 +397,7 @@ pub fn compute_delta_flags(
             order_id: exclude_order_id.unwrap_or(NO_ORDER),
             doctor: None,
         };
-        let prior_value = priors(conn, &query, &anchor, 1, true)?
+        let prior_value = priors(conn, &query, anchor, 1, true)?
             .into_iter()
             .next()
             .and_then(|prior| prior.numeric_value);
