@@ -6,9 +6,12 @@ const optional = z.preprocess(
   z.string().nullable(),
 );
 const text = z.preprocess((value) => String(value ?? "").trim(), z.string());
-/** Missing/blank travels as 0, never NaN (e.g. an older saved print with no `valid_days`). */
-const count = z.preprocess(
-  (value) => (value === null || value === undefined || value === "" ? 0 : Number(value)),
+/** `prescription.valid_days`'s seeded default (migration 066); the real fallback for an older
+ * saved print with no `valid_days` field — never 0, which would misprint "Valid for 0 days". */
+const DEFAULT_VALID_DAYS = 30;
+const validDaysCount = z.preprocess(
+  (value) =>
+    value === null || value === undefined || value === "" ? DEFAULT_VALID_DAYS : Number(value),
   z.number().int(),
 );
 /** pdfme inputs are text, so the designer preview sends the lists as JSON. */
@@ -70,7 +73,7 @@ export const prescriptionPrintSchema = z.object({
   /** `prescription.default_red_flag_text` — always printed in the footer. */
   defaultRedFlagText: text,
   /** `prescription.valid_days` — how long the prescription is valid for. */
-  validDays: count,
+  validDays: validDaysCount,
   /** Anti-forgery verification QR; `null` only if the QR could not be built. */
   qrDataUri: optional,
   investigations: z.preprocess(fromJson, z.array(z.string())),
