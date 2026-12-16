@@ -47,8 +47,12 @@ pub fn patient_profile(
     ))
 }
 
+/// Strips thousands-separator commas first ("15,000" → 15000), same as
+/// `lab_history.rs`'s prior-result parsing.
 fn numeric_value(value: &Option<String>) -> Option<f64> {
-    value.as_deref().and_then(|v| v.trim().parse::<f64>().ok())
+    value
+        .as_deref()
+        .and_then(|v| v.replace(',', "").trim().parse::<f64>().ok())
 }
 
 fn has_number(value: &Option<String>) -> bool {
@@ -157,5 +161,15 @@ mod tests {
         // A non-numeric (text-type) result never panics and is never critical.
         assert!(!is_critical(Some(&range), &Some("Positive".into())));
         assert!(!is_critical(Some(&range), &None));
+    }
+
+    /// A comma-formatted thousands separator must still parse, so a true critical value
+    /// typed as "15,000" is not silently skipped.
+    #[test]
+    fn comma_formatted_value_still_parses_and_can_be_critical() {
+        let range = range(Some(1_000.0), Some(10_000.0));
+        assert!(is_critical(Some(&range), &Some("15,000".into())));
+        assert_eq!(numeric_value(&Some("15,000".into())), Some(15000.0));
+        assert!(!is_critical(Some(&range), &Some("5,000".into())));
     }
 }
