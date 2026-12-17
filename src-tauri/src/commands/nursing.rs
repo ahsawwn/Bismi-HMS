@@ -4,7 +4,7 @@ use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::iv::{IvNote, IvRecording, WardIvOrder};
-use crate::models::nurse_duty::{NurseDutyStatus, NurseHomeVisit, NurseOption};
+use crate::models::nurse_duty::{HomeVisitDetail, NurseDutyStatus, NurseHomeVisit, NurseOption};
 use crate::models::nursing::{
     AdmissionDetail, AdmissionNote, AdmissionOrders, NurseWard, Vitals, VitalsInput,
     WardAdmission, WardBed,
@@ -192,12 +192,16 @@ pub fn list_my_home_visits(state: State<'_, AppState>) -> Result<Vec<NurseHomeVi
     nurse_duty_service::list_my_home_visits(&state.db_path, &actor)
 }
 
+/// Despite the `_nurse` name (kept so the nurse app's existing call sites
+/// need no change), the assigned doctor may call this too — widened to
+/// `HOME_VISIT_ROLES`; `nurse_duty_service::require_assigned` decides which
+/// of them this particular visit actually belongs to.
 #[tauri::command]
 pub fn start_home_visit_nurse(
     visit_id: i64,
     state: State<'_, AppState>,
 ) -> Result<NurseDutyStatus, AppError> {
-    let actor = auth::require_any(&state, &auth::NURSING_ROLES)?;
+    let actor = auth::require_any(&state, &auth::HOME_VISIT_ROLES)?;
     nurse_duty_service::start_home_visit(&state.db_path, &actor, visit_id)
 }
 
@@ -206,6 +210,15 @@ pub fn complete_home_visit_nurse(
     visit_id: i64,
     state: State<'_, AppState>,
 ) -> Result<NurseDutyStatus, AppError> {
-    let actor = auth::require_any(&state, &auth::NURSING_ROLES)?;
+    let actor = auth::require_any(&state, &auth::HOME_VISIT_ROLES)?;
     nurse_duty_service::complete_home_visit(&state.db_path, &actor, visit_id)
+}
+
+/// The doctor's or nurse's own home-visit detail screen, tapped from their
+/// task. Name kept generic (not `_nurse`): both the doctor and nurse mobile
+/// apps call this one.
+#[tauri::command]
+pub fn get_home_visit(visit_id: i64, state: State<'_, AppState>) -> Result<HomeVisitDetail, AppError> {
+    let actor = auth::require_any(&state, &auth::HOME_VISIT_ROLES)?;
+    nurse_duty_service::get_home_visit(&state.db_path, &actor, visit_id)
 }

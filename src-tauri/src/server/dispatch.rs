@@ -18,7 +18,7 @@ use crate::services::{
     attendance_service, catalog_service as catalog, vial_service as vials, earnings_service as earnings, referral_service, qr_attendance_service, audit_service, backup_service, bloodbank_service as blood, ot_service as ot, gynec_service as gynec, consultation_service, daily_record_service,
     lan_guard,
     dashboard_service, doctor_service, expense_service, income_service, invoice_service,
-    ipd_service, iv_service, lab_intake_service, lab_service, notification_center_service,
+    home_visit_service, ipd_service, iv_service, lab_intake_service, lab_service, notification_center_service,
     notification_service, nurse_duty_service, nursing_service, otp_service,
     owner_service, today_service, patient_lookup_service, patient_service, patient_summary_service, patient_billing_service, payment_service, pdf_save_service, pdf_template_service, pharmacy_service, trolley_service, night_pharmacy_service as night,
     prescription_service, print_request_service, queue_service, raast_qr, reception_service,
@@ -105,6 +105,7 @@ pub fn call(
             &arg_string(&args, "defaultName")?,
         )),
         "get_print_preferences" => ok(settings_service::print_preferences(db)),
+        "get_home_visit_defaults" => ok(settings_service::home_visit_defaults(db)),
         "get_pdf_engine" => ok(pdf_template_service::engine_for(
             db,
             arg_optional_string(&args, "kind")?.as_deref(),
@@ -632,6 +633,8 @@ pub fn call(
             user,
             arg_i64(&args, "visitId")?,
         )),
+        "get_home_visit" => ok(nurse_duty_service::get_home_visit(db, user, arg_i64(&args, "visitId")?)),
+        "schedule_home_visit" => ok(home_visit_service::schedule(db, &state.events, user, parse(&args)?)),
 
         // Blood bank (the service enforces compatibility, verification and expiry).
         // Surgery / OT (checklist gates, overlap and signature lock live in ot_service).

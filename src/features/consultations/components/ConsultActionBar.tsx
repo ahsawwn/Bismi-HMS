@@ -17,6 +17,9 @@ export function ConsultActionBar({
   saving,
   savedLabel,
   completeDisabledReason,
+  /** Shown only to a role in `vitals.waiver_roles`, only while vitals are
+   * actually missing; never rendered (not even disabled) for anyone else. */
+  onWaiveVitals,
   onCancel,
   onSaveDraft,
   onComplete,
@@ -26,6 +29,7 @@ export function ConsultActionBar({
   savedLabel: string | null;
   /** Set to disable "Complete consult" with a tooltip (e.g. vitals missing); never hidden. */
   completeDisabledReason?: string | null;
+  onWaiveVitals?: () => void;
   onCancel: () => void;
   onSaveDraft: () => void;
   onComplete: () => void;
@@ -69,20 +73,32 @@ export function ConsultActionBar({
               Save draft
             </Button>
             {completeDisabled ? (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className="order-first col-span-2 sm:order-none inline-flex cursor-not-allowed sm:inline-block" tabIndex={0}>
-                    <Button
-                      type="button"
-                      className="w-full pointer-coarse:h-11"
-                      disabled
-                    >
-                      Complete consult
-                    </Button>
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent>{completeDisabledReason}</TooltipContent>
-              </Tooltip>
+              <>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="order-first col-span-2 sm:order-none inline-flex cursor-not-allowed sm:inline-block" tabIndex={0}>
+                      <Button
+                        type="button"
+                        className="w-full pointer-coarse:h-11"
+                        disabled
+                      >
+                        Complete consult
+                      </Button>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>{completeDisabledReason}</TooltipContent>
+                </Tooltip>
+                {onWaiveVitals && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="order-first col-span-2 sm:order-none pointer-coarse:h-11 border-amber-500 text-amber-600 hover:bg-amber-50 hover:text-amber-700 dark:text-amber-400 dark:hover:bg-amber-950"
+                    onClick={onWaiveVitals}
+                  >
+                    Complete without vitals (admin)
+                  </Button>
+                )}
+              </>
             ) : (
               <Button type="button" className="order-first col-span-2 sm:order-none pointer-coarse:h-11" loading={saving} onClick={onComplete}>
                 Complete consult
