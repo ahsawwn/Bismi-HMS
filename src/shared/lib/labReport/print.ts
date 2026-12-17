@@ -1,7 +1,7 @@
 import type { Template } from "@pdfme/common";
 
 import { getLabReportData } from "@/features/labs/api/labReportApi";
-import { getPdfEngine, getPdfTemplate } from "@/features/settings/api/pdfTemplateApi";
+import { getActiveTemplate, getPdfEngine } from "@/features/settings/api/pdfTemplateApi";
 import { generatePdfBytes } from "../pdf";
 import { isLabReportTemplate } from "../pdfPrepare";
 
@@ -9,7 +9,7 @@ const KIND = "lab_report_a4";
 
 /** Draws one lab order with the template saved in Settings → Templates. */
 export async function printLabReportPdf(labOrderId: number): Promise<Uint8Array> {
-  const [saved, data] = await Promise.all([getPdfTemplate(KIND), getLabReportData(labOrderId)]);
+  const [saved, data] = await Promise.all([getActiveTemplate(KIND), getLabReportData(labOrderId)]);
   const template = JSON.parse(saved.templateJson) as Template;
   // Any other template would print its own sample patient instead of this one.
   if (!isLabReportTemplate(template)) {
