@@ -67,35 +67,41 @@ function drawTrends(canvas: ReportCanvas, data: LabReportData): void {
   });
 }
 
+/** The whole block floats up to just below the content instead of always sitting
+ * at its template position — a short page after an overflow signs right under its
+ * own content rather than leaving a near-empty page above a bottom-pinned block. */
 function drawSignature(canvas: ReportCanvas, data: LabReportData): void {
   if (canvas.y > canvas.signatureTop - SIGNING_SPACE) canvas.newPage();
+  const top = Math.min(canvas.signatureTop, canvas.y + SIGNING_SPACE);
+  const delta = top - canvas.signatureTop;
   const { signatureName, signaturePmdc } = reportFields(data);
-  canvas.draw("signatureLine", "");
-  if (signatureName) canvas.draw("signatureName", signatureName);
+  canvas.draw("signatureLine", "", { y: canvas.style("signatureLine").position.y + delta });
+  if (signatureName) canvas.draw("signatureName", signatureName, { y: canvas.style("signatureName").position.y + delta });
   // Without a name, the lines below it move up into its place.
   const raised = !signatureName && canvas.has("signatureName") && canvas.has("signatureTitle");
   const lift = raised
     ? canvas.style("signatureTitle").position.y - canvas.style("signatureName").position.y
     : 0;
   const below = (name: string, value: string) => {
-    if (value && canvas.has(name)) canvas.draw(name, value, { y: canvas.style(name).position.y - lift });
+    if (value && canvas.has(name)) canvas.draw(name, value, { y: canvas.style(name).position.y - lift + delta });
   };
   below("signatureTitle", canvas.has("signatureTitle") ? String(canvas.style("signatureTitle").content ?? "") : "");
   below("signaturePmdc", signaturePmdc);
-  drawFooter(canvas, data);
+  drawFooter(canvas, data, delta);
 }
 
 /** Verification QR, accreditation and extra footer text, left of the signature; each optional. */
-function drawFooter(canvas: ReportCanvas, data: LabReportData): void {
+function drawFooter(canvas: ReportCanvas, data: LabReportData, delta: number): void {
   const { labQrCode, accreditationLine, footerExtra } = reportFields(data);
   const qr = Boolean(labQrCode && canvas.has("labQrCode"));
-  if (qr) canvas.draw("labQrCode", labQrCode);
+  if (qr) canvas.draw("labQrCode", labQrCode, { y: canvas.style("labQrCode").position.y + delta });
   // Without a QR the text moves left into its place.
   const shift = (name: string) => {
-    if (qr || !canvas.has("labQrCode")) return {};
+    const base = { y: canvas.style(name).position.y + delta };
+    if (qr || !canvas.has("labQrCode")) return base;
     const { position, width } = canvas.style(name);
     const left = canvas.style("labQrCode").position.x;
-    return { x: left, width: width + position.x - left };
+    return { ...base, x: left, width: width + position.x - left };
   };
   if (accreditationLine) canvas.draw("accreditationLine", accreditationLine, shift("accreditationLine"));
   if (footerExtra) canvas.draw("footerExtra", footerExtra, shift("footerExtra"));

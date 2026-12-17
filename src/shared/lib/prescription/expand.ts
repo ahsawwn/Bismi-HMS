@@ -93,21 +93,27 @@ function drawFollowUp(canvas: RxCanvas, followUpOn: string | null): void {
   canvas.y += box.height + SECTION_GAP;
 }
 
-/** Only on the last page; a page that is too full hands it to a new one. */
+/** Only on the last page; a page that is too full hands it to a new one. The
+ * whole block floats up to just below the content instead of always sitting at
+ * its template position — a short page after an overflow signs right under its
+ * own content rather than leaving a near-empty page above a bottom-pinned block. */
 function drawSignature(canvas: RxCanvas, data: PrescriptionPrint): void {
-  const top = canvas.style("signatureLine").position.y;
-  if (canvas.y > top - SIGNING_SPACE) canvas.newPage();
+  const anchor = canvas.style("signatureLine").position.y;
+  if (canvas.y > anchor - SIGNING_SPACE) canvas.newPage();
+  const top = Math.min(anchor, canvas.y + SIGNING_SPACE);
+  const delta = top - anchor;
+  const at = (name: string) => canvas.style(name).position.y + delta;
   // Anti-forgery verification QR, beside the signature — never on page 1 (the letterhead
   // reserve / printer margin), and never on a page that isn't the last one.
-  if (data.qrDataUri) canvas.draw("qrCode", data.qrDataUri);
-  canvas.draw("signatureLine", "");
-  if (data.doctorName) canvas.draw("signatureName", withTitle(data.doctorName));
+  if (data.qrDataUri) canvas.draw("qrCode", data.qrDataUri, { y: at("qrCode") });
+  canvas.draw("signatureLine", "", { y: top });
+  if (data.doctorName) canvas.draw("signatureName", withTitle(data.doctorName), { y: at("signatureName") });
   const below = [
     ["signaturePmdc", data.doctorPmdc ? `PMDC: ${data.doctorPmdc}` : null],
     ["signatureSpecialty", data.doctorSpecialty],
   ] as const;
   // Lines without a value close up, so the block never shows a gap.
-  const slots = below.map(([name]) => canvas.style(name).position.y);
+  const slots = below.map(([name]) => at(name));
   below.filter(([, value]) => value).forEach(([name, value], index) => {
     canvas.draw(name, value as string, { y: slots[index] });
   });
