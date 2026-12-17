@@ -145,20 +145,26 @@ export default function PdfTemplatePreview({
     };
   }, [template, inputs]);
 
-  if (error) {
-    return (
-      <EmptyState
-        icon={TriangleAlert}
-        title="Preview failed"
-        description={error}
-      />
-    );
-  }
-
+  // The container div is always rendered (never swapped out for EmptyState)
+  // so the Viewer instance in `viewer.current` is never left attached to a
+  // detached node. On error we overlay the message on top of it instead of
+  // unmounting it — the last good render stays visible underneath, and the
+  // next successful template update can keep reusing the same live Viewer.
   return (
-    <div
-      ref={container}
-      className="pdfme-viewer h-full min-h-[70vh] w-full overflow-hidden rounded-lg"
-    />
+    <div className="relative h-full min-h-[70vh] w-full">
+      <div
+        ref={container}
+        className="pdfme-viewer h-full min-h-[70vh] w-full overflow-hidden rounded-lg"
+      />
+      {error && (
+        <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-background/95">
+          <EmptyState
+            icon={TriangleAlert}
+            title="Preview failed"
+            description={error}
+          />
+        </div>
+      )}
+    </div>
   );
 }

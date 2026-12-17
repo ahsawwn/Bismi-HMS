@@ -372,9 +372,13 @@ pub fn delete_template(db_path: &Path, id: i64, actor: &str) -> Result<(), AppEr
 
 pub fn set_active_template(db_path: &Path, id: i64, actor: &str) -> Result<PdfTemplate, AppError> {
     let mut connection = db::open(db_path)?;
-    let row = pdf_template_repo::find_by_id(&connection, id)?
-        .ok_or_else(|| AppError::NotFound(format!("pdf template {id}")))?;
     let transaction = connection.transaction()?;
+    // The existence check runs inside the same transaction as the clear+set
+    // below, so there is no window for a concurrent delete between the check
+    // and the write (see `pdf_template_repo::set_active`'s own affected-row
+    // guard for the matching race after this point).
+    let row = pdf_template_repo::find_by_id(&transaction, id)?
+        .ok_or_else(|| AppError::NotFound(format!("pdf template {id}")))?;
     pdf_template_repo::set_active(&transaction, id, &row.kind)?;
     audit_service::record_in(
         &transaction,

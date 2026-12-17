@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import type { Template } from "@pdfme/common";
 
 import {
-  useDuplicateTemplate,
+  useCreateTemplate,
   useResetTemplateToBuiltin,
   useSetActiveTemplate,
   useTemplate,
@@ -45,7 +45,7 @@ export function usePdfTemplateDraft(id: number) {
   const navigate = useNavigate();
   const query = useTemplate(id);
   const update = useUpdateTemplate();
-  const duplicate = useDuplicateTemplate();
+  const create = useCreateTemplate();
   const setActive = useSetActiveTemplate();
   const resetBuiltin = useResetTemplateToBuiltin();
 
@@ -165,12 +165,18 @@ export function usePdfTemplateDraft(id: number) {
 
   function saveAs(newName: string) {
     const trimmed = newName.trim();
-    if (!trimmed) return;
-    duplicate.mutate(
-      { id, input: { newName: trimmed } },
+    if (!trimmed || !draft || !query.data) return;
+    create.mutate(
+      {
+        kind: query.data.kind,
+        name: trimmed,
+        paperWidthMm: paper.width,
+        paperHeightMm: paper.height,
+        templateJson: JSON.stringify(draft),
+      },
       {
         onSuccess: (created) => {
-          toast.success("Template duplicated");
+          toast.success("Template saved as a new copy");
           navigate(`/settings/templates/${created.id}`);
         },
         onError: (error) => toast.error(error.message),
@@ -208,7 +214,7 @@ export function usePdfTemplateDraft(id: number) {
     widthWarning,
     downloading,
     saving: update.isPending,
-    savingAs: duplicate.isPending,
+    savingAs: create.isPending,
     activating: setActive.isPending,
     resetting: resetBuiltin.isPending,
     updateSample,

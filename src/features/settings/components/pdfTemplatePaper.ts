@@ -1,5 +1,7 @@
 import type { Template } from "@pdfme/common";
 
+import type { PdfTemplate } from "../schemas/pdfTemplateSchema";
+
 export type PaperPreset = "a4" | "a5" | "letter";
 
 export const PAPER_PRESETS: Record<PaperPreset, { width: number; height: number }> = {
@@ -34,4 +36,18 @@ export function paperPresetFor(width: number, height: number): PaperPreset | und
     const size = PAPER_PRESETS[key];
     return size.width === width && size.height === height;
   });
+}
+
+/**
+ * The paper size the kind's own built-in template actually uses. `PAPER_PRESETS`
+ * only has A4/A5/Letter, so an 80mm kind (e.g. `iv_order_80mm`,
+ * `walkin_lab_receipt_80mm`) has no matching preset and must fall back to this
+ * instead of silently defaulting to A4 — see Finding 7.
+ */
+export function builtinSizeFor(
+  templates: PdfTemplate[] | undefined,
+  kind: string,
+): { width: number; height: number } | undefined {
+  const builtin = (templates ?? []).find((t) => t.kind === kind && t.isBuiltin);
+  return builtin ? { width: builtin.paperWidthMm, height: builtin.paperHeightMm } : undefined;
 }
