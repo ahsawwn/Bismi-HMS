@@ -100,7 +100,7 @@ mod tests {
         use crate::services::reports::pdf::pdf_thermal::ThermalDoc;
         let path = migrated();
         assert_eq!(credit(&path).expect("read").as_deref(), Some("ahsawwn · ahsawwn.com"));
-        let template = crate::services::pdf_template_service::get(&path, "prescription_a4").expect("template");
+        let template = crate::services::pdf_template_service::get_active_template(&path, "prescription_a4").expect("template");
         assert_eq!(template.credit.as_deref(), Some("ahsawwn · ahsawwn.com"));
 
         let slip = |path: &Path| ThermalDoc::new(80.0).with_credit(credit(path).expect("read")).into_bytes().expect("pdf");
@@ -108,7 +108,7 @@ mod tests {
 
         set_setting(&path, "branding.credit_enabled", "false", None).expect("off");
         assert_eq!(credit(&path).expect("read"), None);
-        assert_eq!(crate::services::pdf_template_service::get(&path, "token_80mm").expect("t").credit, None);
+        assert_eq!(crate::services::pdf_template_service::get_active_template(&path, "token_80mm").expect("t").credit, None);
         assert!(slip(&path).len() < with.len(), "no credit text when off");
         assert!(set_setting(&path, "branding.credit_enabled", "maybe", None).is_err());
 

@@ -164,14 +164,6 @@ fn ensure_builtin_rows(connection: &Connection) -> Result<(), AppError> {
     Ok(())
 }
 
-/// The built-in row for `kind` (not necessarily the active one — an admin may
-/// have activated a custom template instead).
-fn find_builtin(connection: &Connection, kind: &str) -> Result<Option<PdfTemplate>, AppError> {
-    Ok(pdf_template_repo::all(connection)?
-        .into_iter()
-        .find(|row| row.kind == kind && row.is_builtin))
-}
-
 fn validate_fields(
     name: &str,
     paper_width_mm: f64,
@@ -508,30 +500,4 @@ pub fn reload_builtin_templates(db_path: &Path, actor: &str) -> Result<usize, Ap
     )?;
     transaction.commit()?;
     Ok(count)
-}
-
-// --- Compatibility wrappers (removed in Task 4 together with their last
-// callers in commands/pdf.rs and server/dispatch.rs). ---
-
-pub fn get(db_path: &Path, kind: &str) -> Result<PdfTemplate, AppError> {
-    get_active_template(db_path, kind)
-}
-
-pub fn save(
-    db_path: &Path,
-    kind: &str,
-    input: SavePdfTemplate,
-    actor: &str,
-) -> Result<PdfTemplate, AppError> {
-    let active = get_active_template(db_path, kind)?;
-    update_template(db_path, active.id, input, actor)
-}
-
-pub fn reset_to_builtin(db_path: &Path, kind: &str, actor: &str) -> Result<PdfTemplate, AppError> {
-    let connection = db::open(db_path)?;
-    ensure_builtin_rows(&connection)?;
-    let builtin = find_builtin(&connection, kind)?
-        .ok_or_else(|| AppError::NotFound(format!("pdf template {kind}")))?;
-    drop(connection);
-    reset_template_to_builtin(db_path, builtin.id, actor)
 }

@@ -108,8 +108,10 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "delete_shift" | "delete_visit_charge" | "delete_visit" | "delete_expense"
         | "delete_income" | "list_roles" | "list_role_profiles" | "create_role"
         | "update_role" | "list_role_capability_changes" | "undo_role_capability_change"
-        | "list_pdf_templates" | "save_pdf_template"
-        | "reset_pdf_template" | "set_pdf_engine" | "list_pdf_engines"
+        | "create_template" | "update_template" | "duplicate_template" | "delete_template"
+        | "set_active_template" | "reset_template_to_builtin" | "import_template_json"
+        | "export_template_json" | "reload_builtin_templates"
+        | "set_pdf_engine" | "list_pdf_engines"
         // Deletes are admin-only; reception sets a day to "off" instead.
         | "delete_roster_entry"
         | "seed_trolley_items"
@@ -169,7 +171,8 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "resume_orphaned_shift" | "close_orphaned_shift" => &SHIFT_ROLES,
         "list_active_shifts" | "list_shifts_range" | "force_pause_shift" | "force_resume_shift"
         | "force_close_shift" => &ADMIN_ONLY,
-        "get_current_shift" | "get_shift_state" | "list_shift_work" | "list_shift_definitions" | "get_pdf_template"
+        "get_current_shift" | "get_shift_state" | "list_shift_work" | "list_shift_definitions"
+        | "list_templates" | "get_template" | "get_active_template"
         | "get_pdf_engine" | "save_pdf_bytes" => &ALL_ROLES,
 
         "list_patients" | "search_patients" | "get_patient" | "list_recent_patients"
@@ -384,7 +387,11 @@ mod tests {
         assert_eq!(capabilities_for("delete_expense"), Some(&ADMIN_ONLY[..]));
         assert_eq!(capabilities_for("delete_income"), Some(&ADMIN_ONLY[..]));
         assert_eq!(
-            capabilities_for("list_pdf_templates"),
+            capabilities_for("list_templates"),
+            Some(&ALL_ROLES[..])
+        );
+        assert_eq!(
+            capabilities_for("create_template"),
             Some(&ADMIN_ONLY[..])
         );
         assert_eq!(capabilities_for("save_pdf_bytes"), Some(&ALL_ROLES[..]));
