@@ -6,7 +6,7 @@ use crate::errors::AppError;
 use crate::models::lab::LabReferenceRange;
 
 const COLUMNS: &str = "id, lab_test_id, gender, age_min_months, age_max_months, min_value,
-    max_value, text_range, unit, notes, sort_order";
+    max_value, text_range, unit, notes, sort_order, critical_low, critical_high";
 
 fn map_range(row: &Row<'_>) -> rusqlite::Result<LabReferenceRange> {
     Ok(LabReferenceRange {
@@ -21,6 +21,8 @@ fn map_range(row: &Row<'_>) -> rusqlite::Result<LabReferenceRange> {
         unit: row.get(8)?,
         notes: row.get(9)?,
         sort_order: row.get(10)?,
+        critical_low: row.get(11)?,
+        critical_high: row.get(12)?,
     })
 }
 
@@ -53,8 +55,9 @@ pub fn replace_ranges(
         }
         conn.execute(
             "INSERT INTO lab_reference_ranges (lab_test_id, gender, age_min_months,
-             age_max_months, min_value, max_value, text_range, unit, notes, sort_order)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+             age_max_months, min_value, max_value, text_range, unit, notes, sort_order,
+             critical_low, critical_high)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
             params![
                 test_id,
                 r.gender.as_deref().filter(|g| !g.is_empty()),
@@ -66,6 +69,8 @@ pub fn replace_ranges(
                 r.unit.as_deref().filter(|u| !u.trim().is_empty()),
                 r.notes.as_deref().filter(|n| !n.trim().is_empty()),
                 index as i64,
+                r.critical_low,
+                r.critical_high,
             ],
         )?;
     }
@@ -125,6 +130,8 @@ mod tests {
             age_max_months: max,
             min_value: Some(lo),
             max_value: None,
+            critical_low: None,
+            critical_high: None,
             text_range: None,
             unit: None,
             notes: None,

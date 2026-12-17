@@ -3,7 +3,9 @@
 // out per section and per medicine row. Empty sections are left out there.
 // `showHospitalHeader` is the header toggle: set its content to "true" in the
 // designer to print the hospital name (off by default, for letterhead paper).
-import { GRAY, HAIRLINE, INK, ITALIC, REGULAR, RULE, SEMIBOLD, STRIPE } from "./pdf-style.mjs";
+import {
+  AMBER, AMBER_FILL, GRAY, HAIRLINE, INK, ITALIC, RED, RED_FILL, REGULAR, RULE, SEMIBOLD, STRIPE,
+} from "./pdf-style.mjs";
 
 const LEFT = 15;
 const WIDTH = 180;
@@ -22,6 +24,12 @@ const line = (name, x, y, width, color = GRAY) => ({
 const box = (name, x, y, width, height, extra) => ({
   name, type: "rectangle", position: { x, y }, width, height, borderWidth: 0, borderColor: "",
   color: "", radius: 0, readOnly: true, content: "", ...extra,
+});
+const image = (name, x, y, width, height) => ({
+  name, type: "image", position: { x, y }, width, height, readOnly: true,
+  // A 1x1 transparent PNG, so the element is a valid image even unopened in
+  // the designer; the real verification QR overrides it at print time.
+  content: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
 });
 const gray = { fontColor: GRAY };
 const right = { alignment: "right" };
@@ -54,6 +62,7 @@ const cells = placed.map((column) => {
   return fixed(`cell${column.key}`, column.x + 1, ROW_Y + 1.5, column.width - 2, 4.5, size, font, content, extra);
 });
 const medicineColumn = placed[1];
+const notesColumn = placed[5];
 
 const schemas = [
   fixed("showHospitalHeader", LEFT, 5, 60, 4, 6, REGULAR, "false", gray),
@@ -73,6 +82,16 @@ const schemas = [
   label("patientPhoneLabel", 110, 46 + DY, "Phone"),
   value("patientPhone", 131, 46 + DY, "0300-1234567"),
 
+  // Allergies: red-tinted box, shown only when `patients.allergies` is set —
+  // never left blank/defaulted to "None" (see PrescriptionPrint).
+  box("allergyBox", LEFT, 56 + DY, WIDTH, 6, { borderWidth: HAIRLINE, borderColor: RED, color: RED_FILL }),
+  fixed("allergyText", LEFT + 2, 57.2 + DY, WIDTH - 4, 4, 8, SEMIBOLD, "Allergies: Penicillin",
+    { fontColor: RED }),
+  // Red flags: amber-tinted box, shown only when the consult set `red_flags`
+  // for this visit. The always-on generic warning is `footerRedFlagText` below.
+  box("redFlagBox", LEFT, 63.5 + DY, WIDTH, 6, { borderWidth: HAIRLINE, borderColor: AMBER, color: AMBER_FILL }),
+  fixed("redFlagText", LEFT + 2, 64.7 + DY, WIDTH - 4, 4, 8, SEMIBOLD, "Return immediately if fever above 102 F",
+    { fontColor: AMBER }),
   // This visit's vitals: one 8 pt line in a hairline box, above the sections.
   // Left out when the visit has none (or Settings → prescription.show_vitals is off).
   box("vitalsBox", LEFT, 56 + DY, WIDTH, 6, { borderWidth: HAIRLINE, borderColor: RULE }),
@@ -90,6 +109,12 @@ const schemas = [
   ...cells,
   fixed("cellGeneric", medicineColumn.x + 1, ROW_Y + 6, medicineColumn.width - 2, 3.5, 7.5, ITALIC,
     "amoxicillin + clavulanic acid", gray),
+  // Purpose/instructions stack below the Medicine/Notes cells, same as
+  // cellGeneric stacks below cellMedicine — never a second table.
+  fixed("cellPurpose", medicineColumn.x + 1, ROW_Y + 9.5, medicineColumn.width - 2, 3.5, 7.5, ITALIC,
+    "Use: Fever / pain relief", gray),
+  fixed("cellInstructions", notesColumn.x + 1, ROW_Y + 6, notesColumn.width - 2, 3.5, 7.5, ITALIC,
+    "After meals", gray),
   fixed("emptyMedicines", LEFT + 1, ROW_Y + 1.5, WIDTH - 2, 5, 9.5, ITALIC, "No medications prescribed", gray),
   fixed("listText", LEFT + 2, 140 + DY, WIDTH - 2, 4.5, 9.5, REGULAR, "•  CBC\n•  Urine R/E"),
   fixed("adviceText", LEFT, 160 + DY, WIDTH, 5, 9.5, REGULAR, "Plenty of fluids. Paracetamol for fever."),
@@ -98,16 +123,31 @@ const schemas = [
   fixed("followUpText", LEFT + 2.8, 182.3 + DY, 66, 5, 9.5, SEMIBOLD, "Follow-up: 09-Dec-2026"),
   fixed("continuedLabel", LEFT, 15, 120, 4, 8, REGULAR, "Continued from page 1", gray),
 
+  // Anti-forgery verification QR (document_verification::qr), beside the signature on the
+  // LAST page only — never on page 1, which is inside the letterhead reserve (CLAUDE.md #19)
+  // and likely a printer's unprintable top margin. Left out entirely when the backend could
+  // not build one (`drawSignature`, same page-placement rule as the signature itself). Height
+  // kept short enough (15, not a full 18) to clear footerRedFlagText (y=278) below it, which
+  // (unlike the signature block) prints on every page, including this one.
+  image("qrCode", LEFT, 262, 15, 15),
   // Signature: 60 mm, right-aligned block, text under a 0.5 pt line.
   line("signatureLine", 135, 262, 60, RULE),
   fixed("signatureName", 135, 263.5, 60, 5, 9.5, SEMIBOLD, "Dr. Ahmed Khan"),
   fixed("signaturePmdc", 135, 268.5, 60, 4, 8, REGULAR, "PMDC: 12345-P", gray),
   fixed("signatureSpecialty", 135, 272.5, 60, 4, 8, REGULAR, "General Medicine", gray),
+  // Always printed, on every page, near the footer: the generic red-flag
+  // disclaimer and the validity note. Content: `default_red_flag_text` and
+  // "Valid for {valid_days} days from issue · Not valid without doctor's signature".
+  fixed("footerRedFlagText", LEFT, 278, WIDTH, 3.5, 7, REGULAR,
+    "Return to hospital immediately if symptoms worsen or new symptoms appear.",
+    { ...gray, alignment: "center" }),
+  fixed("validityFooter", LEFT, 282, WIDTH, 3.5, 7, REGULAR,
+    "Valid for 30 days from issue · Not valid without doctor's signature", { ...gray, alignment: "center" }),
   fixed("pageFooter", LEFT, 286, WIDTH, 4, 8, REGULAR, "Page 1 of 1", { ...gray, alignment: "center" }),
 ];
 
-const medicine = (medicineName, genericName, dosage, frequency, duration, notes) =>
-  ({ medicineName, genericName, dosage, frequency, duration, notes });
+const medicine = (medicineName, genericName, dosage, frequency, duration, notes, indication, instructions) =>
+  ({ medicineName, genericName, dosage, frequency, duration, notes, indication, instructions });
 
 export const prescriptionSample = {
   prescriptionId: 1042, visitId: 2210, hospitalName: "Bismi Complex Hospital",
@@ -119,12 +159,19 @@ export const prescriptionSample = {
   vitalsLine: "Vitals (10:32 AM) — BP 120/80 · Pulse 76 · Temp 98.6°F · SpO2 98% · Wt 72 kg",
   advice: "Drink plenty of warm fluids.\nGargle with salt water three times a day.\nReturn earlier if fever stays above 102 F.",
   investigations: ["CBC", "Lipid Profile (Profile)"],
+  // New in 066: allergy/red-flag boxes, validity footer, verification QR.
+  allergies: "Penicillin",
+  redFlags: "Return immediately if fever stays above 102 F or rash appears",
+  defaultRedFlagText: "Return to hospital immediately if symptoms worsen or new symptoms appear.",
+  validDays: 30,
+  qrDataUri: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=",
   items: [
-    medicine("Augmentin 625 mg", "amoxicillin + clavulanic acid", "1 tab", "1+0+1", "5 days", "After meals"),
-    medicine("Panadol 500 mg", "paracetamol", "2 tab", "SOS", "3 days", "Max 4 a day"),
-    medicine("Brufen 400 mg", "ibuprofen", "1 tab", "1+1+1", "3 days", "After meals"),
-    medicine("Hydryllin syrup", null, "2 tsp", "0+0+1", "5 days", null),
-    medicine("Strepsils", null, "1 lozenge", "When needed", null, null),
+    medicine("Augmentin 625 mg", "amoxicillin + clavulanic acid", "1 tab", "1+0+1", "5 days", "After meals",
+      "Fever / throat infection", "Complete the full course even if symptoms improve"),
+    medicine("Panadol 500 mg", "paracetamol", "2 tab", "SOS", "3 days", "Max 4 a day", "Fever / pain", null),
+    medicine("Brufen 400 mg", "ibuprofen", "1 tab", "1+1+1", "3 days", "After meals", null, null),
+    medicine("Hydryllin syrup", null, "2 tsp", "0+0+1", "5 days", null, null, null),
+    medicine("Strepsils", null, "1 lozenge", "When needed", null, null, null, null),
   ],
 };
 

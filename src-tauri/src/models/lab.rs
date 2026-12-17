@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize)]
@@ -142,6 +144,11 @@ pub struct LabOrderItem {
     pub is_calculated: bool,
     /// Range resolved for the patient's gender/age (filled by lab_results).
     pub reference_range: Option<LabReferenceRange>,
+    /// Numeric result crosses a critical bound of the resolved range (filled
+    /// by lab_results, alongside `reference_range`). Informational for every
+    /// role, so never redacted.
+    #[serde(default)]
+    pub is_critical: bool,
     /// Formula input codes that still have no numeric result.
     pub pending_inputs: Vec<String>,
     #[serde(skip)]
@@ -288,6 +295,13 @@ pub struct LabReferenceRange {
     pub age_max_months: Option<i64>,
     pub min_value: Option<f64>,
     pub max_value: Option<f64>,
+    /// Life-threatening bounds, distinct from the ordinary low/high range:
+    /// a value can be HIGH without being critical, or inside range at all
+    /// (ranges and critical bounds are independent per migration 066).
+    #[serde(default)]
+    pub critical_low: Option<f64>,
+    #[serde(default)]
+    pub critical_high: Option<f64>,
     pub text_range: Option<String>,
     pub unit: Option<String>,
     pub notes: Option<String>,
@@ -327,6 +341,59 @@ pub struct ReportLabHistory {
     pub enabled: bool,
     pub count: u8,
     pub tests: Vec<TestHistory>,
+    /// Sample/order sibling data for the printed report (sample type,
+    /// collection/received/report timestamps, referred-by, verification QR,
+    /// per-test method). Always present, every field individually optional.
+    pub meta: LabReportMeta,
+    /// Reviewed interpretation text (`catalog_service::interpretations::
+    /// reviewed_for`) for every test on this order. Never includes a row a
+    /// medical director has not reviewed.
+    pub interpretations: Vec<LabInterpretation>,
+    /// `lab_history::compute_delta_flags` keyed by test code, for this
+    /// order's numeric tests with a recorded result.
+    pub delta_flags: HashMap<String, DeltaFlag>,
+}
+
+/// `lab_tests.method` for one test on the order (migration 066; not read
+/// anywhere before this).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TestMethod {
+    pub lab_test_id: i64,
+    pub method: Option<String>,
+}
+
+/// Sample/order metadata the lab report template needs beside the test
+/// results themselves. Built fresh on every read — nothing here is cached.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LabReportMeta {
+    /// Distinct, comma-joined `lab_tests.sample_type` values ordered for this
+    /// test; `None` when no test on the order has one set.
+    pub sample_type: Option<String>,
+    /// Earliest `visit_vials.collected_at` for the order's visit (UTC).
+    pub collected_at: Option<String>,
+    /// Earliest `external_lab_dispatches.received_at` among this order's
+    /// tubes (UTC); `None` unless a referral tube has come back.
+    pub received_at: Option<String>,
+    /// Host local time at the moment this payload was built.
+    pub report_generated_at: Option<String>,
+    /// The visit's doctor name, or `"Self"` when the visit has no doctor
+    /// (e.g. a walk-in lab visit).
+    pub referred_by: Option<String>,
+    /// `data:image/png;base64,…` from `document_verification::qr("BISMI-LAB", lab_order_id)`.
+    pub qr_data_uri: String,
+    pub test_methods: Vec<TestMethod>,
+}
+
+/// A current result's change against the immediately preceding one, for a
+/// delta check (e.g. creatinine, Hb, K). Absent from the map, never built,
+/// when there is no prior result or the prior value is `0`.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeltaFlag {
+    pub percent_change: f64,
+    pub significant: bool,
 }
 
 /// One catalog edit applied to many tests at once.
@@ -357,4 +424,25 @@ pub struct LabSeedResult {
     pub tests_added: i64,
     pub profiles_added: i64,
     pub duplicates_skipped: i64,
+}
+
+/// One row of `lab_test_interpretations` (migration 053): clinical meaning
+/// for an abnormal flag on a test. `reviewed_at` is only set once a medical
+/// director has reviewed the wording through `interpretations::review` —
+/// `interpretations::reviewed_for` is the only reader allowed to surface
+/// this text, and only for rows where it is set. Surfaced on the printed
+/// lab report's `ReportLabHistory::interpretations` (Task 8).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LabInterpretation {
+    pub id: i64,
+    pub lab_test_id: i64,
+    /// `low` | `high` | `critical_low` | `critical_high`
+    pub flag: String,
+    pub short_meaning: String,
+    pub long_meaning: Option<String>,
+    /// `note` | `warning` | `urgent`
+    pub severity: String,
+    pub reviewed_by_doctor_id: Option<i64>,
+    pub reviewed_at: Option<String>,
 }

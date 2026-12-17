@@ -2,11 +2,17 @@ import type { LabOrderItem, LabReferenceRange } from "../../schemas/labSchema";
 
 export type RangeStatus = "low" | "normal" | "high";
 
+/** A result string as a number; strips thousands-separator commas first ("15,000" → 15000). */
+export function parseNumericResult(value: string): number | null {
+  const n = Number(value.replace(/,/g, "").trim());
+  return Number.isFinite(n) ? n : null;
+}
+
 /** Classifies a numeric result against the resolved range; null when not comparable. */
 export function classifyResult(value: string | null | undefined, range: LabReferenceRange | null | undefined): RangeStatus | null {
   if (!range || value == null || value.trim() === "") return null;
-  const n = Number(value.trim());
-  if (!Number.isFinite(n)) return null;
+  const n = parseNumericResult(value);
+  if (n === null) return null;
   if (range.minValue == null && range.maxValue == null) return null;
   if (range.minValue != null && n < range.minValue) return "low";
   if (range.maxValue != null && n > range.maxValue) return "high";

@@ -6,6 +6,7 @@ import type { AppNotification } from "../schemas/notificationCenterSchema";
 
 export const LAB_REPORT_READY = "lab_report_ready";
 export const LAB_RESULTS_FOR_DOCTOR = "lab_result_ready_for_doctor";
+export const LAB_CRITICAL_VALUE = "lab_critical_value";
 
 const PAGES: Record<string, string> = {
   [LAB_REPORT_READY]: "/print-inbox",
@@ -26,7 +27,7 @@ const PAGES: Record<string, string> = {
 };
 
 /** Kinds that open the visit itself, where the Labs card shows the results. */
-const VISIT_KINDS = new Set([LAB_RESULTS_FOR_DOCTOR]);
+const VISIT_KINDS = new Set([LAB_RESULTS_FOR_DOCTOR, LAB_CRITICAL_VALUE]);
 
 const visitPayloadSchema = z.object({ visit_id: z.number().int().positive() });
 

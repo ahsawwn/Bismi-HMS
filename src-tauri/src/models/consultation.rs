@@ -12,6 +12,9 @@ pub struct Consultation {
     pub diagnosis: Option<String>,
     pub advice: Option<String>,
     pub follow_up_on: Option<String>,
+    /// Warning signs to return to hospital for; printed on the prescription
+    /// below the doctor's own advice (migration 066).
+    pub red_flags: Option<String>,
     pub completed_at: Option<String>,
     pub created_at: String,
 }
@@ -26,6 +29,8 @@ pub struct SaveConsultation {
     pub diagnosis: Option<String>,
     pub advice: Option<String>,
     pub follow_up_on: Option<String>,
+    #[serde(default)]
+    pub red_flags: Option<String>,
     pub complete: bool,
 }
 

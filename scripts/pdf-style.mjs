@@ -10,6 +10,17 @@ export const GRAY = "#6B7280";
 export const RULE = "#9CA3AF";
 export const STRIPE = "#FAFAF9";
 
+// Flag colours, reused verbatim from the existing palette (never invent a new
+// hue here): amber matches the "warning" sRGB already documented for the app
+// (docs/mobile-design-system.md), red matches the lab report's own "high"
+// severity colour (src/shared/lib/labReport/row.ts FLAG_COLORS.high). The
+// *_FILL tints are the same hue family, lightened for a box background —
+// there is no existing solid fill of either colour to reuse verbatim.
+export const AMBER = "#F59E0B";
+export const AMBER_FILL = "#FFFBEB";
+export const RED = "#B91C1C";
+export const RED_FILL = "#FEF2F2";
+
 export const SIZE = { title: 16, section: 11, body: 9.5, table: 9, small: 8 };
 export const TRACKING = 0.3;
 /** 0.5 pt in mm, for header rules and signature lines. */

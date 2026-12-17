@@ -1,8 +1,8 @@
 import type { ReportCanvas } from "./canvas";
 import type { ReportCategory, ReportGroup } from "./group";
-import { drawRow, measureRow } from "./row";
+import { drawRow, measureRow, type RowContext } from "./row";
 
-const COLUMNS = ["Test", "Result", "Unit", "Ref", "Flag", "Trend"];
+const COLUMNS = ["Test", "Result", "Unit", "Ref", "Flag", "Range", "Trend"];
 export const CATEGORY_GAP = 6;
 const PROFILE_GAP = 3;
 const RULE_GAP = 0.5;
@@ -42,7 +42,7 @@ async function drawGroupHead(canvas: ReportCanvas, group: ReportGroup): Promise<
 export async function drawCategory(
   canvas: ReportCanvas,
   category: ReportCategory,
-  date: string,
+  context: RowContext,
 ): Promise<void> {
   const groups = await Promise.all(
     category.groups.map(async (group) => ({
@@ -78,7 +78,7 @@ export async function drawCategory(
         drawBand(canvas, category.name, true);
         await drawGroupHead(canvas, group);
       }
-      await drawRow(canvas, row, date);
+      await drawRow(canvas, row, context);
     }
   }
 }

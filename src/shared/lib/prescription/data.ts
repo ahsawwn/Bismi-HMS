@@ -6,6 +6,14 @@ const optional = z.preprocess(
   z.string().nullable(),
 );
 const text = z.preprocess((value) => String(value ?? "").trim(), z.string());
+/** `prescription.valid_days`'s seeded default (migration 066); the real fallback for an older
+ * saved print with no `valid_days` field — never 0, which would misprint "Valid for 0 days". */
+const DEFAULT_VALID_DAYS = 30;
+const validDaysCount = z.preprocess(
+  (value) =>
+    value === null || value === undefined || value === "" ? DEFAULT_VALID_DAYS : Number(value),
+  z.number().int(),
+);
 /** pdfme inputs are text, so the designer preview sends the lists as JSON. */
 const fromJson = (value: unknown) =>
   typeof value === "string" ? (JSON.parse(value || "[]") as unknown) : (value ?? []);
@@ -17,6 +25,11 @@ export const prescriptionPrintItemSchema = z.object({
   frequency: optional,
   duration: optional,
   notes: optional,
+  /** What the catalogue drug is for; `null` for a free-typed item (066). */
+  indication: optional,
+  /** The catalogue's suggested instructions — distinct from `notes`, the
+   * doctor's own free text for this line. */
+  instructions: optional,
 });
 
 /** Present while the patient has an active pregnancy (gynec_service::prescription). */
@@ -52,6 +65,17 @@ export const prescriptionPrintSchema = z.object({
   followUpOn: optional,
   /** This visit's newest vitals as one line; null leaves the box out. */
   vitalsLine: optional,
+  /** `patients.allergies`, shown prominently; `null` leaves the box out —
+   * never defaults to "None". */
+  allergies: optional,
+  /** This visit's consult-level warning signs; `null` leaves the box out. */
+  redFlags: optional,
+  /** `prescription.default_red_flag_text` — always printed in the footer. */
+  defaultRedFlagText: text,
+  /** `prescription.valid_days` — how long the prescription is valid for. */
+  validDays: validDaysCount,
+  /** Anti-forgery verification QR; `null` only if the QR could not be built. */
+  qrDataUri: optional,
   investigations: z.preprocess(fromJson, z.array(z.string())),
   items: z.preprocess(fromJson, z.array(prescriptionPrintItemSchema)),
   obstetrics: z.preprocess(fromJsonObject, prescriptionObstetricsSchema.nullable()),
