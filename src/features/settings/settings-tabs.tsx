@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Navigate } from "react-router-dom";
 import {
   BadgeCheck, Banknote, BedDouble, Bell, Building2, Database, Droplet, FileUp, FlaskConical, Globe2, HandCoins, History, Info,
   KeyRound, Layers3, MonitorCog, LayoutTemplate, MonitorDown, MoonStar, PenLine, Pill, Scissors, Printer, ShieldCheck, Stethoscope,
@@ -29,7 +30,6 @@ import { LabProfilesSettingsTab } from "./components/LabProfilesSettingsTab";
 import { LabSettingsTab } from "./components/LabSettingsTab";
 import { NightPharmacySettingsTab } from "./components/NightPharmacySettingsTab";
 import { PharmacySettingsTab } from "./components/PharmacySettingsTab";
-import { PrintTemplatesTab } from "./components/PrintTemplatesTab";
 import { PrintingSettings } from "./components/PrintingSettings";
 import { ServerSettingsTab } from "./components/ServerSettingsTab";
 import { ShiftDefinitions } from "./components/ShiftDefinitions";
@@ -109,7 +109,7 @@ export const SETTINGS_TABS: SettingsTab[] = [
     <PrintingSettings />),
   tab("templates", "Operations", "Print Templates", LayoutTemplate, "Print templates",
     "Design A4 and A5 PDFs with pdfme, then verify before switching the engine.",
-    <PrintTemplatesTab />),
+    <Navigate to="/settings/templates" replace />),
   tab("notifications", "Operations", "Notifications", Bell, "Notifications",
     "WhatsApp sharing of referral tests with the external lab (IDC).", <WhatsappSettingsCard />),
   tab("wards", "Operations", "Wards & Beds", BedDouble, "Wards & beds",
