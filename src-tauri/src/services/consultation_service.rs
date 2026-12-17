@@ -126,19 +126,39 @@ pub fn save(
         })?;
     if input.complete {
         catalog_service::suggestions::learn_in(&transaction, &input)?;
+        // `complete: true` means the consultation happened — the token must
+        // close no matter how we got here. The doctor app can open a still
+        // `waiting` token directly (it never requires `call_next` first), so
+        // closing only from `in_consult` left those tokens stuck forever.
+        // `done`/`skipped`/`cancelled` are left alone: a cancelled visit
+        // never reaches this point, and a token already closed or skipped
+        // elsewhere is not this save's business.
         if let Some(token) = token_repo::find_by_visit(&transaction, input.visit_id)? {
-            if token.status == TokenStatus::InConsult
-                && !token_repo::set_status(
-                    &transaction,
-                    token.id,
-                    TokenStatus::InConsult,
-                    TokenStatus::Done,
-                )?
-            {
-                return Err(AppError::Domain {
-                    code: "TOKEN_ALREADY_CHANGED",
-                    message: "This token was changed by someone else".into(),
-                });
+            match token.status {
+                TokenStatus::InConsult | TokenStatus::Waiting => {
+                    let from = token.status;
+                    if !token_repo::set_status(&transaction, token.id, from, TokenStatus::Done)? {
+                        return Err(AppError::Domain {
+                            code: "TOKEN_ALREADY_CHANGED",
+                            message: "This token was changed by someone else".into(),
+                        });
+                    }
+                    if from == TokenStatus::Waiting {
+                        audit_service::record_in(
+                            &transaction,
+                            "token.closed_without_call",
+                            "visit_token",
+                            Some(&token.id.to_string()),
+                            &format!(
+                                "{} closed directly from waiting: consult for visit {} was \
+                                 completed without calling the patient first",
+                                token.token_label, input.visit_id
+                            ),
+                            Some(&actor.username),
+                        )?;
+                    }
+                }
+                TokenStatus::Done | TokenStatus::Skipped | TokenStatus::Cancelled => {}
             }
         }
         audit_service::record_in(
@@ -411,6 +431,52 @@ mod tests {
                 .err()
                 .map(|error| error.code()),
             Some("CONSULTATION_COMPLETED")
+        );
+        std::fs::remove_file(path).ok();
+    }
+
+    /// Reproduces the production bug: the Flutter doctor app's `TokenCard`
+    /// opens the consult screen for a *waiting* token directly
+    /// (`onTap: inConsult ? null : open` in `token_card.dart`), never calling
+    /// `call_next`. `save`'s token-close step only fired
+    /// `if token.status == TokenStatus::InConsult`, so completing from
+    /// `waiting` silently left the token `waiting` forever even though the
+    /// consultation was saved as completed.
+    #[test]
+    fn completing_a_still_waiting_token_must_still_close_it() {
+        let path = test_db_path();
+        let (doctor_id, visit_id) = seed(&path);
+        let reception = actor(Role::Reception, None);
+        let doctor = actor(Role::Doctor, Some(doctor_id));
+        queue_service::issue(
+            &path,
+            &reception,
+            IssueToken {
+                visit_id,
+                doctor_id,
+                business_date: "2026-11-26".into(),
+            },
+        )
+        .expect("token");
+        // Deliberately never calling queue_service::call_next here.
+
+        let token_before =
+            token_repo::find_by_visit(&db::open(&path).expect("connection"), visit_id)
+                .expect("token")
+                .expect("token exists");
+        assert_eq!(token_before.status, TokenStatus::Waiting);
+
+        let saved = save(&path, &doctor, new_input(visit_id, doctor_id, true)).expect("save");
+        assert!(saved.completed_at.is_some());
+
+        let token_after =
+            token_repo::find_by_visit(&db::open(&path).expect("connection"), visit_id)
+                .expect("token")
+                .expect("token exists");
+        assert_eq!(
+            token_after.status,
+            TokenStatus::Done,
+            "token must close on complete=true even when it was never called into consult"
         );
         std::fs::remove_file(path).ok();
     }

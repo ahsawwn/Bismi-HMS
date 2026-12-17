@@ -1672,6 +1672,18 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
     it for "this OPD consult has no vitals row at all" would make the frontend error handler and any
     test asserting on the message ambiguous about which check failed.
 
+53. **`save_consultation` with `complete: true` must close the token regardless of its current
+    status (`waiting` or `in_consult` → `done`), never only `in_consult` → `done`.** The Flutter
+    doctor app's `TokenCard` opens the consult screen for a *waiting* token directly
+    (`onTap: inConsult ? null : open`, `token_card.dart`) — it never requires `call_next` first.
+    Gating the token close on `token.status == TokenStatus::InConsult` left those tokens stuck
+    `waiting` forever even though the consultation saved as completed (production bug: "doctor
+    fills a prescription, patient still shows waiting"). The fix closes from either `waiting` or
+    `in_consult`, no-ops on `done`/`skipped`/`cancelled`, and audits `token.closed_without_call`
+    when it was forced from `waiting`. Keep the vitals check (`OPD_VITALS_REQUIRED`) running
+    *before* `connection.transaction()` opens, so a vitals rejection still leaves the token
+    untouched — don't move the token-close step ahead of it.
+
 ## Known limitations
 
 - The visit packet still uses the Rust builder (old layout). Reception's individual lab report
