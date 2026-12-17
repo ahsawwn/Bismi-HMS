@@ -2,6 +2,11 @@ import { useState } from "react";
 import { AlertTriangle, ArrowLeft, Copy, Download, RotateCcw, Save, Star } from "lucide-react";
 
 import { Alert, AlertDescription } from "@/shared/components/ui/alert";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/shared/components/ui/alert-dialog";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -185,9 +190,28 @@ export function PdfTemplateEditorHeader({
           </Button>
           <SaveAsDialog defaultName={name} onSaveAs={onSaveAs} saving={savingAs} />
           {isBuiltin && (
-            <Button variant="outline" size="sm" onClick={onReset} disabled={resetting}>
-              <RotateCcw /> {resetting ? "Resetting…" : "Reset to built-in"}
-            </Button>
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="outline" size="sm" disabled={resetting}>
+                  <RotateCcw /> {resetting ? "Resetting…" : "Reset to built-in"}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Reset this template?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Your saved edits to {name} and any unsaved changes will be discarded and the
+                    built-in layout restored.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancel</AlertDialogCancel>
+                  <AlertDialogAction variant="destructive" disabled={resetting} onClick={onReset}>
+                    Reset
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
           )}
           {isActive ? (
             <Badge variant="secondary" className="h-9 px-3 py-0 text-sm leading-9">Active</Badge>

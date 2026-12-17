@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { usePdfEngines, useReloadBuiltinTemplates, useTemplates } from "./hooks/usePdfTemplates";
 import { NewTemplateDialog } from "./components/NewTemplateDialog";
 import { ImportTemplateDialog } from "./components/ImportTemplateDialog";
+import { PdfEngineSelect } from "./components/PdfEngineSelect";
 import { PrintTemplateActions } from "./components/PrintTemplateActions";
 import { PrintTemplatesIntro } from "./components/PrintTemplatesIntro";
 import { HIDDEN_TEMPLATE_KINDS, paperLabel } from "./components/pdfTemplatePaper";
@@ -144,11 +145,22 @@ export default function TemplateStudioListPage() {
       <div className="space-y-4">
         {groups.map(({ kind, label, rows }) => (
           <Card key={kind} className="overflow-hidden shadow-sm">
-            <CardHeader className="border-b bg-muted/25 py-3">
-              <CardTitle className="text-base">{label}</CardTitle>
-              <p className="text-xs text-muted-foreground">
-                <code className="text-xs">{kind}</code>
-              </p>
+            <CardHeader className="flex-row items-center justify-between gap-3 border-b bg-muted/25 py-3">
+              <div>
+                <CardTitle className="text-base">{label}</CardTitle>
+                <p className="text-xs text-muted-foreground">
+                  <code className="text-xs">{kind}</code>
+                  {engines.data?.[kind] !== "pdfme" && (
+                    <span className="ml-2 text-amber-600 dark:text-amber-500">
+                      · on printpdf — Set Active has no visible effect until this kind uses pdfme
+                    </span>
+                  )}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground">Engine</span>
+                <PdfEngineSelect kind={kind} name={label} />
+              </div>
             </CardHeader>
             <CardContent className="p-0">
               <DataTable

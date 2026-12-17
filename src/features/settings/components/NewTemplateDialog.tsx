@@ -20,7 +20,9 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/shared/components/ui/select";
 import { useDirtyGuard } from "@/shared/hooks/useDirtyGuard";
-import { HIDDEN_TEMPLATE_KINDS, PAPER_PRESETS, paperPresetFor, type PaperPreset } from "./pdfTemplatePaper";
+import {
+  builtinSizeFor, HIDDEN_TEMPLATE_KINDS, PAPER_PRESETS, paperPresetFor, type PaperPreset,
+} from "./pdfTemplatePaper";
 
 const formSchema = z.object({
   kind: z.string().min(1, "Choose a kind"),
@@ -34,6 +36,9 @@ const defaultValues: FormValues = { kind: "", name: "", mode: "blank", paperPres
 
 export function NewTemplateDialog() {
   const [open, setOpen] = useState(false);
+  const [customSize, setCustomSize] = useState<{ width: number; height: number } | undefined>(
+    undefined,
+  );
   const navigate = useNavigate();
   const templates = useTemplates();
   const create = useCreateTemplate();
@@ -54,6 +59,7 @@ export function NewTemplateDialog() {
     setOpen(next);
     if (!next) {
       form.reset(defaultValues);
+      setCustomSize(undefined);
       create.reset();
       duplicate.reset();
     }
@@ -86,7 +92,7 @@ export function NewTemplateDialog() {
       toast.error("No built-in template found for this kind");
       return;
     }
-    const size = PAPER_PRESETS[values.paperPreset];
+    const size = customSize ?? PAPER_PRESETS[values.paperPreset];
     create.mutate(
       {
         kind: values.kind,
@@ -137,11 +143,20 @@ export function NewTemplateDialog() {
                       value={field.value}
                       onValueChange={(value) => {
                         field.onChange(value);
-                        const builtin = (templates.data ?? []).find((t) => t.kind === value && t.isBuiltin);
-                        const preset = builtin
-                          ? paperPresetFor(builtin.paperWidthMm, builtin.paperHeightMm)
-                          : undefined;
-                        form.setValue("paperPreset", preset ?? "a4");
+                        const size = builtinSizeFor(templates.data, value);
+                        const preset = size ? paperPresetFor(size.width, size.height) : undefined;
+                        if (preset) {
+                          form.setValue("paperPreset", preset);
+                          setCustomSize(undefined);
+                        } else if (size) {
+                          // No standard preset matches this kind's own size (e.g. an
+                          // 80mm thermal kind) — use it directly instead of falling
+                          // back to A4.
+                          setCustomSize(size);
+                        } else {
+                          form.setValue("paperPreset", "a4");
+                          setCustomSize(undefined);
+                        }
                       }}
                     >
                       <SelectTrigger id="new-template-kind" className="w-full">
@@ -186,26 +201,32 @@ export function NewTemplateDialog() {
 
               <FormField>
                 <FormLabel htmlFor="new-template-paper">Paper</FormLabel>
-                <Controller
-                  control={form.control}
-                  name="paperPreset"
-                  render={({ field }) => (
-                    <Select
-                      value={field.value}
-                      onValueChange={(value) => field.onChange(value as PaperPreset)}
-                      disabled={mode === "duplicate"}
-                    >
-                      <SelectTrigger id="new-template-paper" className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {(Object.keys(PAPER_PRESETS) as PaperPreset[]).map((preset) => (
-                          <SelectItem key={preset} value={preset}>{preset.toUpperCase()}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
+                {customSize ? (
+                  <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm tabular">
+                    {customSize.width} × {customSize.height} mm (this kind&apos;s own size)
+                  </p>
+                ) : (
+                  <Controller
+                    control={form.control}
+                    name="paperPreset"
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={(value) => field.onChange(value as PaperPreset)}
+                        disabled={mode === "duplicate"}
+                      >
+                        <SelectTrigger id="new-template-paper" className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {(Object.keys(PAPER_PRESETS) as PaperPreset[]).map((preset) => (
+                            <SelectItem key={preset} value={preset}>{preset.toUpperCase()}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                )}
                 {mode === "duplicate" && (
                   <p className="text-xs text-muted-foreground">
                     The new template keeps the active template's paper size.

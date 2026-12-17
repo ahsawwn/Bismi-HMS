@@ -19,7 +19,7 @@ import {
 } from "@/shared/components/ui/select";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { useDirtyGuard } from "@/shared/hooks/useDirtyGuard";
-import { HIDDEN_TEMPLATE_KINDS, PAPER_PRESETS } from "./pdfTemplatePaper";
+import { builtinSizeFor, HIDDEN_TEMPLATE_KINDS, PAPER_PRESETS, paperPresetFor } from "./pdfTemplatePaper";
 
 const formSchema = z.object({
   kind: z.string().min(1, "Choose a kind"),
@@ -34,6 +34,9 @@ const defaultValues: FormValues = { kind: "", name: "", paperPreset: "a4", templ
 export function ImportTemplateDialog() {
   const [open, setOpen] = useState(false);
   const [jsonError, setJsonError] = useState<string | null>(null);
+  const [customSize, setCustomSize] = useState<{ width: number; height: number } | undefined>(
+    undefined,
+  );
   const fileInput = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const templates = useTemplates();
@@ -54,6 +57,7 @@ export function ImportTemplateDialog() {
       form.reset(defaultValues);
       importJson.reset();
       setJsonError(null);
+      setCustomSize(undefined);
     }
   }
 
@@ -78,7 +82,7 @@ export function ImportTemplateDialog() {
       return;
     }
     setJsonError(null);
-    const size = PAPER_PRESETS[values.paperPreset];
+    const size = customSize ?? PAPER_PRESETS[values.paperPreset];
     importJson.mutate(
       {
         kind: values.kind,
@@ -124,7 +128,26 @@ export function ImportTemplateDialog() {
                   control={form.control}
                   name="kind"
                   render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
+                    <Select
+                      value={field.value}
+                      onValueChange={(value) => {
+                        field.onChange(value);
+                        const size = builtinSizeFor(templates.data, value);
+                        const preset = size ? paperPresetFor(size.width, size.height) : undefined;
+                        if (preset) {
+                          form.setValue("paperPreset", preset);
+                          setCustomSize(undefined);
+                        } else if (size) {
+                          // No standard preset matches this kind's own size (e.g. an
+                          // 80mm thermal kind) — use it directly instead of falling
+                          // back to A4.
+                          setCustomSize(size);
+                        } else {
+                          form.setValue("paperPreset", "a4");
+                          setCustomSize(undefined);
+                        }
+                      }}
+                    >
                       <SelectTrigger id="import-template-kind" className="w-full">
                         <SelectValue placeholder="Select a kind" />
                       </SelectTrigger>
@@ -147,22 +170,28 @@ export function ImportTemplateDialog() {
 
               <FormField>
                 <FormLabel htmlFor="import-template-paper">Paper</FormLabel>
-                <Controller
-                  control={form.control}
-                  name="paperPreset"
-                  render={({ field }) => (
-                    <Select value={field.value} onValueChange={field.onChange}>
-                      <SelectTrigger id="import-template-paper" className="w-full">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Object.keys(PAPER_PRESETS).map((preset) => (
-                          <SelectItem key={preset} value={preset}>{preset.toUpperCase()}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
+                {customSize ? (
+                  <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm tabular">
+                    {customSize.width} × {customSize.height} mm (this kind&apos;s own size)
+                  </p>
+                ) : (
+                  <Controller
+                    control={form.control}
+                    name="paperPreset"
+                    render={({ field }) => (
+                      <Select value={field.value} onValueChange={field.onChange}>
+                        <SelectTrigger id="import-template-paper" className="w-full">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {Object.keys(PAPER_PRESETS).map((preset) => (
+                            <SelectItem key={preset} value={preset}>{preset.toUpperCase()}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                )}
               </FormField>
 
               <FormField>

@@ -120,27 +120,36 @@ pub fn update_content(
 
 /// Activates `id` as the one active template for `kind`, clearing every
 /// sibling first so the partial unique index (`idx_pdf_templates_active_kind`)
-/// is never violated even momentarily.
+/// is never violated even momentarily. Errors (instead of committing a
+/// zero-active-row state) if `id` no longer exists for `kind` by the time the
+/// second UPDATE runs — e.g. a concurrent delete of that row.
 pub fn set_active(connection: &Connection, id: i64, kind: &str) -> Result<(), AppError> {
     connection.execute(
         "UPDATE pdf_templates SET is_active = 0 WHERE kind = ?1",
         params![kind],
     )?;
-    match connection.execute(
+    let affected = match connection.execute(
         "UPDATE pdf_templates SET is_active = 1 WHERE id = ?1",
         params![id],
     ) {
-        Ok(_) => Ok(()),
+        Ok(rows) => rows,
         Err(rusqlite::Error::SqliteFailure(error, _))
             if error.code == rusqlite::ErrorCode::ConstraintViolation =>
         {
-            Err(AppError::Domain {
+            return Err(AppError::Domain {
                 code: "TEMPLATE_ACTIVATION_CONFLICT",
                 message: "Another template of this kind is already active".into(),
-            })
+            });
         }
-        Err(error) => Err(error.into()),
+        Err(error) => return Err(error.into()),
+    };
+    if affected != 1 {
+        return Err(AppError::Domain {
+            code: "TEMPLATE_NOT_FOUND",
+            message: "That template no longer exists".into(),
+        });
     }
+    Ok(())
 }
 
 pub fn delete(connection: &Connection, id: i64) -> Result<(), AppError> {

@@ -153,6 +153,50 @@ fn set_active_template_is_exclusive_per_kind() {
 }
 
 #[test]
+fn set_active_errors_cleanly_instead_of_leaving_zero_active_rows() {
+    // Simulates the race in Finding 3: kind K has active row A and inactive
+    // row B; B is deleted (e.g. by a concurrent session) before the
+    // set_active(B) transaction's second UPDATE runs. That must error and
+    // roll back, never commit a kind with zero active rows.
+    let path = test_db_path();
+    db::run_migrations(&path).expect("migrations");
+    let active = get_active_template(&path, "token_80mm").expect("builtin active");
+
+    let inactive = duplicate_template(
+        &path,
+        active.id,
+        DuplicatePdfTemplate {
+            new_name: "Will be deleted".into(),
+        },
+        "admin",
+    )
+    .expect("duplicate inactive row");
+    assert!(!inactive.is_active);
+
+    // Remove the row directly (bypassing the service) to simulate it having
+    // been deleted by another session between the service's lookup and the
+    // transaction's write.
+    {
+        let connection = db::open(&path).expect("open");
+        pdf_template_repo::delete(&connection, inactive.id).expect("delete underneath");
+    }
+
+    let error = set_active_template(&path, inactive.id, "admin").expect_err("must error");
+    match error {
+        AppError::NotFound(_) => {}
+        AppError::Domain { code, .. } => assert_eq!(code, "TEMPLATE_NOT_FOUND"),
+        other => panic!("expected NotFound/Domain error, got {other:?}"),
+    }
+
+    // Kind still has exactly its original active row, never zero.
+    let still_active = get_active_template(&path, "token_80mm").expect("active after failed set");
+    assert_eq!(still_active.id, active.id);
+    assert!(still_active.is_active);
+
+    std::fs::remove_file(path).ok();
+}
+
+#[test]
 fn update_template_on_a_builtin_row_keeps_is_builtin_true() {
     let path = test_db_path();
     db::run_migrations(&path).expect("migrations");
