@@ -1,9 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 import type { Template } from "@pdfme/common";
 import type { Viewer as ViewerInstance } from "@pdfme/ui";
 
-import { pdfmePluginMap, preparePdf } from "@/shared/lib/pdf";
+import { EmptyState } from "@/shared/components/layout/EmptyState";
+import { generatePdfBytes, pdfmePluginMap, preparePdf } from "@/shared/lib/pdf";
 
 interface PdfTemplatePreviewProps {
   template: Template;
@@ -27,6 +29,11 @@ function previewFailed() {
 /**
  * In-app pdfme Viewer. The Designer writes a new template object on every edit,
  * so the instance is created once and updated imperatively to avoid flicker.
+ *
+ * Before touching the Viewer, a template is run through the real `generate()`
+ * pipeline (`generatePdfBytes`) so a template referencing a missing font or an
+ * otherwise invalid schema fails loudly, inline, instead of leaving a blank
+ * panel or crashing the component tree.
  */
 export default function PdfTemplatePreview({
   template,
@@ -37,10 +44,17 @@ export default function PdfTemplatePreview({
   const viewer = useRef<ViewerInstance | null>(null);
   const latest = useRef({ template, inputs, accent });
   latest.current = { template, inputs, accent };
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
     void (async () => {
+      try {
+        await generatePdfBytes(latest.current.template, latest.current.inputs[0] ?? {});
+      } catch {
+        if (active) setError("Preview failed — fix the template or try different sample data.");
+        return;
+      }
       const [{ Viewer }, schemas, state] = await Promise.all([
         import("@pdfme/ui"),
         import("@pdfme/schemas"),
@@ -60,27 +74,86 @@ export default function PdfTemplatePreview({
             : {}),
         },
       });
-    })().catch(previewFailed);
+      if (active) setError(null);
+    })().catch((err: unknown) => {
+      previewFailed();
+      if (active) {
+        setError(
+          err instanceof Error
+            ? `Preview failed — ${err.message}`
+            : "Preview failed — fix the template or try different sample data.",
+        );
+      }
+    });
     return () => {
       active = false;
       viewer.current?.destroy();
       viewer.current = null;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
     let active = true;
-    void viewerState(template, inputs)
-      .then((state) => {
-        if (!active) return;
-        viewer.current?.updateTemplate(state.template);
-        viewer.current?.setInputs(state.inputs);
-      })
-      .catch(previewFailed);
+    void (async () => {
+      try {
+        await generatePdfBytes(template, inputs[0] ?? {});
+      } catch {
+        if (active) setError("Preview failed — fix the template or try different sample data.");
+        return;
+      }
+      const state = await viewerState(template, inputs);
+      if (!active) return;
+      if (viewer.current) {
+        viewer.current.updateTemplate(state.template);
+        viewer.current.setInputs(state.inputs);
+      } else if (container.current) {
+        // The initial mount failed validation (so no Viewer exists yet); once
+        // the template becomes valid, create it lazily instead of staying blank.
+        const [{ Viewer }, schemas] = await Promise.all([
+          import("@pdfme/ui"),
+          import("@pdfme/schemas"),
+        ]);
+        if (!active || !container.current) return;
+        const { accent: currentAccent } = latest.current;
+        viewer.current = new Viewer({
+          domContainer: container.current,
+          template: state.template,
+          inputs: state.inputs,
+          plugins: pdfmePluginMap(schemas),
+          options: {
+            font: state.font,
+            ...(currentAccent && /^#[0-9a-f]{6}$/i.test(currentAccent)
+              ? { theme: { token: { colorPrimary: currentAccent } } }
+              : {}),
+          },
+        });
+      }
+      setError(null);
+    })().catch((err: unknown) => {
+      previewFailed();
+      if (active) {
+        setError(
+          err instanceof Error
+            ? `Preview failed — ${err.message}`
+            : "Preview failed — fix the template or try different sample data.",
+        );
+      }
+    });
     return () => {
       active = false;
     };
   }, [template, inputs]);
+
+  if (error) {
+    return (
+      <EmptyState
+        icon={TriangleAlert}
+        title="Preview failed"
+        description={error}
+      />
+    );
+  }
 
   return (
     <div

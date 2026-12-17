@@ -1,9 +1,11 @@
 import { lazy, Suspense, useState } from "react";
-import { FileText, Save } from "lucide-react";
+import { FileText, Save, TriangleAlert } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
+import { toast } from "sonner";
 
 import { usePdfTemplateDraft } from "./hooks/usePdfTemplateDraft";
 import { useSettings } from "./hooks/useSettings";
+import { useDeleteTemplate } from "./hooks/usePdfTemplates";
 import { PdfTemplateEditorHeader } from "./components/PdfTemplateEditorHeader";
 import { PdfTemplateSamplePanel } from "./components/PdfTemplateSamplePanel";
 import PdfTemplatePreview from "./components/PdfTemplatePreview";
@@ -16,12 +18,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/shared/components/ui
 const Designer = lazy(() => import("./components/PdfTemplateDesigner"));
 
 export default function PdfTemplateEditorPage() {
-  const { kind = "" } = useParams();
+  const { id = "" } = useParams<{ id: string }>();
+  const templateId = Number(id);
   const navigate = useNavigate();
-  const editor = usePdfTemplateDraft(kind);
+  const editor = usePdfTemplateDraft(templateId);
   const settings = useSettings();
+  const deleteTemplate = useDeleteTemplate();
   const [tab, setTab] = useState("design");
   const accent = settings.data?.["hospital.brand_color"];
+  const record = editor.query.data;
+  const kind = record?.kind ?? "";
 
   if (HIDDEN_TEMPLATE_KINDS.includes(kind as (typeof HIDDEN_TEMPLATE_KINDS)[number])) {
     return (
@@ -50,10 +56,20 @@ export default function PdfTemplateEditorPage() {
         paper={editor.paper}
         onPaperChange={editor.setPaperSize}
         onPaperPreset={editor.applyPaperPreset}
+        widthWarning={editor.widthWarning}
         onDownload={() => void editor.downloadSample()}
         onSave={editor.persist}
+        onSaveAs={editor.saveAs}
+        onActivate={editor.activate}
+        onReset={editor.resetToBuiltin}
+        onClose={() => navigate("/settings/templates")}
+        isActive={record?.isActive ?? false}
+        isBuiltin={record?.isBuiltin ?? false}
         downloading={editor.downloading}
         saving={editor.saving}
+        savingAs={editor.savingAs}
+        activating={editor.activating}
+        resetting={editor.resetting}
         dirty={editor.dirty}
         canEdit={Boolean(draft)}
         accent={accent}
@@ -61,6 +77,35 @@ export default function PdfTemplateEditorPage() {
       <main className="min-h-0 flex-1">
         {editor.query.isPending ? (
           skeleton
+        ) : editor.invalid ? (
+          <EmptyState
+            icon={TriangleAlert}
+            title="This template is invalid — fix or reset"
+            description="The saved template JSON is missing a basePdf or has no schema pages, so it cannot be opened in the designer."
+            action={
+              record?.isBuiltin ? (
+                <Button onClick={editor.resetToBuiltin} disabled={editor.resetting}>
+                  Reset to built-in
+                </Button>
+              ) : (
+                <Button
+                  variant="destructive"
+                  disabled={deleteTemplate.isPending}
+                  onClick={() =>
+                    deleteTemplate.mutate(templateId, {
+                      onSuccess: () => {
+                        toast.success("Template deleted");
+                        navigate("/settings/templates");
+                      },
+                      onError: (error) => toast.error(error.message),
+                    })
+                  }
+                >
+                  Delete
+                </Button>
+              )
+            }
+          />
         ) : editor.query.isError || !draft ? (
           <EmptyState
             icon={Save}
