@@ -25,13 +25,39 @@ export function pdfmePluginMap(plugins: typeof import("@pdfme/schemas")) {
     image: plugins.image,
     line: plugins.line,
     rectangle: plugins.rectangle,
+    ellipse: plugins.ellipse,
     svg: plugins.svg,
+    table: plugins.table,
+    list: plugins.list,
+    multiVariableText: plugins.multiVariableText,
+    radioGroup: plugins.radioGroup,
+    select: plugins.select,
+    signature: plugins.signature,
+    date: plugins.date,
+    dateTime: plugins.dateTime,
+    time: plugins.time,
+    checkbox: plugins.checkbox,
+    circleMark: plugins.circleMark,
+    ...plugins.barcodes,
+  };
+}
+
+/**
+ * Drops any schema field whose `type` has no entry in the plugin map, so a
+ * template referencing a plugin this build doesn't register (an older/
+ * foreign template) degrades gracefully instead of throwing inside the
+ * designer or the generator.
+ */
+function withKnownSchemasOnly(template: Template, pluginKeys: Set<string>): Template {
+  return {
+    ...template,
+    schemas: template.schemas.map((page) => page.filter((field) => pluginKeys.has(field.type))),
   };
 }
 
 /**
  * Generate bytes from a template object; used by renderPdf and designer preview.
- * `credit` (from `get_pdf_template`) is added after layout, so it lands on the
+ * `credit` (from `get_active_template`) is added after layout, so it lands on the
  * final pages of an expanded template; null/undefined skips it entirely.
  */
 export async function generatePdfBytes(
@@ -44,10 +70,12 @@ export async function generatePdfBytes(
     import("@pdfme/schemas"),
     preparePdf(template as Template, data),
   ]);
+  const plugins = pdfmePluginMap(schemas);
+  const known = withKnownSchemasOnly(withDeveloperCredit(ready.template, credit), new Set(Object.keys(plugins)));
   return generate({
-    template: withDeveloperCredit(ready.template, credit),
+    template: known,
     inputs: [ready.input],
-    plugins: pdfmePluginMap(schemas),
+    plugins,
     options: { font: ready.font },
   });
 }
@@ -132,7 +160,7 @@ export async function renderAndSavePdf(
 
   const template = await apiCall(
     "GET",
-    "/get_pdf_template",
+    "/get_active_template",
     { kind },
     templateSchema,
   );
