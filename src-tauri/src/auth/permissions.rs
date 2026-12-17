@@ -19,7 +19,10 @@ pub fn permission_for(command: &str) -> Option<&'static str> {
         "match_blood_units" => "cross_match",
         "verify_crossmatch" => "verify_crossmatch",
         "create_user" | "update_user" | "deactivate_user" | "reset_user_password" => "manage_users",
-        "set_setting" | "save_whatsapp_settings" | "set_pdf_engine" | "save_pdf_template" | "reset_pdf_template" => "manage_settings",
+        "set_setting" | "save_whatsapp_settings" | "set_pdf_engine"
+        | "create_template" | "update_template" | "duplicate_template" | "delete_template"
+        | "set_active_template" | "reset_template_to_builtin" | "import_template_json"
+        | "reload_builtin_templates" => "manage_settings",
         "grant_permission" | "revoke_user_grant" | "revoke_role_default" | "restore_role_default" => {
             "manage_permissions"
         }

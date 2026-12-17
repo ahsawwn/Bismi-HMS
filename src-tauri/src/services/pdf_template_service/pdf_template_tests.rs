@@ -279,17 +279,17 @@ fn create_template_inserts_a_custom_inactive_row() {
 }
 
 #[test]
-fn compatibility_wrappers_delegate_to_the_active_template() {
+fn update_then_reset_by_id_round_trips_the_active_builtin() {
     let path = test_db_path();
     db::run_migrations(&path).expect("migrations");
 
-    let original = get(&path, "token_80mm").expect("builtin via get");
+    let original = get_active_template(&path, "token_80mm").expect("builtin via get");
     let mut edited: serde_json::Value =
         serde_json::from_str(&original.template_json).expect("json");
     edited["sampledata"][0]["tokenNumber"] = serde_json::json!("CUSTOM-1");
-    let saved = save(
+    let saved = update_template(
         &path,
-        "token_80mm",
+        original.id,
         SavePdfTemplate {
             name: "My token".into(),
             paper_width_mm: 80.0,
@@ -302,7 +302,7 @@ fn compatibility_wrappers_delegate_to_the_active_template() {
     assert!(saved.is_builtin);
     assert!(saved.template_json.contains("CUSTOM-1"));
 
-    let reset = reset_to_builtin(&path, "token_80mm", "admin").expect("reset");
+    let reset = reset_template_to_builtin(&path, original.id, "admin").expect("reset");
     assert!(reset.is_builtin);
     assert_eq!(reset.template_json, original.template_json);
 

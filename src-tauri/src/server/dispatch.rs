@@ -9,6 +9,7 @@ use crate::commands::users::ResetUserPassword;
 use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::attendance::{CheckOut, CreateShiftCloseOtp};
+use crate::models::pdf_template::CreatePdfTemplate;
 use crate::models::qr_attendance::{IssueQrToken, ListOverrides};
 use crate::models::role::Capability;
 use crate::models::shift::{CloseShift, OpenShift};
@@ -87,17 +88,62 @@ pub fn call(
         "search_audit_log" => ok(audit_service::search(db, parse(&args)?)),
         "list_settings" => ok(settings_service::all(db)),
         "get_lan_info" => ok(lan_guard::lan_info(db)),
-        "list_pdf_templates" => ok(pdf_template_service::list(db)),
-        "get_pdf_template" => ok(pdf_template_service::get(db, &arg_string(&args, "kind")?)),
-        "save_pdf_template" => ok(pdf_template_service::save(
+        "list_templates" => ok(pdf_template_service::list(db)),
+        "get_template" => ok(pdf_template_service::get_template(db, arg_i64(&args, "id")?)),
+        "get_active_template" => ok(pdf_template_service::get_active_template(
             db,
             &arg_string(&args, "kind")?,
+        )),
+        "create_template" => ok(pdf_template_service::create_template(
+            db,
             parse(&args)?,
             &user.username,
         )),
-        "reset_pdf_template" => ok(pdf_template_service::reset_to_builtin(
+        "update_template" => ok(pdf_template_service::update_template(
             db,
-            &arg_string(&args, "kind")?,
+            arg_i64(&args, "id")?,
+            parse(&args)?,
+            &user.username,
+        )),
+        "duplicate_template" => ok(pdf_template_service::duplicate_template(
+            db,
+            arg_i64(&args, "id")?,
+            parse(&args)?,
+            &user.username,
+        )),
+        "delete_template" => ok(pdf_template_service::delete_template(
+            db,
+            arg_i64(&args, "id")?,
+            &user.username,
+        )),
+        "set_active_template" => ok(pdf_template_service::set_active_template(
+            db,
+            arg_i64(&args, "id")?,
+            &user.username,
+        )),
+        "reset_template_to_builtin" => ok(pdf_template_service::reset_template_to_builtin(
+            db,
+            arg_i64(&args, "id")?,
+            &user.username,
+        )),
+        "import_template_json" => {
+            let input: CreatePdfTemplate = parse(&args)?;
+            ok(pdf_template_service::import_template_json(
+                db,
+                &input.kind,
+                &input.name,
+                input.paper_width_mm,
+                input.paper_height_mm,
+                &input.template_json,
+                &user.username,
+            ))
+        }
+        "export_template_json" => ok(pdf_template_service::export_template_json(
+            db,
+            arg_i64(&args, "id")?,
+        )),
+        "reload_builtin_templates" => ok(pdf_template_service::reload_builtin_templates(
+            db,
             &user.username,
         )),
         "save_pdf_bytes" => ok(pdf_save_service::save(
