@@ -175,6 +175,7 @@ impl From<AppError> for ApiError {
             | "QR_DISABLED"
             | "ACTION_NOT_AVAILABLE"
             | "VITALS_REQUIRED"
+            | "OPD_VITALS_REQUIRED"
             | "IV_NOT_ON_ADMISSION"
             | "STAFF_LINK_REQUIRED"
             | "WARD_ASSIGNMENT_REQUIRED"

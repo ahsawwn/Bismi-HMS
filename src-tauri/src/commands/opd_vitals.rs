@@ -4,7 +4,7 @@ use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::nursing::VitalsInput;
-use crate::models::opd_vitals::{OpdVitalsQueueRow, VisitVitals};
+use crate::models::opd_vitals::{OpdVitalsQueueRow, OpdVitalsRequirement, VisitVitals};
 use crate::models::settings::VitalsThresholds;
 use crate::services::{opd_vitals_service, settings_service};
 
@@ -14,8 +14,17 @@ pub fn record_opd_vitals(
     vitals: VitalsInput,
     state: State<'_, AppState>,
 ) -> Result<VisitVitals, AppError> {
-    let actor = auth::require_any(&state, &auth::NURSING_ROLES)?;
+    // Union, not a replacement: nurses keep recording; a doctor now also can.
+    let actor = auth::require_any(&state, &auth::OPD_VITALS_RECORD_ROLES)?;
     opd_vitals_service::record(&state.db_path, &actor, visit_id, vitals)
+}
+
+#[tauri::command]
+pub fn get_opd_vitals_requirement(
+    state: State<'_, AppState>,
+) -> Result<OpdVitalsRequirement, AppError> {
+    auth::require_any(&state, &auth::NURSING_READ_ROLES)?;
+    settings_service::opd_vitals_requirement(&state.db_path)
 }
 
 #[tauri::command]

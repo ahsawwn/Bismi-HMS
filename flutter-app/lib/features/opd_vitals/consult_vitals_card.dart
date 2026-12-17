@@ -6,6 +6,7 @@ import '../../shared/time.dart';
 import '../../shared/widgets/app_messages.dart';
 import '../consult/consult_api.dart';
 import '../consult/section_card.dart';
+import '../ward/vitals_form.dart';
 import 'opd_vitals_api.dart';
 import 'opd_vitals_rules.dart';
 import 'vitals_badges_row.dart';
@@ -44,6 +45,25 @@ class _ConsultVitalsCardState extends ConsumerState<ConsultVitalsCard> {
     } finally {
       if (mounted) setState(() => _calling = false);
     }
+  }
+
+  /// The doctor recording a vital directly, without asking the nurse. Same
+  /// endpoint and the same [VitalsForm] widget the nurse's OPD queue uses.
+  Future<void> _recordVitals() async {
+    final name = ref.read(visitProvider(widget.visitId)).value?['patientName'] as String?;
+    await showVitalsSheet(
+      context,
+      VitalsForm(
+        title: 'Vitals · ${name ?? 'Patient'}',
+        fields: opdVitalFields,
+        onSubmit: (ref, values) async {
+          await ref
+              .read(opdVitalsApiProvider)
+              .record(widget.visitId, toServerVitals(values));
+          ref.invalidate(visitVitalsProvider(widget.visitId));
+        },
+      ),
+    );
   }
 
   @override
@@ -86,13 +106,21 @@ class _ConsultVitalsCardState extends ConsumerState<ConsultVitalsCard> {
             ),
             child: const Text('No vitals recorded yet. Request vitals from nurse.'),
           ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton.icon(
-            onPressed: _calling ? null : _callNurse,
-            icon: const Icon(Icons.notifications_active_outlined),
-            label: const Text('Request vitals from nurse'),
-          ),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            OutlinedButton.icon(
+              onPressed: _calling ? null : _callNurse,
+              icon: const Icon(Icons.notifications_active_outlined),
+              label: const Text('Request vitals from nurse'),
+            ),
+            OutlinedButton.icon(
+              onPressed: _recordVitals,
+              icon: const Icon(Icons.monitor_heart_outlined),
+              label: Text(latest == null ? 'Record vitals' : 'Edit'),
+            ),
+          ],
         ),
       ],
     );

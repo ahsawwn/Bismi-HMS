@@ -4,13 +4,57 @@ use chrono::{Local, NaiveDate};
 
 use crate::db::{
     self,
-    repositories::{consultation_repo, doctor_repo, lab_repo, token_repo, visit_repo},
+    repositories::{consultation_repo, doctor_repo, lab_repo, opd_vitals_repo, token_repo, visit_repo},
 };
 use crate::errors::AppError;
 use crate::models::consultation::{Consultation, LabReadiness, PrintReadiness, SaveConsultation};
 use crate::models::queue::TokenStatus;
 use crate::models::user::{Role, SessionUser};
-use crate::services::{audit_service, catalog_service, doctor_scope, visit_service};
+use crate::services::{audit_service, catalog_service, doctor_scope, settings_service, visit_service};
+
+/// OPD/walk-in-lab consults need a recorded vital before they can be
+/// completed, while `vitals.opd_required` is on (migration 068; seeded
+/// off). Home visits, IPD and any other visit type are exempt: they have
+/// their own vitals flow, or none. A cancelled visit never reaches this
+/// check — `assert_not_cancelled_on` above already refuses the whole save.
+fn assert_vitals_present_or_waived(
+    connection: &rusqlite::Connection,
+    actor: &SessionUser,
+    input: &SaveConsultation,
+) -> Result<(), AppError> {
+    let Some(visit) = visit_repo::find_summary(connection, input.visit_id)? else {
+        return Ok(());
+    };
+    if !matches!(visit.visit_type.as_str(), "opd" | "walkin_lab") {
+        return Ok(());
+    }
+    if !settings_service::opd_vitals_required(connection)? {
+        return Ok(());
+    }
+    if !opd_vitals_repo::list_for_visit(connection, input.visit_id)?.is_empty() {
+        return Ok(());
+    }
+    if let Some(reason) = input.vitals_waiver_reason.as_deref().map(str::trim).filter(|r| !r.is_empty()) {
+        let waiver_roles = settings_service::vitals_waiver_roles(connection)?;
+        if waiver_roles.iter().any(|role| role == &actor.role_code) {
+            audit_service::record_in(
+                connection,
+                "vitals.waived",
+                "visit",
+                Some(&input.visit_id.to_string()),
+                &format!("Consultation completed without vitals for visit {}: {reason}", input.visit_id),
+                Some(&actor.username),
+            )?;
+            return Ok(());
+        }
+    }
+    Err(AppError::Domain {
+        code: "OPD_VITALS_REQUIRED",
+        message: "Vitals must be recorded before completing this consultation. Ask the nurse to \
+                  record them, or record them yourself."
+            .into(),
+    })
+}
 
 pub fn get(db_path: &Path, visit_id: i64) -> Result<Option<Consultation>, AppError> {
     if visit_id <= 0 {
@@ -67,6 +111,9 @@ pub fn save(
         .ok_or_else(|| AppError::NotFound(format!("doctor {}", input.doctor_id)))?;
     if !doctor.active {
         return Err(AppError::Validation("doctor is inactive".into()));
+    }
+    if input.complete {
+        assert_vitals_present_or_waived(&connection, actor, &input)?;
     }
     let completed_at = input
         .complete
@@ -322,6 +369,7 @@ mod tests {
             follow_up_on: Some("2026-11-30".into()),
             red_flags: None,
             complete,
+            vitals_waiver_reason: None,
         }
     }
 
@@ -463,6 +511,121 @@ mod tests {
             "omitting redFlags on a later save must not null out the previously saved value"
         );
         assert_eq!(saved.diagnosis.as_deref(), Some("Viral fever, improving"));
+        std::fs::remove_file(path).ok();
+    }
+
+    /// `vitals.opd_required` is seeded `false` by migration 068: completing
+    /// an OPD consult with no vitals must still succeed until an admin opts
+    /// in (after nurses are trained on the OPD vitals tab).
+    #[test]
+    fn completing_without_vitals_succeeds_while_opd_required_is_off() {
+        let path = test_db_path();
+        let (doctor_id, visit_id) = seed(&path);
+        let doctor = actor(Role::Doctor, Some(doctor_id));
+        assert!(save(&path, &doctor, new_input(visit_id, doctor_id, true)).is_ok());
+        std::fs::remove_file(path).ok();
+    }
+
+    /// Once `vitals.opd_required` is on, an OPD visit with no vitals is
+    /// refused with the new, distinct `OPD_VITALS_REQUIRED` code (never the
+    /// unrelated `VITALS_REQUIRED` an empty vitals *submission* uses).
+    #[test]
+    fn opd_consult_cannot_complete_without_vitals_once_required() {
+        let path = test_db_path();
+        let (doctor_id, visit_id) = seed(&path);
+        let doctor = actor(Role::Doctor, Some(doctor_id));
+        crate::db::repositories::settings_repo::set(
+            &db::open(&path).expect("connection"),
+            "vitals.opd_required",
+            "true",
+        )
+        .expect("set setting");
+
+        let error = save(&path, &doctor, new_input(visit_id, doctor_id, true)).unwrap_err();
+        assert_eq!(error.code(), "OPD_VITALS_REQUIRED");
+
+        // A recorded vital (the doctor's capability to call record_opd_vitals
+        // directly is proven separately in auth.rs's command_matrix_is_explicit)
+        // unblocks completion.
+        crate::db::repositories::opd_vitals_repo::insert(
+            &db::open(&path).expect("connection"),
+            visit_id,
+            doctor.id,
+            &crate::models::nursing::VitalsInput {
+                bp_systolic: Some(140),
+                bp_diastolic: Some(90),
+                pulse_bpm: Some(105),
+                ..Default::default()
+            },
+        )
+        .expect("insert vitals");
+        assert!(save(&path, &doctor, new_input(visit_id, doctor_id, true)).is_ok());
+        std::fs::remove_file(path).ok();
+    }
+
+    /// Home visit and IPD visit types are exempt even with the setting on;
+    /// so is a cancelled visit, which never reaches the vitals check at all
+    /// because `assert_not_cancelled_on` already refuses the whole save.
+    /// Each case seeds its own db — `seed` opens a shift per call, and only
+    /// one may be open per user at a time.
+    #[test]
+    fn home_visit_ipd_and_cancelled_visits_are_exempt_from_opd_vitals() {
+        for (visit_type_sql, expect_ok, expected_code) in [
+            ("UPDATE visits SET visit_type = 'home_visit' WHERE id = ?1", true, None),
+            ("UPDATE visits SET visit_type = 'ipd' WHERE id = ?1", true, None),
+            ("UPDATE visits SET status = 'cancelled' WHERE id = ?1", false, Some("VISIT_CANCELLED")),
+        ] {
+            let path = test_db_path();
+            let (doctor_id, visit_id) = seed(&path);
+            let doctor = actor(Role::Doctor, Some(doctor_id));
+            let connection = db::open(&path).expect("connection");
+            crate::db::repositories::settings_repo::set(&connection, "vitals.opd_required", "true")
+                .expect("set setting");
+            connection.execute(visit_type_sql, [visit_id]).expect("set visit state");
+
+            let result = save(&path, &doctor, new_input(visit_id, doctor_id, true));
+            assert_eq!(result.is_ok(), expect_ok, "case: {visit_type_sql}");
+            if let Some(code) = expected_code {
+                assert_eq!(result.err().map(|error| error.code()), Some(code));
+            }
+            std::fs::remove_file(path).ok();
+        }
+    }
+
+    /// A role in `vitals.waiver_roles` (admin by default) may complete without
+    /// vitals by giving a reason; it is always audited as `vitals.waived`.
+    /// A doctor (not in the default waiver list) is still refused.
+    #[test]
+    fn waiver_role_completes_without_vitals_and_is_audited() {
+        let path = test_db_path();
+        let (doctor_id, visit_id) = seed(&path);
+        let connection = db::open(&path).expect("connection");
+        crate::db::repositories::settings_repo::set(&connection, "vitals.opd_required", "true")
+            .expect("set setting");
+
+        let doctor = actor(Role::Doctor, Some(doctor_id));
+        let mut doctor_input = new_input(visit_id, doctor_id, true);
+        doctor_input.vitals_waiver_reason = Some("Patient refused, emergency triage".into());
+        assert_eq!(
+            save(&path, &doctor, doctor_input).err().map(|error| error.code()),
+            Some("OPD_VITALS_REQUIRED"),
+            "a role outside vitals.waiver_roles cannot waive, even with a reason"
+        );
+
+        let admin = actor(Role::Admin, None);
+        let mut admin_input = new_input(visit_id, doctor_id, true);
+        admin_input.vitals_waiver_reason = Some("Patient refused, emergency triage".into());
+        let saved = save(&path, &admin, admin_input).expect("admin waives");
+        assert!(saved.completed_at.is_some());
+
+        let count: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM audit_log WHERE event_type = 'vitals.waived' AND entity_id = ?1",
+                [visit_id.to_string()],
+                |row| row.get(0),
+            )
+            .expect("audit row");
+        assert_eq!(count, 1);
         std::fs::remove_file(path).ok();
     }
 }

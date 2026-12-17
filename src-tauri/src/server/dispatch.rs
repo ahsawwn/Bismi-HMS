@@ -547,6 +547,7 @@ pub fn call(
             arg_i64(&args, "patientId")?,
         )),
         "get_vitals_thresholds" => ok(crate::services::settings_service::vitals_thresholds(db)),
+        "get_opd_vitals_requirement" => ok(crate::services::settings_service::opd_vitals_requirement(db)),
         "list_vitals" => ok(nursing_service::list_vitals(
             db,
             user,

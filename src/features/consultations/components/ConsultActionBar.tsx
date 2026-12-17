@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 
 import { Button } from "@/shared/components/ui/button";
 import { DialogFooter } from "@/shared/components/ui/dialog";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/components/ui/tooltip";
 
 /**
  * Sticky consult footer: Cancel left; Save draft (secondary) + Complete
@@ -15,6 +16,7 @@ export function ConsultActionBar({
   locked,
   saving,
   savedLabel,
+  completeDisabledReason,
   onCancel,
   onSaveDraft,
   onComplete,
@@ -22,12 +24,15 @@ export function ConsultActionBar({
   locked: boolean;
   saving: boolean;
   savedLabel: string | null;
+  /** Set to disable "Complete consult" with a tooltip (e.g. vitals missing); never hidden. */
+  completeDisabledReason?: string | null;
   onCancel: () => void;
   onSaveDraft: () => void;
   onComplete: () => void;
 }) {
   const actions = useRef({ onSaveDraft, onComplete });
   actions.current = { onSaveDraft, onComplete };
+  const completeDisabled = Boolean(completeDisabledReason);
   useEffect(() => {
     if (locked) return;
     const onKey = (event: KeyboardEvent) => {
@@ -36,11 +41,11 @@ export function ConsultActionBar({
       if (key !== "s" && key !== "enter") return;
       event.preventDefault();
       if (key === "s") actions.current.onSaveDraft();
-      else actions.current.onComplete();
+      else if (!completeDisabled) actions.current.onComplete();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [locked]);
+  }, [locked, completeDisabled]);
 
   return (
     <DialogFooter className="flex-col sm:flex-col">
@@ -63,9 +68,26 @@ export function ConsultActionBar({
             <Button type="button" variant="secondary" className="pointer-coarse:h-11" loading={saving} onClick={onSaveDraft}>
               Save draft
             </Button>
-            <Button type="button" className="order-first col-span-2 sm:order-none pointer-coarse:h-11" loading={saving} onClick={onComplete}>
-              Complete consult
-            </Button>
+            {completeDisabled ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <span className="order-first col-span-2 sm:order-none inline-flex cursor-not-allowed sm:inline-block" tabIndex={0}>
+                    <Button
+                      type="button"
+                      className="w-full pointer-coarse:h-11"
+                      disabled
+                    >
+                      Complete consult
+                    </Button>
+                  </span>
+                </TooltipTrigger>
+                <TooltipContent>{completeDisabledReason}</TooltipContent>
+              </Tooltip>
+            ) : (
+              <Button type="button" className="order-first col-span-2 sm:order-none pointer-coarse:h-11" loading={saving} onClick={onComplete}>
+                Complete consult
+              </Button>
+            )}
           </div>
         )}
       </div>
