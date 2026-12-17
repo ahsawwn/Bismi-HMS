@@ -4,6 +4,7 @@ use rusqlite::Connection;
 
 use crate::db::{self, repositories::settings_repo};
 use crate::errors::AppError;
+use crate::models::opd_vitals::OpdVitalsRequirement;
 use crate::models::settings::{normalize_invoice_format, PrintPreferences, VitalsThresholds};
 
 pub fn all(db_path: &Path) -> Result<Vec<(String, String)>, AppError> {
@@ -74,6 +75,31 @@ pub fn vitals_thresholds(db_path: &Path) -> Result<VitalsThresholds, AppError> {
         pulse_min: int("vitals.normal_pulse_min", 60)?,
         spo2_min: int("vitals.normal_spo2_min", 94)?,
         resp_max: int("vitals.normal_resp_max", 20)?,
+    })
+}
+
+/// Whether completing an OPD/walk-in-lab consult requires vitals first
+/// (`vitals.opd_required`, migration 068). Seeded `false`: the admin turns it
+/// on once nurses are trained on the OPD vitals tab.
+pub fn opd_vitals_required(connection: &Connection) -> Result<bool, AppError> {
+    Ok(settings_repo::get(connection, "vitals.opd_required")?
+        .is_some_and(|value| value.trim().eq_ignore_ascii_case("true")))
+}
+
+/// Role codes (e.g. `["admin"]`) allowed to waive the vitals requirement with
+/// a reason (`vitals.waiver_roles`). Unparsable or missing falls back to admin.
+pub fn vitals_waiver_roles(connection: &Connection) -> Result<Vec<String>, AppError> {
+    Ok(settings_repo::get(connection, "vitals.waiver_roles")?
+        .and_then(|value| serde_json::from_str::<Vec<String>>(&value).ok())
+        .unwrap_or_else(|| vec!["admin".to_owned()]))
+}
+
+/// Combined read for clinical clients deciding whether to disable "Complete".
+pub fn opd_vitals_requirement(db_path: &Path) -> Result<OpdVitalsRequirement, AppError> {
+    let connection = db::open(db_path)?;
+    Ok(OpdVitalsRequirement {
+        opd_required: opd_vitals_required(&connection)?,
+        waiver_roles: vitals_waiver_roles(&connection)?,
     })
 }
 

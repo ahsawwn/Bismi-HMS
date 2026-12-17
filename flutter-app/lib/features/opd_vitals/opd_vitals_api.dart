@@ -32,6 +32,9 @@ class OpdVitalsApi {
   /// Informational abnormal-vitals bands (hospital-tunable, never blocking).
   Future<Json> thresholds() => _client.get<Json>('/get_vitals_thresholds');
 
+  /// Whether completing an OPD/walk-in-lab consult needs vitals first.
+  Future<Json> requirement() => _client.get<Json>('/get_opd_vitals_requirement');
+
   /// A task offered to every nurse; the first to accept takes it.
   Future<void> callNurse({
     required int visitId,
@@ -71,6 +74,12 @@ final visitVitalsProvider = FutureProvider.autoDispose.family<List<Json>, int>((
 final vitalsThresholdsProvider = FutureProvider.autoDispose<Json>((ref) {
   ref.keepAlive();
   return ref.watch(opdVitalsApiProvider).thresholds();
+});
+
+/// Rarely changes; kept alive for the session instead of refetched per card.
+final opdVitalsRequirementProvider = FutureProvider.autoDispose<Json>((ref) {
+  ref.keepAlive();
+  return ref.watch(opdVitalsApiProvider).requirement();
 });
 
 /// Today's OPD visits still without vitals: the badge on the nurse's OPD tab.

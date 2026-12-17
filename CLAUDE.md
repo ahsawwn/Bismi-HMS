@@ -502,22 +502,42 @@ money-free and reception collects. Reporting time = max test turnaround + 10% bu
 ## OPD vitals + prescription extras
 
 OPD vitals via patient_vitals.visit_id; prescription PDF shows this-visit vitals + advised tests, controlled by
-settings. Migration 048 (v52).
+settings. Migration 048 (v52). Completion can require vitals and a doctor can record them directly: migration 068.
 
 - **Table.** `patient_vitals` was rebuilt: `admission_id` nullable, new `visit_id` and `height_cm`, and
   `CHECK (admission_id IS NOT NULL OR visit_id IS NOT NULL)`. Admission vitals are unchanged (`nursing_repo` still
   writes and reads by admission only); OPD rows have `visit_id` and no admission (`opd_vitals_repo`).
-- **Service** `services/opd_vitals_service.rs`: `record_opd_vitals(visitId, vitals)` (`NURSING_ROLES` = nurse or
-  admin; visit not cancelled, not `ipd`, business date = today: `VISIT_CANCELLED`, `VISIT_IS_ADMISSION`,
+- **Service** `services/opd_vitals_service.rs`: `record_opd_vitals(visitId, vitals)` (`OPD_VITALS_RECORD_ROLES` =
+  nurse, admin, **or doctor** — a union added by migration 068, never a replacement: nurse stays able to record;
+  visit not cancelled, not `ipd`, business date = today: `VISIT_CANCELLED`, `VISIT_IS_ADMISSION`,
   `VISIT_NOT_TODAY`; same validation as the ward via `nursing_service::clean_vitals`; audit
   `nursing.vitals.record_opd`), `get_visit_vitals(visitId)` (`NURSING_READ_ROLES`, doctor read scope, newest first),
-  `get_today_opd_vitals_queue` (`NURSING_ROLES`: today's `opd`/`walkin_lab` visits with `lastVitalsAt`).
-  Vitals are optional: nothing blocks a consult or a prescription without them.
+  `get_today_opd_vitals_queue` (`NURSING_ROLES` only — the nurse's own queue, not the doctor's union).
+  Vitals are optional by default — see the mandatory-completion rule below, off until an admin opts in.
 - **Phone.** Nurse tab "OPD" (`features/opd_vitals/`, `/nurse/opd`, badge = visits without vitals): search name/token,
   Needs vitals / Done today, polls 30s. The form is the ward's `VitalsForm` with `opdVitalFields` (temperature typed
-  in °F, converted to °C by `toServerVitals`; height row). Doctor consult shows `ConsultVitalsCard` under Patient.
+  in °F, converted to °C by `toServerVitals`; height row). Doctor consult shows `ConsultVitalsCard` under Patient,
+  with amber/red abnormal-vitals badges (`vitalsBadges`, same thresholds as `get_vitals_thresholds`) and, when
+  vitals are missing, both "Request vitals from nurse" and "Record vitals" (opens the same `VitalsForm`).
 - **Desktop.** `ConsultVitalsCard` (`src/features/opd-vitals/`) in `ConsultationDialog`. Both doctors' cards have
-  "Call Nurse for Vitals" = `create_task` to role `nurse` ("Vitals needed · {patient} · {token}", visit-linked, 2 h).
+  "Call Nurse for Vitals"/"Request vitals" = `create_task` to role `nurse` ("Vitals needed · {patient} · {token}",
+  visit-linked, 2 h) and a "Record vitals"/"Edit" button opening `RecordVitalsDialog` (new — the desktop had no
+  vitals-entry form anywhere before this; it posts to the same `record_opd_vitals` endpoint the nurse's phone
+  uses). Abnormal readings get an amber or red card border and badges, from the shared `vitalsBadges()`
+  (`features/opd-vitals/lib/vitalsBadges.ts`) against the server's `get_vitals_thresholds` — the same settings-
+  backed numbers the Flutter `opd_vitals_rules.dart::vitalsBadges` reads; change both together.
+- **Mandatory completion.** `vitals.opd_required` (migration 068, **seeded `false`** — turning it on is an
+  admin's deliberate choice once nurses are trained on the OPD vitals tab, Settings → Doctors → "OPD vitals";
+  day-1 doctors must never be blocked by a workflow nobody has been shown yet). While on, `consultation_service::
+  save` refuses `complete: true` on an `opd`/`walkin_lab` visit with no `patient_vitals` row with code
+  **`OPD_VITALS_REQUIRED`** (a new, distinct code — never reuse `VITALS_REQUIRED`, which means "this vitals
+  *submission* was entirely blank" in `nursing_service/vitals.rs`, an unrelated check). `home_visit` and `ipd`
+  visits are exempt by visit type; a cancelled visit never reaches the check at all (`assert_not_cancelled_on`
+  already refuses the whole save first). A role in `vitals.waiver_roles` (JSON array, seeded `["admin"]`) may
+  pass `vitalsWaiverReason` to complete anyway; always audited as `vitals.waived`, never silent. Frontends read
+  `get_opd_vitals_requirement` (`NURSING_READ_ROLES`) and disable "Complete consult" with a tooltip — never
+  hidden — leaving Request/Record available either way (`ConsultActionBar.tsx` desktop, `action_bar.dart` +
+  `consult_editor.dart` Flutter).
 - **Prescription.** `get_prescription_print_data` carries `vitalsLine` (newest reading of this visit only) and
   `investigations` (single tests by name, profiles once as "{name} (Profile)", cancelled orders left out). Wording
   lives in `opd_vitals_service/print.rs`, used by both engines: pdfme draws `vitalsBox`/`vitalsText` above the
@@ -1329,7 +1349,7 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 | Flutter patient lookup, call sheet | `flutter-app/lib/features/patients/`, `flutter-app/lib/features/call_staff/` |
 | Admin/reception phone Today, appointments | `services/today_service.rs`, SQL `db/repositories/today_repo.rs` (+ `/appointments.rs`); Flutter `features/today/`, `features/patients/desk_*.dart` |
 | Lab ordering screen + grouped test list | `src/features/labs/OrderLabTestsPage.tsx`, `components/order-page/`, `components/test-browser/`; Flutter `features/lab_catalog/` |
-| OPD vitals (record, queue, prescription line, advised tests) | `services/opd_vitals_service.rs` (+ `print.rs`); SQL `db/repositories/opd_vitals_repo.rs`; desktop `src/features/opd-vitals/`, `settings/components/PrescriptionPrintCard.tsx`; Flutter `features/opd_vitals/` |
+| OPD vitals (record, queue, prescription line, advised tests, mandatory-completion gate, shared thresholds) | `services/opd_vitals_service.rs` (+ `print.rs`), `consultation_service.rs::assert_vitals_present_or_waived`, `settings_service::{opd_vitals_required,vitals_waiver_roles,vitals_thresholds}`; SQL `db/repositories/opd_vitals_repo.rs`; desktop `src/features/opd-vitals/` (`RecordVitalsDialog.tsx`, `lib/vitalsBadges.ts`), `settings/components/{PrescriptionPrintCard,OpdVitalsSettingsCard}.tsx`; Flutter `features/opd_vitals/` (`opd_vitals_rules.dart::vitalsBadges` — the same thresholds), `features/consult/action_bar.dart` + `consult_editor.dart` |
 | Walk-in lab (dialog, reporting time, 80mm receipt, ESC/POS) | `src-tauri/src/services/walkin_lab_service.rs` (+ `walkin_lab_service/`: `turnaround.rs`, `receipt.rs`, `receipt_print.rs`); SQL `db/repositories/walkin_lab_repo.rs`; UI `src/features/walkin-lab/`; pdfme `scripts/walkin-lab-receipt-builtin.mjs` |
 | Flutter profile | `flutter-app/lib/features/profile/` |
 | Nursing (ward scope, vitals, notes, IV status) | `src-tauri/src/services/nursing_service.rs` (+ `nursing_service/`); SQL `db/repositories/nursing_repo.rs`, `nursing_orders_repo.rs`; desktop `src/features/nursing/` |
@@ -1577,6 +1597,21 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
     "Copy error details" action (role, missing capability, time, user, build) wired at the doctor
     queue's Mark done and the Flutter Complete Consult paths — the one proven real-world site, not
     retrofitted into every mutation's `onError`.
+
+50. **`vitals.opd_required` must seed `false`, never `true`.** Day-1 doctors cannot be blocked on a
+    workflow (the nurse's OPD vitals tab) that nobody has been trained on yet. Migration 068 seeds
+    it `false`; an admin opts in later from Settings → Doctors → "OPD vitals". Never flip the seed.
+
+51. **`record_opd_vitals`'s capability list is a union, never a replacement.** It was `NURSING_ROLES`
+    (nurse, admin); migration 068 widens it to `OPD_VITALS_RECORD_ROLES` = `[Nursing, Consult]` so a
+    doctor can record vitals directly too. Removing `Capability::Nursing` from that list would stop
+    nurses from recording OPD vitals — always add to the list, never swap it.
+
+52. **The mandatory-OPD-vitals error code is `OPD_VITALS_REQUIRED`, never the existing
+    `VITALS_REQUIRED`.** `VITALS_REQUIRED` already means something else: an entirely blank vitals
+    *submission* (`nursing_service/vitals.rs`'s `clean_vitals`, "Enter at least one reading"). Reusing
+    it for "this OPD consult has no vitals row at all" would make the frontend error handler and any
+    test asserting on the message ambiguous about which check failed.
 
 ## Known limitations
 

@@ -16,6 +16,8 @@ import { useGuardedClose } from "@/shared/hooks/useGuardedClose";
 import { useKeepFocusVisible } from "@/shared/hooks/useKeepFocusVisible";
 import { ObstetricSection } from "@/features/gynec/components/ObstetricSection";
 import { ConsultVitalsCard } from "@/features/opd-vitals/components/ConsultVitalsCard";
+import { useOpdVitalsRequirement, useVisitVitals } from "@/features/opd-vitals/hooks/useVisitVitals";
+import { useVisit } from "@/features/visits/hooks/useVisits";
 import { useConsultationAutosave } from "../hooks/useConsultationAutosave";
 import { useConsultation, useSaveConsultation } from "../hooks/useConsultations";
 import { fromConsultation, toConsultationInput } from "../lib/consultationForm";
@@ -66,6 +68,16 @@ export function ConsultationDialog({
   const completedAt = consultation.data?.completedAt ?? null;
   const locked = Boolean(completedAt) || consultation.isError;
   const saving = save.isPending;
+
+  const visit = useVisit(visitId);
+  const vitalsRequirement = useOpdVitalsRequirement();
+  const visitVitals = useVisitVitals(visitId, open);
+  const opdVisit = visit.data != null && ["opd", "walkin_lab"].includes(visit.data.visitType ?? "opd");
+  const vitalsMissing = opdVisit && visitVitals.isSuccess && visitVitals.data.length === 0;
+  const completeDisabledReason =
+    vitalsRequirement.data?.opdRequired && vitalsMissing
+      ? "Record vitals first (or ask the nurse)"
+      : null;
 
   function submit(complete: boolean, silent = false) {
     if (saving) return void (silent || autosave.queueTap(complete));
@@ -152,6 +164,7 @@ export function ConsultationDialog({
             locked={locked}
             saving={manualSaving}
             savedLabel={autosave.label}
+            completeDisabledReason={completeDisabledReason}
             onCancel={guard.requestClose}
             onSaveDraft={() => submit(false)}
             onComplete={() => submit(true)}

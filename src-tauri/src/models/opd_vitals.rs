@@ -43,3 +43,12 @@ pub struct OpdVitalsQueueRow {
     pub last_vitals_at: Option<String>,
     pub vitals_count: i64,
 }
+
+/// Whether completing an OPD/walk-in-lab consult requires vitals first, and
+/// which roles may waive it (`vitals.opd_required` / `vitals.waiver_roles`).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OpdVitalsRequirement {
+    pub opd_required: bool,
+    pub waiver_roles: Vec<String>,
+}

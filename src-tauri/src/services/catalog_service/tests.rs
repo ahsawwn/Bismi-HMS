@@ -36,6 +36,7 @@ fn suggestions_search_create_and_learn() {
         follow_up_on: None,
         red_flags: None,
         complete: true,
+        vitals_waiver_reason: None,
     };
     suggestions::learn_in(&db::open(&path).expect("open"), &input).expect("learn");
     let after = suggestions::list(&path, "diagnosis", None, Some("viral fever".into()), None).expect("list");
