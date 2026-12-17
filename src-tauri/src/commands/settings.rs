@@ -3,6 +3,7 @@ use tauri::State;
 use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
+use crate::models::home_visit::HomeVisitDefaults;
 use crate::models::settings::{LanInfo, PrintPreferences};
 use crate::services::{backup_service, lan_guard, pdf_template_service, settings_service};
 
@@ -57,6 +58,12 @@ pub fn list_pdf_engines(
 pub fn get_print_preferences(state: State<'_, AppState>) -> Result<PrintPreferences, AppError> {
     auth::require_any(&state, &auth::DESK_ROLES)?;
     settings_service::print_preferences(&state.db_path)
+}
+
+#[tauri::command]
+pub fn get_home_visit_defaults(state: State<'_, AppState>) -> Result<HomeVisitDefaults, AppError> {
+    auth::require_any(&state, &auth::DESK_ROLES)?;
+    settings_service::home_visit_defaults(&state.db_path)
 }
 
 #[tauri::command]

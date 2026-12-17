@@ -538,6 +538,14 @@ settings. Migration 048 (v52). Completion can require vitals and a doctor can re
   `get_opd_vitals_requirement` (`NURSING_READ_ROLES`) and disable "Complete consult" with a tooltip — never
   hidden — leaving Request/Record available either way (`ConsultActionBar.tsx` desktop, `action_bar.dart` +
   `consult_editor.dart` Flutter).
+- **Desktop waiver button.** `ConsultationDialog.tsx` shows a second, amber-styled "Complete without vitals
+  (admin)" button next to the disabled Complete button only when vitals are actually missing on an OPD visit
+  *and* the signed-in user's role is in `vitals.waiver_roles` — a non-waiver role (the common case) sees
+  nothing extra, not even disabled. Clicking opens `VitalsWaiverDialog.tsx` (reason textarea, 10-char minimum,
+  required), which calls `save_consultation` with `vitalsWaiverReason` set — the same backend path above, so
+  it is still always audited as `vitals.waived`. Not built on Flutter: admin's phone role is read-only
+  (`Phone: read-only Today + patients` in the role matrix) and never reaches the consult editor, so there is
+  no phone equivalent to add.
 - **Prescription.** `get_prescription_print_data` carries `vitalsLine` (newest reading of this visit only) and
   `investigations` (single tests by name, profiles once as "{name} (Profile)", cancelled orders left out). Wording
   lives in `opd_vitals_service/print.rs`, used by both engines: pdfme draws `vitalsBox`/`vitalsText` above the
@@ -564,6 +572,56 @@ Migration 047 (v51).
   `view_reports_financial`; `/earnings`, day record strip); `get_my_earnings`, `get_my_earnings_visits` (own only;
   staff never see revenue). Flutter `features/earnings/`: card on the doctor queue and lab Pending (hidden without a
   share), `/{doctor|lab}/earnings` range screen.
+
+## Home visits
+
+Reception schedules a home visit through its own dialog, not the `NewVisitDialog` toggle. Doctor
+and nurse are each optional; at least one is required. No queue token is ever issued, even with a
+doctor assigned — see below.
+
+- **Separate from the toggle.** The existing `NewVisitDialog` → `VisitFields.tsx` "Home visit"
+  toggle (migrations 047/049) still works and still requires a doctor; `VisitFields.tsx` now carries
+  a note pointing reception at the new dialog instead. `ScheduleHomeVisitDialog`/`ScheduleHomeVisitForm`
+  (`src/features/home-visits/`, on `/queue`) mirrors `PatientEntryForm`'s find-or-create patient flow,
+  then `HomeVisitFields`: doctor `Select` (filtered to active + `home_visit_enabled`), nurse `Select`
+  (on-duty), required address (2+ lines) and date/time (default tomorrow 10:00), required
+  `ControlledMoneyInput` charge (pre-filled from `home_visit.default_charge_paise`, migration 049;
+  reception can still change it), optional notes. The form's zod `.refine` requires at least one of
+  doctor/nurse.
+- **`home_visit_service::schedule`** (`services/home_visit_service.rs`, `DESK_ROLES`, new Tauri/HTTP
+  command `schedule_home_visit`): refuses a doctor without `home_visit_enabled` (`HOME_VISIT_DISABLED`)
+  and a nurse with no active staff row; resolves/creates the patient; `create_in` with
+  `doctor_id: Option<i64>` (already nullable — no new column); stamps `home_visit_address`/
+  `_scheduled_at`/`_nurse_id` (migration 049 columns, reused, not duplicated); books one visit charge,
+  category `doctor_fee` when a doctor is assigned else `other` (matches the Earnings section's existing
+  accrual rule). After commit, creates a `staff_tasks` task (title `"Home visit · {patient} · {when}"`,
+  `target_visit_id`, 4h expiry) for the doctor and/or nurse via the existing `task_service::create_task`
+  — no new notification path.
+- **No queue token, ever** — not even with a doctor assigned, which is a deliberate departure from a
+  literal "token if doctor assigned" reading. `queue_service::issue_in` requires the doctor on duty
+  *right now* and hands out a sequential walk-in position; neither makes sense for a visit scheduled
+  for a future date/time at the patient's home. A home visit is never in today's physical queue.
+- **Doctor and nurse share one authorization + one screen.** `nurse_duty_service::require_assigned`
+  now allows admin, the assigned nurse (`actor.staff_id`), or the assigned doctor (`actor.doctor_id`)
+  — not nurse-only as before. `HOME_VISIT_ROLES = [Nursing, Consult]` (a union, `auth.rs`) gates
+  `start_home_visit_nurse`/`complete_home_visit_nurse`/`get_home_visit`; the Tauri/HTTP command names
+  keep their historical `_nurse` suffix on purpose so the shipped nurse app needed no changes. Flutter
+  `HomeVisitScreen` (`features/home_visit/`, route `/home-visit/:visitId`) is shared by both: address
+  (tap opens Maps), scheduled time, Start/Complete, and a role-conditional extra button — "Consult"
+  for the doctor (`context.push('/doctor/visit/$visitId')`, reusing the existing consult screen, never
+  duplicated) and "Record vitals" for the nurse (reuses `showOpdVitalsForm`/`VitalsForm`, same OPD
+  vitals widget, not a new one). `TaskCard` opens it by tapping a home-visit task
+  (`task.title.startsWith('Home visit')` + a non-null `targetVisitId`); the nurse's ward
+  `HomeVisitBanner` opens it on tap too, unchanged otherwise (Start/Complete inline, as before).
+- **OPD vitals on a home visit are dated by the visit's scheduled date, not its booking shift's
+  business date.** `record_opd_vitals`'s "must be today" check (`opd_vitals_service::record`) reads
+  `business_date` from the shift that was running when reception *booked* the visit, which for a home
+  visit scheduled days out is already stale by the day the nurse actually goes. For
+  `visit_type = 'home_visit'` the check instead compares today's date against
+  `home_visit_scheduled_at`'s own date; every other visit type is unchanged. Still `VISIT_NOT_TODAY`
+  if that date isn't today.
+- **Not built:** a printed home-visit slip/template; a desktop "Home Visit" card on `VisitDetailPage`
+  (`useHomeVisit` exists for this but nothing consumes it yet).
 
 ## Lab result-entry lockdown
 
@@ -1349,8 +1407,9 @@ The backend constants are `ADMIN_ONLY`, `DESK_ROLES`, `FINANCE_ROLES`, `CLINICAL
 | Flutter patient lookup, call sheet | `flutter-app/lib/features/patients/`, `flutter-app/lib/features/call_staff/` |
 | Admin/reception phone Today, appointments | `services/today_service.rs`, SQL `db/repositories/today_repo.rs` (+ `/appointments.rs`); Flutter `features/today/`, `features/patients/desk_*.dart` |
 | Lab ordering screen + grouped test list | `src/features/labs/OrderLabTestsPage.tsx`, `components/order-page/`, `components/test-browser/`; Flutter `features/lab_catalog/` |
-| OPD vitals (record, queue, prescription line, advised tests, mandatory-completion gate, shared thresholds) | `services/opd_vitals_service.rs` (+ `print.rs`), `consultation_service.rs::assert_vitals_present_or_waived`, `settings_service::{opd_vitals_required,vitals_waiver_roles,vitals_thresholds}`; SQL `db/repositories/opd_vitals_repo.rs`; desktop `src/features/opd-vitals/` (`RecordVitalsDialog.tsx`, `lib/vitalsBadges.ts`), `settings/components/{PrescriptionPrintCard,OpdVitalsSettingsCard}.tsx`; Flutter `features/opd_vitals/` (`opd_vitals_rules.dart::vitalsBadges` — the same thresholds), `features/consult/action_bar.dart` + `consult_editor.dart` |
+| OPD vitals (record, queue, prescription line, advised tests, mandatory-completion gate, shared thresholds) | `services/opd_vitals_service.rs` (+ `print.rs`), `consultation_service.rs::assert_vitals_present_or_waived`, `settings_service::{opd_vitals_required,vitals_waiver_roles,vitals_thresholds}`; SQL `db/repositories/opd_vitals_repo.rs`; desktop `src/features/opd-vitals/` (`RecordVitalsDialog.tsx`, `VitalsWaiverDialog.tsx`, `lib/vitalsBadges.ts`), `settings/components/{PrescriptionPrintCard,OpdVitalsSettingsCard}.tsx`; Flutter `features/opd_vitals/` (`opd_vitals_rules.dart::vitalsBadges` — the same thresholds), `features/consult/action_bar.dart` + `consult_editor.dart` |
 | Walk-in lab (dialog, reporting time, 80mm receipt, ESC/POS) | `src-tauri/src/services/walkin_lab_service.rs` (+ `walkin_lab_service/`: `turnaround.rs`, `receipt.rs`, `receipt_print.rs`); SQL `db/repositories/walkin_lab_repo.rs`; UI `src/features/walkin-lab/`; pdfme `scripts/walkin-lab-receipt-builtin.mjs` |
+| Home visits (schedule dialog, no-token rule, doctor/nurse shared screen, defaults) | `src-tauri/src/services/home_visit_service.rs`, `services/nurse_duty_service.rs::require_assigned`, `settings_service::home_visit_defaults`; SQL `db/repositories/nurse_duty_repo.rs`; UI `src/features/home-visits/`, `src/features/queue/QueuePage.tsx`; Flutter `flutter-app/lib/features/home_visit/`, `features/ward/home_visit_banner.dart` |
 | Flutter profile | `flutter-app/lib/features/profile/` |
 | Nursing (ward scope, vitals, notes, IV status) | `src-tauri/src/services/nursing_service.rs` (+ `nursing_service/`); SQL `db/repositories/nursing_repo.rs`, `nursing_orders_repo.rs`; desktop `src/features/nursing/` |
 | Flutter nurse flow (beds, patients, admission tabs, vitals form) | `flutter-app/lib/features/ward/` |

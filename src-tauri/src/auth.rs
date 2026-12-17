@@ -43,6 +43,9 @@ pub const NURSING_NOTE_ROLES: [Capability; 2] = [Capability::Nursing, Capability
 pub const OPD_VITALS_RECORD_ROLES: [Capability; 2] = [Capability::Nursing, Capability::Consult];
 /// Staff calls: doctors and ward nurses.
 pub const CALL_ROLES: [Capability; 2] = [Capability::Consult, Capability::Nursing];
+/// Working a home visit: whichever of the assigned doctor or nurse actually
+/// went (`nurse_duty_service::require_assigned` decides which, per visit).
+pub const HOME_VISIT_ROLES: [Capability; 2] = [Capability::Nursing, Capability::Consult];
 /// Blood bank page (inventory, requests, transfusions): lab and the desk.
 pub const BLOODBANK_ROLES: [Capability; 2] = [Capability::Lab, Capability::Desk];
 /// A visit's or patient's blood records; nurses are ward-scoped in the service.
@@ -150,7 +153,7 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "add_visit_charge" | "record_payment" | "collect_bulk_payments" | "reverse_payment" | "void_visit_charge"
         | "get_payment_preferences" | "generate_raast_qr" | "create_ward" | "update_ward"
         | "create_bed" | "update_bed" | "admit_patient" | "discharge_patient"
-        | "transfer_patient" | "get_print_preferences"
+        | "transfer_patient" | "get_print_preferences" | "get_home_visit_defaults"
         | "get_admin_today_summary" | "get_appointments_for_date" | "list_pending_iv_recordings"
         | "convert_iv_to_ipd" | "get_iv_slip_data" | "generate_iv_slip_pdf" | "print_iv_slip"
         | "attendance_roster" | "create_shift_close_otp"
@@ -262,9 +265,10 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "get_iv_vitals" => &NURSING_READ_ROLES,
         // Nurse duty pause/resume and home-visit start/complete: the nurse's
         // own screen. Reception's on-duty picker is a desk read.
-        "get_nurse_duty_status" | "set_nurse_duty_status" | "start_home_visit_nurse"
-        | "complete_home_visit_nurse" | "list_my_home_visits" => &NURSING_ROLES,
+        "get_nurse_duty_status" | "set_nurse_duty_status" | "list_my_home_visits" => &NURSING_ROLES,
+        "start_home_visit_nurse" | "complete_home_visit_nurse" | "get_home_visit" => &HOME_VISIT_ROLES,
         "list_on_duty_nurses" => &DESK_ROLES,
+        "schedule_home_visit" => &DESK_ROLES,
         // OPD vitals: nurses (and admin) record, or a doctor records directly;
         // clinical readers see this visit's and the mandatory-vitals setting.
         "record_opd_vitals" => &OPD_VITALS_RECORD_ROLES,

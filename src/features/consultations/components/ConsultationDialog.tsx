@@ -14,8 +14,10 @@ import {
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { useGuardedClose } from "@/shared/hooks/useGuardedClose";
 import { useKeepFocusVisible } from "@/shared/hooks/useKeepFocusVisible";
+import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { ObstetricSection } from "@/features/gynec/components/ObstetricSection";
 import { ConsultVitalsCard } from "@/features/opd-vitals/components/ConsultVitalsCard";
+import { VitalsWaiverDialog } from "@/features/opd-vitals/components/VitalsWaiverDialog";
 import { useOpdVitalsRequirement, useVisitVitals } from "@/features/opd-vitals/hooks/useVisitVitals";
 import { useVisit } from "@/features/visits/hooks/useVisits";
 import { useConsultationAutosave } from "../hooks/useConsultationAutosave";
@@ -69,20 +71,22 @@ export function ConsultationDialog({
   const locked = Boolean(completedAt) || consultation.isError;
   const saving = save.isPending;
 
+  const { user } = useAuth();
+  const [waiverOpen, setWaiverOpen] = useState(false);
   const visit = useVisit(visitId);
   const vitalsRequirement = useOpdVitalsRequirement();
   const visitVitals = useVisitVitals(visitId, open);
   const opdVisit = visit.data != null && ["opd", "walkin_lab"].includes(visit.data.visitType ?? "opd");
   const vitalsMissing = opdVisit && visitVitals.isSuccess && visitVitals.data.length === 0;
-  const completeDisabledReason =
-    vitalsRequirement.data?.opdRequired && vitalsMissing
-      ? "Record vitals first (or ask the nurse)"
-      : null;
+  const vitalsRequired = Boolean(vitalsRequirement.data?.opdRequired) && vitalsMissing;
+  const completeDisabledReason = vitalsRequired ? "Record vitals first (or ask the nurse)" : null;
+  const canWaiveVitals =
+    vitalsRequired && Boolean(user?.role && vitalsRequirement.data?.waiverRoles.includes(user.role));
 
-  function submit(complete: boolean, silent = false) {
+  function submit(complete: boolean, silent = false, waiverReason?: string) {
     if (saving) return void (silent || autosave.queueTap(complete));
     void form.handleSubmit((values) => {
-      const input = toConsultationInput(values, visitId, doctorId, complete);
+      const input = toConsultationInput(values, visitId, doctorId, complete, waiverReason);
       if (!silent) setManualSaving(true);
       save.mutate(input, {
         onSettled: () => setManualSaving(false),
@@ -102,6 +106,12 @@ export function ConsultationDialog({
         },
       });
     })();
+  }
+
+  function waiveVitalsAndComplete(reason: string) {
+    // Closes itself only when the whole consult dialog closes on success;
+    // left open on error so the reason is not retyped after a retry.
+    submit(true, false, reason);
   }
 
   const autosave = useConsultationAutosave({
@@ -165,12 +175,19 @@ export function ConsultationDialog({
             saving={manualSaving}
             savedLabel={autosave.label}
             completeDisabledReason={completeDisabledReason}
+            onWaiveVitals={canWaiveVitals ? () => setWaiverOpen(true) : undefined}
             onCancel={guard.requestClose}
             onSaveDraft={() => submit(false)}
             onComplete={() => submit(true)}
           />
         </DialogContent>
       </Dialog>
+      <VitalsWaiverDialog
+        open={waiverOpen}
+        pending={manualSaving}
+        onConfirm={waiveVitalsAndComplete}
+        onClose={() => setWaiverOpen(false)}
+      />
       {guard.confirm}
     </>
   );

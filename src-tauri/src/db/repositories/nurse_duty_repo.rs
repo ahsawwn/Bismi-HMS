@@ -5,7 +5,7 @@
 use rusqlite::{params, Connection, OptionalExtension};
 
 use crate::errors::AppError;
-use crate::models::nurse_duty::{NurseHomeVisit, NurseOption};
+use crate::models::nurse_duty::{HomeVisitDetail, NurseHomeVisit, NurseOption};
 
 pub struct StoredDuty {
     pub status: String,
@@ -92,6 +92,7 @@ pub fn is_on_duty_nurse(connection: &Connection, staff_id: i64) -> Result<bool, 
 pub struct HomeVisitRow {
     pub visit_type: String,
     pub status: String,
+    pub doctor_id: Option<i64>,
     pub home_visit_nurse_id: Option<i64>,
     pub home_visit_started_at: Option<String>,
     pub home_visit_ended_at: Option<String>,
@@ -100,16 +101,17 @@ pub struct HomeVisitRow {
 pub fn home_visit_row(connection: &Connection, visit_id: i64) -> Result<Option<HomeVisitRow>, AppError> {
     Ok(connection
         .query_row(
-            "SELECT visit_type, status, home_visit_nurse_id, home_visit_started_at, home_visit_ended_at
+            "SELECT visit_type, status, doctor_id, home_visit_nurse_id, home_visit_started_at, home_visit_ended_at
                FROM visits WHERE id = ?1",
             params![visit_id],
             |row| {
                 Ok(HomeVisitRow {
                     visit_type: row.get(0)?,
                     status: row.get(1)?,
-                    home_visit_nurse_id: row.get(2)?,
-                    home_visit_started_at: row.get(3)?,
-                    home_visit_ended_at: row.get(4)?,
+                    doctor_id: row.get(2)?,
+                    home_visit_nurse_id: row.get(3)?,
+                    home_visit_started_at: row.get(4)?,
+                    home_visit_ended_at: row.get(5)?,
                 })
             },
         )
@@ -124,12 +126,106 @@ pub fn start_home_visit(connection: &Connection, visit_id: i64) -> Result<(), Ap
     Ok(())
 }
 
+/// Stamps the end and the elapsed minutes together, so a read never sees one
+/// set without the other.
 pub fn complete_home_visit(connection: &Connection, visit_id: i64) -> Result<(), AppError> {
     connection.execute(
-        "UPDATE visits SET home_visit_ended_at = datetime('now', 'localtime') WHERE id = ?1",
+        "UPDATE visits SET
+           home_visit_ended_at = datetime('now', 'localtime'),
+           home_visit_duration_minutes = CAST(ROUND(
+             (julianday(datetime('now', 'localtime')) - julianday(home_visit_started_at)) * 24 * 60
+           ) AS INTEGER)
+         WHERE id = ?1",
         params![visit_id],
     )?;
     Ok(())
+}
+
+/// Reception's "Schedule Home Visit" dialog, in the same transaction as the
+/// visit itself.
+pub fn set_home_visit_schedule(
+    connection: &Connection,
+    visit_id: i64,
+    address: &str,
+    scheduled_at: &str,
+    nurse_staff_id: Option<i64>,
+    charge_paise: i64,
+) -> Result<(), AppError> {
+    connection.execute(
+        "UPDATE visits SET home_visit_address = ?2, home_visit_scheduled_at = ?3,
+           home_visit_nurse_id = ?4, home_visit_charge_paise = ?5
+         WHERE id = ?1",
+        params![visit_id, address, scheduled_at, nurse_staff_id, charge_paise],
+    )?;
+    Ok(())
+}
+
+/// The doctor's or nurse's own home-visit detail screen (also admin).
+pub fn home_visit_detail(connection: &Connection, visit_id: i64) -> Result<Option<HomeVisitDetail>, AppError> {
+    Ok(connection
+        .query_row(
+            "SELECT v.id, v.patient_name, v.status, v.home_visit_address, v.home_visit_scheduled_at,
+                    v.home_visit_started_at, v.home_visit_ended_at, v.home_visit_duration_minutes, v.notes,
+                    v.doctor_id, d.name, v.home_visit_nurse_id, s.name
+               FROM visits v
+               LEFT JOIN doctors d ON d.id = v.doctor_id
+               LEFT JOIN staff s ON s.id = v.home_visit_nurse_id
+              WHERE v.id = ?1 AND v.visit_type = 'home_visit'",
+            params![visit_id],
+            |row| {
+                Ok(HomeVisitDetail {
+                    visit_id: row.get(0)?,
+                    patient_name: row.get(1)?,
+                    status: row.get(2)?,
+                    address: row.get(3)?,
+                    scheduled_at: row.get(4)?,
+                    started_at: row.get(5)?,
+                    ended_at: row.get(6)?,
+                    duration_minutes: row.get(7)?,
+                    notes: row.get(8)?,
+                    doctor_id: row.get(9)?,
+                    doctor_name: row.get(10)?,
+                    nurse_staff_id: row.get(11)?,
+                    nurse_name: row.get(12)?,
+                })
+            },
+        )
+        .optional()?)
+}
+
+/// The active login for a doctor (for the home-visit task), if any.
+pub fn user_id_for_doctor(connection: &Connection, doctor_id: i64) -> Result<Option<i64>, AppError> {
+    Ok(connection
+        .query_row(
+            "SELECT MIN(id) FROM users WHERE doctor_id = ?1 AND active = 1",
+            params![doctor_id],
+            |row| row.get(0),
+        )
+        .optional()?
+        .flatten())
+}
+
+/// The active login for a nurse staff member (for the home-visit task).
+pub fn user_id_for_nurse_staff(connection: &Connection, staff_id: i64) -> Result<Option<i64>, AppError> {
+    Ok(connection
+        .query_row(
+            "SELECT id FROM users WHERE staff_id = ?1 AND active = 1 ORDER BY id LIMIT 1",
+            params![staff_id],
+            |row| row.get(0),
+        )
+        .optional()?)
+}
+
+/// An active nurse staff member — used to validate the dialog's nurse pick
+/// (which need not be on duty right now for a visit scheduled later).
+pub fn active_nurse_staff_exists(connection: &Connection, staff_id: i64) -> Result<bool, AppError> {
+    Ok(connection.query_row(
+        "SELECT EXISTS (SELECT 1 FROM staff s JOIN users u ON u.staff_id = s.id
+           JOIN roles r ON r.code = u.role
+          WHERE s.id = ?1 AND s.active = 1 AND r.profile = 'nurse' AND u.active = 1)",
+        params![staff_id],
+        |row| row.get(0),
+    )?)
 }
 
 /// This nurse's home visits that are not yet completed (scheduled or in
