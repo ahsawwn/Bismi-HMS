@@ -30,12 +30,23 @@ function cellValues(item: PrescriptionPrintItem, index: number): Record<(typeof 
   };
 }
 
-async function rowHeight(canvas: RxCanvas, values: Record<string, string>, generic: string | null) {
+/** Purpose stacks below Medicine/generic; instructions stacks below Notes —
+ * the same mechanism as `cellGeneric` under `cellMedicine`, never a second
+ * table. Both are skipped on an older saved template that lacks them. */
+async function rowHeight(canvas: RxCanvas, values: Record<string, string>, item: PrescriptionPrintItem) {
   const band = canvas.style("rowBand").height;
   let tallest = 0;
   for (const column of COLUMNS) {
     let height = await canvas.heightOf(`cell${column}`, values[column]);
-    if (column === "Medicine" && generic) height += await canvas.heightOf("cellGeneric", generic);
+    if (column === "Medicine") {
+      if (item.genericName) height += await canvas.heightOf("cellGeneric", item.genericName);
+      if (item.indication && canvas.has("cellPurpose")) {
+        height += await canvas.heightOf("cellPurpose", `Use: ${item.indication}`);
+      }
+    }
+    if (column === "Notes" && item.instructions && canvas.has("cellInstructions")) {
+      height += await canvas.heightOf("cellInstructions", item.instructions);
+    }
     tallest = Math.max(tallest, height);
   }
   return Math.max(band, tallest + 2 * ROW_PADDING);
@@ -50,9 +61,17 @@ async function drawRow(canvas: RxCanvas, item: PrescriptionPrintItem, index: num
     const cellHeight = await canvas.heightOf(name, values[column]);
     canvas.draw(name, values[column], { y: canvas.y + ROW_PADDING, height: cellHeight });
   }
+  let medicineBelow = await canvas.heightOf("cellMedicine", values.Medicine);
   if (item.genericName) {
-    const below = await canvas.heightOf("cellMedicine", values.Medicine);
-    canvas.draw("cellGeneric", item.genericName, { y: canvas.y + ROW_PADDING + below });
+    canvas.draw("cellGeneric", item.genericName, { y: canvas.y + ROW_PADDING + medicineBelow });
+    medicineBelow += await canvas.heightOf("cellGeneric", item.genericName);
+  }
+  if (item.indication) {
+    canvas.draw("cellPurpose", `Use: ${item.indication}`, { y: canvas.y + ROW_PADDING + medicineBelow });
+  }
+  if (item.instructions) {
+    const notesBelow = await canvas.heightOf("cellNotes", values.Notes);
+    canvas.draw("cellInstructions", item.instructions, { y: canvas.y + ROW_PADDING + notesBelow });
   }
   canvas.y += height;
 }
@@ -68,7 +87,7 @@ export async function drawMedicines(canvas: RxCanvas, items: PrescriptionPrintIt
     return;
   }
   for (const [index, item] of items.entries()) {
-    const height = await rowHeight(canvas, cellValues(item, index), item.genericName);
+    const height = await rowHeight(canvas, cellValues(item, index), item);
     if (!canvas.fits(height)) {
       canvas.newPage();
       drawTableHeader(canvas);

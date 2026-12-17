@@ -43,6 +43,8 @@ pub fn print_preferences(db_path: &Path) -> Result<PrintPreferences, AppError> {
         pathologist_pmdc: text("lab.pathologist_pmdc")?,
         show_prior_results: flag("lab.show_prior_results", true)?,
         prior_results_count: prior_results_count(&connection)?,
+        accreditation_text: text("lab.accreditation_text")?,
+        report_footer_extra: text("lab.report_footer_extra")?,
     })
 }
 
@@ -163,6 +165,8 @@ mod tests {
         assert_eq!(defaults.pathologist_name, "");
         assert!(defaults.show_prior_results);
         assert_eq!(defaults.prior_results_count, 3);
+        assert_eq!(defaults.accreditation_text, "");
+        assert_eq!(defaults.report_footer_extra, "");
 
         let connection = db::open(&path).expect("open");
         settings_repo::set(&connection, "print.auto_token_slip", "false").expect("token flag");

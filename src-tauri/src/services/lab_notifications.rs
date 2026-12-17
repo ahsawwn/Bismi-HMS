@@ -19,9 +19,9 @@ use crate::models::user::{Role, SessionUser, User};
 
 use super::events::EventBus;
 
-pub use doctor::results_ready_for_doctor;
+pub use doctor::{critical_values_for_doctor, results_ready_for_doctor};
 #[cfg(test)]
-use doctor::RESULTS_FOR_DOCTOR;
+use doctor::{CRITICAL_VALUE, RESULTS_FOR_DOCTOR};
 pub use print::{print_requested, print_resolved, report_printed};
 pub use send::log;
 use send::{clear, send, token_or_visit, Notice};

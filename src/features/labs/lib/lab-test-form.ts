@@ -79,6 +79,8 @@ const blankRange: LabReferenceRange = {
   textRange: null,
   unit: null,
   notes: null,
+  criticalLow: null,
+  criticalHigh: null,
 };
 
 export const RANGE_PRESETS: { label: string; range: LabReferenceRange }[] = [

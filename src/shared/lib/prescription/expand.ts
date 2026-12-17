@@ -6,12 +6,14 @@ import { drawMedicines } from "./table";
 
 /** Fields that are placed by this layout rather than printed where they sit. */
 const SAMPLES = new Set([
-  "showHospitalHeader", "vitalsBox", "vitalsText", "headerName", "headerTagline", "headerRule",
+  "showHospitalHeader", "vitalsBox", "vitalsText", "headerName", "headerTagline", "headerRule", "qrCode",
+  "allergyBox", "allergyText", "redFlagBox", "redFlagText",
   "sectionLabel", "complaintsText", "diagnosisText", "rxSymbol",
   "headNo", "headMedicine", "headDosage", "headFrequency", "headDuration", "headNotes", "headRule",
   "rowBand", "cellNo", "cellMedicine", "cellDosage", "cellFrequency", "cellDuration", "cellNotes",
-  "cellGeneric", "emptyMedicines", "listText", "adviceText", "followUpBox", "followUpText",
-  "continuedLabel", "signatureLine", "signatureName", "signaturePmdc", "signatureSpecialty", "pageFooter",
+  "cellGeneric", "cellPurpose", "cellInstructions", "emptyMedicines", "listText", "adviceText",
+  "followUpBox", "followUpText", "continuedLabel", "signatureLine", "signatureName", "signaturePmdc",
+  "signatureSpecialty", "pageFooter", "footerRedFlagText", "validityFooter",
 ]);
 const SECTION_GAP = 3;
 const SIGNING_SPACE = 8;
@@ -59,6 +61,21 @@ async function drawVitals(canvas: RxCanvas, line: string | null): Promise<void> 
   canvas.y += boxHeight + SECTION_GAP;
 }
 
+/** A tinted box with one line of text; skipped on an older saved template
+ * that lacks the box, or entirely when there is nothing to show — the same
+ * pattern `drawVitals` already uses for `vitalsBox`/`vitalsText`. */
+async function drawFlagBox(canvas: RxCanvas, boxName: string, textName: string, line: string | null): Promise<void> {
+  if (!line || !canvas.has(boxName) || !canvas.has(textName)) return;
+  const box = canvas.style(boxName);
+  const text = canvas.style(textName);
+  const inset = text.position.y - box.position.y;
+  const height = await canvas.heightOf(textName, line);
+  const boxHeight = Math.max(box.height, height + inset * 2);
+  canvas.draw(boxName, "", { y: canvas.y, height: boxHeight });
+  canvas.draw(textName, line, { y: canvas.y + inset, height });
+  canvas.y += boxHeight + SECTION_GAP;
+}
+
 function drawRx(canvas: RxCanvas): void {
   const rx = canvas.style("rxSymbol");
   canvas.y = Math.max(canvas.y, rx.position.y);
@@ -80,6 +97,9 @@ function drawFollowUp(canvas: RxCanvas, followUpOn: string | null): void {
 function drawSignature(canvas: RxCanvas, data: PrescriptionPrint): void {
   const top = canvas.style("signatureLine").position.y;
   if (canvas.y > top - SIGNING_SPACE) canvas.newPage();
+  // Anti-forgery verification QR, beside the signature — never on page 1 (the letterhead
+  // reserve / printer margin), and never on a page that isn't the last one.
+  if (data.qrDataUri) canvas.draw("qrCode", data.qrDataUri);
   canvas.draw("signatureLine", "");
   if (data.doctorName) canvas.draw("signatureName", withTitle(data.doctorName));
   const below = [
@@ -93,11 +113,37 @@ function drawSignature(canvas: RxCanvas, data: PrescriptionPrint): void {
   });
 }
 
-/** "Page X of Y" only: no generation stamp (docs/pdf-design-system.md). */
-function drawFooters(canvas: RxCanvas): void {
+/**
+ * Shortens text word-by-word (with a trailing "…") until it measures within the box's own
+ * single line — rather than assuming a fixed character count, which depends on the font and
+ * the actual characters typed. `footerRedFlagText` is a fixed one-line box (never grows to a
+ * second line like the lab report's `footerExtra`, which has room for one): an admin-typed
+ * `prescription.default_red_flag_text` up to its 300-char Settings cap must still fit it,
+ * never overflow into `validityFooter`/the page-number line below.
+ */
+async function fitOneLine(canvas: RxCanvas, name: string, text: string): Promise<string> {
+  if (!canvas.has(name)) return text;
+  const line = canvas.style(name).height;
+  if ((await canvas.heightOf(name, text)) <= line + 0.01) return text;
+  const words = text.split(/\s+/).filter(Boolean);
+  while (words.length > 1) {
+    words.pop();
+    const candidate = `${words.join(" ")}…`;
+    if ((await canvas.heightOf(name, candidate)) <= line + 0.01) return candidate;
+  }
+  return `${words[0] ?? ""}…`;
+}
+
+/** "Page X of Y", plus the always-on red-flag disclaimer and validity note,
+ * on every page — no generation stamp (docs/pdf-design-system.md). */
+async function drawFooters(canvas: RxCanvas, data: PrescriptionPrint): Promise<void> {
   const total = canvas.pages.length;
+  const validity = `Valid for ${data.validDays} days from issue · Not valid without doctor's signature`;
+  const redFlagText = await fitOneLine(canvas, "footerRedFlagText", data.defaultRedFlagText);
   canvas.pages.forEach((_, page) => {
     canvas.draw("pageFooter", `Page ${page + 1} of ${total}`, {}, page);
+    canvas.draw("footerRedFlagText", redFlagText, {}, page);
+    canvas.draw("validityFooter", validity, {}, page);
   });
 }
 
@@ -111,6 +157,9 @@ export async function expandPrescription(
   const canvas = new RxCanvas(template, font);
   drawFirstPage(canvas, template, data);
   canvas.y = canvas.style("sectionLabel").position.y;
+  // Safety-critical, so above everything else: allergies, then red flags.
+  await drawFlagBox(canvas, "allergyBox", "allergyText", data.allergies && `Allergies: ${data.allergies}`);
+  await drawFlagBox(canvas, "redFlagBox", "redFlagText", data.redFlags);
   await drawVitals(canvas, data.vitalsLine);
   const ob = data.obstetrics;
   const obLine = ob && [`Gravida/Para: ${ob.obstetricCode}`, ob.gestation && `Gestation: ${ob.gestation}`,
@@ -131,6 +180,6 @@ export async function expandPrescription(
   await section(canvas, "ANTENATAL PLAN:", "listText", plan || null);
   drawFollowUp(canvas, data.followUpOn);
   drawSignature(canvas, data);
-  drawFooters(canvas);
+  await drawFooters(canvas, data);
   return { template: { ...template, schemas: canvas.pages }, input: canvas.input };
 }

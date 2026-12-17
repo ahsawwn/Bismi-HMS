@@ -34,6 +34,7 @@ fn suggestions_search_create_and_learn() {
         diagnosis: Some("Viral fever, something only this patient has".into()),
         advice: None,
         follow_up_on: None,
+        red_flags: None,
         complete: true,
     };
     suggestions::learn_in(&db::open(&path).expect("open"), &input).expect("learn");

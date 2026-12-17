@@ -8,11 +8,12 @@ use serde::Serialize;
 
 use crate::db::{
     self,
-    repositories::{doctor_repo, patient_repo, prescription_repo, settings_repo, visit_repo},
+    repositories::{consultation_repo, doctor_repo, patient_repo, prescription_repo, settings_repo, visit_repo},
 };
 use crate::errors::AppError;
 use crate::models::user::SessionUser;
 use crate::services::doctor_scope;
+use crate::services::document_verification;
 use crate::services::opd_vitals_service::print as opd_vitals_print;
 use crate::services::gynec_service::prescription::{for_prescription, PrescriptionObstetrics};
 
@@ -28,7 +29,14 @@ pub struct PrescriptionPrintItem {
     pub dosage: Option<String>,
     pub frequency: Option<String>,
     pub duration: Option<String>,
+    /// The doctor's own free-text note on this line, as typed.
     pub notes: Option<String>,
+    /// What the catalogue drug is for, e.g. "Fever / pain". `None` for a
+    /// free-typed item or a catalogue drug with no `indication` (066).
+    pub indication: Option<String>,
+    /// The catalogue's suggested instructions (`default_instructions`, 056) —
+    /// distinct from `notes`, which is the doctor's own text for this line.
+    pub instructions: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -52,6 +60,23 @@ pub struct PrescriptionPrint {
     pub follow_up_on: Option<String>,
     /// This visit's newest vitals as one line; `None` hides the box.
     pub vitals_line: Option<String>,
+    /// Off the same vitals row as `vitals_line`, but never gated by
+    /// `prescription.show_vitals` — e.g. "72 kg" / "170 cm".
+    pub weight_kg: Option<String>,
+    pub height_cm: Option<String>,
+    /// `"opd"`, `"ipd"`, `"walkin_lab"` or `"home_visit"` (`visits.visit_type`).
+    pub visit_type: Option<String>,
+    /// `patients.allergies`, shown prominently (never defaults to "None").
+    pub allergies: Option<String>,
+    /// Warning signs to return for, from this visit's consultation (066).
+    pub red_flags: Option<String>,
+    /// `prescription.default_red_flag_text` — shown when `red_flags` is unset.
+    pub default_red_flag_text: String,
+    /// `prescription.valid_days` — how long the prescription is valid for.
+    pub valid_days: i64,
+    /// Anti-forgery verification QR (`document_verification::qr`), scoped to
+    /// this visit id. `None` only if the QR could not be built.
+    pub qr_data_uri: Option<String>,
     /// Single tests by name, profiles as "{name} (Profile)".
     pub investigations: Vec<String>,
     pub items: Vec<PrescriptionPrintItem>,
@@ -68,6 +93,16 @@ fn duration(days: Option<i64>) -> Option<String> {
         1 => Some("1 day".into()),
         days => Some(format!("{days} days")),
     }
+}
+
+/// `prescription.show_drug_purpose` (migration 067): off by default, pending medical-director
+/// review of the seeded `indication`/`default_instructions` text (migration 066, 061's catalogue
+/// import). Opposite default from `opd_vitals_service::print::enabled`'s helper, which is why
+/// this is its own small check rather than a shared one.
+fn show_drug_purpose(connection: &Connection) -> Result<bool, AppError> {
+    Ok(settings_repo::get(connection, "prescription.show_drug_purpose")?
+        .map(|value| value.trim().eq_ignore_ascii_case("true"))
+        .unwrap_or(false))
 }
 
 /// The newest prescription on the visit, which is the one the doctor just wrote.
@@ -92,8 +127,14 @@ fn model(connection: &Connection, visit_id: i64) -> Result<PrescriptionPrint, Ap
     // Both follow Settings (`prescription.show_vitals` / `show_advised_tests`).
     let investigations = opd_vitals_print::advised_tests(connection, visit_id)?;
     let vitals_line = opd_vitals_print::for_prescription(connection, visit_id)?;
+    let (weight_kg, height_cm) = opd_vitals_print::weight_height(connection, visit_id)?;
+    let show_drug_purpose = show_drug_purpose(connection)?;
     let mut items = Vec::with_capacity(detail.items.len());
     for item in detail.items {
+        let (indication, instructions) = match item.drug_id {
+            Some(drug_id) if show_drug_purpose => prescription_repo::catalog_notes(connection, drug_id)?,
+            _ => (None, None),
+        };
         items.push(PrescriptionPrintItem {
             generic_name: prescription_repo::generic_name(connection, &item.medicine_name)?,
             medicine_name: item.medicine_name,
@@ -101,6 +142,8 @@ fn model(connection: &Connection, visit_id: i64) -> Result<PrescriptionPrint, Ap
             frequency: blank_to_none(item.frequency),
             duration: duration(item.duration_days),
             notes: blank_to_none(item.instructions),
+            indication: blank_to_none(indication),
+            instructions: blank_to_none(instructions),
         });
     }
     let hospital = settings_repo::get(connection, "hospital.name")?.unwrap_or_default();
@@ -108,6 +151,15 @@ fn model(connection: &Connection, visit_id: i64) -> Result<PrescriptionPrint, Ap
     let p = detail.prescription;
     let names: Vec<String> = items.iter().map(|item| item.medicine_name.clone()).collect();
     let obstetrics = for_prescription(connection, visit.patient_id, visit_id, &names, p.follow_up_on.as_deref())?;
+    // `red_flags` lives on the visit's consultation row, not the prescription.
+    let red_flags = consultation_repo::find_by_visit(connection, visit_id)?
+        .and_then(|consultation| blank_to_none(consultation.red_flags));
+    let default_red_flag_text =
+        settings_repo::get(connection, "prescription.default_red_flag_text")?.unwrap_or_default();
+    let valid_days = settings_repo::get(connection, "prescription.valid_days")?
+        .and_then(|value| value.trim().parse::<i64>().ok())
+        .unwrap_or(30);
+    let qr_data_uri = document_verification::qr("BISMI-RX", visit_id).ok();
     Ok(PrescriptionPrint {
         prescription_id: p.id,
         visit_id,
@@ -126,6 +178,14 @@ fn model(connection: &Connection, visit_id: i64) -> Result<PrescriptionPrint, Ap
         advice: blank_to_none(p.advice),
         follow_up_on: blank_to_none(p.follow_up_on),
         vitals_line,
+        weight_kg,
+        height_cm,
+        visit_type: blank_to_none(Some(visit.visit_type)),
+        allergies: blank_to_none(patient.as_ref().and_then(|value| value.allergies.clone())),
+        red_flags,
+        default_red_flag_text,
+        valid_days,
+        qr_data_uri,
         investigations,
         items,
         obstetrics,

@@ -66,6 +66,17 @@ pub fn for_prescription(connection: &Connection, visit_id: i64) -> Result<Option
     Ok(newest.as_ref().and_then(vitals_line))
 }
 
+/// Weight/height off the visit's newest vitals row, formatted like "72 kg" /
+/// "170 cm" (same rounding as `vitals_line`). Unlike `for_prescription`, this
+/// is never gated by `prescription.show_vitals` — the prescription header
+/// shows these beside age/gender regardless of whether the vitals box is on.
+pub fn weight_height(connection: &Connection, visit_id: i64) -> Result<(Option<String>, Option<String>), AppError> {
+    let newest = opd_vitals_repo::list_for_visit(connection, visit_id)?.into_iter().next();
+    let weight = newest.as_ref().and_then(|v| v.weight_kg).map(|kg| format!("{} kg", number(kg)));
+    let height = newest.as_ref().and_then(|v| v.height_cm).map(|cm| format!("{} cm", number(cm)));
+    Ok((weight, height))
+}
+
 /// Tests and profiles ordered on this visit, while `prescription.show_advised_tests` is on.
 pub fn advised_tests(connection: &Connection, visit_id: i64) -> Result<Vec<String>, AppError> {
     if !enabled(connection, "prescription.show_advised_tests")? {

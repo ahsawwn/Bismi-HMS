@@ -42,7 +42,7 @@ use crate::commands::vials::{
 };
 use crate::commands::catalog::{
     create_suggestion, get_suggestions, list_available_doctors, list_drug_alternatives, record_drug_pick,
-    record_name_pick, record_suggestion_pick, search_drugs, search_name_suggestions,
+    record_name_pick, record_suggestion_pick, review_lab_interpretation, search_drugs, search_name_suggestions,
 };
 use crate::commands::daily_records::{
     finalize_daily_record, get_daily_record, list_daily_records, reopen_daily_record,
@@ -553,6 +553,7 @@ pub fn run() {
             deactivate_doctor,
             list_on_duty_doctors,
             list_available_doctors,
+            review_lab_interpretation,
             get_suggestions,
             create_suggestion,
             record_suggestion_pick,

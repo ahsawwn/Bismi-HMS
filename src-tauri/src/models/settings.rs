@@ -19,6 +19,10 @@ pub struct PrintPreferences {
     pub show_prior_results: bool,
     /// How many earlier results each test shows, 1-10 (default 3).
     pub prior_results_count: u8,
+    /// Accreditation line printed in the lab report footer; blank when not set.
+    pub accreditation_text: String,
+    /// Extra footer text on lab reports (e.g. disclaimers); blank when not set.
+    pub report_footer_extra: String,
 }
 
 /// Informational abnormal-vitals bands, settings-configurable

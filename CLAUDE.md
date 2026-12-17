@@ -1049,6 +1049,12 @@ Migration 033 (v37). Details: `docs/architecture.md` → IV pharmacy slip, Presc
   `get_prescription_print_data(visitId)`: the newest prescription on the visit. PMDC is
   `doctors.pmdc_number`; generic names come from the trolley/night item lists by name. Header
   toggle = the `showHospitalHeader` element's content (`false` by default).
+- **Drug purpose is gated off by default.** A catalogue-matched medicine's `indication`/
+  `default_instructions` (migrations 056/066) only prints once `prescription.show_drug_purpose`
+  (migration 067, default `'false'`) is turned on in Settings → Prescription printing — that
+  seeded clinical text has not been reviewed by a medical director yet. `prescription_print.rs`'s
+  `show_drug_purpose()` gates whether `catalog_notes` is even looked up for an item; it is not a
+  frontend-only hide.
 - **Engines.** Both kinds ship on `printpdf`; flip them in Settings → Templates after a side-by-
   side check. There is no `printers.routing` setting: 80mm slips use `print.thermal_printer_name`,
   A4 documents spool to the OS default printer.
