@@ -13,6 +13,12 @@ pub(super) const RULE: Rgb3 = (0.612, 0.639, 0.686);
 pub(super) const CREDIT: Rgb3 = (0.612, 0.639, 0.686);
 /// Alternate table rows, #FAFAF9.
 pub(super) const STRIPE: Rgb3 = (0.98, 0.98, 0.976);
+/// Safety banner fills: pale green/red bands with a matching dark ink,
+/// for the Cross-Match Report's screening-clear / reactive callouts.
+pub(super) const SAFE_BG: Rgb3 = (0.875, 0.953, 0.878);
+pub(super) const SAFE_INK: Rgb3 = (0.055, 0.408, 0.082);
+pub(super) const DANGER_BG: Rgb3 = (0.988, 0.878, 0.878);
+pub(super) const DANGER_INK: Rgb3 = (0.616, 0.055, 0.055);
 
 pub(super) const PT_TO_MM: f32 = 25.4 / 72.0;
 

@@ -55,7 +55,7 @@ use crate::errors::AppError;
 // and documented here. Versions 17 and 18 rebuild parent tables, so the runner
 // briefly sets foreign_keys=OFF outside its transaction and verifies the schema
 // afterwards.
-const MIGRATIONS: [&str; 76] = [
+const MIGRATIONS: [&str; 78] = [
     include_str!("migrations/001_init.sql"),
     include_str!("migrations/002_visits_shifts.sql"),
     include_str!("migrations/003_users.sql"),
@@ -132,6 +132,8 @@ const MIGRATIONS: [&str; 76] = [
     include_str!("migrations/070_lab_test_external_flag.sql"),
     include_str!("migrations/071_idc_lab_tests.sql"),
     include_str!("migrations/072_lab_profile_completion.sql"),
+    include_str!("migrations/073_urine_ce_remaining_tests.sql"),
+    include_str!("migrations/074_donor_screening.sql"),
 ];
 const CURRENT_VERSION: u32 = MIGRATIONS.len() as u32;
 

@@ -1045,6 +1045,69 @@ results.
   `CreateLabProfile`/`UpdateLabProfile` already took a full `test_ids: Vec<i64>` array and replaced
   membership in one call (`lab_repo::set_profile_items`'s delete-then-reinsert).
 
+## Urine C/E completion, cross-match donor screening, faster test/profile creation
+
+Migration 073 finishes the Urine Complete Examination panel; migration 074 adds donor screening
+and HGB to the Cross-Match Report; the lab test/profile editors gained several low-friction flows.
+
+- **Urine C/E (migration 073)**: of the ~20 distinct parameters a full panel needs, 18 already
+  existed from migration 072's work (including the 4 reused legacy `URINE-PROT/GLU/WBC/RBC` codes).
+  Only two were genuinely missing — `URINE_ODOR` (Physical) and `URINE_YEAST` ("Yeast / Parasites",
+  Microscopy) — both added as `category='urinalysis'`, `price_paise=0`, text result type with a
+  pick-list reference range, and added to the existing `URINE-CE` profile (now 20 members, still
+  **one** bundle price, `price_paise=50000`). No test or profile was duplicated. The bundle still
+  invoices as exactly one `visit_charges` row regardless of member count
+  (`lab_service::create_order_with`'s bundle-charge model skips a per-test charge when
+  `profile.price_paise > 0`); regression-tested directly against the real seeded `URINE-CE` profile
+  (`lab_service.rs::the_seeded_urine_ce_profile_bills_once_not_per_component`).
+- **Donor screening (migration 074)**: a new `donor_screenings` table, one row per `blood_unit_id`
+  (upserted, not per cross-match — a unit is screened once at the bench), holding HBsAg, Anti-HCV,
+  HIV, Typhidot, VDRL (`reactive`/`non_reactive`/`pending`) and MP (`positive`/`negative`/`pending`)
+  plus donor HB. `cross_matches` gained `patient_hb`/`donor_hb`/`patient_hb_source`/
+  `patient_hb_source_ref`: patient HB is snapshotted at cross-match creation (the patient's latest
+  completed HGB result within 7 days, else `patient_hb_source = "missing"` until a lab user enters
+  it manually via `set_patient_hb`, which only ever writes a value a human typed in); donor HB is
+  snapshotted into the row the first time the Cross-Match Report is generated for it, from whatever
+  `donor_screenings.hb` holds then (screening commonly happens after the cross-match, at or before
+  issue). `bloodbank_service::issue_units` refuses with `SAMPLE_NOT_SCREENED` if a unit has no
+  `donor_screenings` row, or `BLOOD_UNIT_REACTIVE` if any marker is reactive/positive — checked
+  before every other issue rule, so a reactive or unscreened unit can never leave the blood bank.
+  The Cross-Match Report (`bloodbank_service/print.rs::build_crossmatch` — Rust/`printpdf`, **not**
+  a pdfme template, generated per `blood_request_id` with one row per cross-matched unit) now shows
+  Patient HGB (with a "entered manually" note when applicable) and a "Donor screening" table
+  (Bag #, Donor HGB, HBsAg, Anti-HCV, HIV, Typhidot, VDRL, MP) per unit; a red "REACTIVE — DO NOT
+  TRANSFUSE" banner at the top if any unit's screening is reactive, or a green "SCREENING CLEAR —
+  SAFE TO TRANSFUSE" footer if every unit is screened and clear; a unit with no screening row yet
+  prints "Screening not recorded" instead of erroring. Frontend: `DonorScreeningDialog` (a
+  "Record screening" button per unit row in `RequestCrossMatches`) and `SetPatientHbDialog`
+  (surfaced automatically as an amber banner whenever a standing cross-match's `patientHbSource`
+  is `"missing"`).
+- **Faster new-test flow** (`lib/lab-test-form.ts`): `suggestCode` derives a code from the test name
+  (stopword-stripped first word + per-word abbreviation dictionary, e.g. "Neutrophil Percentage" →
+  `NEUT_PCT`, "Serum Ferritin" → `FERR`); `suggestCategory` is keyword-based with a `localStorage`
+  sticky fallback (`lastUsedCategory`/`rememberCategory`); `suggestResultType` defaults numeric/
+  positive-negative/text by naming pattern; `suggestReferenceRange` only ever fires for a small,
+  explicitly listed dictionary of well-known test names (never invented for an unlisted name). All
+  four back off the instant the admin touches that field (`form.formState.dirtyFields` guard) and
+  only run while creating a brand-new test, never while editing or duplicating. A "Duplicate" button
+  (`TestDetailPanel.tsx`) opens `LabTestDialog` with `duplicateFrom`, seeding a `_COPY`-suffixed code
+  and the same ranges, price reset to 0. After a brand-new test saves, `SaveAndAddToProfileDialog`
+  offers to bundle it into any existing active profile right away (adds its id into that profile's
+  `testIds` via the existing `updateLabProfile` call — no new backend endpoint needed).
+- **Faster new-profile flow** (`useProfileEditor.ts`): an 80%-of-sum bundle-price suggestion
+  (`suggestBundlePrice`) fires while creating a new profile, until the admin edits the price field
+  themselves. A "Start from template" dropdown lists CBC/LFT/RFT/Lipid/TFT/Urine C/E/Diabetes Panel
+  — all seven already exist as seeded profiles (`010_lab_seed.sql`, `072`/`073`) — and reuses the
+  live, current `duplicateProfileForm` path against that profile, so it always reflects the
+  catalog's actual membership rather than a hardcoded, driftable code list. Duplicate-profile and
+  the test picker's category tabs/select-all were already built in the previous session and were
+  left unchanged (verified). CSV/paste-based batch creation and quick-add-by-code were left out:
+  the task marked both optional, and the dropdown/duplicate/auto-fill flows already cover the
+  common cases.
+- **Not changed**: the Lab Tests and Test Profiles admin pages are two separate routes, not a
+  two-tab layout, so there was nothing to reorder for "Profiles as the default tab" — verified,
+  not applicable.
+
 ## Emergency trolley
 
 Emergency trolley is a third inventory stream with strict batch/expiry tracking. All restocks require

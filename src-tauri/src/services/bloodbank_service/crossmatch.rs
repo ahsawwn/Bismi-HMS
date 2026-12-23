@@ -10,7 +10,7 @@ use rusqlite::Connection;
 use super::{clean, compat, domain, ensure_enabled, is_expired, iso, present, requests, today};
 use crate::db::{
     self,
-    repositories::{blood_request_repo, blood_unit_repo, cross_match_repo},
+    repositories::{blood_request_repo, blood_unit_repo, cross_match_repo, donor_screening_repo},
 };
 use crate::errors::AppError;
 use crate::models::bloodbank::{
@@ -145,6 +145,14 @@ pub fn match_units(db_path: &Path, actor: &SessionUser, input: MatchUnitsInput) 
         ));
     }
 
+    // Patient HB snapshot: the latest HGB result within 7 days, or "missing"
+    // until a manual entry is recorded (DO-NOT list: never skip this fallback).
+    let patient_hb = match request.patient_id {
+        Some(patient_id) => cross_match_repo::latest_patient_hb(&connection, patient_id)?,
+        None => None,
+    };
+    let patient_hb_source = if patient_hb.is_some() { "lab_result" } else { "missing" };
+
     let transaction = connection.transaction()?;
     if from_bench {
         if let Some(patient_id) = request.patient_id {
@@ -163,6 +171,9 @@ pub fn match_units(db_path: &Path, actor: &SessionUser, input: MatchUnitsInput) 
             method: Some(method),
             by: actor.id,
             notes: clean(pick.notes.as_deref()).as_deref(),
+            patient_hb,
+            patient_hb_source,
+            patient_hb_source_ref: None,
         })?;
         if result == "compatible"
             && !blood_unit_repo::set_status(&transaction, pick.unit_id, "available", "crossmatched", Some(actor.id), None)?
@@ -249,6 +260,23 @@ pub fn issue_units(
             failures.push(format!("Unit #{unit_id}: no cross-match on this request"));
             continue;
         };
+        // Hard safety gates: checked before anything else, each with its own
+        // code (DO-NOT list: never issue a unit that is unscreened or reactive).
+        match donor_screening_repo::find_by_unit(&connection, cross_match.blood_unit_id)? {
+            None => {
+                return Err(domain(
+                    "SAMPLE_NOT_SCREENED",
+                    format!("Bag {}: donor screening has not been recorded for this unit; it cannot be issued", cross_match.bag_number),
+                ));
+            }
+            Some(screening) if screening.is_reactive() => {
+                return Err(domain(
+                    "BLOOD_UNIT_REACTIVE",
+                    format!("Bag {}: donor screening is reactive/positive; this unit cannot be issued", cross_match.bag_number),
+                ));
+            }
+            Some(_) => {}
+        }
         if let Some(problem) = usable(&connection, cross_match)? {
             failures.push(problem);
         } else if cross_match.unit_status != "crossmatched" {

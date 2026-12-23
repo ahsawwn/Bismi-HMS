@@ -115,6 +115,66 @@ pub struct CrossMatch {
     pub notes: Option<String>,
     pub released_at: Option<String>,
     pub transfusion_id: Option<i64>,
+    /// Snapshotted when the cross-match is created: the patient's latest HGB
+    /// (within 7 days) or `None` with `patient_hb_source = "missing"`.
+    pub patient_hb: Option<f64>,
+    /// Snapshotted from `donor_screenings` the first time the Cross-Match
+    /// Report is generated for this row.
+    pub donor_hb: Option<f64>,
+    /// "lab_result", "manual" or "missing".
+    pub patient_hb_source: Option<String>,
+    pub patient_hb_source_ref: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct DonorScreening {
+    pub blood_unit_id: i64,
+    pub hb: Option<f64>,
+    pub hb_method: Option<String>,
+    pub hbsag: Option<String>,
+    pub anti_hcv: Option<String>,
+    pub hiv: Option<String>,
+    pub typhidot: Option<String>,
+    pub vdrl: Option<String>,
+    pub mp: Option<String>,
+    pub screened_at: Option<String>,
+    pub screened_by_name: Option<String>,
+    pub notes: Option<String>,
+}
+
+impl DonorScreening {
+    /// Any reactive/positive marker: the unit must not be issued.
+    pub fn is_reactive(&self) -> bool {
+        matches!(self.hbsag.as_deref(), Some("reactive"))
+            || matches!(self.anti_hcv.as_deref(), Some("reactive"))
+            || matches!(self.hiv.as_deref(), Some("reactive"))
+            || matches!(self.typhidot.as_deref(), Some("reactive"))
+            || matches!(self.vdrl.as_deref(), Some("reactive"))
+            || matches!(self.mp.as_deref(), Some("positive"))
+    }
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SaveDonorScreeningInput {
+    pub blood_unit_id: i64,
+    pub hb: Option<f64>,
+    pub hb_method: Option<String>,
+    pub hbsag: Option<String>,
+    pub anti_hcv: Option<String>,
+    pub hiv: Option<String>,
+    pub typhidot: Option<String>,
+    pub vdrl: Option<String>,
+    pub mp: Option<String>,
+    pub notes: Option<String>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SetPatientHbInput {
+    pub request_id: i64,
+    pub hb: f64,
 }
 
 #[derive(Debug, Clone, Deserialize)]

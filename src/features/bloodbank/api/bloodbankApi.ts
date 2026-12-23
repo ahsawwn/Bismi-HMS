@@ -6,6 +6,7 @@ import {
   bloodUnitSchema,
   crossMatchSchema,
   dashboardSchema,
+  donorScreeningSchema,
   matchCandidatesSchema,
   settingsSchema,
   transfusionSchema,
@@ -13,6 +14,7 @@ import {
   type CreateRequestInput,
   type MatchUnitsInput,
   type ReceiveUnitsInput,
+  type SaveDonorScreeningInput,
   type TransfusionFilter,
   type UnitFilter,
 } from "../schemas/bloodbankSchema";
@@ -86,3 +88,12 @@ export const listTransfusions = (filter: TransfusionFilter) =>
 
 export const reviewReaction = (transfusionId: number, notes: string | null) =>
   apiCall("POST", "/review_transfusion_reaction", { transfusionId, notes }, transfusionSchema);
+
+export const getDonorScreening = (unitId: number) =>
+  apiCall("GET", "/get_donor_screening", { unitId }, donorScreeningSchema.nullable());
+
+export const saveDonorScreening = (input: SaveDonorScreeningInput) =>
+  apiCall("POST", "/save_donor_screening", { input }, donorScreeningSchema);
+
+export const setPatientHb = (requestId: number, hb: number) =>
+  apiCall("POST", "/set_patient_hb", { input: { requestId, hb } }, z.boolean());

@@ -19,6 +19,7 @@ pub mod compat;
 mod crossmatch;
 mod print;
 mod requests;
+mod screening;
 mod scope;
 mod transfusion;
 mod units;
@@ -33,6 +34,7 @@ pub use requests::{
     admission_blood, cancel_request, create_request, list_requests, patient_blood, request_cross_matches,
     visit_blood,
 };
+pub use screening::{get_donor_screening, save_donor_screening, set_patient_hb};
 pub use transfusion::{end_transfusion, list_transfusions, review_reaction, start_transfusion};
 pub use units::{
     dashboard, discard_unit, expire_stale_units, expiring_soon, inventory_summary, list_units,

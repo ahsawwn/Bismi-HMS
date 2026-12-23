@@ -15,6 +15,7 @@ import {
 import { FormErrorBanner } from "@/shared/components/ui/form";
 import { useDirtyGuard } from "@/shared/hooks/useDirtyGuard";
 import { Label } from "@/shared/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import type { LabProfile } from "../schemas/labSchema";
 import { ProfileBasicFields } from "./profile-editor/ProfileBasicFields";
 import { CostlyBundleConfirm } from "./profile-editor/CostlyBundleConfirm";
@@ -37,6 +38,7 @@ export function LabProfileDialog({
   const {
     open, handleOpenChange, form, tests, testIds, testsSumPaise, canSetPrice, canViewBilling,
     create, update, onSubmit, save, priceError, pending, setPending, saving,
+    templates, startFromTemplate,
   } = useProfileEditor(profile, controlledOpen, controlledOnOpenChange, duplicateFrom);
 
   const guard = useDirtyGuard(form, () => handleOpenChange(false));
@@ -63,6 +65,17 @@ export function LabProfileDialog({
           <form onSubmit={onSubmit}>
             <DialogBody className="space-y-5">
               <FormErrorBanner mutation={[create, update]} />
+              {!profile && !duplicateFrom && templates.length > 0 && (
+                <div className="grid gap-1.5 sm:max-w-72">
+                  <Label htmlFor="profile-template">Start from a template</Label>
+                  <Select onValueChange={startFromTemplate}>
+                    <SelectTrigger id="profile-template"><SelectValue placeholder="Pick a common panel…" /></SelectTrigger>
+                    <SelectContent>
+                      {templates.map(({ code, label }) => <SelectItem key={code} value={code}>{label}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
               <ProfileBasicFields form={form} />
               <ProfileTestPicker
                 tests={tests}
@@ -75,7 +88,7 @@ export function LabProfileDialog({
                 <ProfilePricing
                   testsSumPaise={testsSumPaise}
                   pricePaise={form.watch("pricePaise")}
-                  onPriceChange={(paise) => form.setValue("pricePaise", paise)}
+                  onPriceChange={(paise) => form.setValue("pricePaise", paise, { shouldDirty: true })}
                   canSetPrice={canSetPrice}
                   error={priceError}
                 />

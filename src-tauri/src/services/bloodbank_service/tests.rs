@@ -98,6 +98,23 @@ fn vitals() -> TransfusionVitals {
     TransfusionVitals { temp: Some(37.0), bp: Some("120/80".into()), pulse: Some(80), spo2: Some(98) }
 }
 
+/// A clean donor screening: every marker non-reactive/negative.
+fn screen_clean(path: &Path, unit_id: i64) {
+    screening::save_donor_screening(path, &tech(), crate::models::bloodbank::SaveDonorScreeningInput {
+        blood_unit_id: unit_id,
+        hb: Some(13.5),
+        hb_method: Some("HemoCue".into()),
+        hbsag: Some("non_reactive".into()),
+        anti_hcv: Some("non_reactive".into()),
+        hiv: Some("non_reactive".into()),
+        typhidot: Some("non_reactive".into()),
+        vdrl: Some("non_reactive".into()),
+        mp: Some("negative".into()),
+        notes: None,
+    })
+    .expect("screen");
+}
+
 #[test]
 fn full_flow_for_an_a_positive_patient() {
     let path = setup();
@@ -126,7 +143,10 @@ fn full_flow_for_an_a_positive_patient() {
     assert_eq!(list_requests(&path, None).unwrap()[0].status, "matched");
     assert_eq!(code(match_units(&path, &tech(), matching(request_id, &[a2]))), "TOO_MANY_UNITS");
 
-    // Issue needs the second verification by a different user.
+    // Issue needs the second verification by a different user; both units
+    // must also be screened first (SAMPLE_NOT_SCREENED guard).
+    screen_clean(&path, o_neg);
+    screen_clean(&path, a1);
     assert_eq!(code(issue_units(&path, &tech(), request_id, &[o_neg])), "ISSUE_REFUSED");
     assert_eq!(code(verify_crossmatch(&path, &tech(), rows[0].id)), "SAME_USER");
     for row in &rows {
@@ -177,6 +197,63 @@ fn full_flow_for_an_a_positive_patient() {
 }
 
 #[test]
+fn donor_screening_guards_issue_and_the_report_shows_hb_and_screening() {
+    let path = setup();
+    let ids = receive(&path, vec![unit("SCR1", "A+", "prbc", 2)]);
+    let request_id = request(&path, 1, "prbc", 1);
+    let rows = match_units(&path, &tech(), matching(request_id, &[ids[0]])).expect("match");
+    verify_crossmatch(&path, &senior(), rows[0].id).expect("verify");
+
+    // Unscreened: issue is refused with the dedicated code, not ISSUE_REFUSED.
+    assert_eq!(code(issue_units(&path, &tech(), request_id, &[ids[0]])), "SAMPLE_NOT_SCREENED");
+
+    // Patient 1 has no lab HGB result: the snapshot falls back to "missing".
+    let before = request_cross_matches(&path, request_id).unwrap();
+    assert_eq!(before[0].patient_hb_source.as_deref(), Some("missing"));
+    assert!(before[0].patient_hb.is_none());
+
+    // A reactive screening still blocks issue, with its own code.
+    screening::save_donor_screening(&path, &tech(), crate::models::bloodbank::SaveDonorScreeningInput {
+        blood_unit_id: ids[0], hb: Some(14.0), hb_method: Some("HemoCue".into()),
+        hbsag: Some("reactive".into()), anti_hcv: Some("non_reactive".into()), hiv: Some("non_reactive".into()),
+        typhidot: Some("non_reactive".into()), vdrl: Some("non_reactive".into()), mp: Some("negative".into()), notes: None,
+    }).expect("screen reactive");
+    assert_eq!(code(issue_units(&path, &tech(), request_id, &[ids[0]])), "BLOOD_UNIT_REACTIVE");
+    let reactive_text = print::crossmatch_report_text(&path, request_id).unwrap().join(" ");
+    assert!(reactive_text.to_uppercase().contains("REACTIVE"), "{reactive_text}");
+    assert!(reactive_text.to_uppercase().contains("DO NOT TRANSFUSE"), "{reactive_text}");
+
+    // Manual HB entry fills the gap the lab-result lookup left.
+    set_patient_hb(&path, &tech(), request_id, 10.5).expect("manual hb");
+    let after = request_cross_matches(&path, request_id).unwrap();
+    assert_eq!(after[0].patient_hb_source.as_deref(), Some("manual"));
+    assert_eq!(after[0].patient_hb, Some(10.5));
+
+    // Clean screening clears the unit and the report shows every field.
+    screen_clean(&path, ids[0]);
+    issue_units(&path, &tech(), request_id, &[ids[0]]).expect("issue after clean screening");
+    let clear_text = print::crossmatch_report_text(&path, request_id).unwrap().join(" ");
+    assert!(clear_text.contains("10.5"), "{clear_text}"); // patient HGB
+    assert!(clear_text.contains("13.5"), "{clear_text}"); // donor HGB
+    assert!(clear_text.to_uppercase().contains("SCREENING CLEAR"), "{clear_text}");
+    assert!(clear_text.contains("entered manually"), "{clear_text}");
+    std::fs::remove_file(path).ok();
+}
+
+#[test]
+fn a_unit_with_no_screening_row_still_prints_a_report_with_a_placeholder() {
+    let path = setup();
+    let ids = receive(&path, vec![unit("NOSCR", "A+", "prbc", 2)]);
+    let request_id = request(&path, 1, "prbc", 1);
+    match_units(&path, &tech(), matching(request_id, &[ids[0]])).expect("match");
+    // Never screened, never issued: the report must not error (DO-NOT list).
+    let text = print::crossmatch_report_text(&path, request_id).unwrap().join(" ");
+    assert!(text.contains("Screening not recorded"), "{text}");
+    assert!(!text.to_uppercase().contains("SCREENING CLEAR"));
+    std::fs::remove_file(path).ok();
+}
+
+#[test]
 fn expired_units_are_excluded_and_blocked_everywhere() {
     let path = setup();
     let ids = receive(&path, vec![unit("OLD", "A+", "prbc", 30), unit("NEW", "A+", "prbc", 1)]);
@@ -193,6 +270,7 @@ fn expired_units_are_excluded_and_blocked_everywhere() {
     // Issue the good unit, then let it expire before the bedside start.
     let rows = match_units(&path, &tech(), matching(request_id, &[ids[1]])).unwrap();
     verify_crossmatch(&path, &senior(), rows[0].id).unwrap();
+    screen_clean(&path, ids[1]);
     issue_units(&path, &tech(), request_id, &[ids[1]]).unwrap();
     db::open(&path).unwrap()
         .execute("UPDATE blood_units SET expiry_on = ?2 WHERE id = ?1", rusqlite::params![ids[1], iso(today() - Duration::days(1))])

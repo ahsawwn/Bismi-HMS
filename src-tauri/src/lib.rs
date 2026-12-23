@@ -83,7 +83,7 @@ use crate::commands::gynec::{
     get_gynec_context, create_pregnancy, update_pregnancy, close_pregnancy, record_delivery, get_active_pregnancy, list_pregnancies, get_obstetric_record, get_admission_pregnancy, record_anc_visit, create_ultrasound_report, update_ultrasound_report, sign_ultrasound_report, reopen_ultrasound_report, add_ultrasound_images, remove_ultrasound_image, get_ultrasound_report, list_ultrasounds, get_ultrasound_image, generate_ultrasound_report, check_drug_pregnancy_safety, check_drugs_pregnancy_safety,
 };
 use crate::commands::bloodbank::{
-    get_bloodbank_dashboard, get_bloodbank_settings, list_blood_units, blood_inventory_summary, blood_low_stock, blood_expiring_soon, receive_blood_units, discard_blood_unit, return_blood_unit, list_blood_requests, list_request_cross_matches, create_blood_request, cancel_blood_request, get_match_candidates, match_blood_units, verify_crossmatch, issue_blood_units, get_visit_blood, get_patient_blood, get_admission_blood, start_transfusion, end_transfusion, list_transfusions, review_transfusion_reaction, generate_crossmatch_report, generate_transfusion_record, generate_blood_issue_slip_pdf, print_blood_issue_slip,
+    get_bloodbank_dashboard, get_bloodbank_settings, list_blood_units, blood_inventory_summary, blood_low_stock, blood_expiring_soon, receive_blood_units, discard_blood_unit, return_blood_unit, list_blood_requests, list_request_cross_matches, create_blood_request, cancel_blood_request, get_match_candidates, match_blood_units, verify_crossmatch, issue_blood_units, get_visit_blood, get_patient_blood, get_admission_blood, start_transfusion, end_transfusion, list_transfusions, review_transfusion_reaction, generate_crossmatch_report, generate_transfusion_record, generate_blood_issue_slip_pdf, print_blood_issue_slip, save_donor_screening, get_donor_screening, set_patient_hb,
 };
 use crate::commands::ot::{
     get_ot_settings, list_ot_rooms, list_ot_nurses, create_ot_room, update_ot_room, list_surgeries, get_surgery, get_ot_dashboard, ot_room_schedule, list_surgery_blood_requests, list_admission_surgeries, schedule_surgery, update_surgery, reschedule_surgery, postpone_surgery, cancel_surgery, set_surgery_charges, add_surgery_consumable, price_surgery_consumable, remove_surgery_consumable, update_surgical_checklist, start_surgery, save_operative_notes, complete_surgery, sign_surgery, reopen_surgery, add_post_op_round, upload_consent_scan, get_consent_scan, generate_operative_notes, generate_surgical_checklist, generate_ot_booking_slip, print_ot_booking_slip,
@@ -721,6 +721,9 @@ pub fn run() {
             generate_transfusion_record,
             generate_blood_issue_slip_pdf,
             print_blood_issue_slip,
+            save_donor_screening,
+            get_donor_screening,
+            set_patient_hb,
             get_ot_settings,
             list_ot_rooms,
             list_ot_nurses,

@@ -291,7 +291,9 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         "create_blood_request" => &BLOOD_REQUEST_ROLES,
         "cancel_blood_request" => &BLOOD_CANCEL_ROLES,
         "receive_blood_units" | "get_match_candidates" | "match_blood_units" | "verify_crossmatch"
-        | "issue_blood_units" | "discard_blood_unit" | "return_blood_unit" => &LAB_ROLES,
+        | "issue_blood_units" | "discard_blood_unit" | "return_blood_unit"
+        | "save_donor_screening" | "set_patient_hb" => &LAB_ROLES,
+        "get_donor_screening" => &BLOODBANK_ROLES,
         "get_admission_blood" => &NURSING_ROLES,
         "start_transfusion" | "end_transfusion" => &TRANSFUSION_ROLES,
         "review_transfusion_reaction" => &ADMIN_ONLY,

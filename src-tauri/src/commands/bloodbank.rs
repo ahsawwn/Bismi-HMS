@@ -7,8 +7,9 @@ use crate::db::AppState;
 use crate::errors::AppError;
 use crate::models::bloodbank::{
     AdmissionBlood, BloodBankSettings, BloodDashboard, BloodRequest, BloodUnit, CreateRequestInput,
-    CrossMatch, EndTransfusionInput, InventoryCell, LowStock, MatchCandidates, MatchUnitsInput,
-    ReceiveUnitsInput, Transfusion, TransfusionFilter, TransfusionVitals, UnitFilter, VisitBlood,
+    CrossMatch, DonorScreening, EndTransfusionInput, InventoryCell, LowStock, MatchCandidates,
+    MatchUnitsInput, ReceiveUnitsInput, SaveDonorScreeningInput, SetPatientHbInput, Transfusion,
+    TransfusionFilter, TransfusionVitals, UnitFilter, VisitBlood,
 };
 use crate::services::bloodbank_service as blood;
 
@@ -198,5 +199,24 @@ pub fn generate_blood_issue_slip_pdf(request_id: i64, state: State<'_, AppState>
 pub fn print_blood_issue_slip(request_id: i64, state: State<'_, AppState>) -> Result<bool, AppError> {
     let actor = auth::require_any(&state, &auth::BLOODBANK_ROLES)?;
     blood::print_issue_slip(&state.db_path, request_id, &actor)?;
+    Ok(true)
+}
+
+#[tauri::command]
+pub fn save_donor_screening(input: SaveDonorScreeningInput, state: State<'_, AppState>) -> Result<DonorScreening, AppError> {
+    let actor = auth::require_any(&state, &auth::LAB_ROLES)?;
+    blood::save_donor_screening(&state.db_path, &actor, input)
+}
+
+#[tauri::command]
+pub fn get_donor_screening(unit_id: i64, state: State<'_, AppState>) -> Result<Option<DonorScreening>, AppError> {
+    auth::require_any(&state, &auth::BLOODBANK_ROLES)?;
+    blood::get_donor_screening(&state.db_path, unit_id)
+}
+
+#[tauri::command]
+pub fn set_patient_hb(input: SetPatientHbInput, state: State<'_, AppState>) -> Result<bool, AppError> {
+    let actor = auth::require_any(&state, &auth::LAB_ROLES)?;
+    blood::set_patient_hb(&state.db_path, &actor, input.request_id, input.hb)?;
     Ok(true)
 }

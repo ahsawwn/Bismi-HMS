@@ -825,6 +825,12 @@ pub fn call(
             arg_i64(&args, "transfusionId")?,
             arg_optional_string(&args, "notes")?.as_deref(),
         )),
+        "save_donor_screening" => ok(blood::save_donor_screening(db, user, parse(&args)?)),
+        "get_donor_screening" => ok(blood::get_donor_screening(db, arg_i64(&args, "unitId")?)),
+        "set_patient_hb" => {
+            let input: crate::models::bloodbank::SetPatientHbInput = parse(&args)?;
+            ok(blood::set_patient_hb(db, user, input.request_id, input.hb).map(|_| true))
+        }
 
         // Gynec / OB.
         "get_gynec_context" => ok(gynec::consult_context(db, user, arg_i64(&args, "visitId")?)),

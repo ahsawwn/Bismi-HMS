@@ -19,19 +19,34 @@ import {
 import { FormErrorBanner } from "@/shared/components/ui/form";
 import { useDirtyGuard } from "@/shared/hooks/useDirtyGuard";
 import { useCreateLabTest, useUpdateLabTest } from "../hooks/useLabs";
-import { emptyTestForm, formToPayload, testToForm } from "../lib/lab-test-form";
+import {
+  duplicateTestForm,
+  emptyTestForm,
+  formToPayload,
+  lastUsedCategory,
+  rememberCategory,
+  suggestCategory,
+  suggestCode,
+  suggestReferenceRange,
+  suggestResultType,
+  testToForm,
+} from "../lib/lab-test-form";
 import { updateLabTestSchema, type LabTest, type UpdateLabTestInput } from "../schemas/labSchema";
 import { BasicTestFields } from "./test-editor/BasicTestFields";
 import { RangesSection } from "./test-editor/RangesSection";
 import { TestTypePanel } from "./test-editor/TestTypePanel";
+import { SaveAndAddToProfileDialog } from "./SaveAndAddToProfileDialog";
 import { TestVialsEditor } from "@/features/vials/components/TestVialsEditor";
 
 export function LabTestDialog({
   test,
+  duplicateFrom,
   open: controlledOpen,
   onOpenChange: controlledOnOpenChange,
 }: {
   test?: LabTest;
+  /** Seeds a brand-new test from an existing one (code gets a `_COPY` suffix). */
+  duplicateFrom?: LabTest;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
@@ -39,6 +54,7 @@ export function LabTestDialog({
   const open = controlledOpen ?? internalOpen;
   const [calculated, setCalculated] = useState(false);
   const [showRanges, setShowRanges] = useState(false);
+  const [addToProfile, setAddToProfile] = useState<LabTest | null>(null);
   const { user } = useAuth();
   const canSetPrice = user?.role === "admin";
   const create = useCreateLabTest();
@@ -47,13 +63,36 @@ export function LabTestDialog({
     resolver: zodResolver(updateLabTestSchema),
     defaultValues: emptyTestForm,
   });
+  const isNew = !test;
 
   useEffect(() => {
     if (!open) return;
-    form.reset(test ? testToForm(test) : emptyTestForm);
+    if (test) form.reset(testToForm(test));
+    else if (duplicateFrom) form.reset(duplicateTestForm(duplicateFrom));
+    else form.reset(emptyTestForm);
     setCalculated(Boolean(test?.formula));
-    setShowRanges(Boolean(test));
-  }, [open, test, form]);
+    setShowRanges(Boolean(test || duplicateFrom));
+  }, [open, test, duplicateFrom, form]);
+
+  // Fast new-test flow: code, category, result type and a known reference
+  // range are auto-suggested from the name, but never once the admin has
+  // touched that field themselves, and never when editing or duplicating.
+  const nameValue = form.watch("name");
+  useEffect(() => {
+    if (!open || test || duplicateFrom || !nameValue.trim()) return;
+    const dirty = form.formState.dirtyFields;
+    if (!dirty.code) form.setValue("code", suggestCode(nameValue));
+    if (!dirty.category) {
+      const suggestion = suggestCategory(nameValue) ?? lastUsedCategory();
+      if (suggestion) form.setValue("category", suggestion);
+    }
+    if (!dirty.resultType) form.setValue("resultType", suggestResultType(nameValue));
+    if (!dirty.referenceRange) {
+      const suggestion = suggestReferenceRange(nameValue);
+      if (suggestion) form.setValue("referenceRange", suggestion);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nameValue, open, test, duplicateFrom]);
   const results = test?.resultCount ?? 0;
   const codeLock = results > 0
     ? `${results} results already use this code, and formulas read it. The code can no longer change.`
@@ -72,15 +111,19 @@ export function LabTestDialog({
   }
 
   const callbacks = (message: string) => ({
-    onSuccess: () => {
+    onSuccess: (saved?: LabTest) => {
       toast.success(message);
       handleOpenChange(false);
+      // Offer to bundle it into a profile right away: most tests are ordered
+      // through a profile, not standalone.
+      if (isNew && saved) setAddToProfile(saved);
     },
     onError: (error: Error) => toast.error(error.message),
   });
 
   const onSubmit = form.handleSubmit((values) => {
     const fields = formToPayload(values, calculated, canSetPrice);
+    rememberCategory(fields.category);
     if (test) {
       update.mutate(
         { id: test.id, input: { ...fields, active: values.active } },
@@ -149,6 +192,9 @@ export function LabTestDialog({
         </DialogContent>
       </Dialog>
       {guard.confirm}
+      {addToProfile && (
+        <SaveAndAddToProfileDialog test={addToProfile} onClose={() => setAddToProfile(null)} />
+      )}
     </>
   );
 }

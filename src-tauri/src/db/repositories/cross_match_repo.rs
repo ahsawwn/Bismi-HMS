@@ -10,7 +10,8 @@ const CM_COLUMNS: &str = "c.id, c.blood_request_id, c.blood_unit_id, u.bag_numbe
     u.component, u.expiry_on, u.status, c.patient_blood_group, c.compatibility, c.method, \
     c.cross_matched_at, c.cross_matched_by, COALESCE(cu.display_name, cu.username), \
     COALESCE(vu.display_name, vu.username), c.verified_at, c.notes, c.released_at, \
-    (SELECT t.id FROM transfusions t WHERE t.cross_match_id = c.id)";
+    (SELECT t.id FROM transfusions t WHERE t.cross_match_id = c.id), \
+    c.patient_hb, c.donor_hb, c.patient_hb_source, c.patient_hb_source_ref";
 
 const CM_FROM: &str = "FROM cross_matches c JOIN blood_units u ON u.id = c.blood_unit_id \
     JOIN blood_requests r ON r.id = c.blood_request_id \
@@ -37,6 +38,10 @@ fn map_cross_match(row: &Row<'_>) -> rusqlite::Result<CrossMatch> {
         notes: row.get(16)?,
         released_at: row.get(17)?,
         transfusion_id: row.get(18)?,
+        patient_hb: row.get(19)?,
+        donor_hb: row.get(20)?,
+        patient_hb_source: row.get(21)?,
+        patient_hb_source_ref: row.get(22)?,
     })
 }
 
@@ -48,12 +53,16 @@ pub struct NewCrossMatch<'a> {
     pub method: Option<&'a str>,
     pub by: i64,
     pub notes: Option<&'a str>,
+    pub patient_hb: Option<f64>,
+    pub patient_hb_source: &'a str,
+    pub patient_hb_source_ref: Option<&'a str>,
 }
 
 pub fn insert(connection: &Connection, new: &NewCrossMatch<'_>) -> Result<i64, AppError> {
     connection.execute(
         "INSERT INTO cross_matches (blood_request_id, blood_unit_id, patient_blood_group, \
-         compatibility, method, cross_matched_by, notes) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+         compatibility, method, cross_matched_by, notes, patient_hb, patient_hb_source, patient_hb_source_ref) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
         params![
             new.request_id,
             new.unit_id,
@@ -61,10 +70,51 @@ pub fn insert(connection: &Connection, new: &NewCrossMatch<'_>) -> Result<i64, A
             new.compatibility,
             new.method,
             new.by,
-            new.notes
+            new.notes,
+            new.patient_hb,
+            new.patient_hb_source,
+            new.patient_hb_source_ref,
         ],
     )?;
     Ok(connection.last_insert_rowid())
+}
+
+/// Latest completed HGB result for the patient within the last 7 days.
+/// `result_value` is free text; only a value that parses as a number counts.
+pub fn latest_patient_hb(connection: &Connection, patient_id: i64) -> Result<Option<f64>, AppError> {
+    let mut statement = connection.prepare(
+        "SELECT oi.result_value FROM lab_order_items oi \
+         JOIN lab_tests t ON t.id = oi.lab_test_id \
+         JOIN lab_orders o ON o.id = oi.lab_order_id \
+         JOIN visits v ON v.id = o.visit_id \
+         WHERE v.patient_id = ?1 AND t.code = 'HGB' AND oi.refused_at IS NULL \
+           AND oi.completed_at IS NOT NULL AND oi.completed_at >= datetime('now', '-7 days') \
+         ORDER BY oi.completed_at DESC",
+    )?;
+    let values = statement
+        .query_map(params![patient_id], |row| row.get::<_, Option<String>>(0))?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(values.into_iter().flatten().find_map(|value| value.trim().parse::<f64>().ok()))
+}
+
+/// Manual entry for a patient's HB when no recent lab result was found;
+/// applies to every standing cross-match on the request still marked missing.
+pub fn set_patient_hb_manual(connection: &Connection, request_id: i64, hb: f64, by_ref: &str) -> Result<usize, AppError> {
+    Ok(connection.execute(
+        "UPDATE cross_matches SET patient_hb = ?2, patient_hb_source = 'manual', patient_hb_source_ref = ?3 \
+         WHERE blood_request_id = ?1 AND released_at IS NULL",
+        params![request_id, hb, by_ref],
+    )?)
+}
+
+/// First-report snapshot of the donor's HB from `donor_screenings`, only
+/// while the column is still unset (keeps the report stable afterward).
+pub fn snapshot_donor_hb(connection: &Connection, cross_match_id: i64, hb: f64) -> Result<(), AppError> {
+    connection.execute(
+        "UPDATE cross_matches SET donor_hb = ?2 WHERE id = ?1 AND donor_hb IS NULL",
+        params![cross_match_id, hb],
+    )?;
+    Ok(())
 }
 
 pub fn exists(connection: &Connection, request_id: i64, unit_id: i64) -> Result<bool, AppError> {

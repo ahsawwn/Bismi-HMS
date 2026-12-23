@@ -9,10 +9,10 @@ use rusqlite::Connection;
 use super::{compat, requests};
 use crate::db::{
     self,
-    repositories::{cross_match_repo, patient_repo, settings_repo},
+    repositories::{cross_match_repo, donor_screening_repo, patient_repo, settings_repo},
 };
 use crate::errors::AppError;
-use crate::models::bloodbank::{BloodRequest, CrossMatch, TransfusionVitals};
+use crate::models::bloodbank::{BloodRequest, CrossMatch, DonorScreening, TransfusionVitals};
 use crate::models::patient::Patient;
 use crate::reports::pdf::PdfReport;
 use crate::services::report_service;
@@ -55,7 +55,11 @@ fn vitals_line(vitals: Option<&TransfusionVitals>) -> String {
     .join("   ")
 }
 
-fn patient_block(pdf: &mut PdfReport, request: &BloodRequest, patient: Option<&Patient>) {
+fn hb_text(value: Option<f64>) -> String {
+    value.map(|v| format!("{v:.1} g/dL")).unwrap_or_else(|| "—".into())
+}
+
+fn patient_block(pdf: &mut PdfReport, request: &BloodRequest, patient: Option<&Patient>, patient_hb: Option<f64>, patient_hb_source: Option<&str>) {
     pdf.section("Patient");
     pdf.key_value_wrapped("Name", &request.patient_name);
     let age = patient.and_then(|p| p.age_years).map(|age| format!("{age} years"));
@@ -65,6 +69,29 @@ fn patient_block(pdf: &mut PdfReport, request: &BloodRequest, patient: Option<&P
     );
     pdf.key_value("Blood group", &text(request.patient_blood_group.as_deref()));
     pdf.key_value("CNIC", &text(patient.and_then(|p| p.cnic.as_deref())));
+    // Only the Cross-Match Report passes a source; the Transfusion Record
+    // has no HB row.
+    if let Some(source) = patient_hb_source {
+        let hgb = match source {
+            "manual" => format!("{} (entered manually)", hb_text(patient_hb)),
+            "missing" => "— (no recent result; enter manually before transfusion)".into(),
+            _ => hb_text(patient_hb),
+        };
+        pdf.key_value("Patient HGB", &hgb);
+    }
+}
+
+/// hbsag/anti_hcv/hiv/typhidot/vdrl: reactive/non_reactive/pending. mp:
+/// positive/negative/pending. `—` marks a field the bench has not entered.
+fn marker_text(value: Option<&str>) -> String {
+    match value {
+        Some("reactive") => "REACTIVE".into(),
+        Some("non_reactive") => "Non-reactive".into(),
+        Some("positive") => "POSITIVE".into(),
+        Some("negative") => "Negative".into(),
+        Some("pending") => "Pending".into(),
+        _ => "—".into(),
+    }
 }
 
 fn request_block(pdf: &mut PdfReport, request: &BloodRequest) {
@@ -83,11 +110,38 @@ fn signatures(pdf: &mut PdfReport, first: &str, second: &str) {
 fn build_crossmatch(db_path: &Path, request_id: i64) -> Result<PdfReport, AppError> {
     let connection = db::open(db_path)?;
     let request = requests::find(&connection, request_id)?;
-    let cross_matches = cross_match_repo::for_request(&connection, request_id)?;
+    let mut cross_matches = cross_match_repo::for_request(&connection, request_id)?;
+
+    // First-report snapshot of each unit's donor HB, for report stability
+    // (DO-NOT list: never let an unscreened unit's report error out instead
+    // of showing a "not recorded" placeholder).
+    let screenings: Vec<Option<DonorScreening>> = cross_matches
+        .iter()
+        .map(|row| donor_screening_repo::find_by_unit(&connection, row.blood_unit_id))
+        .collect::<Result<Vec<_>, _>>()?;
+    for (row, screening) in cross_matches.iter_mut().zip(screenings.iter()) {
+        if let (None, Some(screening)) = (row.donor_hb, screening) {
+            if let Some(hb) = screening.hb {
+                cross_match_repo::snapshot_donor_hb(&connection, row.id, hb)?;
+                row.donor_hb = Some(hb);
+            }
+        }
+    }
+
+    let patient_hb = cross_matches.first().and_then(|row| row.patient_hb);
+    let patient_hb_source = cross_matches.first().and_then(|row| row.patient_hb_source.as_deref());
+
+    let any_reactive = screenings.iter().filter_map(Option::as_ref).any(DonorScreening::is_reactive);
+    let any_unscreened = screenings.iter().any(|screening| screening.is_none());
+    let all_clear = !cross_matches.is_empty() && !any_reactive && !any_unscreened;
+
     let mut pdf = report_service::branded(db_path, &format!("Cross match report - request {request_id}"), "Cross Match Report")?;
     // Clinical/legal document: no developer credit (branding_service::EXCLUDED_KINDS).
     pdf.set_credit(None);
-    patient_block(&mut pdf, &request, patient(&connection, &request)?.as_ref());
+    if any_reactive {
+        pdf.safety_banner(false, "REACTIVE — DO NOT TRANSFUSE");
+    }
+    patient_block(&mut pdf, &request, patient(&connection, &request)?.as_ref(), patient_hb, patient_hb_source);
     request_block(&mut pdf, &request);
     pdf.section("Cross match");
     let rows: Vec<Vec<String>> = cross_matches
@@ -109,6 +163,31 @@ fn build_crossmatch(db_path: &Path, request_id: i64) -> Result<PdfReport, AppErr
         .collect();
     pdf.table(&["Bag #", "Group", "Expiry", "Method", "Result", "Cross-matched by", "Verified by"], &rows,
         &[22.0, 12.0, 18.0, 18.0, 22.0, 30.0, 30.0]);
+
+    pdf.section("Donor screening");
+    let screening_rows: Vec<Vec<String>> = cross_matches
+        .iter()
+        .zip(screenings.iter())
+        .map(|(row, screening)| match screening {
+            None => vec![row.bag_number.clone(), "Screening not recorded".into(), "—".into(), "—".into(), "—".into(), "—".into(), "—".into(), "—".into()],
+            Some(s) => vec![
+                row.bag_number.clone(),
+                hb_text(s.hb),
+                marker_text(s.hbsag.as_deref()),
+                marker_text(s.anti_hcv.as_deref()),
+                marker_text(s.hiv.as_deref()),
+                marker_text(s.typhidot.as_deref()),
+                marker_text(s.vdrl.as_deref()),
+                marker_text(s.mp.as_deref()),
+            ],
+        })
+        .collect();
+    pdf.table(&["Bag #", "Donor HGB", "HBsAg", "Anti-HCV", "HIV", "Typhidot", "VDRL", "MP"], &screening_rows,
+        &[18.0, 20.0, 22.0, 22.0, 18.0, 22.0, 18.0, 18.0]);
+
+    if all_clear {
+        pdf.safety_banner(true, "Screening clear — safe to transfuse");
+    }
     signatures(&mut pdf, "Lab technician", "Senior verifier");
     Ok(pdf)
 }
@@ -119,6 +198,13 @@ pub fn crossmatch_report(db_path: &Path, request_id: i64) -> Result<PathBuf, App
 
 pub fn crossmatch_report_bytes(db_path: &Path, request_id: i64) -> Result<Vec<u8>, AppError> {
     build_crossmatch(db_path, request_id)?.into_bytes()
+}
+
+#[cfg(test)]
+pub(super) fn crossmatch_report_text(db_path: &Path, request_id: i64) -> Result<Vec<String>, AppError> {
+    let mut pdf = build_crossmatch(db_path, request_id)?;
+    pdf.finish_for_test();
+    Ok(pdf.captured_text().to_vec())
 }
 
 // ===== Issue slip (80mm) =====
@@ -236,7 +322,7 @@ fn build_transfusion(db_path: &Path, transfusion_id: i64) -> Result<PdfReport, A
     let mut pdf = report_service::branded(db_path, &format!("Transfusion record {transfusion_id}"), "Transfusion Record")?;
     // Clinical/legal document: no developer credit (branding_service::EXCLUDED_KINDS).
     pdf.set_credit(None);
-    patient_block(&mut pdf, &request, patient(&connection, &request)?.as_ref());
+    patient_block(&mut pdf, &request, patient(&connection, &request)?.as_ref(), None, None);
     pdf.section("Unit");
     pdf.key_value("Request", &format!("#{} · {} ({})", request.id, compat::component_label(&request.component), request.urgency));
     pdf.key_value("Bag", &format!("{} · {} {}", transfusion.bag_number, transfusion.blood_group, compat::component_label(&transfusion.component)));

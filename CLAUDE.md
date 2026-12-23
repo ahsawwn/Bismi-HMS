@@ -179,6 +179,7 @@ docs/pitfalls.md       full pitfall list (this file has only the top 20)
 | IDC lab catalogue import, in-house/external switch | `scripts/import-idc-lab-tests.mjs`; `lab_tests.is_external`/`source`; `docs/features.md` |
 | Lab ordering grouped list | `src/features/labs/OrderLabTestsPage.tsx`; Flutter `features/lab_catalog/` |
 | CBC/LFT/RFT/Lipid completion, manual override, profile picker/duplicate | migration `072_lab_profile_completion.sql`; `lab_service.rs::record_result`/`clear_result_override`; `features/labs/components/result-entry/`; `features/labs/components/profile-editor/`; `docs/features.md` |
+| Urine C/E completion, donor screening, faster test/profile creation | migrations `073_urine_ce_remaining_tests.sql`/`074_donor_screening.sql`; `services/bloodbank_service/{crossmatch,print,screening}.rs`; `db/repositories/donor_screening_repo.rs`; `lib/lab-test-form.ts`, `lib/lab-profile-form.ts`; `docs/features.md` |
 | Theme tokens / utilities | `src/styles/globals.css` |
 
 ## Common pitfalls (top 20 — full list in `docs/pitfalls.md`)
@@ -206,6 +207,7 @@ docs/pitfalls.md       full pitfall list (this file has only the top 20)
 53. **`save_consultation(complete: true)` must close the token from `waiting` or `in_consult`, not only `in_consult`.**
 54. **`reception_service::create` must book the `doctor_fee` visit charge itself** (`doctor.default_fee_paise`, only when `> 0`, same transaction) — it never did; see `docs/pitfalls.md` #54.
 55. **`lab_tests.is_external` is not `visibility`.** `is_external` is a badge/filter only, never hides a test from ordering; `visibility='lab_only'` hides it entirely (referral-only). Don't conflate them — see `docs/pitfalls.md` #55.
+56. **A blood unit with no `donor_screenings` row, or any reactive marker, must never be issued.** `bloodbank_service::issue_units` checks this before every other rule (`SAMPLE_NOT_SCREENED`/`BLOOD_UNIT_REACTIVE`) — don't add an issue path that skips it.
 
 ## Code conventions
 
@@ -220,19 +222,25 @@ docs/pitfalls.md       full pitfall list (this file has only the top 20)
 
 ## Session handoff
 
-Last completed: **Lab module — CBC/LFT/RFT/Lipid completion + manual override + bulk profile
-editing** (2026-12-23) — migration 072 adds 14 CBC components (differential %, absolute counts,
-RDW/MPV/PDW/PCT), completes LFT/RFT/Lipid, and adds a Urine Complete Examination profile (code
-`URINE-CE`, matching `lab_catalog_repo::run_seed`'s own code so the two never duplicate); a new
-`manual_override_reason`/`_by`/`_at` on `lab_order_items` lets a lab tech type a value over a
-calculated test's auto-computed result (reason ≥ 10 chars, audited, survives recompute until
-explicitly reverted via the new `clear_lab_result_override` command); the profile editor's test
-picker gained category tabs + select-all/clear-all, and profiles gained a "Duplicate" button. Three
-new codes (`ANC_CBC`/`ALC_CBC`/`AMC_CBC`, `GGT_LFT`/`TP_LFT`/`ALB_LFT`, `BUN_CALC`) deliberately
-avoid colliding with codes the IDC import (migration 071) already seeded under those exact names.
-See `docs/features.md` "CBC/LFT/RFT/Lipid completion, manual override, bulk profile editing".
-Before that: the in-app updater (Tauri v2 updater plugin + GitHub Releases, `docs/releasing.md`)
-and the IDC lab catalogue import (`docs/pitfalls.md` #55). Full detail: `docs/session-log.md`.
+Last completed: **Urine C/E completion + cross-match donor screening + faster lab test/profile
+creation** (2026-12-23) — five parts:
+- Migration 073 adds the two Urine C/E parameters migration 072 had missed (`URINE_ODOR`,
+  `URINE_YEAST`), bringing the seeded `URINE-CE` profile to 20 members, still billed as one bundle
+  line (`visit_charges`), regression-tested directly.
+- Migration 074 adds `donor_screenings` (HBsAg/Anti-HCV/HIV/Typhidot/VDRL/MP + donor HB, one row
+  per blood unit) and `cross_matches.patient_hb`/`donor_hb`/`patient_hb_source`/
+  `patient_hb_source_ref`. `bloodbank_service::issue_units` now refuses `SAMPLE_NOT_SCREENED` or
+  `BLOOD_UNIT_REACTIVE` before any other issue rule (pitfall #56). The Cross-Match Report
+  (Rust/`printpdf`, per `blood_request_id`) gained Patient/Donor HGB and a donor-screening table,
+  with a red "REACTIVE" banner or green "SCREENING CLEAR" footer.
+- New-test flow: code/category/result-type/reference-range auto-suggestion (never overriding a
+  manual edit), a "Duplicate" button, and a post-save "add to profile" prompt.
+- New-profile flow: an 80%-of-sum bundle-price suggestion and a "Start from template" dropdown
+  (CBC/LFT/RFT/Lipid/TFT/Urine C/E/Diabetes — all already-seeded profiles).
+See `docs/features.md` "Urine C/E completion, cross-match donor screening, faster test/profile
+creation". Before that: CBC/LFT/RFT/Lipid completion + manual override + bulk profile editing
+(migration 072, `docs/features.md`), the in-app updater (`docs/releasing.md`), and the IDC lab
+catalogue import (`docs/pitfalls.md` #55). Full detail: `docs/session-log.md`.
 
 Next: nothing specific queued. Check `docs/session-log.md` before starting new work in case a
 later session added to it without updating this summary.

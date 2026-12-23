@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Ban, CircleCheck, Pencil, Trash2 } from "lucide-react";
+import { Ban, CircleCheck, Copy, Pencil, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/shared/components/ui/badge";
@@ -31,6 +31,7 @@ export function TestDetailPanel({
   onDeleted: () => void;
 }) {
   const [editing, setEditing] = useState(false);
+  const [duplicating, setDuplicating] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const bulk = useBulkUpdateLabTests();
   const toggleActive = () =>
@@ -63,6 +64,9 @@ export function TestDetailPanel({
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
                 <Pencil /> Edit
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => setDuplicating(true)}>
+                <Copy /> Duplicate
               </Button>
               <Button size="sm" variant="outline" onClick={toggleActive} loading={bulk.isPending}>
                 {test.active ? <><Ban /> Deactivate</> : <><CircleCheck /> Activate</>}
@@ -101,6 +105,7 @@ export function TestDetailPanel({
         </Tabs>
       </CardContent>
       {editing && <LabTestDialog key={test.id} test={test} open onOpenChange={setEditing} />}
+      {duplicating && <LabTestDialog key={`dup-${test.id}`} duplicateFrom={test} open onOpenChange={setDuplicating} />}
       <DeleteTestDialog test={test} open={deleting} onOpenChange={setDeleting} onDeleted={onDeleted} />
     </Card>
   );

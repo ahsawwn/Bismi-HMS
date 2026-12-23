@@ -1750,6 +1750,36 @@ mod tests {
     }
 
     #[test]
+    fn the_seeded_urine_ce_profile_bills_once_not_per_component() {
+        let path = test_db_path();
+        let visit_id = seed_visit(&path);
+        let connection = db::open(&path).expect("connection");
+        let profile = lab_repo::list_profiles(&connection, false)
+            .expect("list profiles")
+            .into_iter()
+            .find(|p| p.code.as_deref() == Some("URINE-CE"))
+            .expect("URINE-CE seeded by migrations 072/073");
+        let member_count = lab_repo::expand_profiles(&connection, &[profile.id]).expect("members").len();
+        assert!(member_count >= 20, "expected ~20 Urine C/E components, got {member_count}");
+        drop(connection);
+
+        let order = create_order(
+            &path,
+            CreateLabOrder { visit_id, test_ids: Vec::new(), profile_ids: vec![profile.id], notes: None },
+        )
+        .expect("order");
+        assert_eq!(order.items.len(), member_count, "every component is recorded for result entry");
+
+        let connection = db::open(&path).expect("connection");
+        let charge_count: i64 = connection
+            .query_row("SELECT COUNT(*) FROM visit_charges WHERE visit_id = ?1", params![visit_id], |row| row.get(0))
+            .expect("charge count");
+        assert_eq!(charge_count, 1, "the bundle must be ONE invoice line, not {member_count}");
+        drop(connection);
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
     fn clinical_roles_never_receive_prices_in_lab_payloads() {
         let path = test_db_path();
         let visit_id = seed_visit(&path);

@@ -74,8 +74,47 @@ export const crossMatchSchema = z.object({
   notes: z.string().nullable(),
   releasedAt: z.string().nullable(),
   transfusionId: z.number().nullable(),
+  patientHb: z.number().nullable(),
+  donorHb: z.number().nullable(),
+  /** "lab_result", "manual" or "missing". */
+  patientHbSource: z.string().nullable(),
+  patientHbSourceRef: z.string().nullable(),
 });
 export type CrossMatch = z.infer<typeof crossMatchSchema>;
+
+export const SCREENING_MARKERS = ["reactive", "non_reactive", "pending"] as const;
+export const MP_MARKERS = ["positive", "negative", "pending"] as const;
+
+export const donorScreeningSchema = z.object({
+  bloodUnitId: z.number(),
+  hb: z.number().nullable(),
+  hbMethod: z.string().nullable(),
+  hbsag: z.string().nullable(),
+  antiHcv: z.string().nullable(),
+  hiv: z.string().nullable(),
+  typhidot: z.string().nullable(),
+  vdrl: z.string().nullable(),
+  mp: z.string().nullable(),
+  screenedAt: z.string().nullable(),
+  screenedByName: z.string().nullable(),
+  notes: z.string().nullable(),
+});
+export type DonorScreening = z.infer<typeof donorScreeningSchema>;
+
+const markerField = z.enum(SCREENING_MARKERS).nullable();
+export const saveDonorScreeningSchema = z.object({
+  bloodUnitId: z.number().int().positive(),
+  hb: z.number().min(0).max(25).nullable(),
+  hbMethod: z.string().trim().max(60).nullable(),
+  hbsag: markerField,
+  antiHcv: markerField,
+  hiv: markerField,
+  typhidot: markerField,
+  vdrl: markerField,
+  mp: z.enum(MP_MARKERS).nullable(),
+  notes: z.string().trim().max(500).nullable(),
+});
+export type SaveDonorScreeningInput = z.infer<typeof saveDonorScreeningSchema>;
 
 export const unitCandidateSchema = z.object({
   unit: bloodUnitSchema,

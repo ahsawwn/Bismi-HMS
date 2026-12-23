@@ -39,6 +39,91 @@ export function testToForm(test: LabTest): UpdateLabTestInput {
   };
 }
 
+/** Seeds a new test's form from an existing one: `_COPY` code, same ranges,
+ *  price reset to 0 (admin sets a fresh price) so nothing is billed twice. */
+export function duplicateTestForm(test: LabTest): UpdateLabTestInput {
+  return { ...testToForm(test), code: test.code ? `${test.code}_COPY` : null, pricePaise: 0 };
+}
+
+/** Words that abbreviate to a fixed code fragment when they appear after the
+ *  first significant word (e.g. "Neutrophil Percentage" -> NEUT_PCT). */
+const CODE_WORD_ABBREVIATIONS: Record<string, string> = {
+  percentage: "PCT", percent: "PCT", count: "CNT", absolute: "ABS", ratio: "RATIO",
+  volume: "VOL", width: "WIDTH", concentration: "CONC", index: "IDX", total: "TOT",
+  direct: "DIR", indirect: "IND", free: "FREE", antigen: "AG", antibody: "AB",
+};
+/** Dropped when leading: they describe the sample, not the analyte. */
+const CODE_STOPWORDS = new Set(["serum", "plasma", "urine", "blood", "test", "level"]);
+
+/** Best-effort code from a test name; always editable before saving. */
+export function suggestCode(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  while (words.length > 1 && CODE_STOPWORDS.has(words[0].toLowerCase())) words.shift();
+  if (words.length === 0) return "";
+  const [first, ...rest] = words;
+  const head = first.toUpperCase().slice(0, 4);
+  const tail = rest
+    .map((word) => CODE_WORD_ABBREVIATIONS[word.toLowerCase()] ?? word.toUpperCase().slice(0, 3))
+    .filter(Boolean);
+  return [head, ...tail].join("_");
+}
+
+/** Keyword -> category, checked against the test name; falls back to the
+ *  last category used in this browser (sticky), set by the caller. */
+const CATEGORY_KEYWORDS: [RegExp, string][] = [
+  [/urin/i, "Urine"],
+  [/stool|occult/i, "Pathology"],
+  [/culture|sensitivity|c&s|swab/i, "Microbiology"],
+  [/hbsag|hcv|hiv|vdrl|widal|typhidot|rheumatoid|crp|asot/i, "Serology"],
+  [/neutrophil|lymphocyte|monocyte|eosinophil|basophil|haemoglobin|hemoglobin|hgb|platelet|rbc|wbc|esr|reticulocyte/i, "Hematology"],
+  [/serum|plasma|glucose|urea|creatinine|bilirubin|electrolyte|enzyme|lipid|cholesterol|protein/i, "Biochemistry"],
+];
+
+export function suggestCategory(name: string): string | null {
+  const match = CATEGORY_KEYWORDS.find(([pattern]) => pattern.test(name));
+  return match?.[1] ?? null;
+}
+
+const STICKY_CATEGORY_KEY = "lab-test-dialog:last-category";
+
+export function rememberCategory(category: string | null) {
+  if (category) window.localStorage.setItem(STICKY_CATEGORY_KEY, category);
+}
+
+export function lastUsedCategory(): string | null {
+  return window.localStorage.getItem(STICKY_CATEGORY_KEY);
+}
+
+/** Numeric/positive-negative hints from common naming patterns; defaults to text. */
+export function suggestResultType(name: string): UpdateLabTestInput["resultType"] {
+  if (/screen|antigen test|rapid test|detected|hbsag|hcv ab|hiv ab|vdrl|pregnancy/i.test(name)) return "positive_negative";
+  if (/count|percentage|percent|ratio|level|concentration|index|volume|width|rate|time\b/i.test(name)) return "numeric";
+  return "text";
+}
+
+/** A small, explicitly limited dictionary of well-known adult reference
+ *  ranges, keyed by lower-cased test name. Never guessed for a name not
+ *  listed here (DO-NOT: don't invent ranges for unknown tests). */
+const KNOWN_REFERENCE_RANGES: Record<string, string> = {
+  "serum ferritin": "20 - 250 ng/mL (adult)",
+  "haemoglobin": "13 - 17 g/dL (male), 12 - 15.5 g/dL (female)",
+  "hemoglobin": "13 - 17 g/dL (male), 12 - 15.5 g/dL (female)",
+  "fasting blood sugar": "70 - 100 mg/dL",
+  "random blood sugar": "70 - 140 mg/dL",
+  "serum creatinine": "0.6 - 1.3 mg/dL",
+  "blood urea": "15 - 45 mg/dL",
+  "serum uric acid": "3.5 - 7.2 mg/dL",
+  "total cholesterol": "< 200 mg/dL (desirable)",
+  "serum calcium": "8.5 - 10.5 mg/dL",
+  "tsh": "0.4 - 4.0 mIU/L",
+  "vitamin d": "30 - 100 ng/mL",
+  "vitamin b12": "200 - 900 pg/mL",
+};
+
+export function suggestReferenceRange(name: string): string | null {
+  return KNOWN_REFERENCE_RANGES[name.trim().toLowerCase()] ?? null;
+}
+
 const trimOrNull = (value: string | null | undefined) => value?.trim() || null;
 
 /** Normalises form values into the payload the backend expects. */

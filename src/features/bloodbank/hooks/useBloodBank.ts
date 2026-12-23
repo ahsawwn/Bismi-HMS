@@ -6,6 +6,7 @@ import {
   discardBloodUnit,
   getBloodDashboard,
   getBloodSettings,
+  getDonorScreening,
   getMatchCandidates,
   getPatientBlood,
   getVisitBlood,
@@ -18,12 +19,15 @@ import {
   receiveBloodUnits,
   returnBloodUnit,
   reviewReaction,
+  saveDonorScreening,
+  setPatientHb,
   verifyCrossmatch,
 } from "../api/bloodbankApi";
 import type {
   CreateRequestInput,
   MatchUnitsInput,
   ReceiveUnitsInput,
+  SaveDonorScreeningInput,
   TransfusionFilter,
   UnitFilter,
 } from "../schemas/bloodbankSchema";
@@ -40,6 +44,7 @@ export const bloodKeys = {
   transfusions: (filter: TransfusionFilter) => [...bloodKeys.all, "transfusions", filter] as const,
   visit: (visitId: number) => [...bloodKeys.all, "visit", visitId] as const,
   patient: (patientId: number) => [...bloodKeys.all, "patient", patientId] as const,
+  screening: (unitId: number) => [...bloodKeys.all, "screening", unitId] as const,
 };
 
 /** Every blood bank write refreshes every blood bank view: statuses ripple. */
@@ -102,3 +107,12 @@ export const useIssueUnits = () =>
 export const useReviewReaction = () =>
   useBloodMutation(({ transfusionId, notes }: { transfusionId: number; notes: string | null }) =>
     reviewReaction(transfusionId, notes));
+
+export const useDonorScreening = (unitId: number) =>
+  useQuery({ queryKey: bloodKeys.screening(unitId), queryFn: () => getDonorScreening(unitId) });
+
+export const useSaveDonorScreening = () =>
+  useBloodMutation((input: SaveDonorScreeningInput) => saveDonorScreening(input));
+
+export const useSetPatientHb = () =>
+  useBloodMutation(({ requestId, hb }: { requestId: number; hb: number }) => setPatientHb(requestId, hb));

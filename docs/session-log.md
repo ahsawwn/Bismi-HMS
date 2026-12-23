@@ -4,6 +4,43 @@ History of what each session did and handed off. Last 5 sessions kept here; see 
 anything older. The current "last completed / next" summary lives at the bottom of `CLAUDE.md`
 — keep that in sync with the newest entry here.
 
+## Session: Urine C/E completion, cross-match donor screening, faster lab test/profile creation (2026-12-23)
+
+- **Step 0 diagnosis found the task's own assumptions about scope wrong twice**: the Urine C/E
+  profile needed only 2 new parameters (`URINE_ODOR`, `URINE_YEAST`), not a ~22-test build from
+  scratch — 18 already existed from the prior session's migration 072. And the Cross-Match Report
+  is Rust/`printpdf` (`bloodbank_service/print.rs`), generated per `blood_request_id` with a table
+  of every cross-matched unit — not a pdfme JSON template keyed to a single `cross_match_id` as
+  assumed; no `pdf_builtins/cross_match_a4.json` exists anywhere in the repo. Donor screening and
+  donor/patient HB were confirmed genuinely missing via a full `sqlite_master` dump of
+  `blood_units`/`blood_requests`/`cross_matches`.
+- **Migration 073**: the 2 missing Urine C/E tests, added to the existing `URINE-CE` profile
+  (now 20 members, still one bundle price). **Migration 074**: `donor_screenings` (one row per
+  `blood_unit_id`, upserted) plus `cross_matches.patient_hb`/`donor_hb`/`patient_hb_source`/
+  `patient_hb_source_ref`. The rollback-replay test (`payments_migration_tests.rs`) needed a
+  `DROP TABLE donor_screenings` added to its existing giant rollback block (it already dropped
+  `cross_matches`/`blood_units` wholesale, but not the new table, so "migrate again" failed with
+  "table already exists" until fixed).
+- **`issue_units`** now checks screening before every other rule: `SAMPLE_NOT_SCREENED` if a unit
+  has no `donor_screenings` row, `BLOOD_UNIT_REACTIVE` if any marker is reactive/positive. Patient
+  HB is snapshotted at cross-match creation (latest HGB within 7 days, else `"missing"` until
+  `set_patient_hb`'s manual entry); donor HB is snapshotted into the row the first time the report
+  is generated. Existing bloodbank tests needed a `screen_clean()` helper call added before their
+  `issue_units` calls once the new guard landed — caught by `cargo test --lib`, not by inspection.
+  Two new tests added: the guard/report-fields end-to-end case, and an unscreened unit still
+  printing a "Screening not recorded" placeholder instead of erroring.
+- **Lab test/profile creation**: `suggestCode`/`suggestCategory`/`suggestResultType`/
+  `suggestReferenceRange` in `lib/lab-test-form.ts` (all back off once the admin touches that
+  field, verified against the task's own "Neutrophil Percentage"→`NEUT_PCT`/"Serum Ferritin"→
+  `FERR` examples by re-running the committed logic directly). A test "Duplicate" button and a
+  post-save "add to profile" dialog. A profile "Start from template" dropdown reusing whichever of
+  CBC/LFT/RFT/Lipid/TFT/Urine C/E/Diabetes Panel already exists as a real seeded profile (all
+  seven do), plus an 80%-of-sum bundle-price suggestion. Duplicate-profile and the test picker's
+  category tabs/select-all were already done the previous session and were left unchanged.
+- Verification: `cargo test --lib` 507 passed/0 failed/1 ignored (up from 504 at session start);
+  `pnpm tsc --noEmit` clean; `flutter analyze` clean (Flutter touches the changed bloodbank/lab
+  catalog endpoints but has no strict model that the additive fields could break).
+
 ## Session: lab module — CBC/LFT/RFT/Lipid completion, manual override, bulk profile editing (2026-12-23)
 
 - **Step 0 diagnosis found several of the task's own assumptions wrong**: the join table is

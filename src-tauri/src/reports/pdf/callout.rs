@@ -2,7 +2,10 @@
 //! follow-up date, a pregnancy caution). A fill, not a border.
 
 use super::draw::baseline;
-use super::style::{Face, GRAY, INK, ROW_LINE, SIZE_BODY, SIZE_SMALL, STRIPE, TRACKING};
+use super::style::{
+    Face, DANGER_BG, DANGER_INK, GRAY, INK, ROW_LINE, SAFE_BG, SAFE_INK, SIZE_BODY, SIZE_SECTION,
+    SIZE_SMALL, STRIPE, TRACKING,
+};
 use super::text::wrap;
 use super::typography::display;
 use super::PdfReport;
@@ -30,6 +33,19 @@ impl PdfReport {
             let face = if index == 0 && lines.len() == 1 { Face::Semibold } else { Face::Regular };
             self.put(line, face, SIZE_BODY, x, baseline(line_top, SIZE_BODY), INK, 0.0);
         }
+        self.y.0 = top - height - 2.0;
+    }
+
+    /// A full-width coloured band for a single safety verdict (screening
+    /// clear vs. reactive). Bold, centered, one line.
+    pub fn safety_banner(&mut self, ok: bool, text: &str) {
+        let (bg, ink) = if ok { (SAFE_BG, SAFE_INK) } else { (DANGER_BG, DANGER_INK) };
+        let height = 9.5;
+        self.y.0 -= 3.0;
+        self.ensure_space(height);
+        let top = self.y.0;
+        self.fill(self.margin, top - height, self.content_width, height, bg);
+        self.put_center(&display(text).to_uppercase(), Face::Bold, SIZE_SECTION, baseline(top - 6.0, SIZE_SECTION), ink);
         self.y.0 = top - height - 2.0;
     }
 }

@@ -62,3 +62,9 @@ export function bundleSavings(sumPaise: number, pricePaise: number) {
   const percent = sumPaise > 0 ? Math.round((saved / sumPaise) * 100) : 0;
   return { saved, percent };
 }
+
+/** 80% of the tests' sum, rounded to the nearest rupee — a starting point
+ *  the admin can always override before saving. */
+export function suggestBundlePrice(testsSumPaise: number): number {
+  return Math.round((testsSumPaise * 0.8) / 100) * 100;
+}
