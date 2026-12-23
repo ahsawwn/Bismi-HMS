@@ -233,8 +233,8 @@ docs/pitfalls.md       full pitfall list (this file has only the top 20)
 
 ## Session handoff
 
-Last completed: **UI overhaul — iPad-inspired shell, design tokens, page restyle** (2026-12-24), on
-branch `feat/ipad-ui`. **Do not merge to `master` until the user has verified it.** All phases
+Last completed: **UI overhaul — iPad-inspired shell, design tokens, page restyle** (2026-12-24),
+reviewed by the user, merged to `master` and released as v0.4.0. All phases
 (tokens, shell, base components, pages D1–D5) are done; UI only, no Rust, schema or API changes.
 - Desktop now opens on `/home` (app grid + summary); the sidebar is replaced by TopBar + Dock.
 - Lab queue, pharmacy items and IPD beds are card boards instead of tables (search + filter, no
@@ -244,8 +244,8 @@ branch `feat/ipad-ui`. **Do not merge to `master` until the user has verified it
 See `docs/session-log.md`. Before that: Windows printer setup + document routing (migration 075),
 urine C/E + donor screening (073/074), lab profile completion (072) — all in `docs/features.md`.
 
-Next: the user reviews `feat/ipad-ui` in the real desktop app (window chrome, printing, a full
-shift), then decides on the merge.
+Next: update the reception PC to v0.4.0 after closing time, then check a real Chromebook, a real
+phone and real printing.
 
 ## Detailed docs
 
