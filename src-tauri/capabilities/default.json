@@ -17,6 +17,8 @@
     "dialog:default",
     "store:default",
     "autostart:default",
+    "updater:default",
+    "process:allow-restart",
     {
       "identifier": "http:default",
       "allow": [

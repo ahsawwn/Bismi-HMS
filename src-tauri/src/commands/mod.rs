@@ -56,3 +56,4 @@ pub mod referrals;
 pub mod catalog;
 pub mod vials;
 pub mod desktop;
+pub mod update;

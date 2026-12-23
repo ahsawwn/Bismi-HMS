@@ -168,6 +168,7 @@ use crate::commands::desktop::{
     disable_autostart, dismiss_autostart_prompt, enable_autostart, get_desktop_prefs,
     is_autostart_enabled, set_minimize_to_tray,
 };
+use crate::commands::update::{apply_update, check_for_update, take_applied_update_version};
 use crate::commands::referrals::{
     create_referral_order, get_referral_share, get_whatsapp_settings, mark_referral_shared,
     save_whatsapp_settings, search_referral_patients,
@@ -236,7 +237,12 @@ pub fn run() {
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             Some(vec![desktop::MINIMIZED_ARG]),
-        ));
+        ))
+        // Update checks/installs are a desktop-only, admin-triggered action
+        // (no auto-check, no auto-install); mobile builds are pure LAN
+        // clients of the desktop server and have no update path.
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init());
     builder
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
@@ -306,6 +312,9 @@ pub fn run() {
             disable_autostart,
             dismiss_autostart_prompt,
             set_minimize_to_tray,
+            check_for_update,
+            apply_update,
+            take_applied_update_version,
             list_permissions,
             get_user_permissions,
             list_role_default_permissions,

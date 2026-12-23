@@ -88,3 +88,4 @@ pub mod document_service;
 pub mod seed_service;
 pub mod earnings_service;
 pub mod referral_service;
+pub mod update_service;
