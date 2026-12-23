@@ -3,27 +3,34 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --radius: 0.5rem;
+  /* 14px: inputs, menus, small cards. Cards are rounded-xl (20px), buttons rounded-md (10px). */
+  --radius: 0.875rem;
 
-  /* Neutral warm surfaces; teal is reserved for actions and emphasis. */
-  --background: oklch(0.985 0.002 90);
-  --foreground: oklch(0.22 0.008 80);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.008 80);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.008 80);
+  /* iPad-style grouped surfaces; teal is reserved for actions and emphasis. */
+  --background: #f5f5f7;
+  --foreground: #1c1c1e;
+  --card: #ffffff;
+  --card-foreground: #1c1c1e;
+  --popover: #ffffff;
+  --popover-foreground: #1c1c1e;
   --primary: oklch(0.53 0.095 180);
   --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.962 0.004 90);
-  --secondary-foreground: oklch(0.27 0.01 80);
-  --muted: oklch(0.965 0.004 90);
-  --muted-foreground: oklch(0.53 0.01 80);
+  /* A step darker than --muted so secondary buttons stay visible on the page background. */
+  --secondary: #e9e9ee;
+  --secondary-foreground: #1c1c1e;
+  --muted: #f2f2f7;
+  /* Not iOS #8e8e93: that is about 3:1 on --background, below the 4.5:1 needed for small text. */
+  --muted-foreground: #6e6e73;
   --accent: oklch(0.945 0.012 180);
   --accent-foreground: oklch(0.25 0.02 180);
   --destructive: oklch(0.58 0.19 25);
-  --border: oklch(0.905 0.005 90);
-  --input: oklch(0.905 0.005 90);
+  --border: rgb(0 0 0 / 8%);
+  --input: rgb(0 0 0 / 12%);
   --ring: oklch(0.53 0.095 180);
+
+  --glass: rgb(255 255 255 / 72%);
+  --shadow-card-value: 0 1px 3px rgb(0 0 0 / 4%), 0 1px 2px rgb(0 0 0 / 3%);
+  --shadow-elevated-value: 0 8px 32px rgb(0 0 0 / 8%);
 
   --chart-1: oklch(0.53 0.095 180);
   --chart-2: oklch(0.62 0.12 155);
@@ -31,35 +38,39 @@
   --chart-4: oklch(0.58 0.11 320);
   --chart-5: oklch(0.66 0.16 35);
 
-  --sidebar: oklch(0.985 0.002 90);
-  --sidebar-foreground: oklch(0.22 0.008 80);
+  --sidebar: #ffffff;
+  --sidebar-foreground: #1c1c1e;
   --sidebar-primary: oklch(0.53 0.095 180);
   --sidebar-primary-foreground: oklch(0.99 0 0);
   --sidebar-accent: oklch(0.945 0.012 180);
   --sidebar-accent-foreground: oklch(0.25 0.02 180);
-  --sidebar-border: oklch(0.905 0.005 90);
+  --sidebar-border: rgb(0 0 0 / 8%);
   --sidebar-ring: oklch(0.53 0.095 180);
 }
 
 .dark {
-  --background: oklch(0.19 0.005 80);
-  --foreground: oklch(0.97 0.002 90);
-  --card: oklch(0.245 0.006 80);
-  --card-foreground: oklch(0.97 0.002 90);
-  --popover: oklch(0.245 0.006 80);
-  --popover-foreground: oklch(0.97 0.002 90);
+  --background: #0c0a09;
+  --foreground: #f5f5f7;
+  --card: #1c1c1e;
+  --card-foreground: #f5f5f7;
+  --popover: #1c1c1e;
+  --popover-foreground: #f5f5f7;
   --primary: oklch(0.73 0.1 180);
   --primary-foreground: oklch(0.15 0.01 180);
-  --secondary: oklch(0.27 0.006 80);
-  --secondary-foreground: oklch(0.97 0.002 90);
-  --muted: oklch(0.26 0.006 80);
-  --muted-foreground: oklch(0.72 0.008 90);
+  --secondary: #2c2c2e;
+  --secondary-foreground: #f5f5f7;
+  --muted: #2c2c2e;
+  --muted-foreground: #98989d;
   --accent: oklch(0.3 0.022 180);
-  --accent-foreground: oklch(0.97 0.002 90);
+  --accent-foreground: #f5f5f7;
   --destructive: oklch(0.68 0.16 25);
-  --border: oklch(1 0 0 / 11%);
-  --input: oklch(1 0 0 / 15%);
+  --border: rgb(255 255 255 / 12%);
+  --input: rgb(255 255 255 / 15%);
   --ring: oklch(0.73 0.1 180);
+
+  --glass: rgb(28 28 30 / 72%);
+  --shadow-card-value: 0 1px 3px rgb(0 0 0 / 30%);
+  --shadow-elevated-value: 0 8px 32px rgb(0 0 0 / 45%);
 
   --chart-1: oklch(0.73 0.1 180);
   --chart-2: oklch(0.7 0.12 155);
@@ -67,13 +78,13 @@
   --chart-4: oklch(0.68 0.11 320);
   --chart-5: oklch(0.74 0.15 35);
 
-  --sidebar: oklch(0.21 0.006 80);
-  --sidebar-foreground: oklch(0.97 0.002 90);
+  --sidebar: #1c1c1e;
+  --sidebar-foreground: #f5f5f7;
   --sidebar-primary: oklch(0.73 0.1 180);
   --sidebar-primary-foreground: oklch(0.15 0.01 180);
   --sidebar-accent: oklch(0.29 0.022 180);
-  --sidebar-accent-foreground: oklch(0.97 0.002 90);
-  --sidebar-border: oklch(1 0 0 / 11%);
+  --sidebar-accent-foreground: #f5f5f7;
+  --sidebar-border: rgb(255 255 255 / 12%);
   --sidebar-ring: oklch(0.73 0.1 180);
 }
 
@@ -113,10 +124,18 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-sm: 6px;
+  --radius-md: 10px;
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: 20px;
+  --radius-2xl: 24px;
+
+  --shadow-card: var(--shadow-card-value);
+  --shadow-elevated: var(--shadow-elevated-value);
+
+  --ease-ios: cubic-bezier(0.2, 0, 0, 1);
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
 }
 
 @layer base {
@@ -129,8 +148,14 @@
   }
 
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background text-sm text-foreground antialiased;
     font-variant-numeric: tabular-nums;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.02em;
   }
 
   input,
@@ -149,12 +174,12 @@
     color 150ms ease;
 }
 
-/* Dialog motion: enter = fade + scale 0.97→1 (150ms ease-out), exit = fade (100ms).
+/* Dialog motion: enter = fade + scale 0.96→1 (150ms), exit = fade (100ms).
    `scale` is its own property in Tailwind v4, so it never fights the centring translate. */
 @keyframes dialog-in {
   from {
     opacity: 0;
-    scale: 0.97;
+    scale: 0.96;
   }
 }
 @keyframes dialog-fade-in {
@@ -168,13 +193,72 @@
   }
 }
 @utility animate-dialog-in {
-  animation: dialog-in 150ms ease-out;
+  animation: dialog-in 150ms var(--ease-ios);
 }
 @utility animate-dialog-fade-in {
   animation: dialog-fade-in 150ms ease-out;
 }
 @utility animate-dialog-fade-out {
   animation: dialog-fade-out 100ms ease-in forwards;
+}
+
+/* Shell and overlay motion. CSS only, opacity/transform only: reception runs on a Celeron. */
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes slide-from-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes slide-to-right {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes slide-from-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes slide-to-left {
+  to {
+    transform: translateX(-100%);
+  }
+}
+@utility animate-fade-in {
+  animation: dialog-fade-in 150ms var(--ease-ios);
+}
+@utility animate-scale-in {
+  animation: dialog-in 150ms var(--ease-ios);
+}
+@utility animate-slide-up {
+  animation: slide-up 200ms var(--ease-ios);
+}
+@utility animate-slide-from-right {
+  animation: slide-from-right 200ms var(--ease-ios);
+}
+@utility animate-slide-to-right {
+  animation: slide-to-right 150ms var(--ease-ios) forwards;
+}
+@utility animate-slide-from-left {
+  animation: slide-from-left 200ms var(--ease-ios);
+}
+@utility animate-slide-to-left {
+  animation: slide-to-left 150ms var(--ease-ios) forwards;
+}
+
+/* Top bar and dock only: blur is expensive, never put it on cards or tables. */
+@utility glass {
+  background: var(--glass);
+  backdrop-filter: blur(20px) saturate(180%);
+}
+
+@utility safe-top {
+  padding-top: env(safe-area-inset-top);
 }
 
 @utility motion-overlay {
