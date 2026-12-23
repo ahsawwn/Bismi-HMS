@@ -4,6 +4,8 @@ use rusqlite::Connection;
 
 use crate::db::{self, repositories::settings_repo};
 use crate::errors::AppError;
+use crate::models::home_visit::HomeVisitDefaults;
+use crate::models::opd_vitals::OpdVitalsRequirement;
 use crate::models::settings::{normalize_invoice_format, PrintPreferences, VitalsThresholds};
 
 pub fn all(db_path: &Path) -> Result<Vec<(String, String)>, AppError> {
@@ -77,6 +79,31 @@ pub fn vitals_thresholds(db_path: &Path) -> Result<VitalsThresholds, AppError> {
     })
 }
 
+/// Whether completing an OPD/walk-in-lab consult requires vitals first
+/// (`vitals.opd_required`, migration 068). Seeded `false`: the admin turns it
+/// on once nurses are trained on the OPD vitals tab.
+pub fn opd_vitals_required(connection: &Connection) -> Result<bool, AppError> {
+    Ok(settings_repo::get(connection, "vitals.opd_required")?
+        .is_some_and(|value| value.trim().eq_ignore_ascii_case("true")))
+}
+
+/// Role codes (e.g. `["admin"]`) allowed to waive the vitals requirement with
+/// a reason (`vitals.waiver_roles`). Unparsable or missing falls back to admin.
+pub fn vitals_waiver_roles(connection: &Connection) -> Result<Vec<String>, AppError> {
+    Ok(settings_repo::get(connection, "vitals.waiver_roles")?
+        .and_then(|value| serde_json::from_str::<Vec<String>>(&value).ok())
+        .unwrap_or_else(|| vec!["admin".to_owned()]))
+}
+
+/// Combined read for clinical clients deciding whether to disable "Complete".
+pub fn opd_vitals_requirement(db_path: &Path) -> Result<OpdVitalsRequirement, AppError> {
+    let connection = db::open(db_path)?;
+    Ok(OpdVitalsRequirement {
+        opd_required: opd_vitals_required(&connection)?,
+        waiver_roles: vitals_waiver_roles(&connection)?,
+    })
+}
+
 /// Default 3; anything outside 1-10 falls back to it.
 pub fn prior_results_count(connection: &Connection) -> Result<u8, AppError> {
     Ok(settings_repo::get(connection, "lab.prior_results_count")?
@@ -98,6 +125,22 @@ pub fn doctors_see_all_patients(connection: &Connection) -> Result<bool, AppErro
         settings_repo::get(connection, "clinical.doctors_see_all_patients")?
             .is_none_or(|value| value.trim().eq_ignore_ascii_case("true")),
     )
+}
+
+/// Reception's "Schedule Home Visit" dialog pre-fills from these
+/// (`home_visit.default_charge_paise`/`.default_duration_minutes`, migration
+/// 049); reception can always change them per visit.
+pub fn home_visit_defaults(db_path: &Path) -> Result<HomeVisitDefaults, AppError> {
+    let connection = db::open(db_path)?;
+    let int = |key: &str, fallback: i64| -> Result<i64, AppError> {
+        Ok(settings_repo::get(&connection, key)?
+            .and_then(|value| value.trim().parse::<i64>().ok())
+            .unwrap_or(fallback))
+    };
+    Ok(HomeVisitDefaults {
+        default_charge_paise: int("home_visit.default_charge_paise", 200_000)?,
+        default_duration_minutes: int("home_visit.default_duration_minutes", 60)?,
+    })
 }
 
 pub fn prefix_from(connection: &Connection) -> Result<String, AppError> {

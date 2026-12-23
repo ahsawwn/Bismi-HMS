@@ -27,6 +27,9 @@ export const saveConsultationSchema = z.object({
   advice: z.string().max(2000).nullable(),
   followUpOn: isoDateSchema.nullable(),
   complete: z.boolean(),
+  /** Lets a role in `vitals.waiver_roles` (admin by default) complete an OPD
+   * consult without vitals; always audited server-side as `vitals.waived`. */
+  vitalsWaiverReason: z.string().max(500).nullable().optional(),
 });
 
 export type SaveConsultationInput = z.infer<typeof saveConsultationSchema>;

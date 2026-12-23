@@ -21,6 +21,8 @@ export function toConsultationInput(
   visitId: number,
   doctorId: number,
   complete: boolean,
+  /** Admin-only vitals-requirement override; always audited server-side. */
+  vitalsWaiverReason?: string,
 ): SaveConsultationInput {
   return saveConsultationSchema.parse({
     ...values,
@@ -31,5 +33,6 @@ export function toConsultationInput(
     diagnosis: trimOrNull(values.diagnosis),
     advice: trimOrNull(values.advice),
     complete,
+    vitalsWaiverReason: vitalsWaiverReason ?? values.vitalsWaiverReason ?? null,
   });
 }

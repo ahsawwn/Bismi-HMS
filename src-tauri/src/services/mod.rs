@@ -22,6 +22,7 @@ pub mod lab_catalog;
 pub mod lab_formula;
 pub mod lab_history;
 pub mod lab_intake_service;
+pub mod home_visit_service;
 pub mod lab_notifications;
 pub mod lab_ranges;
 pub mod lab_results;

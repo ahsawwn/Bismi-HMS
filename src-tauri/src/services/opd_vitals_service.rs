@@ -35,7 +35,13 @@ pub fn record(
             message: "Record vitals for admitted patients from the ward".into(),
         });
     }
-    if gate.business_date.as_deref() != Some(attendance_service::today().as_str()) {
+    let today = attendance_service::today();
+    let on_date = if gate.visit_type == "home_visit" {
+        gate.home_visit_scheduled_at.as_deref().and_then(|s| s.get(..10))
+    } else {
+        gate.business_date.as_deref()
+    };
+    if on_date != Some(today.as_str()) {
         return Err(AppError::Domain {
             code: "VISIT_NOT_TODAY",
             message: "Vitals can only be recorded for today's visits".into(),

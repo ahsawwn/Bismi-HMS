@@ -11,6 +11,7 @@ pub mod gynec;
 pub mod expense;
 pub mod income;
 pub mod ipd;
+pub mod home_visit;
 pub mod iv;
 pub mod lab;
 pub mod lab_intake;

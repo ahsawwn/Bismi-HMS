@@ -17,7 +17,10 @@ fn setup() -> PathBuf {
              INSERT INTO staff (id, name, role, assigned_ward_id) VALUES (1, 'Nurse Sana', 'nurse', 1);
              INSERT INTO users (id, username, display_name, password_hash, role, staff_id) VALUES
                (1, 'sana', 'Nurse Sana', 'x', 'nurse', 1);
-             INSERT INTO doctors (id, name, home_visit_enabled) VALUES (1, 'Dr Ayesha', 1);
+             INSERT INTO doctors (id, name, home_visit_enabled) VALUES (1, 'Dr Ayesha', 1), (99, 'Dr Other', 0);
+             INSERT INTO users (id, username, display_name, password_hash, role, doctor_id) VALUES
+               (2, 'ayesha', 'Dr Ayesha', 'x', 'doctor', 1),
+               (3, 'other', 'Dr Other', 'x', 'doctor', 99);
              INSERT INTO shifts (id, shift_type, business_date) VALUES (1, 'morning', '2026-12-13');
              INSERT INTO visits (id, shift_id, patient_name, doctor_id, visit_type, home_visit_nurse_id)
                VALUES (1, 1, 'Home Visit Patient', 1, 'home_visit', 1);",
@@ -30,6 +33,38 @@ fn sana() -> SessionUser {
     let mut user = SessionUser::test_as(1, "sana", "Nurse Sana", Role::Nurse, None);
     user.staff_id = Some(1);
     user
+}
+
+fn dr_ayesha() -> SessionUser {
+    SessionUser::test_as(2, "ayesha", "Dr Ayesha", Role::Doctor, Some(1))
+}
+
+fn other_doctor() -> SessionUser {
+    SessionUser::test_as(3, "other", "Dr Other", Role::Doctor, Some(99))
+}
+
+/// The assigned doctor may also start/complete the same home visit the nurse
+/// is assigned to — whichever of the two actually went.
+#[test]
+fn the_assigned_doctor_can_start_and_complete_a_home_visit() {
+    let path = setup();
+    start_home_visit(&path, &dr_ayesha(), 1).expect("doctor starts");
+    let detail = get_home_visit(&path, &dr_ayesha(), 1).expect("doctor reads");
+    assert!(detail.started_at.is_some());
+    complete_home_visit(&path, &dr_ayesha(), 1).expect("doctor completes");
+    let detail = get_home_visit(&path, &sana(), 1).expect("nurse reads");
+    assert!(detail.ended_at.is_some());
+    assert!(detail.duration_minutes.is_some());
+    std::fs::remove_file(path).ok();
+}
+
+/// A doctor who is not assigned to this home visit is refused.
+#[test]
+fn an_unassigned_doctor_cannot_touch_the_home_visit() {
+    let path = setup();
+    let error = start_home_visit(&path, &other_doctor(), 1).unwrap_err();
+    assert_eq!(error.code(), "FORBIDDEN");
+    std::fs::remove_file(path).ok();
 }
 
 /// Loopback stands in for "at the attendance station" so check-in does not

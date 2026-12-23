@@ -18,6 +18,9 @@ fn setup() -> PathBuf {
              INSERT INTO visits (id, shift_id, patient_name, patient_id, doctor_id, status) VALUES
                (1, 1, 'Today Patient', 401, 1, 'open'), (2, 2, 'Old Patient', 401, 1, 'open'),
                (3, 1, 'Cancelled Patient', 401, 1, 'cancelled');
+             INSERT INTO visits (id, shift_id, patient_name, patient_id, doctor_id, status, visit_type, home_visit_scheduled_at) VALUES
+               (4, 2, 'Home Visit Patient', 401, 1, 'open', 'home_visit', '{today} 10:00:00'),
+               (5, 2, 'Future Home Visit Patient', 401, 1, 'open', 'home_visit', '2027-01-01 10:00:00');
              INSERT INTO users (id, username, display_name, password_hash, role) VALUES
                (2, 'sana', 'Nurse Sana', 'x', 'nurse');
              INSERT INTO lab_tests (id, code, name) VALUES (901, 'T_CBC', 'Test CBC'), (902, 'T_HB', 'Test Hb'), (903, 'T_ALT', 'Test ALT');
@@ -67,6 +70,19 @@ fn records_vitals_for_todays_visit_only() {
     assert_eq!(queue.len(), 1, "cancelled and other days are left out");
     assert_eq!(queue[0].vitals_count, 1);
     assert!(queue[0].last_vitals_at.is_some());
+}
+
+#[test]
+fn home_visit_vitals_are_gated_on_the_scheduled_date_not_the_booking_shift() {
+    let path = setup();
+    // Visit 4's shift business_date is 2026-01-01 (stale), but its home visit
+    // is scheduled for today — the scheduled date must win for a home visit.
+    let today = record(&path, &nurse(), 4, reading()).expect("today's home visit");
+    assert_eq!(today.visit_id, 4);
+    // Visit 5 is scheduled for a future date — still refused, same as any
+    // other day that isn't today.
+    let future = record(&path, &nurse(), 5, reading()).unwrap_err();
+    assert_eq!(future.code(), "VISIT_NOT_TODAY");
 }
 
 #[test]

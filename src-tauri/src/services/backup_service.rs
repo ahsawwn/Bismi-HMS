@@ -168,6 +168,24 @@ fn validate_procedure_list(value: &str) -> Result<(), AppError> {
     Ok(())
 }
 
+/// `vitals.waiver_roles`: JSON array of role codes allowed to complete an
+/// OPD consult without vitals, with a reason. Admin is implicit elsewhere,
+/// but stays an explicit, editable entry here like every other role code.
+fn validate_waiver_roles(value: &str) -> Result<(), AppError> {
+    let roles: Vec<String> = serde_json::from_str(value)
+        .map_err(|_| AppError::Validation("vitals.waiver_roles must be a JSON array of role codes".into()))?;
+    const CODES: [&str; 8] = [
+        "admin", "reception", "doctor", "lab", "pharmacy", "accountant", "nurse", "cleaner",
+    ];
+    if roles.is_empty() || roles.iter().any(|code| !CODES.contains(&code.as_str())) {
+        return Err(AppError::Validation(format!(
+            "vitals.waiver_roles must be 1 or more of: {}",
+            CODES.join(", ")
+        )));
+    }
+    Ok(())
+}
+
 /// `ot.default_anesthesia`: JSON object procedure → anesthesia type.
 fn validate_default_anesthesia(value: &str) -> Result<(), AppError> {
     let map: std::collections::BTreeMap<String, String> = serde_json::from_str(value)
@@ -301,6 +319,7 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
         | "prescription.show_vitals"
         | "prescription.show_advised_tests"
         | "prescription.show_drug_purpose"
+        | "vitals.opd_required"
         | "qr_attendance.enabled"
         | "qr_attendance.require_lan"
         | "qr_attendance.otp_fallback" => {
@@ -403,6 +422,7 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
         "bloodbank.low_stock_threshold" => int_range(key, trimmed, 0, 100)?,
         "ot.report_hours_before" => int_range(key, trimmed, 0, 24)?,
         "ot.npo_hours" => int_range(key, trimmed, 0, 24)?,
+        "vitals.waiver_roles" => validate_waiver_roles(trimmed)?,
         "ot.procedure_list" => validate_procedure_list(trimmed)?,
         "ot.default_anesthesia" => validate_default_anesthesia(trimmed)?,
         _ => return Err(AppError::Validation(format!("unknown setting key: {key}"))),

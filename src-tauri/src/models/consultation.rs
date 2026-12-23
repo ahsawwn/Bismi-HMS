@@ -32,6 +32,10 @@ pub struct SaveConsultation {
     #[serde(default)]
     pub red_flags: Option<String>,
     pub complete: bool,
+    /// Lets a role in `vitals.waiver_roles` complete an OPD consult without
+    /// vitals; always audited (`vitals.waived`). Ignored unless `complete`.
+    #[serde(default)]
+    pub vitals_waiver_reason: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]

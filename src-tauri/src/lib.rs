@@ -90,15 +90,15 @@ use crate::commands::ot::{
 };
 use crate::commands::nursing::{
     add_admission_note, add_iv_note, complete_home_visit_nurse, get_admission_detail,
-    get_admission_orders, get_iv_vitals, get_nurse_duty_status, list_active_iv_orders,
+    get_admission_orders, get_home_visit, get_iv_vitals, get_nurse_duty_status, list_active_iv_orders,
     list_admission_notes, list_iv_notes, list_my_home_visits, list_nurse_wards,
     list_on_duty_nurses, list_vitals, list_ward_admissions, list_ward_beds, list_ward_iv_orders,
     pause_iv_order, record_vitals, resume_iv_order, set_nurse_duty_status, start_home_visit_nurse,
     update_iv_status,
 };
 use crate::commands::opd_vitals::{
-    get_today_opd_vitals_queue, get_visit_vitals, get_vitals_thresholds, list_patient_vitals,
-    record_opd_vitals,
+    get_opd_vitals_requirement, get_today_opd_vitals_queue, get_visit_vitals,
+    get_vitals_thresholds, list_patient_vitals, record_opd_vitals,
 };
 use crate::commands::chat::{
     add_chat_member, chat_unread_counts, create_chat_group, delete_chat_message, edit_chat_message,
@@ -161,7 +161,7 @@ use crate::commands::printing::{
 use crate::commands::queue::{
     call_next_token, get_queue_display, issue_token, list_queue, set_token_status,
 };
-use crate::commands::reception::create_reception_visit;
+use crate::commands::reception::{create_reception_visit, schedule_home_visit};
 use crate::commands::desktop::{
     disable_autostart, dismiss_autostart_prompt, enable_autostart, get_desktop_prefs,
     is_autostart_enabled, set_minimize_to_tray,
@@ -195,8 +195,8 @@ use crate::commands::roles::{
 };
 use crate::commands::search::global_search;
 use crate::commands::settings::{
-    get_lan_info, get_local_ip, get_pdf_engine, get_print_preferences, list_pdf_engines, list_settings, set_pdf_engine,
-    set_setting,
+    get_home_visit_defaults, get_lan_info, get_local_ip, get_pdf_engine, get_print_preferences, list_pdf_engines,
+    list_settings, set_pdf_engine, set_setting,
 };
 use crate::commands::shifts::{
     close_shift, create_shift_definition, delete_shift, delete_shift_definition, get_active_shift,
@@ -339,6 +339,7 @@ pub fn run() {
             get_lan_info,
             get_local_ip,
             get_print_preferences,
+            get_home_visit_defaults,
             get_pdf_engine,
             set_pdf_engine,
             list_pdf_engines,
@@ -514,6 +515,7 @@ pub fn run() {
             generate_patient_summary,
             issue_token,
             create_reception_visit,
+            schedule_home_visit,
             create_walkin_lab_visit,
             get_doctor_compensation,
             save_doctor_compensation,
@@ -600,6 +602,7 @@ pub fn run() {
             get_today_opd_vitals_queue,
             list_patient_vitals,
             get_vitals_thresholds,
+            get_opd_vitals_requirement,
             list_active_iv_orders,
             get_admission_orders,
             update_iv_status,
@@ -647,6 +650,7 @@ pub fn run() {
             start_home_visit_nurse,
             complete_home_visit_nurse,
             list_my_home_visits,
+            get_home_visit,
             get_gynec_context,
             create_pregnancy,
             update_pregnancy,

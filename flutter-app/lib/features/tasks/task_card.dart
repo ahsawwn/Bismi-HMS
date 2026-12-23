@@ -59,6 +59,8 @@ class TaskCard extends ConsumerWidget {
     final bedId = task['targetBedId'] as int?;
     final description = task['description'] as String?;
     final canOpenBed = isNurse && bedId != null;
+    final visitId = task['targetVisitId'] as int?;
+    final isHomeVisit = visitId != null && (task['title'] as String).startsWith('Home visit');
     return AppCard(
       borderColor: urgent ? StatusTone.danger : null,
       borderWidth: urgent ? 1.5 : 1,
@@ -71,6 +73,8 @@ class TaskCard extends ConsumerWidget {
               }
               context.go('/nurse/beds?focus=$bedId');
             }
+          : isHomeVisit
+          ? () => context.push('/home-visit/$visitId')
           : null,
       semanticLabel: task['title'] as String,
       child: Column(
