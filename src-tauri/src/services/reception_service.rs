@@ -14,7 +14,7 @@ use crate::errors::AppError;
 use crate::models::queue::IssueToken;
 use crate::models::reception::{NewReceptionVisit, ReceptionVisitResult};
 use crate::models::user::{Role, SessionUser};
-use crate::models::visit::CreateVisit;
+use crate::models::visit::{CreateVisit, CreateVisitCharge};
 use crate::services::{
     audit_service, patient_service, permission_service, queue_service, shift_service,
     visit_service,
@@ -86,15 +86,38 @@ pub fn create(
     if let Some(relation) = relation {
         visit_repo::set_patient_relation(&transaction, visit.id, relation)?;
     }
+    // The doctor's fee is booked as a visit charge here, in the same
+    // transaction as the visit and token, so a visit never exists without
+    // its fee (or a failed charge insert never leaves an orphaned visit).
+    // Never a hardcoded fallback: a doctor with no fee configured gets no
+    // charge, not a guessed one.
+    let doctor = doctor_repo::find_by_id(&transaction, input.doctor_id)?
+        .ok_or_else(|| AppError::NotFound(format!("doctor {}", input.doctor_id)))?;
+    if input.home_visit && !doctor.home_visit_enabled {
+        return Err(AppError::Domain {
+            code: "HOME_VISIT_DISABLED",
+            message: format!("{} does not take home visits (Settings → Doctors)", doctor.name),
+        });
+    }
+    if doctor.default_fee_paise > 0 {
+        visit_service::add_charge_in(
+            &transaction,
+            CreateVisitCharge {
+                visit_id: visit.id,
+                category: "doctor_fee".into(),
+                description: if input.home_visit {
+                    "Home visit".into()
+                } else {
+                    "Consultation fee".into()
+                },
+                amount_paise: doctor.default_fee_paise,
+                paid_method: None,
+                paid_reference: None,
+            },
+            &actor.username,
+        )?;
+    }
     if input.home_visit {
-        let doctor = doctor_repo::find_by_id(&transaction, input.doctor_id)?
-            .ok_or_else(|| AppError::NotFound(format!("doctor {}", input.doctor_id)))?;
-        if !doctor.home_visit_enabled {
-            return Err(AppError::Domain {
-                code: "HOME_VISIT_DISABLED",
-                message: format!("{} does not take home visits (Settings → Doctors)", doctor.name),
-            });
-        }
         ipd_repo::set_visit_type(&transaction, visit.id, HOME_VISIT)?;
         if let Some(nurse_staff_id) = input.home_visit_nurse_staff_id {
             if !nurse_duty_repo::is_on_duty_nurse(&transaction, nurse_staff_id)? {
@@ -194,13 +217,17 @@ mod tests {
     }
 
     fn doctor(db_path: &Path, on_duty: bool) -> i64 {
+        doctor_with_fee(db_path, on_duty, 50_000)
+    }
+
+    fn doctor_with_fee(db_path: &Path, on_duty: bool, default_fee_paise: i64) -> i64 {
         let admin = actor(Role::Admin);
         let doctor = doctor_service::create(
             db_path,
             CreateDoctor {
                 name: "Dr Ahmed".into(),
                 specialty: Some("General Medicine".into()),
-                default_fee_paise: 50_000,
+                default_fee_paise,
                 specialty_detail: None,
             },
         )
@@ -215,6 +242,17 @@ mod tests {
         )
         .expect("duty");
         doctor.id
+    }
+
+    fn charges_for(db_path: &Path, visit_id: i64) -> Vec<(String, i64)> {
+        let connection = db::open(db_path).expect("db");
+        let mut stmt = connection
+            .prepare("SELECT category, amount_paise FROM visit_charges WHERE visit_id = ?1")
+            .expect("prepare");
+        stmt.query_map([visit_id], |row| Ok((row.get(0)?, row.get(1)?)))
+            .expect("query")
+            .collect::<Result<_, _>>()
+            .expect("rows")
     }
 
     fn open_shift(db_path: &Path) {
@@ -372,6 +410,60 @@ mod tests {
         .expect("duty");
         let result = create(&db_path, &desk, input).expect("registered");
         assert_eq!(result.visit.patient_cnic.as_deref(), Some("35202-1234567-1"));
+        std::fs::remove_file(db_path).ok();
+    }
+
+    #[test]
+    fn a_doctor_with_a_fee_gets_a_doctor_fee_charge_booked_with_the_visit() {
+        let db_path = test_db();
+        db::run_migrations(&db_path).expect("migrations");
+        open_shift(&db_path);
+        let patient_id = patient(&db_path);
+        let doctor_id = doctor_with_fee(&db_path, true, 500);
+        let result = create(
+            &db_path,
+            &actor(Role::Reception),
+            visit_for(Some(patient_id), doctor_id),
+        )
+        .expect("reception visit");
+        let charges = charges_for(&db_path, result.visit.id);
+        assert_eq!(charges, vec![("doctor_fee".to_string(), 500)]);
+        std::fs::remove_file(db_path).ok();
+    }
+
+    #[test]
+    fn a_doctor_with_no_fee_configured_gets_no_charge_and_no_crash() {
+        let db_path = test_db();
+        db::run_migrations(&db_path).expect("migrations");
+        open_shift(&db_path);
+        let patient_id = patient(&db_path);
+        let doctor_id = doctor_with_fee(&db_path, true, 0);
+        let result = create(
+            &db_path,
+            &actor(Role::Reception),
+            visit_for(Some(patient_id), doctor_id),
+        )
+        .expect("reception visit");
+        assert!(charges_for(&db_path, result.visit.id).is_empty());
+        std::fs::remove_file(db_path).ok();
+    }
+
+    #[test]
+    fn the_doctor_fee_shows_in_the_visit_total() {
+        let db_path = test_db();
+        db::run_migrations(&db_path).expect("migrations");
+        open_shift(&db_path);
+        let patient_id = patient(&db_path);
+        let doctor_id = doctor_with_fee(&db_path, true, 500);
+        let result = create(
+            &db_path,
+            &actor(Role::Reception),
+            visit_for(Some(patient_id), doctor_id),
+        )
+        .expect("reception visit");
+        let detail = visit_service::get(&db_path, result.visit.id).expect("visit detail");
+        let total: i64 = detail.charges.iter().map(|c| c.amount_paise).sum();
+        assert_eq!(total, 500);
         std::fs::remove_file(db_path).ok();
     }
 }

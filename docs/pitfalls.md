@@ -61,6 +61,20 @@ doesn't mention, it's still in force; CLAUDE.md just didn't have room for all of
     when it was forced from `waiting`. Keep the vitals check (`OPD_VITALS_REQUIRED`) running
     *before* `connection.transaction()` opens, so a vitals rejection still leaves the token
     untouched — don't move the token-close step ahead of it.
+54. **`reception_service::create` must book a `doctor_fee` visit charge in the same transaction
+    as the visit and token — it never did, this is not a 068/069-era regression.** `git log -p
+    --all -- reception_service.rs` shows zero history of this: the only "doctor_fee" mentions in
+    that file's history were a test fixture's `default_fee_paise: 50_000` on a `Doctor` struct,
+    never used to create a charge. `visit_service::create_in`/`visit_repo::create` only ever
+    insert the `visits` row. `home_visit_service::schedule` already does this correctly for home
+    visits (`add_charge_in` with `category: "doctor_fee"`, inside its own transaction) — that was
+    the template copied here for the plain walk-in/legacy-home-visit-toggle path. Fetch the doctor
+    (`doctor_repo::find_by_id`) unconditionally, not only inside `if input.home_visit`, and book
+    `doctor.default_fee_paise` as the charge **only when it's `> 0`** — never a hardcoded fallback
+    fee for a doctor with none configured (that would silently invent a charge the hospital never
+    set). This also means every `doctor_fee`-based accrual in `earnings_service` was reading zero
+    rows for ordinary consultations until this fix — check doctor earnings look right after it's
+    deployed, not just the visit bill.
 
 ## Vitals
 
