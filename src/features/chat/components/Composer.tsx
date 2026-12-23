@@ -45,7 +45,7 @@ export function Composer({ replyTo, editing, pending, onCancel, onSubmit }: Comp
   return (
     <div className="border-t p-3">
       {banner && (
-        <div className="mb-2 flex items-start gap-2 border-l-2 border-primary bg-muted/60 px-2 py-1 text-xs">
+        <div className="mb-2 flex items-start gap-2 rounded-lg bg-muted/60 px-3 py-2 text-xs">
           <div className="min-w-0 flex-1">
             <p className="font-medium">{banner.title}</p>
             <p className="truncate text-muted-foreground">{banner.text}</p>
@@ -62,7 +62,7 @@ export function Composer({ replyTo, editing, pending, onCancel, onSubmit }: Comp
           maxLength={MAX_CHARS}
           rows={1}
           placeholder="Type a message"
-          className="max-h-40 min-h-10 resize-none"
+          className="max-h-40 min-h-11 resize-none rounded-xl px-4"
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -73,7 +73,7 @@ export function Composer({ replyTo, editing, pending, onCancel, onSubmit }: Comp
             }
           }}
         />
-        <Button onClick={() => void submit()} disabled={!text.trim()} loading={pending} aria-label="Send">
+        <Button onClick={() => void submit()} className="h-11" disabled={!text.trim()} loading={pending} aria-label="Send">
           <SendHorizontal /> {editing ? "Save" : "Send"}
         </Button>
       </div>

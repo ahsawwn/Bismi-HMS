@@ -33,7 +33,7 @@ export function NotificationRow({ notification, onSelect }: NotificationRowProps
       type="button"
       onClick={() => onSelect(notification)}
       className={cn(
-        "flex w-full items-start gap-3 rounded-md px-3 py-2.5 text-left transition-colors duration-150 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        "flex w-full items-start gap-3 rounded-lg px-3 py-3 text-left transition-colors duration-150 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
         unread && "bg-primary/5",
       )}
     >
