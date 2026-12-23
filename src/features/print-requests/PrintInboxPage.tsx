@@ -46,9 +46,9 @@ export default function PrintInboxPage() {
 
       {inbox.isPending ? (
         <div className="flex flex-col gap-3">
-          <Skeleton className="h-16" />
-          <Skeleton className="h-16" />
-          <Skeleton className="h-16" />
+          <Skeleton className="h-20 rounded-xl" />
+          <Skeleton className="h-20 rounded-xl" />
+          <Skeleton className="h-20 rounded-xl" />
         </div>
       ) : inbox.isError ? (
         <p className="text-sm text-destructive">Could not load the print inbox: {inbox.error.message}</p>

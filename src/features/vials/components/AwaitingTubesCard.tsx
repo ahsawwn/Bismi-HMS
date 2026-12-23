@@ -51,7 +51,7 @@ export function AwaitingTubesCard() {
         ) : (
           <>
             {tubes.map((tube) => (
-              <label key={tube.id} className="flex items-start gap-3 rounded-md border px-3 py-2 text-sm">
+              <label key={tube.id} className="flex items-start gap-3 cursor-pointer rounded-lg border p-4 text-sm transition-colors hover:bg-accent/50">
                 <Checkbox checked={picked.includes(tube.id)} onCheckedChange={() => toggle(tube.id)} className="mt-0.5" />
                 <span className="flex-1 space-y-0.5">
                   <span className="flex flex-wrap items-center gap-2">

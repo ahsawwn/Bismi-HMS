@@ -3,10 +3,9 @@ import { FlaskConical } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuthStatus } from "@/features/auth/hooks/useAuth";
-import { DataTable } from "@/shared/components/data-table/DataTable";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { LabOrderDialog } from "./LabOrderDialog";
-import { labOrderColumns } from "./lab-columns";
+import { LabQueueBoard } from "./LabQueueBoard";
 import { getLabOrder } from "../api/labApi";
 import { useLabOrders } from "../hooks/useLabs";
 import type { LabOrder } from "../schemas/labSchema";
@@ -30,6 +29,9 @@ export function LabOrdersPanel({
     }
   }
 
+  if (orders.isError) {
+    return <EmptyState icon={FlaskConical} title="Could not load lab orders" description={orders.error.message} />;
+  }
   if (!orders.isPending && orders.data?.length === 0) {
     return (
       <EmptyState
@@ -42,20 +44,11 @@ export function LabOrdersPanel({
 
   return (
     <>
-      <DataTable
-        columns={labOrderColumns((id) => void openOrder(id), canShare)}
-        data={orders.data ?? []}
+      <LabQueueBoard
+        orders={orders.data ?? []}
         isLoading={orders.isPending}
-        searchKey="patientName"
-        searchPlaceholder="Search orders…"
-        rowActionsLabel="Order actions"
-        rowActions={(order) => [
-          {
-            label: "Open order",
-            icon: <FlaskConical />,
-            onSelect: () => void openOrder(order.id),
-          },
-        ]}
+        canShare={canShare}
+        onOpen={(id) => void openOrder(id)}
       />
       {selectedOrder && (
         <LabOrderDialog

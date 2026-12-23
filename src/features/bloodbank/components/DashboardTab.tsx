@@ -1,5 +1,6 @@
-import { Droplet } from "lucide-react";
+import { ClipboardList, Droplet, Droplets, PackageCheck, PackageMinus, Siren } from "lucide-react";
 
+import { StatCard } from "@/shared/components/layout/StatCard";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/ui/card";
 import { formatDisplayDate } from "@/shared/components/ui/date-picker";
@@ -9,19 +10,14 @@ import { useBloodDashboard } from "../hooks/useBloodBank";
 import { componentLabel, expiryText, expiryTone } from "../lib/bloodbank";
 import { StockMatrix } from "./StockMatrix";
 
-function Stat({ label, value, tone, onClick }: { label: string; value: number; tone?: string; onClick?: () => void }) {
-  return (
-    <button type="button" onClick={onClick} disabled={!onClick}
-      className="rounded-lg border bg-card p-4 text-left enabled:hover:bg-muted/50">
-      <p className="text-sm text-muted-foreground">{label}</p>
-      <p className={cn("tabular text-2xl font-semibold", tone)}>{value}</p>
-    </button>
-  );
-}
-
 export function DashboardTab({ onOpenTab }: { onOpenTab: (tab: string) => void }) {
   const dashboard = useBloodDashboard();
-  if (dashboard.isPending) return <Skeleton className="h-96 w-full" />;
+  if (dashboard.isPending) return (
+    <div className="space-y-6">
+      <Skeleton className="h-24 w-full rounded-xl" />
+      <Skeleton className="h-96 w-full rounded-xl" />
+    </div>
+  );
   if (dashboard.isError) {
     return <EmptyState icon={Droplet} title="Could not load the blood bank" description={dashboard.error.message} />;
   }
@@ -29,14 +25,14 @@ export function DashboardTab({ onOpenTab }: { onOpenTab: (tab: string) => void }
   const warning = data.settings.expiryWarningDays;
 
   return (
-    <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        <Stat label="Active requests" value={data.activeRequests} onClick={() => onOpenTab("requests")} />
-        <Stat label="Urgent / emergency" value={data.urgentRequests}
-          tone={data.urgentRequests > 0 ? "text-destructive" : undefined} onClick={() => onOpenTab("requests")} />
-        <Stat label="Received today" value={data.receivedToday} onClick={() => onOpenTab("inventory")} />
-        <Stat label="Issued today" value={data.issuedToday} />
-        <Stat label="Transfused today" value={data.transfusedToday} onClick={() => onOpenTab("transfusions")} />
+    <div className="space-y-6">
+      <div className="grid gap-4 sm:grid-cols-3 xl:grid-cols-5">
+        <StatCard icon={ClipboardList} label="Active requests" value={data.activeRequests} onClick={() => onOpenTab("requests")} />
+        <StatCard icon={Siren} label="Urgent / emergency" value={data.urgentRequests}
+          valueClassName={data.urgentRequests > 0 ? "text-destructive" : undefined} onClick={() => onOpenTab("requests")} />
+        <StatCard icon={PackageCheck} label="Received today" value={data.receivedToday} onClick={() => onOpenTab("inventory")} />
+        <StatCard icon={PackageMinus} label="Issued today" value={data.issuedToday} />
+        <StatCard icon={Droplets} label="Transfused today" value={data.transfusedToday} onClick={() => onOpenTab("transfusions")} />
       </div>
       <Card>
         <CardHeader>
@@ -46,7 +42,9 @@ export function DashboardTab({ onOpenTab }: { onOpenTab: (tab: string) => void }
             {data.lowStock.length > 0 && ` Low red cells: ${data.lowStock.map((row) => `${row.bloodGroup} (${row.available})`).join(", ")}.`}
           </CardDescription>
         </CardHeader>
-        <CardContent><StockMatrix cells={data.inventory} threshold={data.settings.lowStockThreshold} /></CardContent>
+        <CardContent>
+          <StockMatrix cells={data.inventory} threshold={data.settings.lowStockThreshold} lowRedCells={data.lowStock} />
+        </CardContent>
       </Card>
       <Card>
         <CardHeader>

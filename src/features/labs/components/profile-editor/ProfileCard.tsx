@@ -27,7 +27,7 @@ export function ProfileCard({
   return (
     <div
       className={cn(
-        "relative rounded-lg border bg-card transition-colors",
+        "relative rounded-xl border border-border/60 bg-card shadow-card transition-colors",
         onOpen && "hover:bg-accent/50",
         !profile.active && "opacity-60",
       )}
@@ -52,7 +52,7 @@ export function ProfileCard({
         onClick={onOpen}
         disabled={!onOpen}
         className={cn(
-          "flex w-full flex-col gap-3 p-4 text-left",
+          "flex w-full flex-col gap-3 rounded-xl p-5 text-left",
           onOpen && "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         )}
       >

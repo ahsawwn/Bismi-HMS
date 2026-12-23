@@ -50,7 +50,7 @@ export function TestCard({
         }
       }}
       className={cn(
-        "flex cursor-pointer items-start gap-3 rounded-lg border bg-card p-3 text-left transition-colors",
+        "flex cursor-pointer items-start gap-3 rounded-lg border border-border/60 bg-card p-4 text-left shadow-card transition-colors",
         "hover:bg-accent/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         active && "border-primary bg-primary/5",
         !test.active && "opacity-60",

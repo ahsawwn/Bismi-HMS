@@ -45,7 +45,7 @@ function DispatchRow({ dispatch, canPay }: { dispatch: ExternalDispatch; canPay:
     );
   const open = dispatch.status === "dispatched";
   return (
-    <div className="space-y-2 rounded-lg border p-3 text-sm">
+    <div className="space-y-3 rounded-xl border p-4 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">#{dispatch.id} · {dispatch.labName}</span>
         <Badge variant={dispatch.status === "cancelled" ? "outline" : "secondary"}>{STATUS[dispatch.status]}</Badge>
@@ -53,7 +53,7 @@ function DispatchRow({ dispatch, canPay }: { dispatch: ExternalDispatch; canPay:
           {utcStamp(dispatch.dispatchedAt)}
           {dispatch.dispatchedByName ? ` by ${dispatch.dispatchedByName}` : ""}
         </span>
-        <span className="ml-auto flex items-center gap-2">
+        <span className="ml-auto flex flex-wrap items-center gap-2">
           {canPay && dispatch.paid && dispatch.costPaise !== null && (
             <span className="tabular">Paid {formatMoney(dispatch.costPaise)}</span>
           )}

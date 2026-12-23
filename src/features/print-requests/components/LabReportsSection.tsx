@@ -32,7 +32,7 @@ export function LabReportsSection({ inbox, highlightVisitId }: Props) {
       )}
       {ready.length > 0 && (
         <section className="flex flex-col gap-3" aria-labelledby="lab-reports-heading">
-          <h2 id="lab-reports-heading" className="text-sm font-semibold">
+          <h2 id="lab-reports-heading" className="text-lg font-semibold">
             Lab reports ready
           </h2>
           {ready.map((order) => (

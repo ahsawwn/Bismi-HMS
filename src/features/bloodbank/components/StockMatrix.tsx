@@ -2,8 +2,15 @@ import { cn } from "@/shared/lib/utils";
 import { BLOOD_GROUPS, COMPONENTS, type InventoryCell } from "../schemas/bloodbankSchema";
 import { componentLabel } from "../lib/bloodbank";
 
-/** Available units per group × component: green ok, amber below threshold, red none. */
-export function StockMatrix({ cells, threshold }: { cells: InventoryCell[]; threshold: number }) {
+/**
+ * One tile per group with units per component: green ok, amber below threshold, red none.
+ * The group badge follows red-cell stock (`lowRedCells`), so plasma never hides a red-cell shortage.
+ */
+export function StockMatrix({ cells, threshold, lowRedCells }: {
+  cells: InventoryCell[];
+  threshold: number;
+  lowRedCells: { bloodGroup: string; available: number }[];
+}) {
   const available = (group: string, component: string) =>
     cells
       .filter((cell) => cell.status === "available" && cell.bloodGroup === group && cell.component === component)
@@ -16,34 +23,33 @@ export function StockMatrix({ cells, threshold }: { cells: InventoryCell[]; thre
         : "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200";
 
   return (
-    <div className="overflow-x-auto rounded-lg border">
-      <table className="w-full text-sm">
-        <thead className="bg-muted/50">
-          <tr>
-            <th className="px-3 py-2 text-left font-medium">Group</th>
-            {COMPONENTS.map((component) => (
-              <th key={component} className="px-3 py-2 text-center font-medium">{componentLabel(component)}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {BLOOD_GROUPS.map((group) => (
-            <tr key={group} className="border-t">
-              <th scope="row" className="px-3 py-2 text-left font-semibold">{group}</th>
-              {COMPONENTS.map((component) => {
-                const count = available(group, component);
-                return (
-                  <td key={component} className="px-2 py-1.5 text-center">
-                    <span className={cn("tabular inline-block min-w-10 rounded-md px-2 py-1 font-medium", tone(count))}>
-                      {count}
-                    </span>
-                  </td>
-                );
-              })}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {BLOOD_GROUPS.map((group) => {
+        const counts = COMPONENTS.map((component) => ({ component, count: available(group, component) }));
+        const total = counts.reduce((sum, item) => sum + item.count, 0);
+        const low = lowRedCells.find((row) => row.bloodGroup === group);
+        return (
+          <li key={group} className="space-y-3 rounded-xl border p-4">
+            <div className="flex items-center justify-between gap-3">
+              <span className={cn("flex h-14 min-w-16 items-center justify-center rounded-lg px-3 text-2xl font-semibold tracking-tight", tone(low ? low.available : threshold))}>
+                {group}
+              </span>
+              <span className="text-right">
+                <span className="tabular block text-2xl leading-7 font-semibold">{total}</span>
+                <span className="text-xs text-muted-foreground">{total === 1 ? "unit" : "units"}</span>
+              </span>
+            </div>
+            <dl className="space-y-1.5 text-sm">
+              {counts.map(({ component, count }) => (
+                <div key={component} className="flex items-center justify-between gap-2">
+                  <dt className="truncate text-muted-foreground">{componentLabel(component)}</dt>
+                  <dd className={cn("tabular min-w-8 rounded-md px-2 py-0.5 text-center text-xs font-medium", tone(count))}>{count}</dd>
+                </div>
+              ))}
+            </dl>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
