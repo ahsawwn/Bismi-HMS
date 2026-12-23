@@ -30,13 +30,13 @@ export function DataTableToolbar<TData>({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 py-2">
+    <div className="flex flex-wrap items-center gap-2">
       <Input
         aria-label="Search table"
         placeholder={searchPlaceholder}
         value={(table.getState().globalFilter as string | undefined) ?? ""}
         onChange={(event) => table.setGlobalFilter(event.target.value)}
-        className="h-8 w-64"
+        className="h-10 w-72 bg-card"
       />
       {facetedFilters.map((config) => (
         <DataTableFacetedFilter key={config.columnId} table={table} config={config} />

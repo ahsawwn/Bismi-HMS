@@ -7,6 +7,7 @@ import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { TableBody, TableCell, TableRow } from "@/shared/components/ui/table";
 import { RowContextMenu, type RowContextAction } from "@/shared/components/ui/row-context-menu";
+import { cn } from "@/shared/lib/utils";
 
 interface DataTableBodyProps<TData, TValue> {
   rows: Row<TData>[];
@@ -69,7 +70,7 @@ export function DataTableBody<TData, TValue>({
 
   return (
     <TableBody>
-      {rows.map((row) => {
+      {rows.map((row, index) => {
         const actions = rowActions?.(row.original) ?? [];
         const tableRow = (
           <TableRow
@@ -81,7 +82,7 @@ export function DataTableBody<TData, TValue>({
                 onRowClick?.(row.original);
               }
             }}
-            className={onRowClick ? "cursor-pointer hover:bg-muted/30" : "hover:bg-muted/30"}
+            className={cn("hover:bg-muted", index % 2 === 1 && "bg-muted/40", onRowClick && "cursor-pointer")}
           >
             {renderExpanded && (
               <TableCell className="w-8 pr-0">

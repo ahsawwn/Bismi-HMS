@@ -71,7 +71,7 @@ export function NotificationBell({ className }: { className?: string }) {
         )}
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="right" className="gap-0 p-0">
+        <SheetContent side="right" className="w-96 gap-0 p-0">
           <SheetHeader className="border-b">
             <SheetTitle>Notifications</SheetTitle>
             <SheetDescription>

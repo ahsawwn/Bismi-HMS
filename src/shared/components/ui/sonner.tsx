@@ -34,7 +34,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme={(resolvedTheme === "dark" ? "dark" : "light") as ToasterProps["theme"]}
-      position={desktop ? "bottom-right" : "top-center"}
+      position={desktop ? "bottom-center" : "top-center"}
+      /* Clears the 72px dock. */
+      offset={desktop ? { bottom: 84 } : undefined}
       duration={4000}
       visibleToasts={4}
       closeButton

@@ -32,7 +32,7 @@ export function ShiftBar({ shift }: { shift: ShiftContext }) {
   return (
     <div
       className={cn(
-        "mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border bg-card px-4 py-3 text-sm",
+        "mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border/60 bg-card px-5 py-2.5 text-sm shadow-card",
         paused && "border-amber-500/40 bg-amber-500/10",
       )}
     >
