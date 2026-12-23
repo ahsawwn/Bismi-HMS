@@ -1,20 +1,30 @@
-import { Info } from "lucide-react";
-import { toast } from "sonner";
+import { useState } from "react";
+import { Info, RefreshCw } from "lucide-react";
 
+import { isDesktopShell } from "@/features/desktop/api/desktopApi";
+import { RequirePermission } from "@/features/permissions/components/RequirePermission";
+import { UpdateDetailsDialog } from "@/features/updates/components/UpdateDetailsDialog";
+import { useUpdateCheck } from "@/features/updates/hooks/useUpdateCheck";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/components/ui/card";
 import { isTauri } from "@/shared/lib/tauri";
 import { SeedStatusCard } from "@/features/setup/components/SeedStatusCard";
 
+const APP_VERSION = __APP_VERSION__;
+
 const ROWS = [
   ["Application", "Bismi Complex Hospital"],
-  ["Version", "0.1.0"],
+  ["Version", APP_VERSION],
   ["Desktop shell", isTauri() ? "Tauri v2" : "Browser (LAN client)"],
   ["Database schema", "SQLite · version 48"],
   ["PDF engine", "Rust · printpdf"],
 ] as const;
 
 export function AboutSettingsTab() {
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const desktop = isDesktopShell();
+  const update = useUpdateCheck(desktop);
+
   return (
     <div className="space-y-4">
     <SeedStatusCard />
@@ -32,17 +42,40 @@ export function AboutSettingsTab() {
             </div>
           ))}
         </dl>
-        <Button
-          variant="outline"
-          onClick={() => toast.info("This build is up to date")}
-        >
-          Check for updates
-        </Button>
+        {desktop && (
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              variant="outline"
+              onClick={() => void update.refetch()}
+              loading={update.isFetching}
+            >
+              <RefreshCw /> Check for updates
+            </Button>
+            {update.data?.available && update.data.latestVersion && (
+              <RequirePermission permission="manage_settings" action="update the app">
+                <Button onClick={() => setDetailsOpen(true)}>
+                  Update now — v{update.data.latestVersion}
+                </Button>
+              </RequirePermission>
+            )}
+            <span className="text-xs text-muted-foreground">
+              {update.data?.lastChecked
+                ? `Last checked: ${new Date(update.data.lastChecked).toLocaleString()}`
+                : update.isFetching
+                  ? "Checking…"
+                  : "Not checked yet"}
+            </span>
+          </div>
+        )}
         <p className="text-xs text-muted-foreground">
           © Bismi Complex Hospital. Internal use only. Distributed under the hospital license.
+          Update guide: docs/releasing.md
         </p>
       </CardContent>
     </Card>
+    {update.data?.available && update.data.latestVersion && (
+      <UpdateDetailsDialog info={update.data} open={detailsOpen} onOpenChange={setDetailsOpen} />
+    )}
     </div>
   );
 }

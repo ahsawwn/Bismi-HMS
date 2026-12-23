@@ -2,6 +2,9 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+
+const { version } = createRequire(import.meta.url)("./package.json");
 
 export default defineConfig(() => ({
   plugins: [react(), tailwindcss()],
@@ -9,6 +12,9 @@ export default defineConfig(() => ({
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
+  },
+  define: {
+    __APP_VERSION__: JSON.stringify(version),
   },
   clearScreen: false,
   server: {

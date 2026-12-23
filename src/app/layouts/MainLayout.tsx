@@ -11,6 +11,7 @@ import { PausedShiftBanner } from "@/features/shifts/components/PausedShiftBanne
 import { ShiftBar } from "@/features/shifts/components/ShiftBar";
 import { ShiftRecoveryScreen } from "@/features/shifts/components/recovery/ShiftRecoveryScreen";
 import { useCurrentShift } from "@/features/shifts/hooks/useShifts";
+import { UpdateBanner } from "@/features/updates/components/UpdateBanner";
 import { RouteSkeleton } from "@/shared/components/layout/RouteSkeleton";
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
@@ -82,6 +83,7 @@ export function MainLayout() {
       >
         <MobileHeader />
         <div className="p-4 md:p-6 2xl:p-8">
+          <UpdateBanner />
           {shift.data ? (
             <>
               {shift.data.own && shift.data.status === "paused" && (
