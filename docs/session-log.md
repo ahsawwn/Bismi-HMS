@@ -4,6 +4,23 @@ History of what each session did and handed off. Last 5 sessions kept here; see 
 anything older. The current "last completed / next" summary lives at the bottom of `CLAUDE.md`
 — keep that in sync with the newest entry here.
 
+## Session: UI overhaul — iPad-inspired shell, tokens, page restyle (2026-12-24, branch `feat/ipad-ui`)
+
+- UI only: no Rust, schema, API or permission changes, no new packages. Not merged to `master`.
+- **Shell** (`src/shared/components/shell/`): `appRegistry.ts` groups every page into apps; TopBar
+  shows open apps as tabs (saved per user), page pills sit under it, Dock at the bottom. `/` and
+  login go to `/home` for every role on desktop; Ctrl+B also goes home. Phones keep the old
+  bottom nav and `sidebar-nav.ts`. The desktop `Sidebar` components were removed.
+- **Tokens** in `globals.css`: radii 6/10/14/20/24, `shadow-card`, `glass`, `field-surface` (white
+  field on the page, tinted inside a card or dialog), own CSS keyframes.
+- **Shared pieces**: `StatCard` replaces the separate stat tiles that features had.
+- **Tables turned into cards**: doctor queue, lab queue (`LabQueueBoard`), pharmacy items
+  (`PharmacyItemGrid`), beds (`BedGrid`). Settings tabs still use the table columns, so
+  `pharmacyItemColumns` and `bedColumns` stay.
+- **Blood stock tile colour follows red-cell stock**, so plasma never hides a red-cell shortage.
+- **Mark all as read** calls the existing single-notification command once per row.
+- Verified in headless Chrome on a throwaway database; the Tauri window and real printers were not.
+
 ## Session: Settings → Printing rebuild — Windows printer list/status + document routing + loud failure (2026-12-23)
 
 - **Step 1 diagnosis found the task's assumed settings keys didn't exist**: there was no

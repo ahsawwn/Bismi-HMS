@@ -717,7 +717,7 @@ Setup wizard: admin → "Load Bismi defaults" (ticked) → one-time credentials 
 - **Forced change.** `must_change_password` (since 003) → `RequireAuth` sends the SPA to
   `/change-password`, Flutter to its own screen. `change_password` ends every session, so the SPA
   signs straight back in with the new password (`changePasswordAndSignIn`) and lands on the role home.
-  Audited `user.password_change`; passwords take no whitespace. Sidebar key icon opens it any time.
+  Audited `user.password_change`; passwords take no whitespace. The account menu in the top bar opens it any time.
 - UI: `features/setup/` (`BismiDefaultsStep`, `SeedCredentialsScreen` with Copy all / Download TXT /
   Print slips, `SeedStatusCard` in Settings → About), wizard in `features/auth/SetupPage.tsx`.
 

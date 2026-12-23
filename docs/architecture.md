@@ -678,7 +678,7 @@ reception inbox "Open for billing" ──▶ /visits/{id}: Collect Payment ─�
 5. Build a `columns.tsx` and a thin wrapper around `<DataTable />`.
 6. On Rust: add a model, repository, service, and command module; register commands in `src-tauri/src/lib.rs`.
 7. Add the command arm in `src-tauri/src/server/dispatch.rs` and its capability group in `src-tauri/src/auth.rs`; unknown commands must not become implicitly open.
-8. Add the route in `src/app/router.tsx`, a sidebar entry in `src/app/layouts/Sidebar.tsx`, and a `rolesForPath` entry if it needs gating.
+8. Add the route in `src/app/router.tsx`, a page in `src/shared/components/shell/appRegistry.ts` (and `src/app/layouts/sidebar-nav.ts` for phones), and a `rolesForPath` entry if it needs gating.
 
 Until a domain is implemented, its page renders the shared `<EmptyState />` with “Coming soon”.
 
