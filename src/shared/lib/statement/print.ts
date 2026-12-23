@@ -1,6 +1,6 @@
 import type { Template } from "@pdfme/common";
 
-import { getPdfEngine, getPdfTemplate } from "@/features/settings/api/pdfTemplateApi";
+import { getActiveTemplate, getPdfEngine } from "@/features/settings/api/pdfTemplateApi";
 import { apiCall } from "../api";
 import { generatePdfBytes } from "../pdf";
 import { isStatementTemplate } from "../pdfPrepare";
@@ -16,7 +16,7 @@ function getPatientStatementData(patientId: number, fromDate: string, toDate: st
 /** Draws a patient's statement with the template saved in Settings → Templates. */
 export async function printStatementPdf(patientId: number, fromDate: string, toDate: string) {
   const [saved, data] = await Promise.all([
-    getPdfTemplate(KIND),
+    getActiveTemplate(KIND),
     getPatientStatementData(patientId, fromDate, toDate),
   ]);
   const template = JSON.parse(saved.templateJson) as Template;

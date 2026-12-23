@@ -396,6 +396,30 @@ an acceptable "fails" for a not-yet-written API).
   through the repo function (Task 2) rather than here.
 - Keep `engine_for`/`list_engines`/`set_engine`/`builtin_json`/
   `metadata`/`KINDS` exactly as they are today.
+- **Compilation-order ruling (preflight):** `cargo test --lib` requires
+  the *whole* crate to compile — unlike the frontend's per-file `tsc`
+  errors, a dangling reference anywhere is a hard build failure. Task 4
+  is the task that rewires `commands/pdf.rs` and `server/dispatch.rs` off
+  the old kind-keyed names, but it runs after this task. So this task
+  **keeps the three old kind-keyed functions as thin compatibility
+  wrappers**, implemented in terms of the new by-id functions, so the
+  crate still compiles (and `commands/pdf.rs`/`dispatch.rs`, untouched
+  until Task 4, keep working unchanged):
+  - `pub fn get(db_path: &Path, kind: &str) -> Result<PdfTemplate, AppError>`
+    → delegates to `get_active_template(db_path, kind)`.
+  - `pub fn save(db_path: &Path, kind: &str, input: SavePdfTemplate, actor: &str) -> Result<PdfTemplate, AppError>`
+    → resolve the active row for `kind` via `get_active_template`, then
+    call `update_template(db_path, active.id, input, actor)`.
+  - `pub fn reset_to_builtin(db_path: &Path, kind: &str, actor: &str) -> Result<PdfTemplate, AppError>`
+    → resolve the kind's *built-in* row (not necessarily the active one
+    — query by `kind` and `is_builtin = 1`, add a small repo helper
+    `find_builtin(connection, kind)` if `find_active` doesn't cover it)
+    and call `reset_template_to_builtin(db_path, builtin.id, actor)`.
+  - `list` keeps its name and signature unchanged (`Vec<PdfTemplate>`
+    out) — only its body changes (drop the synthesis, call
+    `ensure_builtin_rows` + `pdf_template_repo::all`).
+  Task 4 deletes `get`/`save`/`reset_to_builtin` (and `find_builtin` if
+  added) in the same commit that removes their last callers.
 
 - [ ] **Step 4: Run tests to verify they pass**
 
@@ -446,7 +470,10 @@ function, following the existing pattern exactly (`list_templates`/
 &auth::ALL_ROLES)` like today's reads; the other eight call
 `auth::require_with(&state, &auth::ADMIN_ONLY, "manage_settings")` like
 today's `save_pdf_template`). Keep `save_pdf_bytes`/`save_pdf_and_open`
-untouched.
+untouched. Now that this is the last caller, also delete
+`pdf_template_service::get`/`save`/`reset_to_builtin` — the
+compatibility wrappers Task 3 kept so the crate could compile one task
+at a time. `list` keeps its name (Task 3 only changed its body).
 
 - [ ] **Step 2: Update `lib.rs`**
 
@@ -812,6 +839,30 @@ on bad JSON before even calling the API), then
 `useImportTemplateJson()`; on success, close and `navigate` to the new
 template's editor route.
 
+- [ ] **Step 5a: Rewrite `PrintTemplateActions.tsx` for by-id rows**
+
+Replace its body (it currently downloads JSON as "Duplicate" and resets
+by `kind`) with, per row:
+- **Edit** (`Pencil`): `navigate(`/settings/templates/${template.id}`)`.
+- **Duplicate** (`Copy`): opens a small inline prompt/dialog for the new
+  name, then calls `useDuplicateTemplate().mutate({id: template.id,
+  input: {newName}})`; on success `navigate` to the new row's editor.
+- **Set Active**: a button, disabled with a "Active" badge in its place
+  when `template.isActive`; otherwise calls `useSetActiveTemplate()
+  .mutate(template.id)`.
+- **Reset to built-in** (`RotateCcw`, same confirm `AlertDialog` as
+  today): rendered only when `template.isBuiltin`; calls
+  `useResetTemplateToBuiltin().mutate(template.id)`.
+- **Export JSON**: downloads `exportTemplateJson(template.id)`'s result
+  as `${template.kind}-${template.id}.json` (reuse the existing
+  `downloadTemplateCopy`-style blob helper, fed the exported string
+  instead of `template.templateJson` directly).
+- **Delete** (admin only, trash icon): rendered only when
+  `!template.isBuiltin`; disabled with a tooltip ("Make another template
+  active first") when `template.isActive`; otherwise
+  `useDeleteTemplate().mutate(template.id)` behind a destructive confirm
+  `AlertDialog`.
+
 - [ ] **Step 6: Manual check — route resolution**
 
 Run the dev server, log in as admin, navigate to `/settings/templates`
@@ -823,7 +874,13 @@ in theory).
 - [ ] **Step 7: Type-check**
 
 Run: `pnpm tsc --noEmit`
-Expected: PASS.
+Expected: fails only inside `usePdfTemplateDraft.ts`/
+`PdfTemplateEditorPage.tsx` — the same pre-existing failures Task 6
+Step 4 documented, not yet fixed until Task 8. No *new* failures should
+appear in any file this task touched (`TemplateStudioListPage.tsx`,
+`NewTemplateDialog.tsx`, `ImportTemplateDialog.tsx`,
+`PrintTemplateActions.tsx`, `settings-tabs.tsx`, `router.tsx`) — if one
+does, fix it before moving on.
 
 - [ ] **Step 8: Commit**
 

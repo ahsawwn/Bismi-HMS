@@ -1,26 +1,36 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
-  getPdfTemplate,
+  createTemplate,
+  deleteTemplate,
+  duplicateTemplate,
+  getTemplate,
+  importTemplateJson,
   listPdfEngines,
-  listPdfTemplates,
-  resetPdfTemplate,
-  savePdfTemplate,
+  listTemplates,
+  reloadBuiltinTemplates,
+  resetTemplateToBuiltin,
+  setActiveTemplate,
   setPdfEngine,
+  updateTemplate,
 } from "../api/pdfTemplateApi";
-import type { SavePdfTemplateInput } from "../schemas/pdfTemplateSchema";
+import type {
+  CreatePdfTemplateInput,
+  DuplicatePdfTemplateInput,
+  SavePdfTemplateInput,
+} from "../schemas/pdfTemplateSchema";
 
 const KEY = ["pdf-templates"] as const;
 
-export function usePdfTemplates() {
-  return useQuery({ queryKey: KEY, queryFn: listPdfTemplates });
+export function useTemplates() {
+  return useQuery({ queryKey: KEY, queryFn: listTemplates });
 }
 
-export function usePdfTemplate(kind: string | undefined) {
+export function useTemplate(id: number | undefined) {
   return useQuery({
-    queryKey: [...KEY, kind],
-    queryFn: () => getPdfTemplate(kind ?? ""),
-    enabled: Boolean(kind),
+    queryKey: [...KEY, id],
+    queryFn: () => getTemplate(id as number),
+    enabled: typeof id === "number",
   });
 }
 
@@ -44,18 +54,68 @@ export function useSetPdfEngine() {
   });
 }
 
-export function useSavePdfTemplate(kind: string) {
+export function useCreateTemplate() {
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: (input: SavePdfTemplateInput) => savePdfTemplate(kind, input),
+    mutationFn: (input: CreatePdfTemplateInput) => createTemplate(input),
     onSuccess: invalidate,
   });
 }
 
-export function useResetPdfTemplate() {
+export function useUpdateTemplate() {
   const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: resetPdfTemplate,
+    mutationFn: ({ id, input }: { id: number; input: SavePdfTemplateInput }) =>
+      updateTemplate(id, input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDuplicateTemplate() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: number; input: DuplicatePdfTemplateInput }) =>
+      duplicateTemplate(id, input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useDeleteTemplate() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (id: number) => deleteTemplate(id),
+    onSuccess: invalidate,
+  });
+}
+
+export function useSetActiveTemplate() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (id: number) => setActiveTemplate(id),
+    onSuccess: invalidate,
+  });
+}
+
+export function useResetTemplateToBuiltin() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (id: number) => resetTemplateToBuiltin(id),
+    onSuccess: invalidate,
+  });
+}
+
+export function useImportTemplateJson() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: (input: CreatePdfTemplateInput) => importTemplateJson(input),
+    onSuccess: invalidate,
+  });
+}
+
+export function useReloadBuiltinTemplates() {
+  const invalidate = useInvalidate();
+  return useMutation({
+    mutationFn: () => reloadBuiltinTemplates(),
     onSuccess: invalidate,
   });
 }

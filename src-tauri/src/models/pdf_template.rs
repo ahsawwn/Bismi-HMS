@@ -12,6 +12,7 @@ pub struct PdfTemplate {
     pub paper_height_mm: f64,
     pub template_json: String,
     pub is_builtin: bool,
+    pub is_active: bool,
     pub version: i64,
     pub updated_at: String,
     pub updated_by: Option<i64>,
@@ -27,4 +28,20 @@ pub struct SavePdfTemplate {
     pub paper_width_mm: f64,
     pub paper_height_mm: f64,
     pub template_json: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CreatePdfTemplate {
+    pub kind: String,
+    pub name: String,
+    pub paper_width_mm: f64,
+    pub paper_height_mm: f64,
+    pub template_json: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DuplicatePdfTemplate {
+    pub new_name: String,
 }

@@ -8,6 +8,7 @@ export const pdfTemplateSchema = z.object({
   paperHeightMm: z.number().positive(),
   templateJson: z.string().min(1),
   isBuiltin: z.boolean(),
+  isActive: z.boolean(),
   version: z.number().int().positive(),
   updatedAt: z.string(),
   updatedBy: z.number().int().nullable(),
@@ -22,5 +23,19 @@ export const savePdfTemplateSchema = z.object({
   templateJson: z.string().min(1),
 });
 
+export const createPdfTemplateSchema = z.object({
+  kind: z.string().min(1),
+  name: z.string().trim().min(1).max(120),
+  paperWidthMm: z.number().positive(),
+  paperHeightMm: z.number().positive(),
+  templateJson: z.string().min(1),
+});
+
+export const duplicatePdfTemplateSchema = z.object({
+  newName: z.string().trim().min(1).max(120),
+});
+
 export type PdfTemplate = z.infer<typeof pdfTemplateSchema>;
 export type SavePdfTemplateInput = z.infer<typeof savePdfTemplateSchema>;
+export type CreatePdfTemplateInput = z.infer<typeof createPdfTemplateSchema>;
+export type DuplicatePdfTemplateInput = z.infer<typeof duplicatePdfTemplateSchema>;

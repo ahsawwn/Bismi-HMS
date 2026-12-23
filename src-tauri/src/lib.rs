@@ -132,8 +132,10 @@ use crate::commands::payments::{
 };
 use crate::commands::payroll::{create_salary_payment, delete_salary_payment, list_payroll};
 use crate::commands::pdf::{
-    get_pdf_template, list_pdf_templates, reset_pdf_template, save_pdf_and_open, save_pdf_bytes,
-    save_pdf_template,
+    create_template, delete_template, duplicate_template, export_template_json,
+    get_active_template, get_template, import_template_json, list_templates,
+    reload_builtin_templates, reset_template_to_builtin, save_pdf_and_open, save_pdf_bytes,
+    set_active_template, update_template,
 };
 use crate::commands::pharmacy::{
     create_pharmacy_item, list_pharmacy_items, list_pharmacy_movements, pharmacy_low_stock_count,
@@ -344,10 +346,18 @@ pub fn run() {
             set_pdf_engine,
             list_pdf_engines,
             set_setting,
-            list_pdf_templates,
-            get_pdf_template,
-            save_pdf_template,
-            reset_pdf_template,
+            list_templates,
+            get_template,
+            get_active_template,
+            create_template,
+            update_template,
+            duplicate_template,
+            delete_template,
+            set_active_template,
+            reset_template_to_builtin,
+            import_template_json,
+            export_template_json,
+            reload_builtin_templates,
             save_pdf_bytes,
             save_pdf_and_open,
             list_audit_log,
