@@ -7,13 +7,13 @@ import type { TrolleyStatus } from "../schemas/trolleySchema";
 export function TrolleyStatCards({ status }: { status: TrolleyStatus | undefined }) {
   if (!status) {
     return (
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="stat-grid sm:grid-cols-3">
         {[0, 1, 2].map((i) => <Skeleton key={i} className="h-24" />)}
       </div>
     );
   }
   return (
-    <div className="grid gap-4 sm:grid-cols-3">
+    <div className="stat-grid sm:grid-cols-3">
       <StatCard icon={Siren} label="Items on trolley" value={status.itemCount} />
       <StatCard
         icon={AlertTriangle}

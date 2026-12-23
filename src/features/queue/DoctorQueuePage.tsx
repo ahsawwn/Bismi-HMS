@@ -158,7 +158,7 @@ export default function DoctorQueuePage() {
       </div>
 
       {doctorId !== null && (
-        <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <div className="stat-grid sm:grid-cols-2 xl:grid-cols-4">
           <StatCard icon={Hourglass} label="Waiting" value={count("waiting")} loading={queue.isPending} />
           <StatCard icon={Stethoscope} label="In consult" value={count("in_consult")} loading={queue.isPending} />
           <StatCard icon={CheckCircle2} label="Done" value={count("done")} loading={queue.isPending} />

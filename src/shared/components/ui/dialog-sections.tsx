@@ -10,7 +10,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="dialog-header"
       className={cn(
-        "flex shrink-0 flex-col gap-1.5 border-b p-6 pr-16 text-left",
+        "flex shrink-0 flex-col gap-1.5 border-b p-6 pr-16 text-left max-md:px-4 max-md:py-4 short:py-4",
         className
       )}
       {...props}
@@ -24,7 +24,7 @@ function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="dialog-body"
       className={cn(
-        "max-h-[calc(100dvh-12rem)] min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-6",
+        "max-h-[calc(100dvh-12rem)] min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-6 max-md:p-4 short:py-4",
         className
       )}
       {...props}
@@ -48,7 +48,7 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "flex shrink-0 flex-col-reverse gap-2 border-t bg-card px-6 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end",
+        "flex shrink-0 flex-col-reverse gap-2 border-t bg-card px-6 py-4 max-md:px-4 short:py-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end",
         className
       )}
       {...props}

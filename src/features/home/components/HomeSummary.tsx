@@ -84,7 +84,7 @@ function PharmacyCard() {
 /** Money appears only for users who may open the dashboard; clinical roles get counts. */
 export function HomeSummary({ user }: { user: SessionUser }) {
   return (
-    <section aria-label="Today's summary" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <section aria-label="Today's summary" className="stat-grid sm:grid-cols-2 xl:grid-cols-4">
       <ShiftCard />
       {canUserAccess(user, "/dashboard") && <FinanceCards />}
       {user.role === "doctor" && canUserAccess(user, "/doctor/queue") && <DoctorCards doctorId={user.doctorId} />}

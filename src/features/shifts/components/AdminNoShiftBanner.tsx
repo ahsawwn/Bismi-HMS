@@ -29,7 +29,7 @@ export function AdminNoShiftBanner() {
   return (
     <div
       role="status"
-      className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-sm"
+      className="mb-6 max-md:mb-5 short:mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-sm short:py-1.5"
     >
       <TriangleAlert className="size-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
       <span className="min-w-0 flex-1">

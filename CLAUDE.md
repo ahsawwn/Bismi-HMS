@@ -142,6 +142,7 @@ docs/pitfalls.md       full pitfall list (this file has only the top 20)
 | App registry (home grid, dock, tabs, page pills) | `src/shared/components/shell/appRegistry.ts` |
 | Phone navigation groups | `src/app/layouts/sidebar-nav.ts` |
 | Home screen | `src/features/home/` |
+| Hospital name in the app chrome, live clock | `src/shared/lib/brand.ts`, `src/shared/components/layout/LiveClock.tsx` |
 | Headline figure card | `src/shared/components/layout/StatCard.tsx` |
 | Shift gate, paused banner | `src/app/layouts/MainLayout.tsx`, `features/shifts/components/PausedShiftBanner.tsx` |
 | Shift open/pause/resume/close/gate | `src-tauri/src/services/shift_service.rs` + `shift_service/` |
@@ -238,6 +239,7 @@ branch `feat/ipad-ui`. **Do not merge to `master` until the user has verified it
 - Desktop now opens on `/home` (app grid + summary); the sidebar is replaced by TopBar + Dock.
 - Lab queue, pharmacy items and IPD beds are card boards instead of tables (search + filter, no
   column sort). Reports open their form in a dialog from a card grid.
+- Small screens: use the `short:` variant (Chromebooks) and `stat-grid` (StatCard rows); sign-in is `AuthShell`.
 - "Mark all as read" loops the existing per-notification call; there is no bulk endpoint.
 See `docs/session-log.md`. Before that: Windows printer setup + document routing (migration 075),
 urine C/E + donor screening (073/074), lab profile completion (072) — all in `docs/features.md`.

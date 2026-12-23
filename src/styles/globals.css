@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:is(.dark *));
+/* Wide but short: Chromebooks (1366x657, 1536x730) and the default app window. Tightens the chrome. */
+@custom-variant short (@media (width >= 48rem) and (height <= 50rem));
 
 :root {
   /* 14px: inputs, menus, small cards. Cards are rounded-xl (20px), buttons rounded-md (10px). */
@@ -27,6 +29,9 @@
   --border: rgb(0 0 0 / 8%);
   --input: rgb(0 0 0 / 12%);
   --ring: oklch(0.53 0.095 180);
+
+  --brand: oklch(0.36 0.062 185);
+  --brand-foreground: #ffffff;
 
   --glass: rgb(255 255 255 / 72%);
   --shadow-card-value: 0 1px 3px rgb(0 0 0 / 4%), 0 1px 2px rgb(0 0 0 / 3%);
@@ -67,6 +72,8 @@
   --border: rgb(255 255 255 / 12%);
   --input: rgb(255 255 255 / 15%);
   --ring: oklch(0.73 0.1 180);
+
+  --brand: oklch(0.29 0.045 185);
 
   --glass: rgb(28 28 30 / 72%);
   --shadow-card-value: 0 1px 3px rgb(0 0 0 / 30%);
@@ -110,6 +117,9 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  /* Sign-in brand panel only; actions stay --primary. */
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -296,6 +306,19 @@
   background-color: var(--card);
   :where([data-slot="card"], [data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"]) & {
     background-color: color-mix(in oklab, var(--muted) 40%, transparent);
+  }
+}
+
+/* StatCard rows: two per line on phones, a leftover card takes the full line. Columns from sm: up are classes. */
+@utility stat-grid {
+  display: grid;
+  gap: 1rem;
+  @media (width < 40rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    & > :last-child:nth-child(odd) {
+      grid-column: span 2;
+    }
   }
 }
 

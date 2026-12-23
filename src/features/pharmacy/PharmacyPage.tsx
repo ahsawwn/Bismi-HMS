@@ -47,7 +47,7 @@ export default function PharmacyPage() {
         }
       />
       <NightScheduleBanner />
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="stat-grid sm:grid-cols-3">
         <StatCard icon={Pill} label="Items" value={items.data?.length ?? 0} loading={items.isPending} />
         <StatCard
           icon={AlertTriangle}

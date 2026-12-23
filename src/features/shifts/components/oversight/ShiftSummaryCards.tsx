@@ -19,7 +19,7 @@ export function ShiftSummaryCards({
   const variance = variances.reduce((sum, row) => sum + (row.variancePaise ?? 0), 0);
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="stat-grid sm:grid-cols-2 xl:grid-cols-4">
       <StatCard icon={Clock4} label="Shifts open now" value={String(active.length)} loading={isLoading} />
       <StatCard icon={Users} label="Staff on duty" value={String(onDuty)} hint="With a running session" loading={isLoading} />
       <StatCard

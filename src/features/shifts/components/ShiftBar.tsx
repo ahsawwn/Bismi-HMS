@@ -32,7 +32,7 @@ export function ShiftBar({ shift }: { shift: ShiftContext }) {
   return (
     <div
       className={cn(
-        "mb-6 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border/60 bg-card px-5 py-2.5 text-sm shadow-card",
+        "mb-6 max-md:mb-5 short:mb-4 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-border/60 bg-card px-5 py-2.5 text-sm max-md:px-4 short:px-4 short:py-1.5 shadow-card",
         paused && "border-amber-500/40 bg-amber-500/10",
       )}
     >
@@ -54,9 +54,8 @@ export function ShiftBar({ shift }: { shift: ShiftContext }) {
           Opened {format(new Date(`${shift.openedAt.replace(" ", "T")}Z`), "h:mm a")}
         </span>
       )}
-      <div className="ml-auto flex items-center gap-2">
-        {/* Phones show this in the top bar instead. */}
-        <DutyStatusButton className="hidden md:inline-flex" />
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-2 max-md:ml-0 max-md:w-full max-md:justify-start">
+        <DutyStatusButton className="max-w-44" />
         {shift.own && canDelete && <DeleteShiftButton shiftId={shift.id} />}
         {shift.own &&
           (paused ? (

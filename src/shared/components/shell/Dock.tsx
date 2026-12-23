@@ -26,7 +26,7 @@ function DockLink({ to, label, color, badge = 0, open, active, children }: {
           aria-label={badge > 0 ? `${label}, ${badge} need attention` : label}
           aria-current={active ? "page" : undefined}
           className={cn(
-            "relative flex size-11 items-center justify-center rounded-lg transition-transform outline-none hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transform-none [&_svg]:size-5.5",
+            "relative flex size-11 short:size-9 items-center justify-center rounded-lg transition-transform outline-none hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transform-none [&_svg]:size-5.5 short:[&_svg]:size-5",
             color,
           )}
         >
@@ -39,7 +39,7 @@ function DockLink({ to, label, color, badge = 0, open, active, children }: {
           {(open || active) && (
             <span
               aria-hidden="true"
-              className={cn("absolute -bottom-1.5 size-1 rounded-full bg-muted-foreground", active && "w-3 bg-primary")}
+              className={cn("absolute -bottom-1.5 short:-bottom-1 size-1 rounded-full bg-muted-foreground", active && "w-3 bg-primary")}
             />
           )}
         </Link>
@@ -51,7 +51,7 @@ function DockLink({ to, label, color, badge = 0, open, active, children }: {
 
 const PLAIN = "bg-foreground/5 text-foreground";
 
-/** 72px bottom dock: home grid, the role's main apps, settings. An open app returns to where it was left. */
+/** 72px (56px on short screens) bottom dock: home grid, the role's main apps, settings. An open app returns to where it was left. */
 export function Dock({ user, tabs, activeId, badgeFor }: {
   user: SessionUser;
   tabs: OpenTab[];
@@ -59,8 +59,8 @@ export function Dock({ user, tabs, activeId, badgeFor }: {
   badgeFor: (appId: string) => number;
 }) {
   return (
-    <footer className="hidden h-18 shrink-0 items-center justify-center md:flex">
-      <nav aria-label="Dock" className="glass flex items-center gap-2.5 rounded-2xl border px-3 py-2 shadow-elevated">
+    <footer className="hidden h-18 short:h-14 shrink-0 items-center justify-center md:flex">
+      <nav aria-label="Dock" className="glass flex items-center gap-2.5 rounded-2xl border px-3 py-2 short:py-1.5 shadow-elevated">
         <DockLink to={HOME_PATH} label="All apps" color={PLAIN} active={activeId === null}>
           <LayoutGrid aria-hidden="true" />
         </DockLink>

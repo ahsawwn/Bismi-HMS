@@ -140,7 +140,7 @@ export default function DailyRecordDetailPage() {
         </Alert>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="stat-grid sm:grid-cols-2 lg:grid-cols-3">
         <StatCard icon={DoorOpen} label="Opening balance" value={formatMoney(record.openingBalancePaise)} />
         <StatCard icon={Stethoscope} label="Patient payments" value={formatMoney(detail.chargeIncomePaise)} hint="Received by this day's shifts, less reversals" />
         <StatCard icon={HandCoins} label="Other income" value={formatMoney(detail.miscIncomePaise)} hint="Donations, canteen and similar receipts" />

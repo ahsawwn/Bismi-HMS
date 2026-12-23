@@ -18,14 +18,14 @@ export function BillingSummaryCards({
 }) {
   if (!summary) {
     return (
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-grid sm:grid-cols-2 xl:grid-cols-4">
         {[0, 1, 2, 3].map((key) => <Skeleton key={key} className="h-24" />)}
       </div>
     );
   }
   const outstanding = summary.outstandingPaise;
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="stat-grid sm:grid-cols-2 xl:grid-cols-4">
       <StatCard icon={Receipt} label="Total billed" value={formatMoney(summary.totalBilledPaise)} />
       <StatCard icon={CheckCircle2} label="Total paid" value={formatMoney(summary.totalPaidPaise)} />
       <StatCard

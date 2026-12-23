@@ -61,7 +61,7 @@ export function PayrollTable() {
         {canManage && <AddPaymentDialog month={month} />}
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="stat-grid sm:grid-cols-3">
         <StatCard
           icon={Banknote}
           label={`Paid in ${formatMonth(month)}`}

@@ -1,4 +1,4 @@
-import { MessagesSquare, Users } from "lucide-react";
+import { ChevronLeft, MessagesSquare, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { useAuth } from "@/features/auth/providers/AuthProvider";
@@ -15,7 +15,12 @@ import { DeleteMessageDialog } from "./DeleteMessageDialog";
 import { MessageRow } from "./MessageRow";
 
 /** Right panel: header, the thread (older pages load on scroll up), composer. */
-export function ChatThread({ group, onViewMembers }: { group: ChatGroup; onViewMembers: () => void }) {
+export function ChatThread({ group, onViewMembers, onBack }: {
+  group: ChatGroup;
+  onViewMembers: () => void;
+  /** Phones only: return to the group list. */
+  onBack?: () => void;
+}) {
   const { user } = useAuth();
   const thread = useChatThread(group.id);
   const send = useSendMessage();
@@ -65,7 +70,12 @@ export function ChatThread({ group, onViewMembers }: { group: ChatGroup; onViewM
   return (
     <section className="flex min-h-0 min-w-0 flex-col">
       <header className="flex items-center justify-between gap-3 border-b px-4 py-3">
-        <div className="min-w-0">
+        {onBack && (
+          <Button size="icon" variant="ghost" aria-label="Back to groups" onClick={onBack} className="-ml-2">
+            <ChevronLeft />
+          </Button>
+        )}
+        <div className="min-w-0 flex-1">
           <h2 className="truncate text-lg leading-tight font-semibold">{group.name}</h2>
           <p className="text-xs text-muted-foreground">{group.memberCount} members</p>
         </div>

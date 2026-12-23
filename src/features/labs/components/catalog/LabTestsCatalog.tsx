@@ -87,12 +87,12 @@ export function LabTestsCatalog({
         }}
         canBulk={canManage}
       />
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="space-y-2">
           <p className="text-xs text-muted-foreground">
             {visible.length} of {all.length} tests
           </p>
-          <div className="grid max-h-[70vh] gap-2 overflow-y-auto pr-1">
+          <div className="grid max-h-[70vh] grid-cols-1 gap-2 overflow-y-auto pr-1">
             {visible.map((test) => (
               <TestCard
                 key={test.id}

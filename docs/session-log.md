@@ -4,6 +4,22 @@ History of what each session did and handed off. Last 5 sessions kept here; see 
 anything older. The current "last completed / next" summary lives at the bottom of `CLAUDE.md`
 — keep that in sync with the newest entry here.
 
+## Session: Small screens, sign-in screen, Home clock (2026-12-24, branch `feat/ipad-ui`)
+
+- UI only again: no Rust, API or permission changes, no new packages.
+- **`short:` variant** (`globals.css`): at least 48rem wide and at most 50rem tall, i.e. Chromebooks and
+  the default app window. The top bar, pills, dock, shift bar, headers, cards and dialogs tighten there.
+  Home lays its apps out in two rows. Chat, the settings rail and the template editor size themselves with
+  `calc(100dvh - …)`: change those if the chrome heights change.
+- **`stat-grid` utility** for StatCard rows: two per line on phones.
+- **Tab lists scroll sideways** instead of wrapping (wrapped rows used to overlap the content).
+- **Chat on phones** shows the group list or one conversation. `useIsPhone` keeps the thread unmounted
+  behind the list, because an open thread marks itself read.
+- **Phone header**: duty button moved to the shift bar and theme switch to the menu, so the full name fits.
+- **Sign-in** (`AuthShell`, `BrandArt`, `PasswordInput`), shared with setup, change password and connect.
+  `--brand` is only for that panel. `LiveClock` is used there and on Home; the name is in `shared/lib/brand.ts`.
+- Checked in headless Chrome at 1366×657, 1536×730, 1024×740 and 390×844 on a throwaway database.
+
 ## Session: UI overhaul — iPad-inspired shell, tokens, page restyle (2026-12-24, branch `feat/ipad-ui`)
 
 - UI only: no Rust, schema, API or permission changes, no new packages. Not merged to `master`.

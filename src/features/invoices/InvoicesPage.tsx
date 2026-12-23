@@ -24,7 +24,7 @@ export default function InvoicesPage() {
         title="Invoices"
         description="Numbers are assigned once when a visit is completed. Open an invoice to print its PDF."
       />
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="stat-grid sm:grid-cols-3">
         <StatCard icon={Receipt} label="Total billed" value={formatMoney(total)} loading={invoices.isPending} />
         <StatCard icon={FileText} label="Invoices" value={invoices.data?.length ?? 0} loading={invoices.isPending} />
       </div>

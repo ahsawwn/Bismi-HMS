@@ -48,7 +48,7 @@ export default function PdfTemplateEditorPage() {
   const draft = editor.draft;
 
   return (
-    <div className="flex h-screen flex-col bg-background md:h-[calc(100dvh-13.75rem)] md:min-h-[32rem]">
+    <div className="flex h-screen flex-col bg-background md:h-[calc(100dvh-13.75rem)] short:h-[calc(100dvh-11rem)] md:min-h-[32rem]">
       <PdfTemplateEditorHeader
         kind={kind}
         name={editor.name}

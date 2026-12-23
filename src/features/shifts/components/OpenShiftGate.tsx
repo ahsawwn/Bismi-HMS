@@ -5,8 +5,8 @@ import { OpenShiftForm } from "./OpenShiftForm";
 
 export function OpenShiftGate() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40 p-6">
-      <div className="w-full max-w-md space-y-6 rounded-lg border bg-card p-8">
+    <div className="flex min-h-dvh items-center justify-center bg-muted/40 p-4 sm:p-6">
+      <div className="w-full max-w-md space-y-6 rounded-xl border bg-card p-6 shadow-card sm:p-8 short:space-y-4 short:p-6">
         <div className="flex flex-col items-center gap-3 text-center">
           <div className="rounded-full bg-primary/10 p-4 text-primary">
             <Clock4 className="size-7" aria-hidden="true" />
@@ -26,7 +26,7 @@ export function OpenShiftGate() {
 
 export function OpenShiftGateSkeleton() {
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
+    <div className="flex min-h-dvh items-center justify-center p-6">
       <div className="w-full max-w-md space-y-4 rounded-xl border p-8">
         <Skeleton className="mx-auto size-12 rounded-full" />
         <Skeleton className="mx-auto h-6 w-56" />

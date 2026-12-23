@@ -17,7 +17,7 @@ interface GroupRailProps {
 /** Left rail: my groups, newest activity first, with unread badges. */
 export function GroupRail({ groups, loading, selectedId, onSelect, onNewGroup }: GroupRailProps) {
   return (
-    <aside className="flex min-h-0 flex-col border-r">
+    <aside className="flex min-h-0 flex-col md:border-r">
       <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-3">
         <h2 className="text-lg font-semibold">Groups</h2>
         <Button size="sm" variant="outline" onClick={onNewGroup}>

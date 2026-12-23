@@ -57,7 +57,7 @@ export default function IpdPage() {
         action={canManageIpd ? <AdmitDialog beds={beds.data ?? []} /> : undefined}
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stat-grid sm:grid-cols-2 xl:grid-cols-4">
         <StatCard icon={UsersRound} label="Active admissions" value={summary.data?.activeAdmissions ?? 0} loading={summary.isPending} />
         <StatCard icon={BedDouble} label="Available beds" value={summary.data?.availableBeds ?? 0} loading={summary.isPending} />
         <StatCard icon={BedSingle} label="Occupied beds" value={summary.data?.occupiedBeds ?? 0} loading={summary.isPending} />

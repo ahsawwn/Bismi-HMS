@@ -9,7 +9,7 @@ export function PatientStats({ history }: { history: PatientHistory }) {
   const visits = history.visits.filter((visit) => visit.status !== "cancelled").length;
   const { money } = history;
   return (
-    <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+    <div className="stat-grid sm:grid-cols-2 xl:grid-cols-4">
       <StatCard icon={Stethoscope} label="Total visits" value={String(visits)} />
       {money && (
         <>

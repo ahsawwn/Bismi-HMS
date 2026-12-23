@@ -46,7 +46,7 @@ export function IncomeTable() {
           </div>
         </div>
       </div>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="stat-grid sm:grid-cols-3">
         <StatCard
           icon={HandCoins}
           label={from || to ? "Income in this range" : "All listed income"}

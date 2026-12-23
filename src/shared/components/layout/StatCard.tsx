@@ -23,18 +23,18 @@ interface StatCardProps {
 
 /** One headline figure: tinted icon, label, value, hint. */
 export function StatCard({ icon: Icon, label, value, hint, loading, valueClassName, to, onClick, action }: StatCardProps) {
-  const className = "flex min-w-0 items-start gap-3 rounded-xl border bg-card p-5 text-left shadow-card";
+  const className = "flex min-w-0 items-start gap-3 rounded-xl border bg-card p-5 text-left shadow-card max-sm:flex-col max-sm:gap-2.5 max-sm:p-4 short:p-3.5";
   const body = (
     <>
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-        <Icon className="size-5" aria-hidden="true" />
+      <span className="flex size-10 shrink-0 max-sm:size-8 items-center justify-center rounded-md bg-primary/10 text-primary">
+        <Icon className="size-5 max-sm:size-4" aria-hidden="true" />
       </span>
-      <span className="min-w-0 flex-1 space-y-0.5">
-        <span className="block truncate text-[13px] text-muted-foreground">{label}</span>
+      <span className="w-full min-w-0 flex-1 space-y-0.5">
+        <span className="block truncate text-[13px] text-muted-foreground max-sm:whitespace-normal">{label}</span>
         {loading ? (
           <Skeleton className="h-7 w-24" />
         ) : (
-          <span className={cn("tabular block truncate text-[22px] leading-7 font-semibold tracking-tight", valueClassName)}>
+          <span className={cn("tabular block truncate text-[22px] leading-7 font-semibold tracking-tight max-sm:text-lg", valueClassName)}>
             {value}
           </span>
         )}

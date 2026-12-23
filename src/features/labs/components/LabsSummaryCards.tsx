@@ -8,7 +8,7 @@ export function LabsSummaryCards({ orders, loading }: { orders: LabOrderSummary[
     orders.filter((order) => order.status === status).length;
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="stat-grid sm:grid-cols-2 xl:grid-cols-4">
       <StatCard icon={Hourglass} label="Pending" loading={loading} value={count("ordered")} />
       <StatCard icon={FlaskConical} label="In progress" loading={loading} value={count("in_progress")} />
       <StatCard icon={CheckCircle2} label="Completed" loading={loading} value={count("completed")} />

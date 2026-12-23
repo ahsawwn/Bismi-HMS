@@ -12,7 +12,7 @@ import { Button } from "@/shared/components/ui/button";
 import type { ForceKind } from "../../api/oversightApi";
 import type { ActiveShiftRow } from "../../schemas/oversightSchema";
 import { ForceShiftDialog } from "./ForceShiftDialog";
-import { useNow } from "./useNow";
+import { useNow } from "@/shared/hooks/useNow";
 
 export const personName = (row: { fullName: string | null; username: string | null }) =>
   row.fullName?.trim() || row.username || "Unknown";

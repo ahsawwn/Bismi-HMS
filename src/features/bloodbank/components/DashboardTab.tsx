@@ -26,7 +26,7 @@ export function DashboardTab({ onOpenTab }: { onOpenTab: (tab: string) => void }
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-3 xl:grid-cols-5">
+      <div className="stat-grid sm:grid-cols-3 xl:grid-cols-5">
         <StatCard icon={ClipboardList} label="Active requests" value={data.activeRequests} onClick={() => onOpenTab("requests")} />
         <StatCard icon={Siren} label="Urgent / emergency" value={data.urgentRequests}
           valueClassName={data.urgentRequests > 0 ? "text-destructive" : undefined} onClick={() => onOpenTab("requests")} />

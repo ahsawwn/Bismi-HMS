@@ -37,7 +37,7 @@ export function ExpenseTable() {
 
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="stat-grid sm:grid-cols-3">
         <StatCard icon={Receipt} label="Spent today" value={formatMoney(sum(todays))} hint={entries(todays.length)} loading={expenses.isPending} />
         <StatCard icon={CalendarDays} label="Spent this month" value={formatMoney(sum(months))} hint={entries(months.length)} loading={expenses.isPending} />
         <StatCard icon={ListChecks} label="All listed expenses" value={formatMoney(sum(rows))} hint={entries(rows.length)} loading={expenses.isPending} />

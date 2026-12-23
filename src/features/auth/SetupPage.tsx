@@ -14,7 +14,7 @@ type Stage = "admin" | "defaults" | "credentials";
 
 const COPY: Record<Stage, { title: string; description: string }> = {
   admin: {
-    title: "Set up Bismi Complex",
+    title: "Set up Bismi Complex Hospital",
     description: "Step 1 of 2 — create the first administrator account.",
   },
   defaults: {

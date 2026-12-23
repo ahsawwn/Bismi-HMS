@@ -101,7 +101,7 @@ function DialogContent({
         ref={contentRef}
         data-slot="dialog-content"
         className={cn(
-          "fixed top-[50%] left-[50%] z-50 flex max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col overflow-hidden rounded-xl border bg-card shadow-elevated outline-none",
+          "fixed top-[50%] left-[50%] z-50 flex max-h-[calc(100dvh-2rem)] short:max-h-[calc(100dvh-1rem)] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] flex-col overflow-hidden rounded-xl border bg-card shadow-elevated outline-none",
           "data-[state=open]:animate-dialog-in data-[state=closed]:animate-dialog-fade-out motion-reduce:animate-none",
           "[&>form]:flex [&>form]:min-h-0 [&>form]:flex-1 [&>form]:flex-col",
           DIALOG_SIZES[size],

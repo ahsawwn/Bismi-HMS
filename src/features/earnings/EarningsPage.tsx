@@ -39,7 +39,7 @@ export default function EarningsPage() {
           />
         }
       />
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="stat-grid sm:grid-cols-3">
           <StatCard icon={HandCoins} loading={day.isPending} label="Total shares for the day" value={formatMoney(day.data?.totalSharePaise ?? 0)}
             hint="Accrued on billed charges; paid out per your payroll." />
           <StatCard icon={UsersRound} loading={day.isPending} label="People earning a share" value={String(sharing)} hint={`${rows.length} listed`} />

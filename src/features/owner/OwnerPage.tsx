@@ -15,7 +15,7 @@ export default function OwnerPage() {
     <PageContainer max="full">
       <PageHeader title="Owner ops" description="Live view of the hospital floor. Refreshes every 15 seconds." />
       {ops.isPending ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="stat-grid sm:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 4 }, (_, i) => (
             <Skeleton key={i} className="h-24" />
           ))}
@@ -24,7 +24,7 @@ export default function OwnerPage() {
         <p className="text-sm text-destructive">Could not load the ops board: {ops.error.message}</p>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="stat-grid sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               icon={Clock}
               label="Shift"

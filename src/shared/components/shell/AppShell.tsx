@@ -46,7 +46,7 @@ export function AppShell({ user, children }: { user: SessionUser; children: Reac
       >
         <MobileHeader />
         {/* Keyed per page, not per URL: tabs and ids inside a page must not remount it. */}
-        <div key={match?.page.to ?? pathname} className="animate-fade-in p-4 md:p-6 2xl:p-8">
+        <div key={match?.page.to ?? pathname} className="animate-fade-in p-4 md:p-6 2xl:p-8 short:p-4">
           {children}
         </div>
       </main>
