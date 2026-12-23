@@ -15,7 +15,7 @@ use crate::errors::AppError;
 use crate::models::iv::IvRecording;
 use crate::models::user::SessionUser;
 use crate::services::doctor_scope;
-use crate::services::reports::pdf::token_slip::{display_date, display_time};
+use crate::services::reports::pdf::token_slip::{display_day, display_time};
 
 #[path = "iv_slip_print.rs"]
 mod print;
@@ -103,13 +103,12 @@ fn model(connection: &Connection, visit_id: i64) -> Result<IvSlip, AppError> {
         None => None,
     };
     let hospital = settings_repo::get(connection, "hospital.name")?.unwrap_or_default();
-    let stamp = format!("{}Z", latest.created_at.replace(' ', "T"));
     Ok(IvSlip {
         visit_id,
         hospital_name: if hospital.trim().is_empty() { "Bismi Complex Hospital".into() } else { hospital },
         token_label: token.map(|token| token.token_label),
-        date: display_date(&visit.created_at.chars().take(10).collect::<String>()),
-        time: display_time(Some(&stamp)),
+        date: display_day(&latest.created_at),
+        time: display_time(Some(&latest.created_at)),
         patient_name: visit.patient_name,
         cnic: cnic.filter(|value| !value.trim().is_empty()),
         doctor_name: latest.doctor_name.clone(),

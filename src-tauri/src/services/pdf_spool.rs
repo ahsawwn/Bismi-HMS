@@ -104,6 +104,8 @@ fn command_detail(output: &std::process::Output) -> String {
 pub fn spool_to(path: &Path, printer: Option<&str>) -> Result<(), AppError> {
     let printer = printer.map(str::trim).filter(|name| !name.is_empty());
     #[cfg(target_os = "windows")]
+    use std::os::windows::process::CommandExt;
+    #[cfg(target_os = "windows")]
     let output = Command::new("powershell.exe")
         .args([
             "-NoProfile",
@@ -113,6 +115,7 @@ pub fn spool_to(path: &Path, printer: Option<&str>) -> Result<(), AppError> {
             "-Command",
         ])
         .arg(powershell_print_script(path, printer))
+        .creation_flags(crate::services::printer_service::CREATE_NO_WINDOW)
         .output()
         .map_err(|error| spool_error(error.to_string()))?;
     #[cfg(not(target_os = "windows"))]

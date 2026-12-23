@@ -4,6 +4,17 @@ History of what each session did and handed off. Last 5 sessions kept here; see 
 anything older. The current "last completed / next" summary lives at the bottom of `CLAUDE.md`
 — keep that in sync with the newest entry here.
 
+## Session: 80mm print check (2026-12-24, branch `fix/thermal-prints`)
+
+- All six slips (token, invoice, IV, walk-in lab, blood issue, OT booking) rendered from a seeded copy
+  database as raw ESC/POS (80mm and 58mm) and as PDF. **Not checked on real paper.**
+- Fixed: names cut at 16 characters, long tests/address/footer cut, `?` in place of `·`, `—` and line
+  breaks, UTC time on uncalled tokens, UTC date on invoices and IV slips, literal `\n` in the token footer,
+  shift printed twice on the invoice PDF, raw ISO dates on blood/OT slips.
+- Slips now end with feed + partial cut (`GS V 66 0`).
+- Printer status and Windows default were read wrongly (a working printer showed "Error"); PowerShell
+  calls no longer open a console window. No schema, API or permission changes.
+
 ## Session: Small screens, sign-in screen, Home clock (2026-12-24, branch `feat/ipad-ui`)
 
 - UI only again: no Rust, API or permission changes, no new packages.

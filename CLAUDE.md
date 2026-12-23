@@ -244,6 +244,9 @@ reviewed by the user, merged to `master` and released as v0.4.0. All phases
 See `docs/session-log.md`. Before that: Windows printer setup + document routing (migration 075),
 urine C/E + donor screening (073/074), lab profile completion (072) — all in `docs/features.md`.
 
+On branch `fix/thermal-prints` (not merged): all 80mm slips checked and fixed (`docs/pitfalls.md` #58);
+still needs one real print of each slip, including the new paper cut.
+
 Next: update the reception PC to v0.4.0 after closing time, then check a real Chromebook, a real
 phone and real printing.
 

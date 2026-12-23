@@ -288,7 +288,7 @@ pub fn issue_slip_escpos(db_path: &Path, request_id: i64) -> Result<Vec<u8>, App
     let style = ThermalStyle::from_connection(&db::open(db_path)?)?;
     let mut out = EscPos::styled(style);
     out.align(1);
-    out.fitted_line(&slip.hospital);
+    out.line(&slip.hospital);
     out.bold(true);
     out.line("BLOOD ISSUE SLIP");
     out.bold(false);

@@ -11,8 +11,6 @@ use crate::services::reports::thermal_style::ThermalStyle;
 pub const TITLE: &str = "LAB WALK-IN RECEIPT";
 pub const READY: &str = "*** RESULTS READY ***";
 pub const FOOTER: [&str; 2] = ["Sample collected at Lab Counter", "Keep this receipt to collect results"];
-/// Longest test name kept on the price line before it gets a line of its own.
-const INLINE_NAME_CHARS: usize = 22;
 
 pub fn meta_line(receipt: &WalkinLabReceipt) -> String {
     format!("Date: {}    Time: {}", receipt.date, receipt.time)
@@ -57,13 +55,7 @@ pub fn build(receipt: &WalkinLabReceipt) -> ThermalDoc {
     doc.draw_dashed_divider();
     doc.draw_section("TESTS ORDERED");
     for item in &receipt.items {
-        let amount = format_pkr(item.amount_paise);
-        if item.description.chars().count() > INLINE_NAME_CHARS {
-            doc.draw_paragraph(&item.description, FONT_BODY);
-            doc.draw_row("", &amount, FONT_BODY, false);
-        } else {
-            doc.draw_row(&item.description, &amount, FONT_BODY, false);
-        }
+        doc.draw_row(&item.description, &format_pkr(item.amount_paise), FONT_BODY, false);
     }
     doc.draw_dashed_divider();
     doc.draw_row("TOTAL", &format_pkr(receipt.total_paise), 9.0, true);
@@ -88,7 +80,7 @@ pub fn build(receipt: &WalkinLabReceipt) -> ThermalDoc {
 pub fn escpos(receipt: &WalkinLabReceipt, style: ThermalStyle, credit: Option<&str>) -> Vec<u8> {
     let mut out = EscPos::styled(style);
     out.align(1);
-    out.fitted_line(&receipt.hospital_name);
+    out.line(&receipt.hospital_name);
     if let Some(phone) = receipt.hospital_phone.as_deref() {
         out.line(phone);
     }
@@ -134,8 +126,7 @@ pub fn escpos(receipt: &WalkinLabReceipt, style: ThermalStyle, credit: Option<&s
     }
     out.rule('-');
     if let Some(credit) = credit {
-        // Thermal code pages have no middle dot.
-        out.line(&credit.replace('·', "-"));
+        out.line(credit);
     }
     out.align(0);
     out.finish()

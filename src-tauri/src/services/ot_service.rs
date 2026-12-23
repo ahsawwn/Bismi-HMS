@@ -25,7 +25,7 @@ use crate::services::{doctor_scope, nursing_service};
 mod billing;
 mod checklist;
 mod operate;
-mod print;
+pub(crate) mod print;
 mod rooms;
 mod schedule;
 

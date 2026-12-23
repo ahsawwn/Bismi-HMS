@@ -3,7 +3,7 @@
 
 use std::path::{Path, PathBuf};
 
-use chrono::{DateTime, NaiveDate, NaiveDateTime, Utc};
+use chrono::{DateTime, Local, NaiveDate, NaiveDateTime, Utc};
 use rusqlite::Connection;
 
 use crate::db::{
@@ -93,7 +93,7 @@ fn model(connection: &Connection, visit_id: i64) -> Result<TokenReceipt, AppErro
     let setting = |key: &str| -> Result<String, AppError> {
         Ok(settings_repo::get(connection, key)?.unwrap_or_default())
     };
-    let footer = setting("print.thermal_footer_message")?;
+    let footer = setting("print.thermal_footer_message")?.replace("\\n", "\n");
     Ok(TokenReceipt {
         hospital: setting("hospital.name")?,
         address: setting("hospital.address")?,
@@ -159,7 +159,9 @@ fn build(connection: &Connection, visit_id: i64) -> Result<ThermalDoc, AppError>
     doc.draw_solid_divider();
     doc.blank(0.5);
     doc.draw_centered("Please wait until called.", FONT_BODY, true);
-    doc.draw_centered(&r.footer, FONT_SMALL, false);
+    for line in r.footer.lines() {
+        doc.draw_centered(line, FONT_SMALL, false);
+    }
     doc.draw_double_divider();
     Ok(doc)
 }
@@ -170,20 +172,29 @@ pub(crate) fn display_date(value: &str) -> String {
         .unwrap_or_else(|_| value.to_owned())
 }
 
+/// Database stamps are UTC ("2026-12-24 01:35:00" or RFC 3339); slips show local time.
+pub(crate) fn local_stamp(value: &str) -> Option<DateTime<Local>> {
+    value
+        .parse::<DateTime<Utc>>()
+        .ok()
+        .or_else(|| {
+            NaiveDateTime::parse_from_str(value, "%Y-%m-%d %H:%M:%S")
+                .ok()
+                .map(|utc| utc.and_utc())
+        })
+        .map(|utc| utc.with_timezone(&Local))
+}
+
 pub(crate) fn display_time(value: Option<&str>) -> String {
     let Some(value) = value else {
         return "-".into();
     };
-    if let Ok(parsed) = value.parse::<DateTime<Utc>>() {
-        return parsed
-            .with_timezone(&chrono::Local)
-            .format("%H:%M")
-            .to_string();
-    }
-    if let Ok(parsed) = NaiveDateTime::parse_from_str(value, "%Y-%m-%d %H:%M:%S") {
-        return parsed.format("%H:%M").to_string();
-    }
-    value.to_owned()
+    local_stamp(value).map_or_else(|| value.to_owned(), |local| local.format("%H:%M").to_string())
+}
+
+/// The local calendar day of a UTC stamp: before 5 am it is not the UTC day.
+pub(crate) fn display_day(value: &str) -> String {
+    local_stamp(value).map_or_else(|| value.to_owned(), |local| local.format("%d-%b-%Y").to_string())
 }
 
 #[cfg(test)]
@@ -209,6 +220,16 @@ mod tests {
             .unwrap_or_default()
             .as_nanos();
         std::env::temp_dir().join(format!("bismi-token-slip-{nanos}.db"))
+    }
+
+    #[test]
+    fn utc_stamps_print_as_local_time_and_day() {
+        let local = Local::now().date_naive().and_hms_opt(2, 15, 0).expect("time");
+        let utc = local.and_local_timezone(Local).unwrap().with_timezone(&Utc);
+        for stamp in [utc.format("%Y-%m-%d %H:%M:%S").to_string(), utc.to_rfc3339()] {
+            assert_eq!(display_time(Some(&stamp)), "02:15");
+            assert_eq!(display_day(&stamp), local.format("%d-%b-%Y").to_string());
+        }
     }
 
     #[test]

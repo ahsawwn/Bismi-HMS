@@ -78,7 +78,7 @@ pub fn build(slip: &IvSlip) -> ThermalDoc {
 pub fn escpos(slip: &IvSlip, style: ThermalStyle) -> Vec<u8> {
     let mut out = EscPos::styled(style);
     out.align(1);
-    out.fitted_line(&slip.hospital_name);
+    out.line(&slip.hospital_name);
     out.bold(true);
     out.line(TITLE);
     out.bold(false);

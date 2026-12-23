@@ -81,7 +81,7 @@ pub fn invoice_bytes_with_style(r: &InvoiceReceipt, style: ThermalStyle) -> Vec<
     for item in &r.items {
         out.row(&format!("{} x{}", item.name, item.qty), &item.amount);
         for test in &item.tests {
-            out.line(&format!("  - {test}"));
+            out.paragraph(&format!("  - {test}"));
         }
     }
     out.rule('-');
@@ -126,15 +126,15 @@ fn header(
         hospital
     };
     match style.hospital_font {
-        HospitalFont::Regular => out.fitted_line(name),
+        HospitalFont::Regular => out.line(name),
         HospitalFont::Bold => {
             out.bold(true);
-            out.fitted_line(name);
+            out.line(name);
             out.bold(false);
         }
         HospitalFont::DoubleHeight => {
             out.size(1, 2);
-            out.fitted_line(name);
+            out.line(name);
             out.size(1, 1);
         }
     }
@@ -142,7 +142,7 @@ fn header(
         .iter()
         .filter(|value| !value.trim().is_empty())
     {
-        out.fitted_line(value);
+        out.line(value);
     }
     out.rule('=');
     out.align(0);
@@ -151,7 +151,7 @@ fn header(
 fn footer(out: &mut EscPos, note: &str) {
     out.align(1);
     for line in note.lines().filter(|line| !line.trim().is_empty()) {
-        out.fitted_line(line);
+        out.line(line);
     }
 }
 

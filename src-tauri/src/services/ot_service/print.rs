@@ -287,12 +287,12 @@ pub fn booking_slip_bytes(db_path: &Path, surgery_id: i64) -> Result<Vec<u8>, Ap
     build_slip(&slip(db_path, surgery_id)?).with_credit(crate::services::branding_service::credit(db_path)?).into_bytes()
 }
 
-fn booking_slip_escpos(db_path: &Path, surgery_id: i64) -> Result<Vec<u8>, AppError> {
+pub fn booking_slip_escpos(db_path: &Path, surgery_id: i64) -> Result<Vec<u8>, AppError> {
     let slip = slip(db_path, surgery_id)?;
     let style = ThermalStyle::from_connection(&db::open(db_path)?)?;
     let mut out = EscPos::styled(style);
     out.align(1);
-    out.fitted_line(&slip.hospital);
+    out.line(&slip.hospital);
     out.bold(true);
     out.line("OT BOOKING SLIP");
     out.bold(false);

@@ -69,8 +69,8 @@ export function ThermalReceiptPreview({ values, settings }: Props) {
             <>
               <div className="text-center font-bold">YOUR TOKEN</div>
               <div className="mb-2 text-center text-base font-bold">T-001</div>
-              <Row label="Date" value="29 Nov 2026" />
-              <Row label="Time" value="03:30 PM" />
+              <Row label="Date" value="29-Nov-2026" />
+              <Row label="Time" value="15:30" />
               <div className="my-2 border-t border-dashed" />
               <Row label="Name" value="John Doe" />
               <Row label="Doctor" value="Dr Ahmed Khan" />
@@ -82,7 +82,7 @@ export function ThermalReceiptPreview({ values, settings }: Props) {
             <>
               <div className="text-center font-bold">INVOICE</div>
               <div className="mb-2 text-center font-bold">BCH-20261129-0001</div>
-              <Row label="Date" value="29 Nov 2026" />
+              <Row label="Date" value="29-Nov-2026" />
               <div className="my-2 border-t border-dashed" />
               <Row label="Patient" value="John Doe" />
               <Row label="Doctor" value="Dr Ahmed Khan" />
@@ -94,7 +94,9 @@ export function ThermalReceiptPreview({ values, settings }: Props) {
               <div className="text-center font-bold">PAID IN FULL</div>
             </>
           )}
-          <div className="mt-3 text-center">{values.thermalFooterMessage}</div>
+          <div className="mt-3 whitespace-pre-line text-center">
+            {values.thermalFooterMessage.replace(/\\n/g, "\n")}
+          </div>
         </div>
       </div>
       <p className="text-center text-xs text-muted-foreground">

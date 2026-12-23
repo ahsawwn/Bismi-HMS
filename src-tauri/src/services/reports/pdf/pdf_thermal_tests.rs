@@ -137,3 +137,43 @@ fn saves_to_disk() {
     assert!(std::fs::metadata(&path).expect("metadata").len() > 100);
     std::fs::remove_file(path).ok();
 }
+
+fn printed(doc: &ThermalDoc) -> Vec<(f32, f32, String)> {
+    doc.ops
+        .iter()
+        .filter_map(|op| match op {
+            Op::Text { x_mm, y_mm, size, bold, value, .. } => {
+                assert!(*x_mm >= THERMAL_MARGIN_MM - 0.01);
+                assert!(x_mm + measured_width_mm(value, *size, *bold) <= THERMAL_WIDTH_MM - THERMAL_MARGIN_MM + 0.1);
+                Some((*x_mm, *y_mm, value.clone()))
+            }
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn long_text_wraps_instead_of_being_cut() {
+    let long = "Muhammad Abdullah Khan Niazi of Rawalpindi Cantonment, Mohallah Qasimabad, Street Number 14";
+    let squash = |lines: Vec<(f32, f32, String)>| lines.into_iter().map(|line| line.2).collect::<String>().replace(' ', "");
+    let mut centred = ThermalDoc::new(50.0);
+    centred.draw_centered(long, FONT_BODY, false);
+    assert_eq!(squash(printed(&centred)), long.replace(' ', ""));
+    let mut value = ThermalDoc::new(50.0);
+    value.draw_row("", long, FONT_BODY, false);
+    assert_eq!(squash(printed(&value)), long.replace(' ', ""));
+    let mut item = ThermalDoc::new(50.0);
+    item.draw_item_row(long, "1", "Rs 5.00");
+    assert!(squash(printed(&item)).starts_with(&long.replace(' ', "")));
+}
+
+#[test]
+fn a_long_label_keeps_the_amount_on_its_last_line() {
+    let mut doc = ThermalDoc::new(50.0);
+    doc.draw_row(&"Thyroid Stimulating Hormone ".repeat(4), "Rs 1,800.00", FONT_BODY, false);
+    let lines = printed(&doc);
+    let amount = lines.last().expect("amount");
+    assert_eq!(amount.2, "Rs. 1,800.00");
+    let label = &lines[lines.len() - 2];
+    assert!(lines.len() > 2 && label.1 == amount.1);
+}

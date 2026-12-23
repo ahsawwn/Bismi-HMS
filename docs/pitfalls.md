@@ -304,3 +304,12 @@ doesn't mention, it's still in force; CLAUDE.md just didn't have room for all of
     address, else loopback only (fail closed; an invalid stored override also fails closed).
     Saving it applies on the next request. Public `GET /api/auth/status` returns exactly
     `{"ok":true}` — never add fields; session status is LAN-only `GET /api/auth/session`.
+
+## 80mm slips
+
+58. **80mm slips wrap long text; they never cut it.** Raw ESC/POS goes through `EscPos::line`, `row` and
+    `paragraph` (`escpos_text.rs`: wrapping, ASCII replacements for `·`/`—`/accents, ISO dates); the PDF
+    twin goes through `ThermalDoc`. Don't truncate names, amounts or addresses in a slip builder.
+    Database stamps are UTC: print them with `token_slip::display_time` / `display_day`, never by slicing
+    the string. `Get-Printer` status is read by name, not by number, and has no `Default` column.
+    To see every slip without paper, run `reports/thermal_samples.rs` on a **copy** of a database.

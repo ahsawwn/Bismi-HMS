@@ -1,5 +1,6 @@
 //! Small ESC/POS writer: dithered logo, crisp text, aligned compact rows.
 
+use super::escpos_text::{clean, columns_row, wrap};
 use super::thermal_style::ThermalStyle;
 
 pub const ESC: u8 = 0x1b;
@@ -55,19 +56,20 @@ impl EscPos {
         self.line_spacing(height);
     }
 
-    pub fn text(&mut self, value: &str) {
-        self.bytes
-            .extend_from_slice(clean(value, usize::MAX).as_bytes());
-    }
-
+    /// One line, or several when the text is wider than the paper: the printer
+    /// would otherwise break it in the middle of a word.
     pub fn line(&mut self, value: &str) {
-        self.text(value);
-        self.command(b"\n");
+        let value = clean(value);
+        if value.len() <= self.style.columns {
+            self.raw_line(&value);
+        } else {
+            self.paragraph(&value);
+        }
     }
 
-    /// Centred header/footer text must not wrap onto a second row.
-    pub fn fitted_line(&mut self, value: &str) {
-        self.line(&clean(value, self.style.columns));
+    fn raw_line(&mut self, value: &str) {
+        self.command(value.as_bytes());
+        self.command(b"\n");
     }
 
     pub fn rule(&mut self, character: char) {
@@ -80,35 +82,17 @@ impl EscPos {
         self.bold(false);
     }
 
-    /// Right value is preserved; the left label is shortened if needed. This
-    /// prevents date and amount columns from wrapping or crossing each other.
+    /// Label and right-aligned value; long text wraps, nothing is cut.
     pub fn row(&mut self, left: &str, right: &str) {
-        let right = clean(right, 16);
-        let right_len = right.chars().count();
-        let left_limit = self.style.columns.saturating_sub(right_len + 1);
-        let left = clean(left, left_limit);
-        let left_len = left.chars().count();
-        let gap = self.style.columns.saturating_sub(left_len + right_len);
-        self.line(&format!("{left}{}{right}", " ".repeat(gap)));
+        for line in columns_row(&clean(left), clean(right).trim(), self.style.columns) {
+            self.raw_line(&line);
+        }
     }
 
+    /// Word-wrapped text; leading spaces become a hanging indent.
     pub fn paragraph(&mut self, value: &str) {
-        let mut line = String::new();
-        for word in clean(value, usize::MAX).split_whitespace() {
-            let candidate = if line.is_empty() {
-                word.to_owned()
-            } else {
-                format!("{line} {word}")
-            };
-            if !line.is_empty() && candidate.chars().count() > self.style.columns {
-                self.line(&line);
-                line = word.to_owned();
-            } else {
-                line = candidate;
-            }
-        }
-        if !line.is_empty() {
-            self.line(&line);
+        for line in wrap(&clean(value), self.style.columns) {
+            self.raw_line(&line);
         }
     }
 
@@ -122,24 +106,13 @@ impl EscPos {
         self.bytes.extend_from_slice(LOGO);
     }
 
+    /// Feeds the last line past the cutter, then makes a partial cut
+    /// (`GS V 66`). Printers without a cutter only feed.
     pub fn finish(mut self) -> Vec<u8> {
         self.command(b"\n\n\n");
+        self.command(&[GS, b'V', 66, 0]);
         self.bytes
     }
-}
-
-fn clean(value: &str, limit: usize) -> String {
-    value
-        .chars()
-        .map(|character| {
-            if character.is_ascii_graphic() || character == ' ' {
-                character
-            } else {
-                '?'
-            }
-        })
-        .take(limit)
-        .collect()
 }
 
 #[cfg(test)]
