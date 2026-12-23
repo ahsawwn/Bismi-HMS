@@ -161,7 +161,7 @@ export function StockMovementDialog({
               <div className="space-y-2">
                 <Label htmlFor="movement-item">Item</Label>
                 <Select value={selectedId ? String(selectedId) : ""} onValueChange={(value) => changeItem(Number(value))}>
-                  <SelectTrigger id="movement-item">
+                  <SelectTrigger id="movement-item" className="w-full">
                     <SelectValue placeholder="Select item" />
                   </SelectTrigger>
                   <SelectContent>
@@ -177,7 +177,7 @@ export function StockMovementDialog({
                 <div className="space-y-2">
                   <Label>Movement type</Label>
                   <Select value={kind} onValueChange={(value) => changeKind(value as CreatePharmacyMovementInput["kind"])}>
-                    <SelectTrigger>
+                    <SelectTrigger className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>

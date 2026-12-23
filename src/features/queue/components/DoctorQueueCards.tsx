@@ -7,7 +7,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { cn } from "@/shared/lib/utils";
-import type { VisitToken } from "../schemas/queueSchema";
+import type { TokenStatus, VisitToken } from "../schemas/queueSchema";
 import { QueueStatusBadge } from "./QueueStatusBadge";
 import { QueueTokenMenu } from "./QueueTokenMenu";
 
@@ -23,7 +23,9 @@ interface DoctorQueueCardsProps {
   onSendPrescription: (token: VisitToken) => void;
 }
 
-/** One card per token, with every action on the card. */
+const ORDER: Record<TokenStatus, number> = { in_consult: 0, waiting: 1, skipped: 2, done: 3, cancelled: 4 };
+
+/** One card per token, active patients first, with every action on the card. */
 export function DoctorQueueCards({
   tokens,
   role,
@@ -37,18 +39,13 @@ export function DoctorQueueCards({
 }: DoctorQueueCardsProps) {
   const menuRole = role === "admin" ? "doctor" : role;
   if (tokens.length === 0) {
-    return (
-      <EmptyState
-        icon={Ticket}
-        title="No tokens for this date"
-        description="Patients appear here as soon as reception issues a token."
-      />
-    );
+    const hint = "Patients appear here as soon as reception issues a token.";
+    return <EmptyState icon={Ticket} title="No tokens for this date" description={hint} />;
   }
 
   return (
     <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      {tokens.map((token) => {
+      {[...tokens].sort((a, b) => ORDER[a.status] - ORDER[b.status]).map((token) => {
         const actionable = token.status === "in_consult" || token.status === "done";
         return (
           <QueueTokenMenu
@@ -83,9 +80,7 @@ export function DoctorQueueCards({
                   <QueueStatusBadge status={token.status} />
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {token.calledAt
-                    ? `Called ${format(new Date(token.calledAt), "h:mm a")}`
-                    : "Waiting to be called"}
+                  {token.calledAt ? `Called ${format(new Date(token.calledAt), "h:mm a")}` : "Waiting to be called"}
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   <Button
