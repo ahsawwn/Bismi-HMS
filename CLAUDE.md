@@ -245,7 +245,7 @@ See `docs/session-log.md`. Before that: Windows printer setup + document routing
 urine C/E + donor screening (073/074), lab profile completion (072) — all in `docs/features.md`.
 
 On branch `fix/thermal-prints` (not merged): all 80mm slips checked and fixed (`docs/pitfalls.md` #58);
-still needs one real print of each slip, including the new paper cut.
+still needs a real print at the hospital to confirm the automatic paper cut.
 
 Next: update the reception PC to v0.4.0 after closing time, then check a real Chromebook, a real
 phone and real printing.

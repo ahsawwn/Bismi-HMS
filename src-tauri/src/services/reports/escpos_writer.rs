@@ -9,6 +9,10 @@ pub const GS: u8 = 0x1d;
 /// Font A is 24 dots tall; the saved gap adds breathing room between rows.
 const LINE_HEIGHT_DOTS: u8 = 24;
 
+/// At least 24 mm of blank paper: the print head sits 12-15 mm before the
+/// tear bar, and the rest is the margin under the last line.
+const END_FEED_LINES: usize = 8;
+
 const LOGO: &[u8] = include_bytes!("logo_dithered.bin");
 const LOGO_BYTES_PER_ROW: u8 = 8;
 const LOGO_ROWS: u8 = 64;
@@ -106,11 +110,12 @@ impl EscPos {
         self.bytes.extend_from_slice(LOGO);
     }
 
-    /// Feeds the last line past the cutter, then makes a partial cut
-    /// (`GS V 66`). Printers without a cutter only feed.
+    /// Feeds the last line past the tear bar or cutter, then makes a partial
+    /// cut there (`GS V 1`). The feed is plain line feeds because a printer
+    /// without a cutter ignores `GS V 66` whole, its feed included.
     pub fn finish(mut self) -> Vec<u8> {
-        self.command(b"\n\n\n");
-        self.command(&[GS, b'V', 66, 0]);
+        self.command(&[b'\n'; END_FEED_LINES]);
+        self.command(&[GS, b'V', 1]);
         self.bytes
     }
 }

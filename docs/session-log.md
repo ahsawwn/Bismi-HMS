@@ -7,11 +7,12 @@ anything older. The current "last completed / next" summary lives at the bottom 
 ## Session: 80mm print check (2026-12-24, branch `fix/thermal-prints`)
 
 - All six slips (token, invoice, IV, walk-in lab, blood issue, OT booking) rendered from a seeded copy
-  database as raw ESC/POS (80mm and 58mm) and as PDF. **Not checked on real paper.**
+  database as raw ESC/POS (80mm and 58mm) and as PDF. One token slip was then printed on the office printer (no cutter): text fine.
 - Fixed: names cut at 16 characters, long tests/address/footer cut, `?` in place of `·`, `—` and line
   breaks, UTC time on uncalled tokens, UTC date on invoices and IV slips, literal `\n` in the token footer,
   shift printed twice on the invoice PDF, raw ISO dates on blood/OT slips.
-- Slips now end with feed + partial cut (`GS V 66 0`).
+- Slips end with 8 blank lines (about 24 mm) and then a partial cut (`GS V 1`). `GS V 66` was tried first:
+  a printer without a cutter ignored it together with its feed, so the slip tore through the last lines.
 - Printer status and Windows default were read wrongly (a working printer showed "Error"); PowerShell
   calls no longer open a console window. No schema, API or permission changes.
 

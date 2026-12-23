@@ -19,7 +19,7 @@ fn rows_keep_both_sides_whole_and_use_the_saved_width() {
 #[test]
 fn finish_feeds_and_cuts_the_paper() {
     let bytes = EscPos::styled(ThermalStyle::default()).finish();
-    assert!(bytes.ends_with(&[b'\n', b'\n', b'\n', GS, b'V', 66, 0]));
+    assert!(bytes.ends_with(&[b'\n', b'\n', b'\n', b'\n', b'\n', b'\n', b'\n', b'\n', GS, b'V', 1]));
 }
 
 #[test]
