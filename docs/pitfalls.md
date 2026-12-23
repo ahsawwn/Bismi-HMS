@@ -170,6 +170,23 @@ doesn't mention, it's still in force; CLAUDE.md just didn't have room for all of
 24. **Cycle must have open status to dispense — check before every dispense action.** Every night
     dispense goes through `dispense::dispensing_cycle` (open cycle, and the night window unless the
     cycle was forced). Do not add a night stock path that skips it.
+55. **`lab_tests.is_external` and `lab_tests.visibility` are two different axes — never conflate
+    them.** `is_external` (migration 070) is purely informational: a badge ("In-house"/"IDC"), a
+    filter chip, and a bulk action (`mark_in_house`/`mark_external`); it never hides a test from
+    ordering. `visibility='lab_only'` (migration 047) is a different, narrower, pre-existing
+    concept: it hides a test from doctor/reception pickers entirely, so only the lab can order it
+    through the WhatsApp referral flow (`referral_service.rs`). The 432-test IDC import
+    (`scripts/import-idc-lab-tests.mjs`, source `'idc-fbr-mou-2024'`) defaults every row to
+    `visibility='all'` (so it's immediately orderable) + `is_external=1` (so it's badged/filterable
+    as external) — reusing `lab_only` as "is_external" would have silently hidden all 432 tests from
+    ordering, directly contradicting the point of importing them. The 6 pre-existing `lab_only`
+    tests (VITD, VITB12, HBA1C, TSH, T3, T4) were also stamped `is_external=1` for consistency, but
+    their `visibility` was left untouched. Also: 3 IDC codes (`LFT`, `RFT`, `TFT`) were deliberately
+    excluded from the import because they collide by name/code with the hospital's own
+    `lab_profiles` bundles of the same name — a genuinely different thing (IDC's flat-fee package
+    vs. the hospital's own bundle of individual tests), left as a manual admin decision rather than
+    auto-resolved. See `scripts/data/idc-lab-rate-list-2024.excluded.json` for every excluded row
+    and why, and `docs/features.md` "IDC lab catalogue import" for the full picture.
 
 ## Permissions / roles
 

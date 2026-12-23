@@ -53,6 +53,9 @@ export function TestDetailPanel({
               {test.code && <Badge variant="secondary" className="font-mono">{test.code}</Badge>}
               <span>{canonicalCategory(test.category) ?? test.category ?? "Uncategorised"}</span>
               {showPrice && <span className="tabular">· {formatMoney(test.pricePaise ?? 0)}</span>}
+              <Badge variant={test.isExternal ? "outline" : "secondary"}>
+                {test.isExternal ? "IDC" : "In-house"}
+              </Badge>
               {!test.active && <Badge variant="outline">Inactive</Badge>}
             </div>
           </div>

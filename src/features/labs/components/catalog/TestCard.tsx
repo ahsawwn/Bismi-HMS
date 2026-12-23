@@ -87,6 +87,9 @@ export function TestCard({
             {test.ranges.length ? `${test.ranges.length} ranges` : "No ranges"}
           </Badge>
           {test.formula && <Badge className="text-[11px]">Calculated</Badge>}
+          <Badge variant={test.isExternal ? "outline" : "secondary"} className="text-[11px]">
+            {test.isExternal ? "IDC" : "In-house"}
+          </Badge>
           {!test.active && <Badge variant="outline" className="text-[11px]">Inactive</Badge>}
         </div>
       </div>

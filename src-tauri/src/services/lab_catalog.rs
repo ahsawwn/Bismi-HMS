@@ -124,7 +124,15 @@ pub fn delete_test(db_path: &Path, id: i64, actor: &SessionUser) -> Result<bool,
     Ok(true)
 }
 
-const BULK_ACTIONS: [&str; 5] = ["set_price", "adjust_price", "set_category", "deactivate", "activate"];
+const BULK_ACTIONS: [&str; 7] = [
+    "set_price",
+    "adjust_price",
+    "set_category",
+    "deactivate",
+    "activate",
+    "mark_in_house",
+    "mark_external",
+];
 
 /// Rounds an adjusted price to whole rupees.
 fn adjusted(price_paise: i64, percent: i64) -> i64 {
@@ -173,6 +181,8 @@ pub fn bulk_update(
                 lab_catalog_repo::set_price(&tx, *id, adjusted(test.price_paise.unwrap_or(0), percent))?
             }
             "set_category" => lab_catalog_repo::set_category(&tx, *id, category)?,
+            "mark_in_house" => lab_catalog_repo::set_external(&tx, *id, false)?,
+            "mark_external" => lab_catalog_repo::set_external(&tx, *id, true)?,
             other => lab_catalog_repo::set_active(&tx, *id, other == "activate")?,
         }
     }

@@ -176,6 +176,7 @@ docs/pitfalls.md       full pitfall list (this file has only the top 20)
 | System tray + auto-start | `src-tauri/src/desktop/`; SPA `src/features/desktop/` |
 | Expense attribution | `expense_service/attribution.rs` |
 | Referral tests (IDC) | `services/referral_service.rs`; Flutter `/lab/referral` |
+| IDC lab catalogue import, in-house/external switch | `scripts/import-idc-lab-tests.mjs`; `lab_tests.is_external`/`source`; `docs/features.md` |
 | Lab ordering grouped list | `src/features/labs/OrderLabTestsPage.tsx`; Flutter `features/lab_catalog/` |
 | Theme tokens / utilities | `src/styles/globals.css` |
 
@@ -203,6 +204,7 @@ docs/pitfalls.md       full pitfall list (this file has only the top 20)
 50. **`vitals.opd_required` must seed `false`, never `true`** — don't gate day-1 doctors on untrained workflows.
 53. **`save_consultation(complete: true)` must close the token from `waiting` or `in_consult`, not only `in_consult`.**
 54. **`reception_service::create` must book the `doctor_fee` visit charge itself** (`doctor.default_fee_paise`, only when `> 0`, same transaction) — it never did; see `docs/pitfalls.md` #54.
+55. **`lab_tests.is_external` is not `visibility`.** `is_external` is a badge/filter only, never hides a test from ordering; `visibility='lab_only'` hides it entirely (referral-only). Don't conflate them — see `docs/pitfalls.md` #55.
 
 ## Code conventions
 
@@ -217,13 +219,14 @@ docs/pitfalls.md       full pitfall list (this file has only the top 20)
 
 ## Session handoff
 
-Last completed: **two production bug fixes** (2026-12-23) — Bug A (doctor's "Mark done" /
-reception "still waiting" token-close issue) was already fixed by commit `4a26de5`, which had
-never been pushed until this session's git consolidation; no new code needed, just a rebuild.
-Bug B (doctor's fee never added to the bill) was a real, never-implemented gap in
-`reception_service::create` — fixed by booking a `doctor_fee` charge there, modeled on
-`home_visit_service.rs`'s existing pattern. 3 new tests added; 503 passed (was 500). Full
-detail: `docs/session-log.md`.
+Last completed: **IDC lab catalogue import** (2026-12-23) — 432 tests imported from the
+FBR-published IDC Lab Rate List (July 2024), plus a new `lab_tests.is_external` in-house/external
+switch (per-test toggle, bulk mark-in-house/mark-external, filter chips, badges), independent of
+the pre-existing `visibility='lab_only'` referral flag. See `docs/features.md` "IDC lab catalogue
+import" and `docs/pitfalls.md` #55. Before that: two production bug fixes (same day) — Bug A
+(doctor's "Mark done" / reception "still waiting" token-close issue) was already fixed by commit
+`4a26de5`; Bug B (doctor's fee never added to the bill) was fixed in `reception_service::create`.
+Full detail: `docs/session-log.md`.
 
 Next: nothing specific queued. Check `docs/session-log.md` before starting new work in case a
 later session added to it without updating this summary.

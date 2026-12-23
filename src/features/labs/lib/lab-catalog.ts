@@ -29,6 +29,8 @@ export const TEST_FILTERS = [
   { value: "calculated", label: "Calculated" },
   { value: "no-ranges", label: "No ranges" },
   { value: "inactive", label: "Inactive" },
+  { value: "in-house", label: "In-house only" },
+  { value: "external", label: "External (IDC) only" },
 ] as const;
 export type TestFilter = (typeof TEST_FILTERS)[number]["value"];
 
@@ -44,6 +46,10 @@ export function matchesFilter(test: LabTest, filter: TestFilter): boolean {
       return test.ranges.length === 0;
     case "inactive":
       return !test.active;
+    case "in-house":
+      return !test.isExternal;
+    case "external":
+      return test.isExternal;
     default:
       return true;
   }

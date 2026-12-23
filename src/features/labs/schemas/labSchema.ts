@@ -49,12 +49,23 @@ export const labTestSchema = z.object({
   resultCount: z.number().int().min(0).default(0),
   /** `lab_only`: a referral test the lab adds itself; never in desk/doctor pickers. */
   visibility: z.enum(TEST_VISIBILITIES).default("all"),
+  /** Performed at an external lab (IDC) vs in-house. Independent of `visibility` --
+   *  a badge/filter only, never hides the test from ordering. */
+  isExternal: z.boolean().default(false),
   ranges: z.array(labReferenceRangeSchema).default([]),
 });
 
 export type LabTest = z.infer<typeof labTestSchema>;
 
-export const BULK_ACTIONS = ["set_price", "adjust_price", "set_category", "deactivate", "activate"] as const;
+export const BULK_ACTIONS = [
+  "set_price",
+  "adjust_price",
+  "set_category",
+  "deactivate",
+  "activate",
+  "mark_in_house",
+  "mark_external",
+] as const;
 export const bulkLabTestUpdateSchema = z.object({
   testIds: z.array(idSchema).min(1).max(500),
   action: z.enum(BULK_ACTIONS),
@@ -86,6 +97,7 @@ const labTestFields = {
   formula: z.string().max(500).nullable(),
   resultType: z.enum(RESULT_TYPES),
   visibility: z.enum(TEST_VISIBILITIES),
+  isExternal: z.boolean(),
   ranges: z.array(labReferenceRangeSchema).max(30),
 };
 

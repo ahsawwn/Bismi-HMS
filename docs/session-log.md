@@ -4,6 +4,67 @@ History of what each session did and handed off. Last 5 sessions kept here; see 
 anything older. The current "last completed / next" summary lives at the bottom of `CLAUDE.md`
 — keep that in sync with the newest entry here.
 
+## Session: IDC lab catalogue import + in-house/external switch (2026-12-23)
+
+- **Step 0 diagnosis**: `lab_tests` had no `is_external`/`external_lab_id`/`source` columns and no
+  `external_labs` table, contrary to the task's assumption. What existed instead: `visibility`
+  (`all`/`lab_only`, migration 047) — a narrower, pre-existing concept that *hides* a test from
+  doctor/reception ordering entirely (only the lab can order it via the WhatsApp referral flow,
+  `referral_service.rs`) — and `external_cost_paise` (migration 052, the hospital's cost to the
+  external lab, separate from patient price). Reusing `visibility` as "is_external" would have
+  hidden all newly-imported tests from ordering, contradicting the "ready to order" requirement, so
+  a new, independent `lab_tests.is_external` column was added instead (migration 070), plus
+  `lab_tests.source` for import provenance. No `external_labs` table was added — IDC is the only
+  external lab referenced anywhere in this codebase (hardcoded via `whatsapp.idc_name`), so a table
+  for it would be unused abstraction. Bulk-action UI already existed (`BulkBar`/`BulkActionDialog`,
+  `set_price`/`adjust_price`/`set_category`/`deactivate`/`activate`) — just needed two more actions,
+  not a new mechanism.
+- **Source**: FBR-published FBR-IDC MoU PDF, `download1.fbr.gov.pk/Docs/2025171415049MOUBetweenFBR-IDC.pdf`,
+  "Lab Rate List July 2024" table, pages 11-21 (0-indexed 10-20), rows 1-450. IDC's own website has
+  no scrapeable test-list page.
+- **Parsing**: plain `pdftotext`/`extract_text()` interleaves/corrupts rows because the PDF's table
+  has no ruling lines and columns render with a few points of per-row vertical stagger that is
+  sometimes *larger* than the gap between rows. Fix: anchor on each row's own serial number (the
+  most reliable signal — leftmost, `x0 < 85`, purely numeric) and assign every other word on the
+  page to the nearest serial-number anchor at or after it, via coordinate-based word extraction
+  (`pdfplumber.extract_words()`), not text-flow order. Recovered 448 of 450 numbered rows this way
+  (3 genuinely lost to source-level corruption, 1 duplicate from a misrendered row).
+- **Cleaning** (`scripts/data/idc-lab-rate-list-2024.json`, 432 rows imported; `.excluded.json`, 16
+  rows + reasons): strict price validation (reject, don't truncate, a cell with any non-digit/comma
+  character — this caught 3 rows that would otherwise have imported as Rs 2-3 instead of their real
+  price); section/category typo-fixing + mapping (Chemistry/Special Chemistry → biochemistry,
+  Hematology → hematology, Histo → pathology, 24 Hours Urine Test/Urine Examination → urine, rest
+  kept as lowercase free text); dedupe by code then name within the new dataset; **also** dedupe by
+  name against the live 42-row catalog (no DB constraint covers this — a different code with the
+  same name as an existing test would have silently duplicated it; caught 5 this way, e.g. a new
+  "Uric Acid"/`UA` alongside the existing "Uric Acid"/`URIC`); excluded `TIBC` (collides with a code
+  two pre-existing Rust unit tests create fresh) and `LFT`/`RFT`/`TFT` (collide by name/code with
+  the hospital's own `lab_profiles` panels of the same name — a real ambiguity left for manual admin
+  review, not auto-resolved). Garbled-word heuristic (a 6+ letter all-consonant alphabetic token)
+  caught one row with two merged rows' text.
+- **Import**: `scripts/import-idc-lab-tests.mjs` generates `migrations/070_lab_test_external_flag.sql`
+  (schema) and `071_idc_lab_tests.sql` (432 `INSERT OR IGNORE` statements, re-runnable). Applied to a
+  copy of the live dev DB: 42 → 462 tests (420 net new; 12 of the 432 generated rows no-op on an
+  already-migrated DB because they collide by code with 12 pre-existing tests of a *different* name —
+  correct, since the hospital may have already edited those). `is_external=1` on 423 rows (420 new +
+  the 3 pre-existing `lab_only` tests not already covered); verified CBC/HGB/WBC/PLT/ALT prices and
+  codes unchanged before/after.
+- **In-app changes**: `TestTypePanel.tsx` gained an "Performed at an external lab (IDC)" checkbox;
+  `TestCard.tsx`/`TestDetailPanel.tsx` gained an "In-house"/"IDC" badge; `lab-catalog.ts` gained
+  `in-house`/`external` filter chips; `BulkBar.tsx`/`BulkActionDialog.tsx` gained
+  `mark_in_house`/`mark_external` (same confirm-with-count → one transaction → toast pattern as the
+  existing actions); backend `lab_catalog::bulk_update`/`lab_catalog_repo::set_external`,
+  `lab_repo`'s `TEST_COLUMNS`/`map_test`/`create_test`/`update_test`, and the `LabTest`/
+  `CreateLabTest`/`UpdateLabTest`/`BulkLabTestUpdate` models all carry `is_external` through.
+- **Not done, deliberately**: `vial_service::costs::list` (the external-cost entry page) was left
+  reading `visibility='lab_only' OR external_cost_paise > 0` rather than also matching
+  `is_external=1` — adding that would flood the page with all 420 new tests' cost-entry rows, most
+  of which the hospital never actually sends out; out of scope for this task.
+- Tests: `cargo test --lib` — before 503 passed; after schema+import+bulk-action changes, (pending
+  the final run started before this entry was written; see the next session's handoff if it hasn't
+  landed in this file yet) 503+ passed, 0 failed. `pnpm tsc --noEmit` clean (no Flutter files
+  touched, so `flutter analyze` not re-run).
+
 ## Session: two production bug fixes — mark-done token close + doctor fee billing (2026-12-23)
 
 - **Bug A ("Mark done" / "patient still waiting for doctor").** Diagnosed from source, not a

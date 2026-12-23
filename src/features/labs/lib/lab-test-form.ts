@@ -16,6 +16,7 @@ export const emptyTestForm: UpdateLabTestInput = {
   formula: null,
   resultType: "numeric",
   visibility: "all",
+  isExternal: false,
   ranges: [],
   active: true,
 };
@@ -32,6 +33,7 @@ export function testToForm(test: LabTest): UpdateLabTestInput {
     formula: test.formula,
     resultType: test.resultType,
     visibility: test.visibility,
+    isExternal: test.isExternal,
     ranges: test.ranges.map(({ id: _id, labTestId: _t, sortOrder: _s, ...range }) => range),
     active: test.active,
   };
@@ -56,6 +58,7 @@ export function formToPayload(
     formula: calculated && values.resultType === "numeric" ? trimOrNull(values.formula) : null,
     resultType: values.resultType,
     visibility: values.visibility,
+    isExternal: values.isExternal,
     ranges: values.ranges,
   };
 }

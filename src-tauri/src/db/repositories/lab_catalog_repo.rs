@@ -56,6 +56,14 @@ pub fn set_active(connection: &Connection, test_id: i64, active: bool) -> Result
     Ok(())
 }
 
+pub fn set_external(connection: &Connection, test_id: i64, is_external: bool) -> Result<(), AppError> {
+    connection.execute(
+        "UPDATE lab_tests SET is_external = ?2 WHERE id = ?1",
+        params![test_id, i64::from(is_external)],
+    )?;
+    Ok(())
+}
+
 pub fn count_tests(connection: &Connection) -> Result<i64, AppError> {
     Ok(connection.query_row("SELECT COUNT(*) FROM lab_tests", [], |row| row.get(0))?)
 }

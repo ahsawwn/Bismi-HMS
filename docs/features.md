@@ -637,6 +637,38 @@ Referral tests: visibility='lab_only' hidden from reception/doctor. Shared to ex
   DTO; the amount is only inside the message text. Desktop: Referral column/badge with Share on lab orders; Flutter
   "Referral Tests" on lab Pending → `/lab/referral`.
 
+## IDC lab catalogue import + in-house/external switch
+
+432 tests imported from the IDC (Islamabad Diagnostic Centre) Lab Rate List, parsed from the
+FBR-published FBR-IDC MoU PDF (`download1.fbr.gov.pk/Docs/2025171415049MOUBetweenFBR-IDC.pdf`,
+"Lab Rate List July 2024"). Source dataset: `scripts/data/idc-lab-rate-list-2024.json` (what was
+imported) and the sibling `.excluded.json` (16 rows skipped, with reasons — corrupted price cells,
+a garbled name, duplicates, a reserved Rust test-fixture code, and 3 codes (`LFT`/`RFT`/`TFT`) that
+would collide with the hospital's own `lab_profiles` panels of the same name). Regenerate the
+migration any time with `node scripts/import-idc-lab-tests.mjs` (writes
+`migrations/071_idc_lab_tests.sql`, idempotent via `INSERT OR IGNORE` keyed on `lab_tests.code`'s
+partial unique index — never overwrites a test the hospital already edited).
+
+- **`lab_tests.is_external`** (migration 070): in-house vs external(IDC) switch, deliberately
+  **independent** of `visibility`. `visibility='lab_only'` is a different, narrower concept (hides a
+  test from doctor/reception pickers entirely; only the lab can order it via the WhatsApp referral
+  flow above). `is_external` never hides anything — it is a badge ("In-house"/"IDC"), a filter chip,
+  and a bulk action, nothing more. Imported tests default to `visibility='all'` (immediately
+  orderable) + `is_external=1`; the 6 existing `lab_only` tests were also stamped `is_external=1` for
+  consistency. `lab_tests.source` records import provenance (`'idc-fbr-mou-2024'` for this batch).
+- **Per-test control**: `TestTypePanel` (test editor, Settings → Lab → Tests) has an "Performed at an
+  external lab (IDC)" checkbox, independent of the active/result-type fields above it.
+- **Bulk control**: `BulkBar`/`BulkActionDialog` gained `mark_in_house`/`mark_external` next to the
+  existing `set_price`/`adjust_price`/`set_category`/`deactivate`/`activate` actions — same
+  multi-select → confirm-with-count → one transaction → toast pattern, `lab_catalog::bulk_update`.
+- **Filter**: `TEST_FILTERS` gained `in-house` / `external` chips (`lab-catalog.ts::matchesFilter`).
+- Price is the Regular Rate column (patient price), not the FBR `@35%` discounted rate. Category maps
+  IDC's "Section" column onto the app's free-text category (Chemistry/Special Chemistry →
+  biochemistry, Hematology → hematology, Histo → pathology, 24 Hours Urine Test/Urine Examination →
+  urine; everything else kept as lowercase section text, visible under "All" but no fixed tab).
+  3 rows (PAP Smear, Semen Analysis, CMV PCR) kept `category = NULL` — their source "Section" cell was
+  unreadable, but name/code/price were clean, so they're still fully orderable, just uncategorised.
+
 ## Lab ordering (grouped list)
 
 - **Desktop `/labs/order?visitId=`** (`OrderLabTestsPage`, `DESK_ROLES`, sidebar "Order Lab Tests"): patient

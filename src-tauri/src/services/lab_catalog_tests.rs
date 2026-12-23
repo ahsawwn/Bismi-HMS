@@ -56,6 +56,7 @@ fn update_of(path: &Path, id: i64) -> UpdateLabTest {
         formula: t.formula,
         result_type: t.result_type,
         visibility: Some(t.visibility),
+        is_external: t.is_external,
         ranges: Vec::<LabReferenceRange>::new(),
         active: t.active,
     }

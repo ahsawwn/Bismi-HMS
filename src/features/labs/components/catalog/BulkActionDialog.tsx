@@ -28,6 +28,8 @@ const TITLES: Record<BulkAction, string> = {
   set_category: "Move to category",
   deactivate: "Deactivate tests",
   activate: "Activate tests",
+  mark_in_house: "Mark as in-house",
+  mark_external: "Mark as external (IDC)",
 };
 
 /** Confirms one bulk action with the number of tests it touches. */
@@ -55,6 +57,8 @@ export function BulkActionDialog({
     set_category: `Move ${noun} to ${category}?`,
     deactivate: `Deactivate ${noun}? They disappear from new orders; old reports keep them.`,
     activate: `Make ${noun} available for new orders again?`,
+    mark_in_house: `Mark ${noun} as performed in-house? This only changes the badge/filter — it does not hide or move the test.`,
+    mark_external: `Mark ${noun} as performed at an external lab (IDC)? This only changes the badge/filter — it does not hide or move the test.`,
   }[action];
   const invalid = action === "adjust_price" && (!Number.isInteger(pct) || pct === 0 || pct < -90 || pct > 500);
 

@@ -39,6 +39,14 @@ export function TestTypePanel({
           ownCode={form.watch("code")}
         />
       )}
+      <div className="flex items-center gap-2">
+        <Checkbox
+          id="lab-external"
+          checked={form.watch("isExternal")}
+          onCheckedChange={(checked) => form.setValue("isExternal", checked === true, { shouldDirty: true })}
+        />
+        <Label htmlFor="lab-external">Performed at an external lab (IDC)</Label>
+      </div>
       {showActive && (
         <div className="flex items-center gap-2">
           <Checkbox
