@@ -1,6 +1,6 @@
 [package]
 name = "bismi-complex-hospital"
-version = "0.2.0"
+version = "0.3.0"
 description = "Bismi Complex Hospital desktop app"
 authors = ["Bismi Complex Hospital"]
 edition = "2021"
