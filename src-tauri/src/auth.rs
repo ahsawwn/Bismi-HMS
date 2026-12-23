@@ -196,7 +196,8 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         "delete_lab_test" | "seed_common_lab_tests" | "review_lab_interpretation" => &ADMIN_ONLY,
         "create_lab_test" | "update_lab_test" | "create_lab_profile" | "update_lab_profile"
         | "bulk_update_lab_tests"
-        | "create_lab_intake" | "set_lab_order_status" | "record_lab_result" | "refuse_lab_item" => {
+        | "create_lab_intake" | "set_lab_order_status" | "record_lab_result" | "refuse_lab_item"
+        | "clear_lab_result_override" => {
             &LAB_ROLES
         }
         "request_print" => &PRINT_REQUEST_ROLES,
@@ -413,6 +414,10 @@ mod tests {
         assert_eq!(capabilities_for("set_lab_order_status"), Some(&LAB_ROLES[..]));
         assert_eq!(capabilities_for("refuse_lab_item"), Some(&LAB_ROLES[..]));
         assert_eq!(
+            capabilities_for("clear_lab_result_override"),
+            Some(&LAB_ROLES[..])
+        );
+        assert_eq!(
             capabilities_for("approve_print_request"),
             Some(&LAB_ROLES[..])
         );
@@ -430,6 +435,7 @@ mod tests {
             "record_lab_result",
             "set_lab_order_status",
             "refuse_lab_item",
+            "clear_lab_result_override",
             "approve_print_request",
         ] {
             let allowed = capabilities_for(command).expect("mapped");

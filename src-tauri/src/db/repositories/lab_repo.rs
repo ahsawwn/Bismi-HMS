@@ -309,8 +309,10 @@ fn map_order_summary(row: &Row<'_>) -> rusqlite::Result<LabOrderSummary> {
 const ITEM_SELECT: &str =
     "SELECT i.id, i.lab_order_id, i.lab_test_id, t.name, t.price_paise, \
      i.result_value, i.result_notes, i.completed_at, i.refused_at, i.refused_reason, i.ordered_via_profile_id, \
-     i.auto_computed, COALESCE(t.result_type, 'numeric'), UPPER(t.code), t.formula \
-     FROM lab_order_items i JOIN lab_tests t ON t.id = i.lab_test_id";
+     i.auto_computed, COALESCE(t.result_type, 'numeric'), UPPER(t.code), t.formula, \
+     i.manual_override_reason, i.manual_override_by, u.username, i.manual_override_at \
+     FROM lab_order_items i JOIN lab_tests t ON t.id = i.lab_test_id \
+     LEFT JOIN users u ON u.id = i.manual_override_by";
 
 fn map_item(row: &Row<'_>) -> rusqlite::Result<LabOrderItem> {
     Ok(LabOrderItem {
@@ -335,6 +337,10 @@ fn map_item(row: &Row<'_>) -> rusqlite::Result<LabOrderItem> {
         reference_range: None,
         is_critical: false,
         pending_inputs: Vec::new(),
+        manual_override_reason: row.get(15)?,
+        manual_override_by: row.get(16)?,
+        manual_override_by_name: row.get(17)?,
+        manual_override_at: row.get(18)?,
     })
 }
 
@@ -513,6 +519,44 @@ pub fn record_result(
             normalized(input.result_notes.as_deref()),
             completed_at
         ],
+    )?;
+    let sql = format!("{ITEM_SELECT} WHERE i.id = ?1");
+    connection
+        .query_row(&sql, params![item_id], map_item)
+        .map_err(AppError::from)
+}
+
+/// Writes a manual value over a calculated test's result, recording who
+/// overrode it and why. `compute_calculated_results` will not touch this item
+/// again until `clear_override` reverts it.
+pub fn record_override_result(
+    connection: &Connection,
+    item_id: i64,
+    result_value: Option<&str>,
+    reason: &str,
+    by_user_id: i64,
+) -> Result<LabOrderItem, AppError> {
+    let now = chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
+    connection.execute(
+        "UPDATE lab_order_items SET result_value = ?2, completed_at = ?3, auto_computed = 0, \
+         manual_override_reason = ?4, manual_override_by = ?5, manual_override_at = ?3 \
+         WHERE id = ?1 AND refused_at IS NULL",
+        params![item_id, normalized(result_value), now, reason, by_user_id],
+    )?;
+    let sql = format!("{ITEM_SELECT} WHERE i.id = ?1");
+    connection
+        .query_row(&sql, params![item_id], map_item)
+        .map_err(AppError::from)
+}
+
+/// Reverts an overridden item back to the formula engine's control. The next
+/// `compute_calculated_results` pass will recompute its value.
+pub fn clear_override(connection: &Connection, item_id: i64) -> Result<LabOrderItem, AppError> {
+    connection.execute(
+        "UPDATE lab_order_items SET result_value = NULL, completed_at = NULL, auto_computed = 0, \
+         manual_override_reason = NULL, manual_override_by = NULL, manual_override_at = NULL \
+         WHERE id = ?1 AND refused_at IS NULL",
+        params![item_id],
     )?;
     let sql = format!("{ITEM_SELECT} WHERE i.id = ?1");
     connection

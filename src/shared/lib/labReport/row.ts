@@ -53,10 +53,15 @@ export async function measureRow(canvas: ReportCanvas, test: LabReportTest): Pro
   }
   const tallest = Math.max(resultHeight, ...heights);
   const cells = line * Math.max(1, Math.ceil(tallest / line - 0.05));
-  // The trend line comes first, then the test's method, then the lab's own remark.
+  // The trend line comes first, then the test's method, then a manual-override
+  // disclosure (if any), then the lab's own remark.
   const notes = [
     ...(await fitNote(canvas, test.trend)),
     ...(await fitNote(canvas, test.method ? `Method: ${test.method}` : null)),
+    ...(await fitNote(
+      canvas,
+      test.manualOverrideReason ? `Manual override — reason: ${test.manualOverrideReason}` : null,
+    )),
     ...(await fitNote(canvas, test.note)),
   ];
   return { test, result, wide, cells, notes, height: cells + notes.length * NOTE_LINE };

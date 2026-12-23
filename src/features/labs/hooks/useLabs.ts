@@ -10,6 +10,7 @@ import {
   listLabTests,
   listPatientLabOrders,
   listVisitLabOrders,
+  clearLabResultOverride,
   recordLabResult,
   refuseLabItem,
   setLabOrderStatus,
@@ -196,6 +197,14 @@ export function useRecordLabResult() {
   return useMutation({
     mutationFn: (args: { id: number; input: RecordLabResultInput }) =>
       recordLabResult(args.id, args.input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: labKeys.all }),
+  });
+}
+
+export function useClearLabResultOverride() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (args: { id: number }) => clearLabResultOverride(args.id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: labKeys.all }),
   });
 }

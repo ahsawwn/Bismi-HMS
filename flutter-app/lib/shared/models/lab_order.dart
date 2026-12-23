@@ -62,6 +62,10 @@ abstract class LabItem with _$LabItem {
     String? refusedAt,
     String? refusedReason,
     LabRange? referenceRange,
+    String? manualOverrideReason,
+    int? manualOverrideBy,
+    String? manualOverrideByName,
+    String? manualOverrideAt,
   }) = _LabItem;
 
   factory LabItem.fromJson(Map<String, dynamic> json) =>

@@ -4,6 +4,68 @@ History of what each session did and handed off. Last 5 sessions kept here; see 
 anything older. The current "last completed / next" summary lives at the bottom of `CLAUDE.md`
 — keep that in sync with the newest entry here.
 
+## Session: lab module — CBC/LFT/RFT/Lipid completion, manual override, bulk profile editing (2026-12-23)
+
+- **Step 0 diagnosis found several of the task's own assumptions wrong**: the join table is
+  `lab_profile_items`, not `lab_profile_tests`; `lab_reference_ranges` is already its own proper
+  table (gender/age/min/max/text_range/unit/critical_low/critical_high), not a single column;
+  `ProfileTestPicker.tsx` was already a full checkbox multi-select with search, not a single
+  dropdown; `CreateLabProfile`/`UpdateLabProfile` already took a full `test_ids: Vec<i64>` and
+  replaced membership in one call, so bulk-add needed no backend change. The formula engine's
+  generic `evalexpr` evaluator already supported multiplying two `{{TOKEN}}`s with no code change.
+  DIAB (FBS/RBS/HbA1c) was already complete against the task's checklist — a real PASS, not
+  something to "fix" to satisfy the brief.
+- **Migration 072** (append-only, `MIGRATIONS` bumped to 76 entries) adds 14 CBC components, LFT/
+  RFT/Lipid completions, a new Urine Complete Examination profile, and the manual-override schema
+  columns on `lab_order_items`. **Caught and fixed a real collision mid-way**: three of the new CBC
+  absolute-count codes (`ANC`, `ALC`, `AMC`) and four of the LFT/RFT additions (`GGT`, `TP`, `ALB`,
+  `BUN`) already existed as standalone external referral tests from the IDC import (migration 071,
+  same session's earlier work), with no formula — `INSERT OR IGNORE` against them would have
+  silently no-op'd, leaving the intended calculated/bundled version missing. Fixed by giving the
+  new in-house components distinct codes (`ANC_CBC`/`ALC_CBC`/`AMC_CBC`, `GGT_LFT`/`TP_LFT`/
+  `ALB_LFT`, `BUN_CALC`) instead of mutating an externally-sourced catalogue row. A second collision
+  — the new Urine Complete Examination profile's code/name duplicating what
+  `lab_catalog_repo::run_seed` already creates on "Seed common tests" — was resolved by using the
+  exact same code (`URINE-CE`) rather than inventing a new one, relying on `lab_profiles`' existing
+  unique indexes on both `name` and `code` to make either insertion path a no-op if the other ran
+  first. `migrations.rs`'s `lab_seed_creates_profiles_with_members` test's hardcoded CBC member
+  count (8) was updated to 22.
+- **Manual override** (Part C): `lab_order_items.manual_override_reason`/`_by`/`_at`;
+  `record_result` now takes `actor: &SessionUser` and branches on a new `manual_override`/
+  `manual_reason` on `RecordLabResult` (reason ≥ 10 chars, else `VALIDATION_ERROR`; no flag still
+  gets the old `LAB_AUTO_COMPUTED` rejection); writes via `lab_repo::record_override_result`, logs
+  audit event `lab_result.manual_override`. `lab_formula::compute_calculated_results` was changed to
+  skip any item with an override in place (verified with a scenario test: ANC auto-computes to
+  5200 from WBC=8000/NEUT_PCT=65, is overridden to 5000, survives a WBC re-save, then
+  `clear_lab_result_override` reverts it and the next dependency save recomputes it to 5265).
+  Desktop (`ResultValueField`/`ResultEditor`) adds the Override affordance/badge/revert link;
+  Flutter mirrors it via a dialog (`override_dialog.dart`) since its result entry has no persistent
+  per-field edit state to extend. The pdfme lab report prints a "Manual override — reason: …"
+  footnote via the existing `fitNote()` mechanism.
+- **Bulk profile editing** (Part D) turned out much smaller than the task assumed: just category
+  tabs + select-all/clear-all on the existing picker, plus a new "Duplicate profile" button
+  (`useProfileEditor`'s `duplicateFrom` param, seeds the form but always creates, never updates).
+- Verification: `cargo check`/`cargo clippy --all-targets -- -D warnings` clean; `cargo test --lib`
+  504 passed, 0 failed, 1 ignored (503 before this session's one new override-scenario test);
+  `pnpm tsc --noEmit` clean; `flutter analyze` clean (after `dart run build_runner build` regenerated
+  `lab_order.freezed.dart`/`.g.dart` for the new `LabItem` fields).
+
+## Session: in-app updates via Tauri v2 updater + GitHub Releases (2026-12-23)
+
+- Added `tauri-plugin-updater` + `tauri-plugin-process`, a signing keypair (public key in
+  `tauri.conf.json`, private key only on the dev machine), and a GitHub Actions workflow
+  (`tauri-action@v1`, triggered by `app-v*` tags) that publishes `latest.json` + signed installers
+  to GitHub Releases — confirmed `createUpdaterArtifacts: true` alone does **not** produce
+  `latest.json`; only the CI step does.
+- Admin-only "Update available" banner + details dialog (confirm → download → install → relaunch),
+  wired through `tauri_plugin_store` for last-checked/applied-version state (never the hospital
+  SQLite DB — this is per-machine, not hospital data). IPC-only commands (`check_for_update`/
+  `apply_update`/`take_applied_update_version`), never dispatched over HTTP — phones are a pure LAN
+  client with no update path of their own.
+- Tagged and pushed `app-v0.2.0`; the workflow ran clean and the release was verified live
+  (`.exe`/`.msi`/both `.sig`/`latest.json`, signature checked via `curl`). See `docs/releasing.md`
+  for the full runbook.
+
 ## Session: IDC lab catalogue import + in-house/external switch (2026-12-23)
 
 - **Step 0 diagnosis**: `lab_tests` had no `is_external`/`external_lab_id`/`source` columns and no

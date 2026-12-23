@@ -86,6 +86,7 @@ function testRow(item: LabOrderItem, sources: LabReportSources) {
     method: method?.method ?? null,
     note: item.resultNotes,
     calculated: item.isCalculated,
+    manualOverrideReason: item.manualOverrideReason ?? null,
     history: pointsOf(history),
     trend: trendOf(item, history),
   };

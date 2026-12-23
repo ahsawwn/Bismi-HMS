@@ -983,6 +983,68 @@ Lab tests + profiles: two-pane detail UI, formula validation, bundle pricing sav
   `"{name} (Profile) · individual total Rs …"`; admins must price above 0 and confirm a bundle dearer
   than its tests. Cards show strikethrough sum, bundle price and "Saves Rs X (N%)".
 
+## CBC/LFT/RFT/Lipid completion, manual override, bulk profile editing
+
+Migration 072 completes the standard profiles and adds a manual-override path for calculated
+results.
+
+- **CBC**: adds the 5 differential percentages (`NEUT_PCT`, `LYMPH_PCT`, `MONO_PCT`, `EOS_PCT`,
+  `BASO_PCT`, manual) and their calculated absolute counts (`ANC_CBC`, `ALC_CBC`, `AMC_CBC`, `AEC`,
+  `ABC`, formula `({{WBC}} * {{X_PCT}}) / 100`), plus `RDW_CV`/`MPV`/`PDW`/`PCT_PLT` (manual). All 14
+  are `price_paise = 0` — bundled into the CBC profile's own price, never charged standalone (see
+  `lab_service::create_order_with`'s bundle-charge model) — and share the existing CBC EDTA vial
+  (collection takes the **max** volume per vial type across an order's tests, not the sum, so one
+  vial row per test does not inflate the draw). **`ANC_CBC`/`ALC_CBC`/`AMC_CBC` are not named
+  `ANC`/`ALC`/`AMC`**: the IDC import (migration 071, `docs/features.md` "IDC lab catalogue import")
+  already seeded those exact codes as standalone external referral tests with no formula; reusing
+  them would have silently dropped the calculated-value intent via `INSERT OR IGNORE`'s no-op on an
+  existing code. Likewise `GGT_LFT`/`TP_LFT`/`ALB_LFT` (LFT) and `BUN_CALC` (RFT) avoid colliding
+  with IDC's `GGT`/`TP`/`ALB`/`BUN`; `PCT_PLT` avoids the clinical abbreviation for Procalcitonin.
+  The original IDC-sourced rows are untouched and still orderable as external referral tests.
+- **LFT**: adds Direct/Indirect Bilirubin (`IBIL` calculated `{{TBIL}} - {{DBIL}}`), GGT, Total
+  Protein, Albumin, Globulin (calculated `{{TP_LFT}} - {{ALB_LFT}}`), A/G Ratio (calculated). **RFT**:
+  adds Chloride, Bicarbonate, BUN (calculated `{{UREA}} * 0.467`). **Lipid**: adds Total/HDL and
+  LDL/HDL ratios (both calculated). **TFT and the Diabetes panel were already complete** against the
+  standard parameter list and were not changed. A new **Urine Complete Examination** profile reuses
+  the 4 pre-existing dipstick tests (`URINE-PROT/GLU/WBC/RBC`) alongside 14 new ones, under the
+  profile code `URINE-CE` — the exact code and name `lab_catalog_repo::run_seed` already uses when
+  an admin clicks "Seed common tests" (`seed_common_lab_tests`); both `lab_profiles.name` and
+  `.code` are unique-indexed, so whichever path creates the row first wins and the other's
+  `INSERT OR IGNORE` is a no-op, never a duplicate profile.
+- **Reference ranges are a starting point, not a signed-off clinical standard.** The migration's own
+  header says so: compiled from standard hematology/clinical-chemistry references, not age-split for
+  pediatrics (ANC's adult range does not hold for neonates/infants), and **not yet reviewed by the
+  hospital's medical director** — flag for that review before relying on the flagged/abnormal badges
+  these ranges drive.
+- **Manual override** (`lab_order_items.manual_override_reason`/`manual_override_by`/
+  `manual_override_at`): a lab tech can type a value over a calculated test's auto-computed result.
+  `record_result` (`lab_service.rs`) takes `manual_override: bool` + `manual_reason: Option<String>`
+  on `RecordLabResult`; a calculated item with no override flag still gets the old
+  `LAB_AUTO_COMPUTED` rejection. A valid override (reason ≥ 10 chars) writes the value via
+  `lab_repo::record_override_result`, clears `auto_computed`, and logs an audit event
+  `lab_result.manual_override`. `lab_formula::compute_calculated_results` skips any item with a
+  manual override in place (its typed value is still used as an input for other tests' formulas) —
+  so a later save of one of its dependencies never silently wipes the override. `clear_lab_result_override`
+  (new Tauri command + HTTP route, `LAB_ROLES`, added to `auth.rs::capabilities_for`) reverts it;
+  the next dependency save recomputes the item normally. Desktop (`ResultValueField`/`ResultEditor`)
+  shows an "Auto" badge by default, an "Override" link that reveals an editable field + reason
+  textarea, and after saving an amber "Override" badge + "Revert to auto" link. Flutter mirrors this
+  via a dialog (`features/lab/override_dialog.dart`) instead of an inline field, calling the same
+  `recordResult(..., manualOverride: true, manualReason: ...)`/`clearOverride` API. The pdfme lab
+  report (`shared/lib/labReport/row.ts`) prints a footnote "Manual override — reason: {reason}" via
+  the existing `fitNote()` mechanism, right after the "Method: …" note.
+- **Bulk profile editing**: the profile editor's test picker (`ProfileTestPicker.tsx`) already
+  supported a full checkbox multi-select with search — it was not the single dropdown the task
+  originally assumed. What it was missing, and now has: category tabs (reusing `LAB_CATEGORIES`/
+  `canonicalCategory`) and "Select all"/"Clear" scoped to the active category and search filter. A
+  "Duplicate profile" button (`ProfileCard.tsx`, a small icon button overlaid on the card, not
+  nested inside its main click target) opens `LabProfileDialog` in `duplicateFrom` mode
+  (`useProfileEditor`'s new `duplicateFrom` param): the form is seeded from the source profile's
+  tests/price/category via `duplicateProfileForm` (name suffixed " (Copy)"), but always saves as a
+  brand-new profile, never an update to the source. No backend change was needed for either: 
+  `CreateLabProfile`/`UpdateLabProfile` already took a full `test_ids: Vec<i64>` array and replaced
+  membership in one call (`lab_repo::set_profile_items`'s delete-then-reinsert).
+
 ## Emergency trolley
 
 Emergency trolley is a third inventory stream with strict batch/expiry tracking. All restocks require

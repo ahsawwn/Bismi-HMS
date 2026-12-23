@@ -178,6 +178,7 @@ docs/pitfalls.md       full pitfall list (this file has only the top 20)
 | Referral tests (IDC) | `services/referral_service.rs`; Flutter `/lab/referral` |
 | IDC lab catalogue import, in-house/external switch | `scripts/import-idc-lab-tests.mjs`; `lab_tests.is_external`/`source`; `docs/features.md` |
 | Lab ordering grouped list | `src/features/labs/OrderLabTestsPage.tsx`; Flutter `features/lab_catalog/` |
+| CBC/LFT/RFT/Lipid completion, manual override, profile picker/duplicate | migration `072_lab_profile_completion.sql`; `lab_service.rs::record_result`/`clear_result_override`; `features/labs/components/result-entry/`; `features/labs/components/profile-editor/`; `docs/features.md` |
 | Theme tokens / utilities | `src/styles/globals.css` |
 
 ## Common pitfalls (top 20 — full list in `docs/pitfalls.md`)
@@ -219,14 +220,19 @@ docs/pitfalls.md       full pitfall list (this file has only the top 20)
 
 ## Session handoff
 
-Last completed: **IDC lab catalogue import** (2026-12-23) — 432 tests imported from the
-FBR-published IDC Lab Rate List (July 2024), plus a new `lab_tests.is_external` in-house/external
-switch (per-test toggle, bulk mark-in-house/mark-external, filter chips, badges), independent of
-the pre-existing `visibility='lab_only'` referral flag. See `docs/features.md` "IDC lab catalogue
-import" and `docs/pitfalls.md` #55. Before that: two production bug fixes (same day) — Bug A
-(doctor's "Mark done" / reception "still waiting" token-close issue) was already fixed by commit
-`4a26de5`; Bug B (doctor's fee never added to the bill) was fixed in `reception_service::create`.
-Full detail: `docs/session-log.md`.
+Last completed: **Lab module — CBC/LFT/RFT/Lipid completion + manual override + bulk profile
+editing** (2026-12-23) — migration 072 adds 14 CBC components (differential %, absolute counts,
+RDW/MPV/PDW/PCT), completes LFT/RFT/Lipid, and adds a Urine Complete Examination profile (code
+`URINE-CE`, matching `lab_catalog_repo::run_seed`'s own code so the two never duplicate); a new
+`manual_override_reason`/`_by`/`_at` on `lab_order_items` lets a lab tech type a value over a
+calculated test's auto-computed result (reason ≥ 10 chars, audited, survives recompute until
+explicitly reverted via the new `clear_lab_result_override` command); the profile editor's test
+picker gained category tabs + select-all/clear-all, and profiles gained a "Duplicate" button. Three
+new codes (`ANC_CBC`/`ALC_CBC`/`AMC_CBC`, `GGT_LFT`/`TP_LFT`/`ALB_LFT`, `BUN_CALC`) deliberately
+avoid colliding with codes the IDC import (migration 071) already seeded under those exact names.
+See `docs/features.md` "CBC/LFT/RFT/Lipid completion, manual override, bulk profile editing".
+Before that: the in-app updater (Tauri v2 updater plugin + GitHub Releases, `docs/releasing.md`)
+and the IDC lab catalogue import (`docs/pitfalls.md` #55). Full detail: `docs/session-log.md`.
 
 Next: nothing specific queued. Check `docs/session-log.md` before starting new work in case a
 later session added to it without updating this summary.

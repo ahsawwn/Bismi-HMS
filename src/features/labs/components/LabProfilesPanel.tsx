@@ -24,6 +24,7 @@ export function LabProfilesPanel({
 }) {
   const tests = useLabTests();
   const [editing, setEditing] = useState<LabProfile | null>(null);
+  const [duplicating, setDuplicating] = useState<LabProfile | null>(null);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<StatusFilter>("active");
   const byId = useMemo(() => new Map((tests.data ?? []).map((t) => [t.id, t])), [tests.data]);
@@ -86,6 +87,7 @@ export function LabProfilesPanel({
               sumPaise={members.reduce((sum, t) => sum + (t.pricePaise ?? 0), 0)}
               testNames={members.map((t) => t.code ?? t.name)}
               onOpen={canManage ? () => setEditing(profile) : undefined}
+              onDuplicate={canManage ? () => setDuplicating(profile) : undefined}
             />
           );
         })}
@@ -101,6 +103,14 @@ export function LabProfilesPanel({
           profile={editing}
           open
           onOpenChange={(next) => { if (!next) setEditing(null); }}
+        />
+      )}
+      {duplicating && (
+        <LabProfileDialog
+          key={`duplicate-${duplicating.id}`}
+          duplicateFrom={duplicating}
+          open
+          onOpenChange={(next) => { if (!next) setDuplicating(null); }}
         />
       )}
     </div>

@@ -189,3 +189,12 @@ pub fn refuse_lab_item(
     let actor = auth::require_any(&state, &auth::LAB_ROLES)?;
     lab_service::refuse_item_for(&state.db_path, &state.events, id, input, &actor)
 }
+
+#[tauri::command]
+pub fn clear_lab_result_override(
+    id: i64,
+    state: State<'_, AppState>,
+) -> Result<LabOrderItem, AppError> {
+    let actor = auth::require_any(&state, &auth::LAB_ROLES)?;
+    lab_service::clear_result_override_for(&state.db_path, &state.events, id, &actor)
+}

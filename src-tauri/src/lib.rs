@@ -68,7 +68,7 @@ use crate::commands::iv::{
     list_pending_iv_recordings, list_visit_iv_recordings,
 };
 use crate::commands::labs::{
-    bulk_update_lab_tests, delete_lab_test, seed_common_lab_tests,
+    bulk_update_lab_tests, clear_lab_result_override, delete_lab_test, seed_common_lab_tests,
     create_lab_intake, create_lab_order, create_lab_profile, create_lab_test,
     get_lab_history_for_report, get_lab_order, get_lab_profile, list_lab_orders, list_lab_profiles, list_lab_tests, list_patient_lab_orders,
     list_visit_lab_orders, record_lab_result, refuse_lab_item, set_lab_order_status,
@@ -500,6 +500,7 @@ pub fn run() {
             set_lab_order_status,
             record_lab_result,
             refuse_lab_item,
+            clear_lab_result_override,
             request_print,
             list_pending_print_requests,
             approve_print_request,

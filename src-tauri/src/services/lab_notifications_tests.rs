@@ -144,6 +144,8 @@ impl Lab {
         let input = RecordLabResult {
             result_value: Some(value.into()),
             result_notes: None,
+            manual_override: false,
+            manual_reason: None,
         };
         lab_service::record_result_for(&self.path, &self.bus, item.id, input, &user(LAB_A))
             .expect("result");

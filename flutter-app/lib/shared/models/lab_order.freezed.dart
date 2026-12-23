@@ -616,7 +616,7 @@ as String?,
 /// @nodoc
 mixin _$LabItem {
 
- int get id; int get labTestId; String get testName; LabResultType get resultType; bool get isCalculated; List<String> get pendingInputs; String? get resultValue; String? get resultNotes; String? get completedAt; String? get refusedAt; String? get refusedReason; LabRange? get referenceRange;
+ int get id; int get labTestId; String get testName; LabResultType get resultType; bool get isCalculated; List<String> get pendingInputs; String? get resultValue; String? get resultNotes; String? get completedAt; String? get refusedAt; String? get refusedReason; LabRange? get referenceRange; String? get manualOverrideReason; int? get manualOverrideBy; String? get manualOverrideByName; String? get manualOverrideAt;
 /// Create a copy of LabItem
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -630,20 +630,20 @@ $LabItemCopyWith<LabItem> get copyWith => _$LabItemCopyWithImpl<LabItem>(this as
 @override
 bool operator ==(Object other) {
   final _this = this as LabItem;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LabItem&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.labTestId, _this.labTestId) || other.labTestId == _this.labTestId)&&(identical(other.testName, _this.testName) || other.testName == _this.testName)&&(identical(other.resultType, _this.resultType) || other.resultType == _this.resultType)&&(identical(other.isCalculated, _this.isCalculated) || other.isCalculated == _this.isCalculated)&&const DeepCollectionEquality().equals(other.pendingInputs, _this.pendingInputs)&&(identical(other.resultValue, _this.resultValue) || other.resultValue == _this.resultValue)&&(identical(other.resultNotes, _this.resultNotes) || other.resultNotes == _this.resultNotes)&&(identical(other.completedAt, _this.completedAt) || other.completedAt == _this.completedAt)&&(identical(other.refusedAt, _this.refusedAt) || other.refusedAt == _this.refusedAt)&&(identical(other.refusedReason, _this.refusedReason) || other.refusedReason == _this.refusedReason)&&(identical(other.referenceRange, _this.referenceRange) || other.referenceRange == _this.referenceRange));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LabItem&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.labTestId, _this.labTestId) || other.labTestId == _this.labTestId)&&(identical(other.testName, _this.testName) || other.testName == _this.testName)&&(identical(other.resultType, _this.resultType) || other.resultType == _this.resultType)&&(identical(other.isCalculated, _this.isCalculated) || other.isCalculated == _this.isCalculated)&&const DeepCollectionEquality().equals(other.pendingInputs, _this.pendingInputs)&&(identical(other.resultValue, _this.resultValue) || other.resultValue == _this.resultValue)&&(identical(other.resultNotes, _this.resultNotes) || other.resultNotes == _this.resultNotes)&&(identical(other.completedAt, _this.completedAt) || other.completedAt == _this.completedAt)&&(identical(other.refusedAt, _this.refusedAt) || other.refusedAt == _this.refusedAt)&&(identical(other.refusedReason, _this.refusedReason) || other.refusedReason == _this.refusedReason)&&(identical(other.referenceRange, _this.referenceRange) || other.referenceRange == _this.referenceRange)&&(identical(other.manualOverrideReason, _this.manualOverrideReason) || other.manualOverrideReason == _this.manualOverrideReason)&&(identical(other.manualOverrideBy, _this.manualOverrideBy) || other.manualOverrideBy == _this.manualOverrideBy)&&(identical(other.manualOverrideByName, _this.manualOverrideByName) || other.manualOverrideByName == _this.manualOverrideByName)&&(identical(other.manualOverrideAt, _this.manualOverrideAt) || other.manualOverrideAt == _this.manualOverrideAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as LabItem;
-  return Object.hash(runtimeType,_this.id,_this.labTestId,_this.testName,_this.resultType,_this.isCalculated,const DeepCollectionEquality().hash(_this.pendingInputs),_this.resultValue,_this.resultNotes,_this.completedAt,_this.refusedAt,_this.refusedReason,_this.referenceRange);
+  return Object.hash(runtimeType,_this.id,_this.labTestId,_this.testName,_this.resultType,_this.isCalculated,const DeepCollectionEquality().hash(_this.pendingInputs),_this.resultValue,_this.resultNotes,_this.completedAt,_this.refusedAt,_this.refusedReason,_this.referenceRange,_this.manualOverrideReason,_this.manualOverrideBy,_this.manualOverrideByName,_this.manualOverrideAt);
 }
 
 @override
 String toString() {
   final _this = this as LabItem;
-  return 'LabItem(id: ${_this.id}, labTestId: ${_this.labTestId}, testName: ${_this.testName}, resultType: ${_this.resultType}, isCalculated: ${_this.isCalculated}, pendingInputs: ${_this.pendingInputs}, resultValue: ${_this.resultValue}, resultNotes: ${_this.resultNotes}, completedAt: ${_this.completedAt}, refusedAt: ${_this.refusedAt}, refusedReason: ${_this.refusedReason}, referenceRange: ${_this.referenceRange})';
+  return 'LabItem(id: ${_this.id}, labTestId: ${_this.labTestId}, testName: ${_this.testName}, resultType: ${_this.resultType}, isCalculated: ${_this.isCalculated}, pendingInputs: ${_this.pendingInputs}, resultValue: ${_this.resultValue}, resultNotes: ${_this.resultNotes}, completedAt: ${_this.completedAt}, refusedAt: ${_this.refusedAt}, refusedReason: ${_this.refusedReason}, referenceRange: ${_this.referenceRange}, manualOverrideReason: ${_this.manualOverrideReason}, manualOverrideBy: ${_this.manualOverrideBy}, manualOverrideByName: ${_this.manualOverrideByName}, manualOverrideAt: ${_this.manualOverrideAt})';
 }
 
 
@@ -654,7 +654,7 @@ abstract mixin class $LabItemCopyWith<$Res>  {
   factory $LabItemCopyWith(LabItem value, $Res Function(LabItem) _then) = _$LabItemCopyWithImpl;
 @useResult
 $Res call({
- int id, int labTestId, String testName, LabResultType resultType, bool isCalculated, List<String> pendingInputs, String? resultValue, String? resultNotes, String? completedAt, String? refusedAt, String? refusedReason, LabRange? referenceRange
+ int id, int labTestId, String testName, LabResultType resultType, bool isCalculated, List<String> pendingInputs, String? resultValue, String? resultNotes, String? completedAt, String? refusedAt, String? refusedReason, LabRange? referenceRange, String? manualOverrideReason, int? manualOverrideBy, String? manualOverrideByName, String? manualOverrideAt
 });
 
 
@@ -671,7 +671,7 @@ class _$LabItemCopyWithImpl<$Res>
 
 /// Create a copy of LabItem
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? labTestId = null,Object? testName = null,Object? resultType = null,Object? isCalculated = null,Object? pendingInputs = null,Object? resultValue = freezed,Object? resultNotes = freezed,Object? completedAt = freezed,Object? refusedAt = freezed,Object? refusedReason = freezed,Object? referenceRange = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? labTestId = null,Object? testName = null,Object? resultType = null,Object? isCalculated = null,Object? pendingInputs = null,Object? resultValue = freezed,Object? resultNotes = freezed,Object? completedAt = freezed,Object? refusedAt = freezed,Object? refusedReason = freezed,Object? referenceRange = freezed,Object? manualOverrideReason = freezed,Object? manualOverrideBy = freezed,Object? manualOverrideByName = freezed,Object? manualOverrideAt = freezed,}) {
   return _then(LabItem(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,labTestId: null == labTestId ? _self.labTestId : labTestId // ignore: cast_nullable_to_non_nullable
@@ -685,7 +685,11 @@ as String?,completedAt: freezed == completedAt ? _self.completedAt : completedAt
 as String?,refusedAt: freezed == refusedAt ? _self.refusedAt : refusedAt // ignore: cast_nullable_to_non_nullable
 as String?,refusedReason: freezed == refusedReason ? _self.refusedReason : refusedReason // ignore: cast_nullable_to_non_nullable
 as String?,referenceRange: freezed == referenceRange ? _self.referenceRange : referenceRange // ignore: cast_nullable_to_non_nullable
-as LabRange?,
+as LabRange?,manualOverrideReason: freezed == manualOverrideReason ? _self.manualOverrideReason : manualOverrideReason // ignore: cast_nullable_to_non_nullable
+as String?,manualOverrideBy: freezed == manualOverrideBy ? _self.manualOverrideBy : manualOverrideBy // ignore: cast_nullable_to_non_nullable
+as int?,manualOverrideByName: freezed == manualOverrideByName ? _self.manualOverrideByName : manualOverrideByName // ignore: cast_nullable_to_non_nullable
+as String?,manualOverrideAt: freezed == manualOverrideAt ? _self.manualOverrideAt : manualOverrideAt // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 /// Create a copy of LabItem
@@ -782,10 +786,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  int labTestId,  String testName,  LabResultType resultType,  bool isCalculated,  List<String> pendingInputs,  String? resultValue,  String? resultNotes,  String? completedAt,  String? refusedAt,  String? refusedReason,  LabRange? referenceRange)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int id,  int labTestId,  String testName,  LabResultType resultType,  bool isCalculated,  List<String> pendingInputs,  String? resultValue,  String? resultNotes,  String? completedAt,  String? refusedAt,  String? refusedReason,  LabRange? referenceRange,  String? manualOverrideReason,  int? manualOverrideBy,  String? manualOverrideByName,  String? manualOverrideAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LabItem() when $default != null:
-return $default(_that.id,_that.labTestId,_that.testName,_that.resultType,_that.isCalculated,_that.pendingInputs,_that.resultValue,_that.resultNotes,_that.completedAt,_that.refusedAt,_that.refusedReason,_that.referenceRange);case _:
+return $default(_that.id,_that.labTestId,_that.testName,_that.resultType,_that.isCalculated,_that.pendingInputs,_that.resultValue,_that.resultNotes,_that.completedAt,_that.refusedAt,_that.refusedReason,_that.referenceRange,_that.manualOverrideReason,_that.manualOverrideBy,_that.manualOverrideByName,_that.manualOverrideAt);case _:
   return orElse();
 
 }
@@ -803,10 +807,10 @@ return $default(_that.id,_that.labTestId,_that.testName,_that.resultType,_that.i
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  int labTestId,  String testName,  LabResultType resultType,  bool isCalculated,  List<String> pendingInputs,  String? resultValue,  String? resultNotes,  String? completedAt,  String? refusedAt,  String? refusedReason,  LabRange? referenceRange)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int id,  int labTestId,  String testName,  LabResultType resultType,  bool isCalculated,  List<String> pendingInputs,  String? resultValue,  String? resultNotes,  String? completedAt,  String? refusedAt,  String? refusedReason,  LabRange? referenceRange,  String? manualOverrideReason,  int? manualOverrideBy,  String? manualOverrideByName,  String? manualOverrideAt)  $default,) {final _that = this;
 switch (_that) {
 case _LabItem():
-return $default(_that.id,_that.labTestId,_that.testName,_that.resultType,_that.isCalculated,_that.pendingInputs,_that.resultValue,_that.resultNotes,_that.completedAt,_that.refusedAt,_that.refusedReason,_that.referenceRange);case _:
+return $default(_that.id,_that.labTestId,_that.testName,_that.resultType,_that.isCalculated,_that.pendingInputs,_that.resultValue,_that.resultNotes,_that.completedAt,_that.refusedAt,_that.refusedReason,_that.referenceRange,_that.manualOverrideReason,_that.manualOverrideBy,_that.manualOverrideByName,_that.manualOverrideAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -823,10 +827,10 @@ return $default(_that.id,_that.labTestId,_that.testName,_that.resultType,_that.i
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  int labTestId,  String testName,  LabResultType resultType,  bool isCalculated,  List<String> pendingInputs,  String? resultValue,  String? resultNotes,  String? completedAt,  String? refusedAt,  String? refusedReason,  LabRange? referenceRange)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int id,  int labTestId,  String testName,  LabResultType resultType,  bool isCalculated,  List<String> pendingInputs,  String? resultValue,  String? resultNotes,  String? completedAt,  String? refusedAt,  String? refusedReason,  LabRange? referenceRange,  String? manualOverrideReason,  int? manualOverrideBy,  String? manualOverrideByName,  String? manualOverrideAt)?  $default,) {final _that = this;
 switch (_that) {
 case _LabItem() when $default != null:
-return $default(_that.id,_that.labTestId,_that.testName,_that.resultType,_that.isCalculated,_that.pendingInputs,_that.resultValue,_that.resultNotes,_that.completedAt,_that.refusedAt,_that.refusedReason,_that.referenceRange);case _:
+return $default(_that.id,_that.labTestId,_that.testName,_that.resultType,_that.isCalculated,_that.pendingInputs,_that.resultValue,_that.resultNotes,_that.completedAt,_that.refusedAt,_that.refusedReason,_that.referenceRange,_that.manualOverrideReason,_that.manualOverrideBy,_that.manualOverrideByName,_that.manualOverrideAt);case _:
   return null;
 
 }
@@ -838,7 +842,7 @@ return $default(_that.id,_that.labTestId,_that.testName,_that.resultType,_that.i
 @JsonSerializable()
 
 class _LabItem implements LabItem {
-  const _LabItem({required this.id, required this.labTestId, required this.testName, required this.resultType, required this.isCalculated, required  List<String> pendingInputs, this.resultValue, this.resultNotes, this.completedAt, this.refusedAt, this.refusedReason, this.referenceRange}): _pendingInputs = pendingInputs;
+  const _LabItem({required this.id, required this.labTestId, required this.testName, required this.resultType, required this.isCalculated, required  List<String> pendingInputs, this.resultValue, this.resultNotes, this.completedAt, this.refusedAt, this.refusedReason, this.referenceRange, this.manualOverrideReason, this.manualOverrideBy, this.manualOverrideByName, this.manualOverrideAt}): _pendingInputs = pendingInputs;
   factory _LabItem.fromJson(Map<String, dynamic> json) => _$LabItemFromJson(json);
 
 @override final  int id;
@@ -859,6 +863,10 @@ class _LabItem implements LabItem {
 @override final  String? refusedAt;
 @override final  String? refusedReason;
 @override final  LabRange? referenceRange;
+@override final  String? manualOverrideReason;
+@override final  int? manualOverrideBy;
+@override final  String? manualOverrideByName;
+@override final  String? manualOverrideAt;
 
 /// Create a copy of LabItem
 /// with the given fields replaced by the non-null parameter values.
@@ -873,18 +881,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LabItem&&(identical(other.id, id) || other.id == id)&&(identical(other.labTestId, labTestId) || other.labTestId == labTestId)&&(identical(other.testName, testName) || other.testName == testName)&&(identical(other.resultType, resultType) || other.resultType == resultType)&&(identical(other.isCalculated, isCalculated) || other.isCalculated == isCalculated)&&const DeepCollectionEquality().equals(other.pendingInputs, _pendingInputs)&&(identical(other.resultValue, resultValue) || other.resultValue == resultValue)&&(identical(other.resultNotes, resultNotes) || other.resultNotes == resultNotes)&&(identical(other.completedAt, completedAt) || other.completedAt == completedAt)&&(identical(other.refusedAt, refusedAt) || other.refusedAt == refusedAt)&&(identical(other.refusedReason, refusedReason) || other.refusedReason == refusedReason)&&(identical(other.referenceRange, referenceRange) || other.referenceRange == referenceRange));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LabItem&&(identical(other.id, id) || other.id == id)&&(identical(other.labTestId, labTestId) || other.labTestId == labTestId)&&(identical(other.testName, testName) || other.testName == testName)&&(identical(other.resultType, resultType) || other.resultType == resultType)&&(identical(other.isCalculated, isCalculated) || other.isCalculated == isCalculated)&&const DeepCollectionEquality().equals(other.pendingInputs, _pendingInputs)&&(identical(other.resultValue, resultValue) || other.resultValue == resultValue)&&(identical(other.resultNotes, resultNotes) || other.resultNotes == resultNotes)&&(identical(other.completedAt, completedAt) || other.completedAt == completedAt)&&(identical(other.refusedAt, refusedAt) || other.refusedAt == refusedAt)&&(identical(other.refusedReason, refusedReason) || other.refusedReason == refusedReason)&&(identical(other.referenceRange, referenceRange) || other.referenceRange == referenceRange)&&(identical(other.manualOverrideReason, manualOverrideReason) || other.manualOverrideReason == manualOverrideReason)&&(identical(other.manualOverrideBy, manualOverrideBy) || other.manualOverrideBy == manualOverrideBy)&&(identical(other.manualOverrideByName, manualOverrideByName) || other.manualOverrideByName == manualOverrideByName)&&(identical(other.manualOverrideAt, manualOverrideAt) || other.manualOverrideAt == manualOverrideAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,labTestId,testName,resultType,isCalculated,const DeepCollectionEquality().hash(_pendingInputs),resultValue,resultNotes,completedAt,refusedAt,refusedReason,referenceRange);
+    return Object.hash(runtimeType,id,labTestId,testName,resultType,isCalculated,const DeepCollectionEquality().hash(_pendingInputs),resultValue,resultNotes,completedAt,refusedAt,refusedReason,referenceRange,manualOverrideReason,manualOverrideBy,manualOverrideByName,manualOverrideAt);
 }
 
 @override
 String toString() {
-    return 'LabItem(id: $id, labTestId: $labTestId, testName: $testName, resultType: $resultType, isCalculated: $isCalculated, pendingInputs: $pendingInputs, resultValue: $resultValue, resultNotes: $resultNotes, completedAt: $completedAt, refusedAt: $refusedAt, refusedReason: $refusedReason, referenceRange: $referenceRange)';
+    return 'LabItem(id: $id, labTestId: $labTestId, testName: $testName, resultType: $resultType, isCalculated: $isCalculated, pendingInputs: $pendingInputs, resultValue: $resultValue, resultNotes: $resultNotes, completedAt: $completedAt, refusedAt: $refusedAt, refusedReason: $refusedReason, referenceRange: $referenceRange, manualOverrideReason: $manualOverrideReason, manualOverrideBy: $manualOverrideBy, manualOverrideByName: $manualOverrideByName, manualOverrideAt: $manualOverrideAt)';
 }
 
 
@@ -895,7 +903,7 @@ abstract mixin class _$LabItemCopyWith<$Res> implements $LabItemCopyWith<$Res> {
   factory _$LabItemCopyWith(_LabItem value, $Res Function(_LabItem) _then) = __$LabItemCopyWithImpl;
 @override @useResult
 $Res call({
- int id, int labTestId, String testName, LabResultType resultType, bool isCalculated, List<String> pendingInputs, String? resultValue, String? resultNotes, String? completedAt, String? refusedAt, String? refusedReason, LabRange? referenceRange
+ int id, int labTestId, String testName, LabResultType resultType, bool isCalculated, List<String> pendingInputs, String? resultValue, String? resultNotes, String? completedAt, String? refusedAt, String? refusedReason, LabRange? referenceRange, String? manualOverrideReason, int? manualOverrideBy, String? manualOverrideByName, String? manualOverrideAt
 });
 
 
@@ -912,7 +920,7 @@ class __$LabItemCopyWithImpl<$Res>
 
 /// Create a copy of LabItem
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? labTestId = null,Object? testName = null,Object? resultType = null,Object? isCalculated = null,Object? pendingInputs = null,Object? resultValue = freezed,Object? resultNotes = freezed,Object? completedAt = freezed,Object? refusedAt = freezed,Object? refusedReason = freezed,Object? referenceRange = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? labTestId = null,Object? testName = null,Object? resultType = null,Object? isCalculated = null,Object? pendingInputs = null,Object? resultValue = freezed,Object? resultNotes = freezed,Object? completedAt = freezed,Object? refusedAt = freezed,Object? refusedReason = freezed,Object? referenceRange = freezed,Object? manualOverrideReason = freezed,Object? manualOverrideBy = freezed,Object? manualOverrideByName = freezed,Object? manualOverrideAt = freezed,}) {
   return _then(_LabItem(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as int,labTestId: null == labTestId ? _self.labTestId : labTestId // ignore: cast_nullable_to_non_nullable
@@ -926,7 +934,11 @@ as String?,completedAt: freezed == completedAt ? _self.completedAt : completedAt
 as String?,refusedAt: freezed == refusedAt ? _self.refusedAt : refusedAt // ignore: cast_nullable_to_non_nullable
 as String?,refusedReason: freezed == refusedReason ? _self.refusedReason : refusedReason // ignore: cast_nullable_to_non_nullable
 as String?,referenceRange: freezed == referenceRange ? _self.referenceRange : referenceRange // ignore: cast_nullable_to_non_nullable
-as LabRange?,
+as LabRange?,manualOverrideReason: freezed == manualOverrideReason ? _self.manualOverrideReason : manualOverrideReason // ignore: cast_nullable_to_non_nullable
+as String?,manualOverrideBy: freezed == manualOverrideBy ? _self.manualOverrideBy : manualOverrideBy // ignore: cast_nullable_to_non_nullable
+as int?,manualOverrideByName: freezed == manualOverrideByName ? _self.manualOverrideByName : manualOverrideByName // ignore: cast_nullable_to_non_nullable
+as String?,manualOverrideAt: freezed == manualOverrideAt ? _self.manualOverrideAt : manualOverrideAt // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

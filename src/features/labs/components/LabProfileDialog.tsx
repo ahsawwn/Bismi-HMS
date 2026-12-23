@@ -24,17 +24,20 @@ import { useProfileEditor } from "./profile-editor/useProfileEditor";
 
 export function LabProfileDialog({
   profile,
+  duplicateFrom,
   open: controlledOpen,
   onOpenChange: controlledOnOpenChange,
 }: {
   profile?: LabProfile;
+  /** Opens in "add" mode, seeded from this profile's tests/price as a starting point. */
+  duplicateFrom?: LabProfile;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
   const {
     open, handleOpenChange, form, tests, testIds, testsSumPaise, canSetPrice, canViewBilling,
     create, update, onSubmit, save, priceError, pending, setPending, saving,
-  } = useProfileEditor(profile, controlledOpen, controlledOnOpenChange);
+  } = useProfileEditor(profile, controlledOpen, controlledOnOpenChange, duplicateFrom);
 
   const guard = useDirtyGuard(form, () => handleOpenChange(false));
 
@@ -50,7 +53,9 @@ export function LabProfileDialog({
         )}
         <DialogContent size="complex" {...guard.contentProps}>
           <DialogHeader>
-            <DialogTitle>{profile ? "Edit lab profile" : "Add lab profile"}</DialogTitle>
+            <DialogTitle>
+              {profile ? "Edit lab profile" : duplicateFrom ? `Duplicate "${duplicateFrom.name}"` : "Add lab profile"}
+            </DialogTitle>
             <DialogDescription>
               Bundles two or more tests into one order line with a single bundle charge.
             </DialogDescription>

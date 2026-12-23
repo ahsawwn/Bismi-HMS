@@ -1598,7 +1598,10 @@ mod tests {
             RecordLabResult {
                 result_value: Some("13.2".into()),
                 result_notes: None,
+                manual_override: false,
+                manual_reason: None,
             },
+            &crate::models::user::SessionUser::test(crate::models::user::Role::Lab, None),
         )
         .expect("lab result");
         assert_lab_report(&db_path, order.id, visit.id, doctor.id);

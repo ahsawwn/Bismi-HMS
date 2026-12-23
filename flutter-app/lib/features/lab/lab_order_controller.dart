@@ -41,6 +41,39 @@ class LabOrderController extends AsyncNotifier<LabOrder> {
     await _reread();
   }
 
+  /// Types a value over a calculated test's auto-computed result. [reason]
+  /// must be at least 10 characters; the server rejects anything shorter.
+  Future<void> overrideResult(int itemId, String value, String reason) async {
+    final notes = (await future).items
+        .firstWhere((item) => item.id == itemId)
+        .resultNotes;
+    final saved = await _api.recordResult(
+      itemId,
+      value,
+      notes,
+      manualOverride: true,
+      manualReason: reason,
+    );
+    if (!ref.mounted) return;
+    final order = state.value;
+    if (order != null) {
+      state = AsyncData(
+        order.copyWith(
+          items: [
+            for (final item in order.items) item.id == itemId ? saved : item,
+          ],
+        ),
+      );
+    }
+    await _reread();
+  }
+
+  /// Reverts an overridden item; the formula engine recomputes it next.
+  Future<void> clearOverride(int itemId) async {
+    await _api.clearOverride(itemId);
+    await _reread();
+  }
+
   /// Checks the server's own copy first: another lab machine may have
   /// cancelled the order or cleared a result since it was read here.
   Future<void> complete() async {

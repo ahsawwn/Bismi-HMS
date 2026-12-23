@@ -7,11 +7,14 @@ import '../../shared/api/api_exception.dart';
 import '../../shared/models/lab_order.dart';
 import '../../shared/theme/app_theme.dart';
 import '../../shared/widgets/app_card.dart';
+import '../../shared/widgets/app_messages.dart';
 import '../../shared/widgets/status_badge.dart';
 import 'lab_api.dart';
 import 'lab_groups.dart';
 import 'lab_item_parts.dart';
+import 'lab_order_controller.dart';
 import 'lab_range.dart';
+import 'override_dialog.dart';
 import 'refuse_button.dart';
 import 'result_drafts.dart';
 import 'result_field.dart';
@@ -30,6 +33,32 @@ class LabItemCard extends ConsumerWidget {
   final LabItem item;
   final ResultDrafts drafts;
   final bool open;
+
+  Future<void> _override(BuildContext context, WidgetRef ref) async {
+    final controller = ref.read(labOrderProvider(orderId).notifier);
+    try {
+      final result = await askOverride(
+        context,
+        testName: item.testName,
+        currentValue: item.resultValue ?? '',
+      );
+      if (result == null) return;
+      await controller.overrideResult(item.id, result.value, result.reason);
+      showMessage('Override saved');
+    } catch (error) {
+      showFailure(error);
+    }
+  }
+
+  Future<void> _revert(BuildContext context, WidgetRef ref) async {
+    final controller = ref.read(labOrderProvider(orderId).notifier);
+    try {
+      await controller.clearOverride(item.id);
+      showMessage('Reverted to auto-computed');
+    } catch (error) {
+      showFailure(error);
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -88,12 +117,25 @@ class LabItemCard extends ConsumerWidget {
                 runSpacing: 4,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  if (item.isCalculated) const StatusBadge('Auto-computed'),
+                  if (item.isCalculated && item.manualOverrideReason == null)
+                    const StatusBadge('Auto-computed'),
+                  if (item.manualOverrideReason != null)
+                    StatusBadge('Override', color: scheme.tertiary),
                   if (item.resultType == LabResultType.numeric)
                     if (classifyResult(value, item.referenceRange)
                         case final flag?)
                       FlagBadge(flag),
                   if (range != null) Text('Reference: $range', style: muted),
+                  if (open && item.isCalculated && item.manualOverrideReason == null)
+                    TextButton(
+                      onPressed: () => unawaited(_override(context, ref)),
+                      child: const Text('Override'),
+                    ),
+                  if (open && item.manualOverrideReason != null)
+                    TextButton(
+                      onPressed: () => unawaited(_revert(context, ref)),
+                      child: const Text('Revert to auto'),
+                    ),
                 ],
               ),
               if (item.isCalculated && item.pendingInputs.isNotEmpty)
@@ -101,6 +143,8 @@ class LabItemCard extends ConsumerWidget {
                   'Waiting for: ${item.pendingInputs.join(', ')}',
                   style: muted,
                 ),
+              if (item.manualOverrideReason case final reason?)
+                Text('Override reason: $reason', style: muted),
               if (item.resultNotes case final notes? when notes.isNotEmpty)
                 Text('Notes: $notes', style: muted),
               _SaveState(item.id, drafts),

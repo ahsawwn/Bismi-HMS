@@ -24,6 +24,20 @@ export function profileToForm(profile: LabProfile): UpdateLabProfileInput {
   };
 }
 
+/** Seeds a new profile's form from an existing one, as a starting point to edit before saving. */
+export function duplicateProfileForm(profile: LabProfile): UpdateLabProfileInput {
+  return {
+    name: `${profile.name} (Copy)`,
+    code: null,
+    description: profile.description,
+    category: profile.category,
+    sampleType: profile.sampleType,
+    pricePaise: profile.pricePaise ?? 0,
+    testIds: profile.testIds,
+    active: true,
+  };
+}
+
 const trimOrNull = (value: string | null | undefined) => value?.trim() || null;
 
 /** Non-admins never send a price; the backend also ignores one from them. */

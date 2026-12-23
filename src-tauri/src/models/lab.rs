@@ -161,6 +161,12 @@ pub struct LabOrderItem {
     pub is_critical: bool,
     /// Formula input codes that still have no numeric result.
     pub pending_inputs: Vec<String>,
+    /// Set when a lab tech typed a value over the auto-computed one. Kept
+    /// until explicitly reverted; the formula engine will not overwrite it.
+    pub manual_override_reason: Option<String>,
+    pub manual_override_by: Option<i64>,
+    pub manual_override_by_name: Option<String>,
+    pub manual_override_at: Option<String>,
     #[serde(skip)]
     pub test_code: Option<String>,
     #[serde(skip)]
@@ -285,6 +291,12 @@ pub struct SetLabOrderStatus {
 pub struct RecordLabResult {
     pub result_value: Option<String>,
     pub result_notes: Option<String>,
+    /// Opt-in: lets a lab tech type a value over a calculated test's
+    /// auto-computed result. Requires `manual_reason` (min 10 chars).
+    #[serde(default)]
+    pub manual_override: bool,
+    #[serde(default)]
+    pub manual_reason: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]

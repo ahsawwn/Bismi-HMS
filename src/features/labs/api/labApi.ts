@@ -156,3 +156,7 @@ export function refuseLabItem(
     labOrderItemSchema,
   );
 }
+
+export function clearLabResultOverride(id: number): Promise<LabOrderItem> {
+  return apiCall("POST", "/clear_lab_result_override", { id }, labOrderItemSchema);
+}

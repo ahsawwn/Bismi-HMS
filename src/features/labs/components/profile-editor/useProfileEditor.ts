@@ -6,14 +6,23 @@ import { toast } from "sonner";
 import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { useCreateLabProfile, useLabTests, useUpdateLabProfile } from "../../hooks/useLabs";
-import { emptyProfileForm, formToProfilePayload, profileToForm } from "../../lib/lab-profile-form";
+import {
+  duplicateProfileForm,
+  emptyProfileForm,
+  formToProfilePayload,
+  profileToForm,
+} from "../../lib/lab-profile-form";
 import { updateLabProfileSchema, type LabProfile, type UpdateLabProfileInput } from "../../schemas/labSchema";
 
-/** Form state, live bundle sum and the save flow (price > 0, confirm when above the sum). */
+/** Form state, live bundle sum and the save flow (price > 0, confirm when above the sum).
+ *  `duplicateFrom`, when set, seeds the form from an existing profile as a
+ *  starting point but always saves as a brand-new profile (never an update),
+ *  even though `profile` itself is undefined in that mode. */
 export function useProfileEditor(
   profile: LabProfile | undefined,
   controlledOpen: boolean | undefined,
   controlledOnOpenChange: ((open: boolean) => void) | undefined,
+  duplicateFrom?: LabProfile,
 ) {
   const [internalOpen, setInternalOpen] = useState(false);
   const open = controlledOpen ?? internalOpen;
@@ -29,8 +38,10 @@ export function useProfileEditor(
   });
 
   useEffect(() => {
-    if (open) form.reset(profile ? profileToForm(profile) : emptyProfileForm);
-  }, [open, profile, form]);
+    if (!open) return;
+    if (duplicateFrom) form.reset(duplicateProfileForm(duplicateFrom));
+    else form.reset(profile ? profileToForm(profile) : emptyProfileForm);
+  }, [open, profile, duplicateFrom, form]);
 
   const testIds = form.watch("testIds");
   const testsSumPaise = useMemo(() => {
@@ -69,13 +80,13 @@ export function useProfileEditor(
 
   function save(values: UpdateLabProfileInput) {
     const fields = formToProfilePayload(values, canSetPrice);
-    if (profile) {
+    if (profile && !duplicateFrom) {
       update.mutate(
         { id: profile.id, input: { ...fields, active: values.active } },
         callbacks("Lab profile updated"),
       );
     } else {
-      create.mutate(fields, callbacks("Lab profile added"));
+      create.mutate(fields, callbacks(duplicateFrom ? "Lab profile duplicated" : "Lab profile added"));
     }
   }
 

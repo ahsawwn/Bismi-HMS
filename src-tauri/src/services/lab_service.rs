@@ -210,7 +210,21 @@ pub fn record_result_for(
 ) -> Result<LabOrderItem, AppError> {
     let order_id = order_of_item(db_path, id)?;
     let item = notifying_when_ready(db_path, events, order_id, actor, || {
-        record_result(db_path, id, input)
+        record_result(db_path, id, input, actor)
+    })?;
+    Ok(redact_item(item, actor))
+}
+
+/// Reverts a manually overridden item back to the formula engine's control.
+pub fn clear_result_override_for(
+    db_path: &Path,
+    events: &EventBus,
+    id: i64,
+    actor: &SessionUser,
+) -> Result<LabOrderItem, AppError> {
+    let order_id = order_of_item(db_path, id)?;
+    let item = notifying_when_ready(db_path, events, order_id, actor, || {
+        clear_result_override(db_path, id, actor)
     })?;
     Ok(redact_item(item, actor))
 }
@@ -691,6 +705,7 @@ pub fn record_result(
     db_path: &Path,
     item_id: i64,
     input: RecordLabResult,
+    actor: &SessionUser,
 ) -> Result<LabOrderItem, AppError> {
     if item_id <= 0 {
         return Err(AppError::Validation("id must be positive".into()));
@@ -719,14 +734,82 @@ pub fn record_result(
         });
     }
     if existing.auto_computed || existing.is_calculated {
-        return Err(AppError::Domain {
-            code: "LAB_AUTO_COMPUTED",
-            message: format!("{} is calculated automatically", existing.test_name),
-        });
+        if !input.manual_override {
+            return Err(AppError::Domain {
+                code: "LAB_AUTO_COMPUTED",
+                message: format!("{} is calculated automatically", existing.test_name),
+            });
+        }
+        let reason = input
+            .manual_reason
+            .as_deref()
+            .map(str::trim)
+            .unwrap_or_default();
+        if reason.chars().count() < 10 {
+            return Err(AppError::Validation(
+                "manualReason must be at least 10 characters".into(),
+            ));
+        }
+        let transaction = connection.transaction()?;
+        let item = lab_repo::record_override_result(
+            &transaction,
+            item_id,
+            input.result_value.as_deref(),
+            reason,
+            actor.id,
+        )?;
+        audit_service::record_in(
+            &transaction,
+            "lab_result.manual_override",
+            "lab_order_item",
+            Some(&item_id.to_string()),
+            &format!(
+                "Overrode calculated test {} on order {order_id}: {reason}",
+                existing.test_name
+            ),
+            Some(&actor.username),
+        )?;
+        transaction.commit()?;
+        return crate::services::lab_results::enrich_item(&connection, item);
     }
     let transaction = connection.transaction()?;
     let item = lab_repo::record_result(&transaction, item_id, &input)?;
     crate::services::lab_formula::compute_calculated_results(order_id, &transaction)?;
+    transaction.commit()?;
+    crate::services::lab_results::enrich_item(&connection, item)
+}
+
+/// Reverts an overridden item; the next result save on any input it depends
+/// on will recompute it.
+pub fn clear_result_override(
+    db_path: &Path,
+    item_id: i64,
+    actor: &SessionUser,
+) -> Result<LabOrderItem, AppError> {
+    if item_id <= 0 {
+        return Err(AppError::Validation("id must be positive".into()));
+    }
+    let mut connection = db::open(db_path)?;
+    let order_id = lab_repo::order_id_for_item(&connection, item_id)?
+        .ok_or_else(|| AppError::NotFound(format!("lab order item {item_id}")))?;
+    let existing = lab_repo::find_item(&connection, item_id)?
+        .ok_or_else(|| AppError::NotFound(format!("lab order item {item_id}")))?;
+    if existing.manual_override_reason.is_none() {
+        return Err(AppError::Validation(
+            "item has no manual override to revert".into(),
+        ));
+    }
+    let transaction = connection.transaction()?;
+    let item = lab_repo::clear_override(&transaction, item_id)?;
+    crate::services::lab_formula::compute_calculated_results(order_id, &transaction)?;
+    audit_service::record_in(
+        &transaction,
+        "lab_result.override_reverted",
+        "lab_order_item",
+        Some(&item_id.to_string()),
+        &format!("Reverted manual override on test {}", existing.test_name),
+        Some(&actor.username),
+    )?;
     transaction.commit()?;
     crate::services::lab_results::enrich_item(&connection, item)
 }
@@ -1137,7 +1220,10 @@ mod tests {
             RecordLabResult {
                 result_value: Some("13.2".into()),
                 result_notes: None,
+                manual_override: false,
+                manual_reason: None,
             },
+            &actor(Role::Lab),
         )
         .expect("result");
         assert_eq!(item.result_value.as_deref(), Some("13.2"));
@@ -1296,7 +1382,10 @@ mod tests {
                 RecordLabResult {
                     result_value: Some("99".into()),
                     result_notes: None,
+                    manual_override: false,
+                    manual_reason: None,
                 },
+                &actor(Role::Lab),
             )
             .err()
             .map(|error| error.code()),
@@ -1545,7 +1634,10 @@ mod tests {
             RecordLabResult {
                 result_value: Some("13.2".into()),
                 result_notes: None,
+                manual_override: false,
+                manual_reason: None,
             },
+            &actor(Role::Lab),
         )
         .expect("result");
 
@@ -2028,12 +2120,19 @@ mod tests {
         );
 
         let item = |test_id: i64| order.items.iter().find(|i| i.lab_test_id == test_id).expect("item").id;
-        let value = |v: &str| RecordLabResult { result_value: Some(v.into()), result_notes: None };
-        let ferr_item = record_result(&path, item(ferr.id), value("180")).expect("ferritin");
+        let value = |v: &str| RecordLabResult {
+            result_value: Some(v.into()),
+            result_notes: None,
+            manual_override: false,
+            manual_reason: None,
+        };
+        let ferr_item =
+            record_result(&path, item(ferr.id), value("180"), &actor(Role::Lab)).expect("ferritin");
         let male = ferr_item.reference_range.expect("resolved range");
         assert_eq!((male.min_value, male.max_value), (Some(20.0), Some(250.0)));
-        record_result(&path, item(tibc.id), value("300")).expect("tibc");
-        let refused = record_result(&path, item(tsat.id), value("99")).expect_err("calculated");
+        record_result(&path, item(tibc.id), value("300"), &actor(Role::Lab)).expect("tibc");
+        let refused =
+            record_result(&path, item(tsat.id), value("99"), &actor(Role::Lab)).expect_err("calculated");
         assert_eq!(refused.code(), "LAB_AUTO_COMPUTED");
         let tsat_value: String = conn
             .query_row(
@@ -2043,6 +2142,182 @@ mod tests {
             )
             .expect("tsat");
         assert_eq!(tsat_value.parse::<f64>().expect("number"), 60.0);
+        std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn manual_override_bypasses_and_survives_recompute_while_a_short_reason_is_rejected() {
+        let path = test_db_path();
+        let visit_id = seed_visit(&path);
+        let conn = db::open(&path).expect("connection");
+        let (cbc_wbc, cbc_neut, cbc_anc): (i64, i64, i64) = conn
+            .query_row(
+                "SELECT (SELECT id FROM lab_tests WHERE code = 'WBC'), \
+                 (SELECT id FROM lab_tests WHERE code = 'NEUT_PCT'), \
+                 (SELECT id FROM lab_tests WHERE code = 'ANC_CBC')",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .expect("cbc test ids");
+        drop(conn);
+        let order = create_order(
+            &path,
+            CreateLabOrder {
+                visit_id,
+                test_ids: vec![cbc_wbc, cbc_neut, cbc_anc],
+                profile_ids: Vec::new(),
+                notes: None,
+            },
+        )
+        .expect("order");
+        let item = |test_id: i64| order.items.iter().find(|i| i.lab_test_id == test_id).expect("item").id;
+
+        // A plain edit on a calculated test, with no override flag, is still rejected.
+        let plain = record_result(
+            &path,
+            item(cbc_anc),
+            RecordLabResult {
+                result_value: Some("5000".into()),
+                result_notes: None,
+                manual_override: false,
+                manual_reason: None,
+            },
+            &actor(Role::Lab),
+        )
+        .expect_err("calculated");
+        assert_eq!(plain.code(), "LAB_AUTO_COMPUTED");
+
+        // An override with too short a reason is rejected (paper-trail requirement).
+        let short_reason = record_result(
+            &path,
+            item(cbc_anc),
+            RecordLabResult {
+                result_value: Some("5000".into()),
+                result_notes: None,
+                manual_override: true,
+                manual_reason: Some("too short".into()),
+            },
+            &actor(Role::Lab),
+        )
+        .expect_err("short reason");
+        assert_eq!(short_reason.code(), "VALIDATION_ERROR");
+
+        // Auto-compute ANC from WBC/NEUT_PCT first, to confirm it is live before overriding it.
+        record_result(
+            &path,
+            item(cbc_wbc),
+            RecordLabResult {
+                result_value: Some("8000".into()),
+                result_notes: None,
+                manual_override: false,
+                manual_reason: None,
+            },
+            &actor(Role::Lab),
+        )
+        .expect("wbc");
+        record_result(
+            &path,
+            item(cbc_neut),
+            RecordLabResult {
+                result_value: Some("65".into()),
+                result_notes: None,
+                manual_override: false,
+                manual_reason: None,
+            },
+            &actor(Role::Lab),
+        )
+        .expect("neut pct");
+        let conn = db::open(&path).expect("connection");
+        let auto_value: String = conn
+            .query_row(
+                "SELECT result_value FROM lab_order_items WHERE id = ?1",
+                [item(cbc_anc)],
+                |row| row.get(0),
+            )
+            .expect("anc auto value");
+        assert_eq!(auto_value, "5200.0");
+        drop(conn);
+
+        // A valid override is accepted, logged, and takes over the stored value.
+        let overridden = record_result(
+            &path,
+            item(cbc_anc),
+            RecordLabResult {
+                result_value: Some("5000".into()),
+                result_notes: None,
+                manual_override: true,
+                manual_reason: Some("Manual recount by senior tech".into()),
+            },
+            &actor(Role::Lab),
+        )
+        .expect("override accepted");
+        assert_eq!(overridden.result_value.as_deref(), Some("5000"));
+        assert_eq!(
+            overridden.manual_override_reason.as_deref(),
+            Some("Manual recount by senior tech")
+        );
+        assert!(overridden.manual_override_by.is_some());
+
+        let conn = db::open(&path).expect("connection");
+        let audit_count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM audit_log WHERE event_type = 'lab_result.manual_override'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("audit count");
+        assert_eq!(audit_count, 1);
+        drop(conn);
+
+        // Recomputing the order (another WBC save) must not wipe the override.
+        record_result(
+            &path,
+            item(cbc_wbc),
+            RecordLabResult {
+                result_value: Some("8100".into()),
+                result_notes: None,
+                manual_override: false,
+                manual_reason: None,
+            },
+            &actor(Role::Lab),
+        )
+        .expect("wbc re-save");
+        let conn = db::open(&path).expect("connection");
+        let still_overridden: String = conn
+            .query_row(
+                "SELECT result_value FROM lab_order_items WHERE id = ?1",
+                [item(cbc_anc)],
+                |row| row.get(0),
+            )
+            .expect("anc still overridden");
+        assert_eq!(still_overridden, "5000");
+        drop(conn);
+
+        // Reverting restores formula-engine control; the next input save recomputes it.
+        let reverted = clear_result_override(&path, item(cbc_anc), &actor(Role::Lab)).expect("revert");
+        assert!(reverted.manual_override_reason.is_none());
+        record_result(
+            &path,
+            item(cbc_neut),
+            RecordLabResult {
+                result_value: Some("65".into()),
+                result_notes: None,
+                manual_override: false,
+                manual_reason: None,
+            },
+            &actor(Role::Lab),
+        )
+        .expect("neut pct re-save");
+        let conn = db::open(&path).expect("connection");
+        let recomputed: String = conn
+            .query_row(
+                "SELECT result_value FROM lab_order_items WHERE id = ?1",
+                [item(cbc_anc)],
+                |row| row.get(0),
+            )
+            .expect("anc recomputed");
+        assert_eq!(recomputed, "5265.0");
+        drop(conn);
         std::fs::remove_file(path).ok();
     }
 }

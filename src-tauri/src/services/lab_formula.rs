@@ -79,31 +79,42 @@ fn floatify(fragment: &str) -> String {
     out
 }
 
-type FormulaRow = (i64, Option<String>, Option<String>, Option<String>);
+type FormulaRow = (i64, Option<String>, Option<String>, Option<String>, bool);
 
 /// Recomputes every calculated item on the order whose inputs are all numeric.
+/// Skips writing to any item with a manual override in place; the typed
+/// value is still used as an input for other items' formulas.
 pub fn compute_calculated_results(order_id: i64, conn: &Connection) -> Result<(), AppError> {
     let mut statement = conn.prepare(
-        "SELECT i.id, UPPER(t.code), t.formula, i.result_value
+        "SELECT i.id, UPPER(t.code), t.formula, i.result_value, i.manual_override_reason IS NOT NULL
          FROM lab_order_items i JOIN lab_tests t ON t.id = i.lab_test_id
          WHERE i.lab_order_id = ?1 AND i.refused_at IS NULL",
     )?;
     let mut rows: Vec<FormulaRow> = statement
         .query_map(params![order_id], |row| {
-            Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+            Ok((
+                row.get(0)?,
+                row.get(1)?,
+                row.get(2)?,
+                row.get(3)?,
+                row.get(4)?,
+            ))
         })?
         .collect::<Result<_, _>>()?;
     let now = chrono::Local::now().format("%Y-%m-%d %H:%M:%S").to_string();
     for _ in 0..=rows.len() {
         let values: HashMap<String, f64> = rows
             .iter()
-            .filter_map(|(_, code, _, value)| {
+            .filter_map(|(_, code, _, value, _)| {
                 let number = value.as_deref()?.trim().parse::<f64>().ok()?;
                 Some((code.clone()?, number))
             })
             .collect();
         let mut changed = false;
         for row in rows.iter_mut() {
+            if row.4 {
+                continue;
+            }
             let Some(formula) = row.2.as_deref().filter(|f| !f.trim().is_empty()) else {
                 continue;
             };

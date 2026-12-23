@@ -24,6 +24,8 @@ const testSchema = z.object({
   /** The lab's remark, printed under the test name. */
   note: z.string().nullish(),
   calculated: z.boolean().default(false),
+  /** Set when a calculated result was hand-entered; printed as a footnote. */
+  manualOverrideReason: z.string().nullish(),
   /** Earlier results, oldest first. The report adds the current one. */
   history: z.array(z.object({ date: z.string(), value: z.number() })).default([]),
   /** "Trend: 10.2 → 9.8 → 12.4" or "Previous: Negative", printed under the test. */

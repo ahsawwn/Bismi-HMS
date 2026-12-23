@@ -157,6 +157,10 @@ export const labOrderItemSchema = z.object({
   referenceRange: labReferenceRangeSchema.nullable().optional(),
   pendingInputs: z.array(z.string()).default([]),
   isCritical: z.boolean().default(false),
+  manualOverrideReason: z.string().nullable().optional(),
+  manualOverrideBy: z.number().nullable().optional(),
+  manualOverrideByName: z.string().nullable().optional(),
+  manualOverrideAt: z.string().nullable().optional(),
 });
 
 export const labOrderSchema = z.object({
@@ -204,6 +208,8 @@ export const setLabOrderStatusSchema = z.object({
 export const recordLabResultSchema = z.object({
   resultValue: z.string().max(1000).nullable(),
   resultNotes: z.string().max(1000).nullable(),
+  manualOverride: z.boolean(),
+  manualReason: z.string().max(500).nullable().optional(),
 });
 
 export const refuseLabItemSchema = z.object({

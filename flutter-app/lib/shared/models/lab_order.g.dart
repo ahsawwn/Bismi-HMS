@@ -86,6 +86,10 @@ _LabItem _$LabItemFromJson(Map<String, dynamic> json) => _LabItem(
   referenceRange: json['referenceRange'] == null
       ? null
       : LabRange.fromJson(json['referenceRange'] as Map<String, dynamic>),
+  manualOverrideReason: json['manualOverrideReason'] as String?,
+  manualOverrideBy: (json['manualOverrideBy'] as num?)?.toInt(),
+  manualOverrideByName: json['manualOverrideByName'] as String?,
+  manualOverrideAt: json['manualOverrideAt'] as String?,
 );
 
 Map<String, dynamic> _$LabItemToJson(_LabItem instance) => <String, dynamic>{
@@ -101,6 +105,10 @@ Map<String, dynamic> _$LabItemToJson(_LabItem instance) => <String, dynamic>{
   'refusedAt': instance.refusedAt,
   'refusedReason': instance.refusedReason,
   'referenceRange': instance.referenceRange,
+  'manualOverrideReason': instance.manualOverrideReason,
+  'manualOverrideBy': instance.manualOverrideBy,
+  'manualOverrideByName': instance.manualOverrideByName,
+  'manualOverrideAt': instance.manualOverrideAt,
 };
 
 const _$LabResultTypeEnumMap = {

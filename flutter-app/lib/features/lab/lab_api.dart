@@ -40,7 +40,15 @@ class LabApi {
   }
 
   /// [notes] replaces what is stored, so callers pass the current notes along.
-  Future<LabItem> recordResult(int itemId, String value, String? notes) async {
+  /// For a calculated test, pass [manualOverride] true with a [manualReason]
+  /// of at least 10 characters to type a value over the auto-computed one.
+  Future<LabItem> recordResult(
+    int itemId,
+    String value,
+    String? notes, {
+    bool manualOverride = false,
+    String? manualReason,
+  }) async {
     final text = value.trim();
     final json = await _client.post<Map<String, dynamic>>(
       '/record_lab_result',
@@ -49,8 +57,19 @@ class LabApi {
         'input': {
           'resultValue': text.isEmpty ? null : text,
           'resultNotes': notes,
+          'manualOverride': manualOverride,
+          'manualReason': manualReason,
         },
       },
+    );
+    return LabItem.fromJson(json);
+  }
+
+  /// Reverts a manually overridden item back to the formula engine's control.
+  Future<LabItem> clearOverride(int itemId) async {
+    final json = await _client.post<Map<String, dynamic>>(
+      '/clear_lab_result_override',
+      {'id': itemId},
     );
     return LabItem.fromJson(json);
   }

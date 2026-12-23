@@ -2,12 +2,16 @@ import { useMemo, useState } from "react";
 import { X } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
 import { Checkbox } from "@/shared/components/ui/checkbox";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
-import { formatMoney } from "@/shared/lib/utils";
+import { cn, formatMoney } from "@/shared/lib/utils";
+import { LAB_CATEGORIES, canonicalCategory } from "../../lib/lab-catalog";
 import type { LabTest } from "../../schemas/labSchema";
 import { FormMessage } from "@/shared/components/ui/form";
+
+const CATEGORY_TABS = ["All", ...LAB_CATEGORIES] as const;
 
 export function ProfileTestPicker({
   tests,
@@ -23,22 +27,34 @@ export function ProfileTestPicker({
   error?: boolean;
 }) {
   const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<(typeof CATEGORY_TABS)[number]>("All");
   const normalized = query.trim().toLowerCase();
+  const activeTests = useMemo(() => tests.filter((test) => test.active), [tests]);
   const available = useMemo(
     () =>
-      tests
+      activeTests
         .filter(
           (test) =>
-            test.active &&
+            (category === "All" || canonicalCategory(test.category) === category) &&
             (test.name.toLowerCase().includes(normalized) ||
               (test.code ?? "").toLowerCase().includes(normalized)),
         )
         .sort((a, b) => a.name.localeCompare(b.name)),
-    [tests, normalized],
+    [activeTests, normalized, category],
   );
 
   function toggle(id: number, checked: boolean) {
     onChange(checked ? [...selectedIds, id] : selectedIds.filter((value) => value !== id));
+  }
+
+  function selectAllVisible() {
+    const visibleIds = available.map((test) => test.id);
+    onChange(Array.from(new Set([...selectedIds, ...visibleIds])));
+  }
+
+  function clearVisible() {
+    const visibleIds = new Set(available.map((test) => test.id));
+    onChange(selectedIds.filter((id) => !visibleIds.has(id)));
   }
 
   return (
@@ -53,6 +69,39 @@ export function ProfileTestPicker({
         placeholder="Search by name or code…"
         aria-label="Search tests"
       />
+      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filter by category">
+        {CATEGORY_TABS.map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            role="tab"
+            aria-selected={category === tab}
+            onClick={() => setCategory(tab)}
+            className={cn(
+              "rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+              category === tab
+                ? "border-primary bg-primary text-primary-foreground"
+                : "hover:bg-accent",
+            )}
+          >
+            {tab}
+          </button>
+        ))}
+      </div>
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>
+          {available.length} test{available.length === 1 ? "" : "s"}
+          {category !== "All" ? ` in ${category}` : ""}
+        </span>
+        <div className="flex gap-2">
+          <Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs" onClick={selectAllVisible}>
+            Select all{category !== "All" ? ` in ${category}` : ""}
+          </Button>
+          <Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs" onClick={clearVisible}>
+            Clear{category !== "All" ? ` ${category}` : " all"}
+          </Button>
+        </div>
+      </div>
       <div className="max-h-56 space-y-1 overflow-y-auto rounded-md border p-2">
         {available.map((test) => (
           <label

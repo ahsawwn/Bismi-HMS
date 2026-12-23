@@ -420,6 +420,12 @@ pub fn call(
             parse(&args)?,
             user,
         )),
+        "clear_lab_result_override" => ok(lab_service::clear_result_override_for(
+            db,
+            &state.events,
+            arg_i64(&args, "id")?,
+            user,
+        )),
         "request_print" => ok(print_request_service::request(db, &state.events, parse(&args)?, user)),
         "list_pending_print_requests" => ok(print_request_service::list_pending(db)),
         "approve_print_request" => ok(print_request_service::approve(
