@@ -8,7 +8,7 @@ use crate::models::lab::{
 };
 
 const TEST_COLUMNS: &str = "id, name, category, sample_type, price_paise, reference_range, \
-     unit, active, created_at, code, formula, result_type, visibility, \
+     unit, active, created_at, code, formula, result_type, visibility, is_external, \
      (SELECT COUNT(*) FROM lab_order_items u WHERE u.lab_test_id = lab_tests.id), \
      (SELECT COUNT(*) FROM lab_order_items u WHERE u.lab_test_id = lab_tests.id \
         AND TRIM(COALESCE(u.result_value, '')) <> '')";
@@ -28,8 +28,9 @@ fn map_test(row: &Row<'_>) -> rusqlite::Result<LabTest> {
         formula: row.get(10)?,
         result_type: row.get(11)?,
         visibility: row.get(12)?,
-        order_count: row.get(13)?,
-        result_count: row.get(14)?,
+        is_external: row.get::<_, i64>(13)? != 0,
+        order_count: row.get(14)?,
+        result_count: row.get(15)?,
         ranges: Vec::new(),
     })
 }
@@ -54,7 +55,8 @@ pub fn find_test(connection: &Connection, id: i64) -> Result<Option<LabTest>, Ap
 pub fn create_test(connection: &Connection, input: &CreateLabTest) -> Result<LabTest, AppError> {
     connection.execute(
         "INSERT INTO lab_tests (name, category, sample_type, price_paise, reference_range, unit, \
-         code, formula, result_type, visibility) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+         code, formula, result_type, visibility, is_external) \
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
         params![
             input.name.trim(),
             normalized(input.category.as_deref()),
@@ -66,6 +68,7 @@ pub fn create_test(connection: &Connection, input: &CreateLabTest) -> Result<Lab
             normalized(input.formula.as_deref()),
             input.result_type,
             input.visibility,
+            i64::from(input.is_external),
         ],
     )?;
     find_test(connection, connection.last_insert_rowid())?
@@ -80,7 +83,7 @@ pub fn update_test(
     connection.execute(
         "UPDATE lab_tests SET name = ?2, category = ?3, sample_type = ?4, price_paise = ?5, \
          reference_range = ?6, unit = ?7, active = ?8, code = ?9, formula = ?10, \
-         result_type = ?11, visibility = COALESCE(?12, visibility) WHERE id = ?1",
+         result_type = ?11, visibility = COALESCE(?12, visibility), is_external = ?13 WHERE id = ?1",
         params![
             id,
             input.name.trim(),
@@ -94,6 +97,7 @@ pub fn update_test(
             normalized(input.formula.as_deref()),
             input.result_type,
             input.visibility,
+            i64::from(input.is_external),
         ],
     )?;
     find_test(connection, id)?.ok_or_else(|| AppError::NotFound(format!("lab test {id}")))

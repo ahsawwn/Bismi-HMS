@@ -1,0 +1,3890 @@
+[
+  {
+    "sno": 2,
+    "name": "24 Hrs. Urine Cortisol",
+    "code": "24C0R",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 340000,
+    "is_profile": false
+  },
+  {
+    "sno": 3,
+    "name": "24 Hrs. Urine Micro Albumin",
+    "code": "24MIC",
+    "category": "urine",
+    "section_raw": "24 Hours Urine Test",
+    "price_paise": 165000,
+    "is_profile": false
+  },
+  {
+    "sno": 4,
+    "name": "24 Hrs Urine Calcium",
+    "code": "24UCA",
+    "category": "urine",
+    "section_raw": "24 Hours Urine Test",
+    "price_paise": 110000,
+    "is_profile": false
+  },
+  {
+    "sno": 5,
+    "name": "24 Hrs.Urine/Sr Crea Clearance",
+    "code": "24UCC",
+    "category": "urine",
+    "section_raw": "24 Hours Urine Test",
+    "price_paise": 165000,
+    "is_profile": false
+  },
+  {
+    "sno": 6,
+    "name": "24 Hrs. Urine for Copper",
+    "code": "24UC0",
+    "category": "elisa",
+    "section_raw": "Manual Elisa",
+    "price_paise": 435000,
+    "is_profile": false
+  },
+  {
+    "sno": 7,
+    "name": "24 Hrs. Urine Creatinine",
+    "code": "24UCR",
+    "category": "urine",
+    "section_raw": "24 Hours Urine Test",
+    "price_paise": 135000,
+    "is_profile": false
+  },
+  {
+    "sno": 8,
+    "name": "24 Hrs Urine Electrolyte",
+    "code": "24UE",
+    "category": "urine",
+    "section_raw": "24 Hours Urine Test",
+    "price_paise": 155000,
+    "is_profile": false
+  },
+  {
+    "sno": 9,
+    "name": "24 Hrs. Urine Magnesium",
+    "code": "24UMG",
+    "category": "urine",
+    "section_raw": "24 Hours Urine Test",
+    "price_paise": 135000,
+    "is_profile": false
+  },
+  {
+    "sno": 10,
+    "name": "24 Hrs. Urine Protein",
+    "code": "24UP",
+    "category": "urine",
+    "section_raw": "24 Hours Urine Test",
+    "price_paise": 135000,
+    "is_profile": false
+  },
+  {
+    "sno": 11,
+    "name": "24 Hrs Urine Phosphorus",
+    "code": "24UPH",
+    "category": "urine",
+    "section_raw": "24 Hours Urine Test",
+    "price_paise": 130000,
+    "is_profile": false
+  },
+  {
+    "sno": 12,
+    "name": "24 Hrs. Urine Uric Acid",
+    "code": "24UUA",
+    "category": "urine",
+    "section_raw": "24 Hours Urine Test",
+    "price_paise": 125000,
+    "is_profile": false
+  },
+  {
+    "sno": 13,
+    "name": "24 Hrs Urine for Urea",
+    "code": "24UUR",
+    "category": "urine",
+    "section_raw": "24 Hours Urine Test",
+    "price_paise": 125000,
+    "is_profile": false
+  },
+  {
+    "sno": 14,
+    "name": "2ND Opinion",
+    "code": "2ND",
+    "category": "pathology",
+    "section_raw": "Histo",
+    "price_paise": 500000,
+    "is_profile": false
+  },
+  {
+    "sno": 15,
+    "name": "Arterial Blood Gases (ABGs)",
+    "code": "ABG",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 210000,
+    "is_profile": false
+  },
+  {
+    "sno": 16,
+    "name": "Anti-Centromere Antibody",
+    "code": "AC",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 365000,
+    "is_profile": false
+  },
+  {
+    "sno": 17,
+    "name": "Anti Cardiolipin IgG",
+    "code": "ACAG",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 510000,
+    "is_profile": false
+  },
+  {
+    "sno": 18,
+    "name": "Anti Cardiolipin IgM",
+    "code": "ACAM",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 510000,
+    "is_profile": false
+  },
+  {
+    "sno": 19,
+    "name": "ACE",
+    "code": "ACE",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 590000,
+    "is_profile": false
+  },
+  {
+    "sno": 20,
+    "name": "ACTH",
+    "code": "ACTH",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 510000,
+    "is_profile": false
+  },
+  {
+    "sno": 21,
+    "name": "Adenosine Deaminase (ADA)",
+    "code": "ADA",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 475000,
+    "is_profile": false
+  },
+  {
+    "sno": 22,
+    "name": "AFB Stain",
+    "code": "AFB",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 95000,
+    "is_profile": false
+  },
+  {
+    "sno": 23,
+    "name": "AFB Culture & Susceptibility Test by MGIT",
+    "code": "AFBC",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 675000,
+    "is_profile": false
+  },
+  {
+    "sno": 24,
+    "name": "Alpha Fetoprotein Serum",
+    "code": null,
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 310000,
+    "is_profile": false
+  },
+  {
+    "sno": 25,
+    "name": "Aft Ratio",
+    "code": "AGR",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 125000,
+    "is_profile": false
+  },
+  {
+    "sno": 26,
+    "name": "Albumin",
+    "code": "ALB",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 80000,
+    "is_profile": false
+  },
+  {
+    "sno": 27,
+    "name": "Absolute Lymphocytes Count",
+    "code": "ALC",
+    "category": "hematology",
+    "section_raw": "Hematology",
+    "price_paise": 80000,
+    "is_profile": false
+  },
+  {
+    "sno": 28,
+    "name": "Alcohol (Ethanol)",
+    "code": "AICO",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 365000,
+    "is_profile": false
+  },
+  {
+    "sno": 29,
+    "name": "Aldolase",
+    "code": "ALDO",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 260000,
+    "is_profile": false
+  },
+  {
+    "sno": 30,
+    "name": "Aldosterone",
+    "code": "ALDS",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 570000,
+    "is_profile": false
+  },
+  {
+    "sno": 31,
+    "name": "Alk. Phosphatase",
+    "code": "ALP",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 80000,
+    "is_profile": false
+  },
+  {
+    "sno": 32,
+    "name": "Anti Mitochondrial Abs",
+    "code": "AMA",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 540000,
+    "is_profile": false
+  },
+  {
+    "sno": 33,
+    "name": "Absolute Monocyte Count",
+    "code": "AMC",
+    "category": "hematology",
+    "section_raw": "Hematology",
+    "price_paise": 80000,
+    "is_profile": false
+  },
+  {
+    "sno": 34,
+    "name": "Anti Mullerian Hormone",
+    "code": "AMH",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 675000,
+    "is_profile": false
+  },
+  {
+    "sno": 35,
+    "name": "Urine Amphetamines",
+    "code": "AMPH",
+    "category": "drugs",
+    "section_raw": "Drugs",
+    "price_paise": 250000,
+    "is_profile": false
+  },
+  {
+    "sno": 36,
+    "name": "Amylase",
+    "code": "AMY",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 160000,
+    "is_profile": false
+  },
+  {
+    "sno": 37,
+    "name": "ANA by Immunoblot",
+    "code": "ANAB",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 675000,
+    "is_profile": false
+  },
+  {
+    "sno": 38,
+    "name": "ANA Group Test",
+    "code": "ANAGT",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 780000,
+    "is_profile": false
+  },
+  {
+    "sno": 39,
+    "name": "Absolute Neutrophil Count",
+    "code": "ANC",
+    "category": "hematology",
+    "section_raw": "Hematology",
+    "price_paise": 80000,
+    "is_profile": false
+  },
+  {
+    "sno": 40,
+    "name": "ANCA & GBM Ab.",
+    "code": "ANCA",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 945000,
+    "is_profile": false
+  },
+  {
+    "sno": 41,
+    "name": "Androstenedione",
+    "code": "ANDRO",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 540000,
+    "is_profile": false
+  },
+  {
+    "sno": 42,
+    "name": "ANA Screening by IFA",
+    "code": "ANF",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 470000,
+    "is_profile": false
+  },
+  {
+    "sno": 43,
+    "name": "Anion Gap",
+    "code": null,
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 220000,
+    "is_profile": false
+  },
+  {
+    "sno": 44,
+    "name": "Anti Hee",
+    "code": "ANTBE",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 320000,
+    "is_profile": false
+  },
+  {
+    "sno": 45,
+    "name": "Anti HBs (AUSAB)",
+    "code": "ANTIB",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 270000,
+    "is_profile": false
+  },
+  {
+    "sno": 46,
+    "name": "Anti Phospholipid IgG",
+    "code": "APLG",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 445000,
+    "is_profile": false
+  },
+  {
+    "sno": 47,
+    "name": "Anti Phospholipid IgM",
+    "code": "APLM",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 445000,
+    "is_profile": false
+  },
+  {
+    "sno": 48,
+    "name": "aPTr",
+    "code": "APTF",
+    "category": "clotting",
+    "section_raw": "Clotting",
+    "price_paise": 145000,
+    "is_profile": false
+  },
+  {
+    "sno": 49,
+    "name": "Aldosterone / Renin Ratio",
+    "code": "ARR",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 1090000,
+    "is_profile": false
+  },
+  {
+    "sno": 50,
+    "name": "Sperm abs (ASA)",
+    "code": "ASAB",
+    "category": "elisa",
+    "section_raw": "Manual Elisa",
+    "price_paise": 410000,
+    "is_profile": false
+  },
+  {
+    "sno": 51,
+    "name": "Ascitic Fluid R/E",
+    "code": "ASF",
+    "category": "fluids",
+    "section_raw": "Body Fluids",
+    "price_paise": 230000,
+    "is_profile": false
+  },
+  {
+    "sno": 52,
+    "name": "Ascitic Fluid Albumin",
+    "code": "ASFALB",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 80000,
+    "is_profile": false
+  },
+  {
+    "sno": 53,
+    "name": "Ascitic Fluid C/S",
+    "code": "ASFC",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 310000,
+    "is_profile": false
+  },
+  {
+    "sno": 54,
+    "name": "Anti Smooth Muscle Ab",
+    "code": "ASMA",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 830000,
+    "is_profile": false
+  },
+  {
+    "sno": 55,
+    "name": "ASO Titre",
+    "code": "ASOT",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 155000,
+    "is_profile": false
+  },
+  {
+    "sno": 56,
+    "name": "Aspergillus Galactomannan",
+    "code": "ASPG",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 560000,
+    "is_profile": false
+  },
+  {
+    "sno": 57,
+    "name": "Anti Thyroglobulin Abs.",
+    "code": "ATGO",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 260000,
+    "is_profile": false
+  },
+  {
+    "sno": 58,
+    "name": "Anti Thrombin III",
+    "code": "ATH3",
+    "category": "clotting",
+    "section_raw": "Clotting",
+    "price_paise": 750000,
+    "is_profile": false
+  },
+  {
+    "sno": 59,
+    "name": "Anti-TPO(Anti Thyroid Microsomal)",
+    "code": "ATPO",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 240000,
+    "is_profile": false
+  },
+  {
+    "sno": 60,
+    "name": "Vitamin 812",
+    "code": "812",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 280000,
+    "is_profile": false
+  },
+  {
+    "sno": 61,
+    "name": "Beta 2 Microglobulln",
+    "code": "B2MIC",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 445000,
+    "is_profile": false
+  },
+  {
+    "sno": 62,
+    "name": "Urine Barbiturates",
+    "code": "BARBI",
+    "category": "drugs",
+    "section_raw": "Drugs",
+    "price_paise": 260000,
+    "is_profile": false
+  },
+  {
+    "sno": 63,
+    "name": "Absolute Basophils Count",
+    "code": "BASO",
+    "category": "hematology",
+    "section_raw": "Hematology",
+    "price_paise": 80000,
+    "is_profile": false
+  },
+  {
+    "sno": 64,
+    "name": "Hep B & HCV",
+    "code": "BC",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 485000,
+    "is_profile": false
+  },
+  {
+    "sno": 65,
+    "name": "RT-PCR for BCR ABL (Quantitative)",
+    "code": "BCRABL",
+    "category": "pcr",
+    "section_raw": "PCR",
+    "price_paise": 2900000,
+    "is_profile": false
+  },
+  {
+    "sno": 66,
+    "name": "Benzodiazepines",
+    "code": "BENZO",
+    "category": "drugs",
+    "section_raw": "Drugs",
+    "price_paise": 260000,
+    "is_profile": false
+  },
+  {
+    "sno": 67,
+    "name": "Beta 2 Glycoprotein 1 IgG",
+    "code": "BE1AG",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 345000,
+    "is_profile": false
+  },
+  {
+    "sno": 68,
+    "name": "Beta 2 Glycoprotein1 IgM",
+    "code": "BETAM",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 345000,
+    "is_profile": false
+  },
+  {
+    "sno": 69,
+    "name": "Microarray Meningitis/Encephalitis panel",
+    "code": "BFME",
+    "category": "pcr",
+    "section_raw": "PCR",
+    "price_paise": 4000000,
+    "is_profile": true
+  },
+  {
+    "sno": 70,
+    "name": "Microarray Pneumonia Panel (Biofire)",
+    "code": "BEN",
+    "category": "pcr",
+    "section_raw": "PCR",
+    "price_paise": 4000000,
+    "is_profile": true
+  },
+  {
+    "sno": 71,
+    "name": "Blood Group",
+    "code": "BG",
+    "category": "clotting",
+    "section_raw": "Clotting",
+    "price_paise": 100000,
+    "is_profile": false
+  },
+  {
+    "sno": 72,
+    "name": "bHCG",
+    "code": "BHCG",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 245000,
+    "is_profile": false
+  },
+  {
+    "sno": 73,
+    "name": "Bicarbonate",
+    "code": "BIC",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 85000,
+    "is_profile": false
+  },
+  {
+    "sno": 74,
+    "name": "Urine Bile Salts",
+    "code": "BIL",
+    "category": "urine",
+    "section_raw": "Urine Examination",
+    "price_paise": 60000,
+    "is_profile": false
+  },
+  {
+    "sno": 75,
+    "name": "Bile acids in serum",
+    "code": "BRS",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 435000,
+    "is_profile": false
+  },
+  {
+    "sno": 76,
+    "name": "Biopsy (1.)",
+    "code": "BIPL",
+    "category": "pathology",
+    "section_raw": "Histo",
+    "price_paise": 790000,
+    "is_profile": false
+  },
+  {
+    "sno": 77,
+    "name": "Biopsy (M)",
+    "code": "BIPM",
+    "category": "pathology",
+    "section_raw": "Histo",
+    "price_paise": 570000,
+    "is_profile": false
+  },
+  {
+    "sno": 78,
+    "name": "Biopsy (S)",
+    "code": "BIPS",
+    "category": "pathology",
+    "section_raw": "Histo",
+    "price_paise": 520000,
+    "is_profile": false
+  },
+  {
+    "sno": 79,
+    "name": "Biopsy (Extra Large)",
+    "code": "BIPXL",
+    "category": "pathology",
+    "section_raw": "Histo",
+    "price_paise": 865000,
+    "is_profile": false
+  },
+  {
+    "sno": 80,
+    "name": "Bence Jones Protein",
+    "code": "B1P",
+    "category": "urine",
+    "section_raw": "Urine Examination",
+    "price_paise": 80000,
+    "is_profile": false
+  },
+  {
+    "sno": 81,
+    "name": "Blood for Culture",
+    "code": "BLC",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 365000,
+    "is_profile": false
+  },
+  {
+    "sno": 82,
+    "name": "Bone Marrow Trephine (Biopsy)",
+    "code": "BMB",
+    "category": "pathology",
+    "section_raw": "Histo",
+    "price_paise": 1140000,
+    "is_profile": false
+  },
+  {
+    "sno": 83,
+    "name": "Bone Marrow Culture",
+    "code": "BMCS",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 470000,
+    "is_profile": false
+  },
+  {
+    "sno": 84,
+    "name": "BNP",
+    "code": "BNP",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 520000,
+    "is_profile": false
+  },
+  {
+    "sno": 85,
+    "name": "Blood Presure (BP)",
+    "code": "BP",
+    "category": "screening",
+    "section_raw": "Screening",
+    "price_paise": 10000,
+    "is_profile": false
+  },
+  {
+    "sno": 86,
+    "name": "HBV DNA PCR (Qualitative)",
+    "code": "BPCR",
+    "category": "pcr",
+    "section_raw": "PCR",
+    "price_paise": 1050000,
+    "is_profile": false
+  },
+  {
+    "sno": 87,
+    "name": "HBV DNA (Quantitative)",
+    "code": "BPCRQ",
+    "category": "pcr",
+    "section_raw": "PCR",
+    "price_paise": 1500000,
+    "is_profile": false
+  },
+  {
+    "sno": 88,
+    "name": "BruceIla Antibodies by ELISA",
+    "code": "BRU",
+    "category": "elisa",
+    "section_raw": "Manual Elisa",
+    "price_paise": 290000,
+    "is_profile": false
+  },
+  {
+    "sno": 89,
+    "name": "Bleeding Time",
+    "code": "BT",
+    "category": "clotting",
+    "section_raw": "Clotting",
+    "price_paise": 80000,
+    "is_profile": false
+  },
+  {
+    "sno": 90,
+    "name": "BUN",
+    "code": "BUN",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 90000,
+    "is_profile": false
+  },
+  {
+    "sno": 91,
+    "name": "Complement C3",
+    "code": "C3",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 230000,
+    "is_profile": false
+  },
+  {
+    "sno": 92,
+    "name": "Complement C4",
+    "code": "C4",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 260000,
+    "is_profile": false
+  },
+  {
+    "sno": 93,
+    "name": "Calcium (Ca)",
+    "code": "CA",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 95000,
+    "is_profile": false
+  },
+  {
+    "sno": 94,
+    "name": "CA 125",
+    "code": "CA125",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 425000,
+    "is_profile": false
+  },
+  {
+    "sno": 95,
+    "name": "CA 15-3",
+    "code": "CA153",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 450000,
+    "is_profile": false
+  },
+  {
+    "sno": 96,
+    "name": "CA 19-9",
+    "code": "CA199",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 510000,
+    "is_profile": false
+  },
+  {
+    "sno": 97,
+    "name": "CalDetece (Calprotectin)",
+    "code": "CAL",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 570000,
+    "is_profile": false
+  },
+  {
+    "sno": 98,
+    "name": "Calcitonin",
+    "code": "Calci",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 1020000,
+    "is_profile": false
+  },
+  {
+    "sno": 99,
+    "name": "Urinary Cannabinoids",
+    "code": "CANA",
+    "category": "drugs",
+    "section_raw": "Drugs",
+    "price_paise": 350000,
+    "is_profile": false
+  },
+  {
+    "sno": 100,
+    "name": "Carbamazepine (Tegretol)",
+    "code": "CARS",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 240000,
+    "is_profile": false
+  },
+  {
+    "sno": 101,
+    "name": "Complete Blood Count •",
+    "code": "CBCP",
+    "category": "hematology",
+    "section_raw": "Hematology",
+    "price_paise": 85000,
+    "is_profile": false
+  },
+  {
+    "sno": 102,
+    "name": "Anti CCP Abs",
+    "code": "CCP",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 405000,
+    "is_profile": false
+  },
+  {
+    "sno": 103,
+    "name": "Clostridium Difficile Toxins (stool)",
+    "code": "CDTS",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 570000,
+    "is_profile": false
+  },
+  {
+    "sno": 104,
+    "name": "Ceruloplasmin",
+    "code": "CE",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 395000,
+    "is_profile": false
+  },
+  {
+    "sno": 105,
+    "name": "CEA",
+    "code": "CEA",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 395000,
+    "is_profile": false
+  },
+  {
+    "sno": 106,
+    "name": "Celiac IgA",
+    "code": "CELA",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 570000,
+    "is_profile": false
+  },
+  {
+    "sno": 107,
+    "name": "Fluid for Cell Count",
+    "code": "CELCO",
+    "category": "hematology",
+    "section_raw": "Hematology",
+    "price_paise": 75000,
+    "is_profile": false
+  },
+  {
+    "sno": 108,
+    "name": "Celiac IgG",
+    "code": "CELG",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 570000,
+    "is_profile": false
+  },
+  {
+    "sno": 109,
+    "name": "Celiac Profile",
+    "code": "CELP",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 1020000,
+    "is_profile": true
+  },
+  {
+    "sno": 110,
+    "name": "Cytogenetics (Blood) Karyotyping",
+    "code": "CGT",
+    "category": "cytogenetics",
+    "section_raw": "Cytogenetics",
+    "price_paise": 1300000,
+    "is_profile": false
+  },
+  {
+    "sno": 111,
+    "name": "Cholesterol",
+    "code": "CH",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 90000,
+    "is_profile": false
+  },
+  {
+    "sno": 112,
+    "name": "Chemistry-12",
+    "code": "CHEM12",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 675000,
+    "is_profile": false
+  },
+  {
+    "sno": 113,
+    "name": "Chemistry-7 (Fasting)",
+    "code": "CHEM7F",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 425000,
+    "is_profile": false
+  },
+  {
+    "sno": 114,
+    "name": "Chemistry-7 (Random)",
+    "code": "CHEM7R",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 425000,
+    "is_profile": false
+  },
+  {
+    "sno": 115,
+    "name": "Total Cholesterol to HDL ratio",
+    "code": "CHHDLR",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 155000,
+    "is_profile": false
+  },
+  {
+    "sno": 116,
+    "name": "Chlamydia trachomatis by PCR (Urine)",
+    "code": "CHY",
+    "category": "pcr",
+    "section_raw": "PCR",
+    "price_paise": 1300000,
+    "is_profile": false
+  },
+  {
+    "sno": 117,
+    "name": "Chloride",
+    "code": null,
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 120000,
+    "is_profile": false
+  },
+  {
+    "sno": 118,
+    "name": "CMV (DNA) PCR (Qualitative",
+    "code": null,
+    "category": null,
+    "section_raw": null,
+    "price_paise": 1660000,
+    "is_profile": false
+  },
+  {
+    "sno": 119,
+    "name": "CMV IgG",
+    "code": "CMVG",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 240000,
+    "is_profile": false
+  },
+  {
+    "sno": 121,
+    "name": "Urine Cocaine",
+    "code": "COCAIN",
+    "category": "drugs",
+    "section_raw": "Drugs",
+    "price_paise": 270000,
+    "is_profile": false
+  },
+  {
+    "sno": 122,
+    "name": "Coombs (Dir)",
+    "code": "COMD",
+    "category": "screening",
+    "section_raw": "Screening",
+    "price_paise": 125000,
+    "is_profile": false
+  },
+  {
+    "sno": 123,
+    "name": "Coombs (Indir)",
+    "code": "COMID",
+    "category": "screening",
+    "section_raw": "Screening",
+    "price_paise": 135000,
+    "is_profile": false
+  },
+  {
+    "sno": 124,
+    "name": "Copper Serum",
+    "code": "COP",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 280000,
+    "is_profile": false
+  },
+  {
+    "sno": 125,
+    "name": "Cortisol (AM) Serum",
+    "code": "COFtAM",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 270000,
+    "is_profile": false
+  },
+  {
+    "sno": 126,
+    "name": "Hep 8 Core IgM",
+    "code": "COREM",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 320000,
+    "is_profile": false
+  },
+  {
+    "sno": 127,
+    "name": "Hep 8 CoreTotal",
+    "code": "CORET",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 330000,
+    "is_profile": false
+  },
+  {
+    "sno": 128,
+    "name": "Serum Cortisol Midnight CORMID",
+    "code": null,
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 240000,
+    "is_profile": false
+  },
+  {
+    "sno": 129,
+    "name": "Cortisol (PM) Serum CORPM",
+    "code": null,
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 270000,
+    "is_profile": false
+  },
+  {
+    "sno": 130,
+    "name": "Complete Blood Picture CP",
+    "code": null,
+    "category": "hematology",
+    "section_raw": "Hematology",
+    "price_paise": 110000,
+    "is_profile": false
+  },
+  {
+    "sno": 131,
+    "name": "HCV (RNA) PCR (Qualitative)",
+    "code": "CPCR",
+    "category": "pcr",
+    "section_raw": "PCR",
+    "price_paise": 880000,
+    "is_profile": false
+  },
+  {
+    "sno": 132,
+    "name": "HCV (RNA) PCR (Quantitative)",
+    "code": "CPCR0",
+    "category": "pcr",
+    "section_raw": "PCR",
+    "price_paise": 980000,
+    "is_profile": false
+  },
+  {
+    "sno": 133,
+    "name": "C- Peptide Level",
+    "code": "CPeP",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 500000,
+    "is_profile": false
+  },
+  {
+    "sno": 134,
+    "name": "Creatine Kinase (CK)",
+    "code": "CPK",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 110000,
+    "is_profile": false
+  },
+  {
+    "sno": 135,
+    "name": "Creatinine",
+    "code": "CR",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 95000,
+    "is_profile": false
+  },
+  {
+    "sno": 136,
+    "name": "Cardiac Enzyme (CPK, LDH, CKMB)",
+    "code": "CRE",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 365000,
+    "is_profile": false
+  },
+  {
+    "sno": 137,
+    "name": "C.R.P.",
+    "code": null,
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 200000,
+    "is_profile": false
+  },
+  {
+    "sno": 138,
+    "name": "Cryptosporidium",
+    "code": "CRYP",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 105000,
+    "is_profile": false
+  },
+  {
+    "sno": 139,
+    "name": "Culture and Sensitivity",
+    "code": "CS",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 300000,
+    "is_profile": false
+  },
+  {
+    "sno": 140,
+    "name": "C.S.F Routine Examination",
+    "code": "CSF",
+    "category": "fluids",
+    "section_raw": "Body Fluids",
+    "price_paise": 260000,
+    "is_profile": false
+  },
+  {
+    "sno": 141,
+    "name": "CSF for Culture",
+    "code": "CSFC",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 300000,
+    "is_profile": false
+  },
+  {
+    "sno": 142,
+    "name": "CSF Glucose",
+    "code": "CSFG",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 65000,
+    "is_profile": false
+  },
+  {
+    "sno": 143,
+    "name": "Naegleria (CSF)",
+    "code": "CSFN",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 100000,
+    "is_profile": false
+  },
+  {
+    "sno": 144,
+    "name": "Protein (CSF)",
+    "code": "CSFP",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 80000,
+    "is_profile": false
+  },
+  {
+    "sno": 145,
+    "name": "Clotting Time",
+    "code": "CT",
+    "category": "clotting",
+    "section_raw": "Clotting",
+    "price_paise": 60000,
+    "is_profile": false
+  },
+  {
+    "sno": 146,
+    "name": "Cyclosporine",
+    "code": "CYCLO",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 780000,
+    "is_profile": false
+  },
+  {
+    "sno": 147,
+    "name": "Cytology",
+    "code": "CYT",
+    "category": "pathology",
+    "section_raw": "Histo",
+    "price_paise": 300000,
+    "is_profile": false
+  },
+  {
+    "sno": 148,
+    "name": "Double Std. DNA IgG",
+    "code": "DANA",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 365000,
+    "is_profile": false
+  },
+  {
+    "sno": 149,
+    "name": "Dir Bilirubin",
+    "code": "DR",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 95000,
+    "is_profile": false
+  },
+  {
+    "sno": 150,
+    "name": "D Dimer",
+    "code": "DD",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 270000,
+    "is_profile": false
+  },
+  {
+    "sno": 151,
+    "name": "Overnight Dexamethasone Suppresion Test",
+    "code": "DEXMST",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 675000,
+    "is_profile": false
+  },
+  {
+    "sno": 152,
+    "name": "Deamidated Gfiadinpeptid-IgA",
+    "code": "DGPA",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 375000,
+    "is_profile": false
+  },
+  {
+    "sno": 153,
+    "name": "Deamidated GtiadinpePtid-IgG",
+    "code": "DGPG",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 375000,
+    "is_profile": false
+  },
+  {
+    "sno": 156,
+    "name": "Drug of Abuse Profile",
+    "code": "DOAP",
+    "category": "drugs",
+    "section_raw": "Drugs",
+    "price_paise": 675000,
+    "is_profile": true
+  },
+  {
+    "sno": 157,
+    "name": "Celiac Disease HLA DQ2/D08 Genotype",
+    "code": "D02",
+    "category": "pcr",
+    "section_raw": "PCR",
+    "price_paise": 1960000,
+    "is_profile": false
+  },
+  {
+    "sno": 158,
+    "name": "Epstein-Barr Virus Antibodies IgM",
+    "code": "EBV",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 415000,
+    "is_profile": false
+  },
+  {
+    "sno": 159,
+    "name": "Echinococus Ab.",
+    "code": "ECH",
+    "category": "elisa",
+    "section_raw": "Manual Elisa",
+    "price_paise": 455000,
+    "is_profile": false
+  },
+  {
+    "sno": 160,
+    "name": "Pancreatic Elastase 1 in faeces",
+    "code": "ELASTASE",
+    "category": "elisa",
+    "section_raw": "Manual Elisa",
+    "price_paise": 705000,
+    "is_profile": false
+  },
+  {
+    "sno": 161,
+    "name": "Serum Electrolytes",
+    "code": "ELECT",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 165000,
+    "is_profile": false
+  },
+  {
+    "sno": 162,
+    "name": "ENA Profile",
+    "code": "ENAP",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 940000,
+    "is_profile": true
+  },
+  {
+    "sno": 163,
+    "name": "Endomysial IgA",
+    "code": "ENDA",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 405000,
+    "is_profile": false
+  },
+  {
+    "sno": 164,
+    "name": "Entamoeba histolytica Amebiasis IgG",
+    "code": "ENT",
+    "category": "elisa",
+    "section_raw": "Manual Elisa",
+    "price_paise": 470000,
+    "is_profile": false
+  },
+  {
+    "sno": 165,
+    "name": "Absolute Eosinophil Count",
+    "code": "EOS",
+    "category": "hematology",
+    "section_raw": "Hematology",
+    "price_paise": 80000,
+    "is_profile": false
+  },
+  {
+    "sno": 166,
+    "name": "Ear Swab for Culture",
+    "code": "ESC",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 300000,
+    "is_profile": false
+  },
+  {
+    "sno": 167,
+    "name": "ESR",
+    "code": "ESR",
+    "category": "hematology",
+    "section_raw": "Hematology",
+    "price_paise": 70000,
+    "is_profile": false
+  },
+  {
+    "sno": 168,
+    "name": "Estradiol",
+    "code": "ESTD",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 260000,
+    "is_profile": false
+  },
+  {
+    "sno": 169,
+    "name": "Eye Swab for Culture",
+    "code": "EYSC",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 300000,
+    "is_profile": false
+  },
+  {
+    "sno": 170,
+    "name": "Folic Acid",
+    "code": "FA",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 245000,
+    "is_profile": false
+  },
+  {
+    "sno": 171,
+    "name": "Fluid A/G Ratio",
+    "code": "FAGR",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 135000,
+    "is_profile": false
+  },
+  {
+    "sno": 172,
+    "name": "Free Androgen Index",
+    "code": "FAI",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 520000,
+    "is_profile": false
+  },
+  {
+    "sno": 173,
+    "name": "Fluid Albumin FALB",
+    "code": null,
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 85000,
+    "is_profile": false
+  },
+  {
+    "sno": 174,
+    "name": "Fluid Amylase",
+    "code": "FAMY",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 135000,
+    "is_profile": false
+  },
+  {
+    "sno": 175,
+    "name": "Food Allergens Profile",
+    "code": "FAP",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 1020000,
+    "is_profile": true
+  },
+  {
+    "sno": 176,
+    "name": "Fungal Culture",
+    "code": "FC",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 435000,
+    "is_profile": false
+  },
+  {
+    "sno": 177,
+    "name": "Fluid Creatinine",
+    "code": "FCR",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 95000,
+    "is_profile": false
+  },
+  {
+    "sno": 178,
+    "name": "Fluid for Crystals",
+    "code": "FCRY",
+    "category": "hematology",
+    "section_raw": "Hematology",
+    "price_paise": 95000,
+    "is_profile": false
+  },
+  {
+    "sno": 179,
+    "name": "Fibrin Degradation Products",
+    "code": "FDPs",
+    "category": "clotting",
+    "section_raw": "Clotting",
+    "price_paise": 270000,
+    "is_profile": false
+  },
+  {
+    "sno": 180,
+    "name": "Ferritin",
+    "code": "FER",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 245000,
+    "is_profile": false
+  },
+  {
+    "sno": 181,
+    "name": "Fibrinogen",
+    "code": "FIB",
+    "category": "clotting",
+    "section_raw": "Clotting",
+    "price_paise": 260000,
+    "is_profile": false
+  },
+  {
+    "sno": 182,
+    "name": "Fluid for C/S",
+    "code": "FLC",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 300000,
+    "is_profile": false
+  },
+  {
+    "sno": 183,
+    "name": "Fluid LDH",
+    "code": "FLDH",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 100000,
+    "is_profile": false
+  },
+  {
+    "sno": 184,
+    "name": "Fluid RE",
+    "code": "FLDRE",
+    "category": "fluids",
+    "section_raw": "Body Fluids",
+    "price_paise": 240000,
+    "is_profile": false
+  },
+  {
+    "sno": 185,
+    "name": "Full Liver Function Tests Profile (11 tests)",
+    "code": "FLFT",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 300000,
+    "is_profile": true
+  },
+  {
+    "sno": 186,
+    "name": "Fluid Lipase",
+    "code": "FLIP",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 190000,
+    "is_profile": false
+  },
+  {
+    "sno": 187,
+    "name": "FNA Cytology",
+    "code": "FNA",
+    "category": "pathology",
+    "section_raw": "Histo",
+    "price_paise": 470000,
+    "is_profile": false
+  },
+  {
+    "sno": 188,
+    "name": "FNAC by Radiologist",
+    "code": "FNARAD",
+    "category": "pathology",
+    "section_raw": "Histo",
+    "price_paise": 400000,
+    "is_profile": false
+  },
+  {
+    "sno": 189,
+    "name": "Fluid pH",
+    "code": "FPH",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 50000,
+    "is_profile": false
+  },
+  {
+    "sno": 190,
+    "name": "Fluid Protien",
+    "code": "FPR",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 95000,
+    "is_profile": false
+  },
+  {
+    "sno": 191,
+    "name": "Free PSA",
+    "code": "FPSA",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 610000,
+    "is_profile": false
+  },
+  {
+    "sno": 192,
+    "name": "Fluid RBC Count",
+    "code": "FRBC",
+    "category": "hematology",
+    "section_raw": "Hematology",
+    "price_paise": 70000,
+    "is_profile": false
+  },
+  {
+    "sno": 193,
+    "name": "Full Renal Function Tests",
+    "code": "FRFT",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 290000,
+    "is_profile": false
+  },
+  {
+    "sno": 194,
+    "name": "Fluid Sugar",
+    "code": "FS",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 55000,
+    "is_profile": false
+  },
+  {
+    "sno": 195,
+    "name": "FSH",
+    "code": "FSH",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 240000,
+    "is_profile": false
+  },
+  {
+    "sno": 196,
+    "name": "Flu Screening Panel",
+    "code": "FSP",
+    "category": "serology",
+    "section_raw": "Serology",
+    "price_paise": 260000,
+    "is_profile": true
+  },
+  {
+    "sno": 197,
+    "name": "Free T3",
+    "code": "FT3",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 280000,
+    "is_profile": false
+  },
+  {
+    "sno": 198,
+    "name": "Free T4",
+    "code": "FT4",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 280000,
+    "is_profile": false
+  },
+  {
+    "sno": 199,
+    "name": "ASF Triglycerides",
+    "code": "FTGL",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 1100000,
+    "is_profile": false
+  },
+  {
+    "sno": 200,
+    "name": "Testosterone Free",
+    "code": "FTS",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 435000,
+    "is_profile": false
+  },
+  {
+    "sno": 201,
+    "name": "Fluid Urea",
+    "code": "FUREA",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 100000,
+    "is_profile": false
+  },
+  {
+    "sno": 202,
+    "name": "Factor V Leiden Mutation",
+    "code": "Fv",
+    "category": "pcr",
+    "section_raw": "PCR",
+    "price_paise": 1190000,
+    "is_profile": false
+  },
+  {
+    "sno": 203,
+    "name": "Factor II Prothrombin Mutation",
+    "code": "FX2",
+    "category": "pcr",
+    "section_raw": "PCR",
+    "price_paise": 1190000,
+    "is_profile": false
+  },
+  {
+    "sno": 204,
+    "name": "Glucose Random 1 Hr",
+    "code": "G1",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 65000,
+    "is_profile": false
+  },
+  {
+    "sno": 205,
+    "name": "Glucose 2Hrs PP",
+    "code": "G2",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 65000,
+    "is_profile": false
+  },
+  {
+    "sno": 206,
+    "name": "G6PD",
+    "code": "G6PD",
+    "category": "hematology",
+    "section_raw": "Hematology",
+    "price_paise": 335000,
+    "is_profile": false
+  },
+  {
+    "sno": 207,
+    "name": "Anti GAD Ab",
+    "code": "GAD",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 365000,
+    "is_profile": false
+  },
+  {
+    "sno": 208,
+    "name": "Oral GCT with 50g Glucose",
+    "code": "GCT",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 190000,
+    "is_profile": false
+  },
+  {
+    "sno": 209,
+    "name": "MTB By Gene Xpert",
+    "code": "GENE",
+    "category": "pcr",
+    "section_raw": "PCR",
+    "price_paise": 850000,
+    "is_profile": false
+  },
+  {
+    "sno": 210,
+    "name": "Glucose ( Fasting)",
+    "code": "GF",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 65000,
+    "is_profile": false
+  },
+  {
+    "sno": 211,
+    "name": "Gamma GT",
+    "code": "GGT",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 90000,
+    "is_profile": false
+  },
+  {
+    "sno": 212,
+    "name": "Growth Hormone Suppression",
+    "code": "GHSUP",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 1560000,
+    "is_profile": false
+  },
+  {
+    "sno": 213,
+    "name": "Globulin",
+    "code": "GLB",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 155000,
+    "is_profile": false
+  },
+  {
+    "sno": 214,
+    "name": "N. gonorrhoea by Culture",
+    "code": "GONN",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 300000,
+    "is_profile": false
+  },
+  {
+    "sno": 215,
+    "name": "SGOT (AST)",
+    "code": "GOT",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 90000,
+    "is_profile": false
+  },
+  {
+    "sno": 216,
+    "name": "Glucose (Post Dinner)",
+    "code": "GPOD",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 65000,
+    "is_profile": false
+  },
+  {
+    "sno": 111,
+    "name": "giiirelcP (PrEst Lunch)",
+    "code": "GPOL",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 65000,
+    "is_profile": false
+  },
+  {
+    "sno": 218,
+    "name": "Glucose (Pre Dinner) GPRD",
+    "code": null,
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 65000,
+    "is_profile": false
+  },
+  {
+    "sno": 219,
+    "name": "Glucose (Pre Lunch) GPRL",
+    "code": null,
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 65000,
+    "is_profile": false
+  },
+  {
+    "sno": 220,
+    "name": "SGPT (ALT) GPT",
+    "code": null,
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 90000,
+    "is_profile": false
+  },
+  {
+    "sno": 221,
+    "name": "Glucose (Random) GR",
+    "code": null,
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 65000,
+    "is_profile": false
+  },
+  {
+    "sno": 222,
+    "name": "Growth Hormone Basal",
+    "code": "GRH",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 270000,
+    "is_profile": false
+  },
+  {
+    "sno": 223,
+    "name": "Growth Hormone Stimulation",
+    "code": "GRHS",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 330000,
+    "is_profile": false
+  },
+  {
+    "sno": 224,
+    "name": "Gram Stain",
+    "code": "GRM",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 95000,
+    "is_profile": false
+  },
+  {
+    "sno": 225,
+    "name": "Glucose by Strip",
+    "code": "GS",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 55000,
+    "is_profile": false
+  },
+  {
+    "sno": 226,
+    "name": "Oral GTT with 100 gm Glucose",
+    "code": "G1T100",
+    "category": "screening",
+    "section_raw": "Screening",
+    "price_paise": 260000,
+    "is_profile": false
+  },
+  {
+    "sno": 227,
+    "name": "Oral GTT with 75g Glucose",
+    "code": "GTT75",
+    "category": "screening",
+    "section_raw": "Screening",
+    "price_paise": 220000,
+    "is_profile": false
+  },
+  {
+    "sno": 228,
+    "name": "Hep A Virus (IgM)",
+    "code": "HAV",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 310000,
+    "is_profile": false
+  },
+  {
+    "sno": 229,
+    "name": "Hep A Virus (16G)",
+    "code": "HAVG",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 305000,
+    "is_profile": false
+  },
+  {
+    "sno": 230,
+    "name": "Hemoglobin",
+    "code": "HB",
+    "category": "hematology",
+    "section_raw": "Hematology",
+    "price_paise": 65000,
+    "is_profile": false
+  },
+  {
+    "sno": 231,
+    "name": "Glycosylated Hb(HBA1C)",
+    "code": "HBA1C",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 240000,
+    "is_profile": false
+  },
+  {
+    "sno": 232,
+    "name": "Hep Be Antigen",
+    "code": "HBE",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 320000,
+    "is_profile": false
+  },
+  {
+    "sno": 233,
+    "name": "Hb. Electrophoresis",
+    "code": "HBEL",
+    "category": "electrophoresis",
+    "section_raw": "Electrophoresis",
+    "price_paise": 365000,
+    "is_profile": false
+  },
+  {
+    "sno": 234,
+    "name": "Hep. B Profile",
+    "code": "HBP",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 1400000,
+    "is_profile": true
+  },
+  {
+    "sno": 235,
+    "name": "Hep Bs Ag (ELISA)",
+    "code": "HBS",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 215000,
+    "is_profile": false
+  },
+  {
+    "sno": 236,
+    "name": "H8s Ag (Screening)",
+    "code": "HBVS",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 105000,
+    "is_profile": false
+  },
+  {
+    "sno": 237,
+    "name": "HaeMatocrit",
+    "code": "HCT",
+    "category": "hematology",
+    "section_raw": "Hematology",
+    "price_paise": 75000,
+    "is_profile": false
+  },
+  {
+    "sno": 238,
+    "name": "HCV Ab (ELISA)",
+    "code": "HCV",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 285000,
+    "is_profile": false
+  },
+  {
+    "sno": 239,
+    "name": "Anti HCV (Screening)",
+    "code": "HCVS",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 105000,
+    "is_profile": false
+  },
+  {
+    "sno": 241,
+    "name": "Hep Delta Ab (IgM)",
+    "code": "HDV",
+    "category": "elisa",
+    "section_raw": "Manual Elisa",
+    "price_paise": 465000,
+    "is_profile": false
+  },
+  {
+    "sno": 242,
+    "name": "Her 2 Neu",
+    "code": "HER2",
+    "category": "pathology",
+    "section_raw": "Histo",
+    "price_paise": 720000,
+    "is_profile": false
+  },
+  {
+    "sno": 243,
+    "name": "HEV Antibody figG)",
+    "code": "HEVG",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 395000,
+    "is_profile": false
+  },
+  {
+    "sno": 244,
+    "name": "HEV Antibody (1gM)",
+    "code": "HEVM",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 405000,
+    "is_profile": false
+  },
+  {
+    "sno": 245,
+    "name": "Anti Histone Ab",
+    "code": "HIS",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 405000,
+    "is_profile": false
+  },
+  {
+    "sno": 246,
+    "name": "HIV 1-11 Ag/Abs",
+    "code": "HIV",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 350000,
+    "is_profile": false
+  },
+  {
+    "sno": 247,
+    "name": "HIV I (RNA) PCR (QNT)",
+    "code": "HIVQ",
+    "category": "pcr",
+    "section_raw": "PCR",
+    "price_paise": 1190000,
+    "is_profile": false
+  },
+  {
+    "sno": 248,
+    "name": "Anti HIV (Screening)",
+    "code": "HIVS",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 110000,
+    "is_profile": false
+  },
+  {
+    "sno": 249,
+    "name": "HLA-327",
+    "code": "HLAB27",
+    "category": "pcr",
+    "section_raw": "PCR",
+    "price_paise": 1560000,
+    "is_profile": false
+  },
+  {
+    "sno": 250,
+    "name": "lnsuline Resistance Test (HOMA IR)",
+    "code": "HOMA",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 480000,
+    "is_profile": false
+  },
+  {
+    "sno": 251,
+    "name": "Homocysteine",
+    "code": "HOMO",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 290000,
+    "is_profile": false
+  },
+  {
+    "sno": 252,
+    "name": "H. Pylori Antibodies (ELISA)",
+    "code": "HP",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 520000,
+    "is_profile": false
+  },
+  {
+    "sno": 253,
+    "name": "H. pylori IgA",
+    "code": "HPA",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 365000,
+    "is_profile": false
+  },
+  {
+    "sno": 254,
+    "name": "H. Pylori Ab IgG",
+    "code": "HPG",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 330000,
+    "is_profile": false
+  },
+  {
+    "sno": 255,
+    "name": "H. Pylon Ag Stool",
+    "code": "HPS",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 690000,
+    "is_profile": false
+  },
+  {
+    "sno": 256,
+    "name": "High Sensitive CRP",
+    "code": "HSC",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 240000,
+    "is_profile": false
+  },
+  {
+    "sno": 257,
+    "name": "HSV 1+2 IgM",
+    "code": "HSV",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 260000,
+    "is_profile": false
+  },
+  {
+    "sno": 258,
+    "name": "HSV 1+2 IgG",
+    "code": "HSVG",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 260000,
+    "is_profile": false
+  },
+  {
+    "sno": 259,
+    "name": "HSV I/II DNA by PCR",
+    "code": "HSVPCR",
+    "category": "pcr",
+    "section_raw": "PCR",
+    "price_paise": 820000,
+    "is_profile": false
+  },
+  {
+    "sno": 260,
+    "name": "HVS for Culture",
+    "code": "HVSC",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 300000,
+    "is_profile": false
+  },
+  {
+    "sno": 261,
+    "name": "Inhalant Allergens Profile",
+    "code": "IAP",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 1020000,
+    "is_profile": true
+  },
+  {
+    "sno": 263,
+    "name": "Islet cell antibodies",
+    "code": "ICAB",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 675000,
+    "is_profile": false
+  },
+  {
+    "sno": 264,
+    "name": "MP by ICT method",
+    "code": "ICTMP",
+    "category": "serology",
+    "section_raw": "Serology",
+    "price_paise": 160000,
+    "is_profile": false
+  },
+  {
+    "sno": 265,
+    "name": "TB Serology",
+    "code": "ICTTB",
+    "category": "serology",
+    "section_raw": "Serology",
+    "price_paise": 175000,
+    "is_profile": false
+  },
+  {
+    "sno": 266,
+    "name": "ID Billirubin",
+    "code": "IDB",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 190000,
+    "is_profile": false
+  },
+  {
+    "sno": 267,
+    "name": "Intrinsic Factor Ab.",
+    "code": "IFA",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 520000,
+    "is_profile": false
+  },
+  {
+    "sno": 268,
+    "name": "lmmunoglobulin A (IgA)",
+    "code": "IGA",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 155000,
+    "is_profile": false
+  },
+  {
+    "sno": 269,
+    "name": "lmmunoglobulin E (IgE)",
+    "code": "IGE",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 260000,
+    "is_profile": false
+  },
+  {
+    "sno": 270,
+    "name": "Insuline Like Growth Factor 1",
+    "code": "IGF",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 860000,
+    "is_profile": false
+  },
+  {
+    "sno": 271,
+    "name": "Immunoglobulin G (IgG)",
+    "code": "IGG",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 145000,
+    "is_profile": false
+  },
+  {
+    "sno": 272,
+    "name": "Immunoglobulin M (IgM)",
+    "code": "IGM",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 155000,
+    "is_profile": false
+  },
+  {
+    "sno": 273,
+    "name": "India Ink for CSF",
+    "code": "II",
+    "category": "hematology",
+    "section_raw": "Hematology",
+    "price_paise": 70000,
+    "is_profile": false
+  },
+  {
+    "sno": 274,
+    "name": "Interleukin 6",
+    "code": "IL6",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 330000,
+    "is_profile": false
+  },
+  {
+    "sno": 275,
+    "name": "Immunofixation/ Immunotyping",
+    "code": "Imfix",
+    "category": "hematology",
+    "section_raw": "Hematology",
+    "price_paise": 890000,
+    "is_profile": false
+  },
+  {
+    "sno": 276,
+    "name": "Immunity Profile (IgA,IgE,IgG,IgM)",
+    "code": "IMMU",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 645000,
+    "is_profile": true
+  },
+  {
+    "sno": 277,
+    "name": "Insuline Resistance Test (75 gram glucose)",
+    "code": "INRES",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 1350000,
+    "is_profile": false
+  },
+  {
+    "sno": 278,
+    "name": "Insulin (Fasting)",
+    "code": "INS",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 500000,
+    "is_profile": false
+  },
+  {
+    "sno": 279,
+    "name": "Insulin (Random)",
+    "code": "INSR",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 500000,
+    "is_profile": false
+  },
+  {
+    "sno": 280,
+    "name": "Iron",
+    "code": "IR",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 125000,
+    "is_profile": false
+  },
+  {
+    "sno": 281,
+    "name": "lsospora (Stool)",
+    "code": "ISOSPORA",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 70000,
+    "is_profile": false
+  },
+  {
+    "sno": 282,
+    "name": "IUCD for C/S",
+    "code": "IUCD",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 300000,
+    "is_profile": false
+  },
+  {
+    "sno": 283,
+    "name": "KOH preparation for fungus",
+    "code": "KOH",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 155000,
+    "is_profile": false
+  },
+  {
+    "sno": 284,
+    "name": "Lactic Acid",
+    "code": "LAC",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 345000,
+    "is_profile": false
+  },
+  {
+    "sno": 285,
+    "name": "LID Bodies Smear",
+    "code": "LDB",
+    "category": "hematology",
+    "section_raw": "Hematology",
+    "price_paise": 260000,
+    "is_profile": false
+  },
+  {
+    "sno": 286,
+    "name": "LDH",
+    "code": "LDH",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 100000,
+    "is_profile": false
+  },
+  {
+    "sno": 288,
+    "name": "LE Cells",
+    "code": "LE",
+    "category": "hematology",
+    "section_raw": "Hematology",
+    "price_paise": 105000,
+    "is_profile": false
+  },
+  {
+    "sno": 290,
+    "name": "LFTs (6 parameters)",
+    "code": "LFTD",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 140000,
+    "is_profile": false
+  },
+  {
+    "sno": 291,
+    "name": "LH",
+    "code": "LH",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 230000,
+    "is_profile": false
+  },
+  {
+    "sno": 293,
+    "name": "Lithium Serum",
+    "code": "LI",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 230000,
+    "is_profile": false
+  },
+  {
+    "sno": 294,
+    "name": "Lipase Serum",
+    "code": "LIP",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 175000,
+    "is_profile": false
+  },
+  {
+    "sno": 295,
+    "name": "Autoimmune Liver Profile",
+    "code": "Liver",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 820000,
+    "is_profile": true
+  },
+  {
+    "sno": 296,
+    "name": "Liver Kidney Microsomal Ab",
+    "code": "LKM",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 365000,
+    "is_profile": false
+  },
+  {
+    "sno": 297,
+    "name": "Lipid Profile (Ch,HDL,LOL,VLDL,Tg)",
+    "code": "LP",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 270000,
+    "is_profile": true
+  },
+  {
+    "sno": 298,
+    "name": "Lipoprotein (a)",
+    "code": "LPOA",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 230000,
+    "is_profile": false
+  },
+  {
+    "sno": 299,
+    "name": "LUPUS Anticoagulant",
+    "code": "LUP",
+    "category": "clotting",
+    "section_raw": "Clotting",
+    "price_paise": 720000,
+    "is_profile": false
+  },
+  {
+    "sno": 300,
+    "name": "Mantoux Test",
+    "code": "MAN",
+    "category": "clotting",
+    "section_raw": "Clotting",
+    "price_paise": 105000,
+    "is_profile": false
+  },
+  {
+    "sno": 301,
+    "name": "Muscle Enzyme (CPK,GOT,LOH,Aldolase)",
+    "code": "ME",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 465000,
+    "is_profile": false
+  },
+  {
+    "sno": 302,
+    "name": "Measles Ab (IgM)",
+    "code": "MEAM",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 365000,
+    "is_profile": false
+  },
+  {
+    "sno": 303,
+    "name": "Measles Ab (lgG)",
+    "code": "MEAS",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 365000,
+    "is_profile": false
+  },
+  {
+    "sno": 305,
+    "name": "Microfilaria Smear",
+    "code": "MFS",
+    "category": "hematology",
+    "section_raw": "Hematology",
+    "price_paise": 105000,
+    "is_profile": false
+  },
+  {
+    "sno": 306,
+    "name": "Magnesium",
+    "code": "MG",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 125000,
+    "is_profile": false
+  },
+  {
+    "sno": 307,
+    "name": "Urine for Microalbumin (Spot)",
+    "code": "MIC",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 165000,
+    "is_profile": false
+  },
+  {
+    "sno": 308,
+    "name": "Micro ID MID",
+    "code": null,
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 200000,
+    "is_profile": false
+  },
+  {
+    "sno": 309,
+    "name": "Measles, Mumps, Rubella (MMR) IgG",
+    "code": "MMR",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 990000,
+    "is_profile": false
+  },
+  {
+    "sno": 310,
+    "name": "Monospot",
+    "code": "MONO",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 220000,
+    "is_profile": false
+  },
+  {
+    "sno": 311,
+    "name": "Malarial Parasite (Thick & Thin film)",
+    "code": "MP",
+    "category": "hematology",
+    "section_raw": "Hematology",
+    "price_paise": 105000,
+    "is_profile": false
+  },
+  {
+    "sno": 312,
+    "name": "Mumps Antibodies IgG",
+    "code": "MUMG",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 335000,
+    "is_profile": false
+  },
+  {
+    "sno": 313,
+    "name": "Mumps Antibodies IgM)",
+    "code": "MUMM",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 345000,
+    "is_profile": false
+  },
+  {
+    "sno": 314,
+    "name": "Sodium",
+    "code": "NA",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 105000,
+    "is_profile": false
+  },
+  {
+    "sno": 315,
+    "name": "Neisseria gonorrhoeae-DNA (PCR) (Urine)",
+    "code": "NGPCR",
+    "category": "pcr",
+    "section_raw": "PCR",
+    "price_paise": 1240000,
+    "is_profile": false
+  },
+  {
+    "sno": 316,
+    "name": "Nasal Swab for Culture:",
+    "code": null,
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 300000,
+    "is_profile": false
+  },
+  {
+    "sno": 317,
+    "name": "Serum Bilirubin Profile (T,D & ID)",
+    "code": "NTBI",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 155000,
+    "is_profile": true
+  },
+  {
+    "sno": 318,
+    "name": "Newborn Thyroid Screening",
+    "code": "NTS",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 155000,
+    "is_profile": false
+  },
+  {
+    "sno": 319,
+    "name": "Stool Occult Blood",
+    "code": "013",
+    "category": "stool examination",
+    "section_raw": "Stool Examination",
+    "price_paise": 75000,
+    "is_profile": false
+  },
+  {
+    "sno": 320,
+    "name": "Serum Osmolality",
+    "code": "OSM",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 230000,
+    "is_profile": false
+  },
+  {
+    "sno": 321,
+    "name": "24 Hrs Urine Oxalate",
+    "code": "OXAL",
+    "category": "elisa",
+    "section_raw": "Manual Elisa",
+    "price_paise": 435000,
+    "is_profile": false
+  },
+  {
+    "sno": 322,
+    "name": "PAP Smear",
+    "code": null,
+    "category": null,
+    "section_raw": null,
+    "price_paise": 415000,
+    "is_profile": false
+  },
+  {
+    "sno": 323,
+    "name": "Pro-BNP (N-terminal)",
+    "code": "PBNP",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 550000,
+    "is_profile": false
+  },
+  {
+    "sno": 324,
+    "name": "Parietal Cell Ab.",
+    "code": "PCAB",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 355000,
+    "is_profile": false
+  },
+  {
+    "sno": 325,
+    "name": "Pus for Culture",
+    "code": "PCS",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 300000,
+    "is_profile": false
+  },
+  {
+    "sno": 326,
+    "name": "Procalcitonin",
+    "code": "PCT",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 540000,
+    "is_profile": false
+  },
+  {
+    "sno": 327,
+    "name": "Protein Electrophoresis",
+    "code": "PEP",
+    "category": "electrophoresis",
+    "section_raw": "Electrophoresis",
+    "price_paise": 310000,
+    "is_profile": false
+  },
+  {
+    "sno": 328,
+    "name": "Peritoneal Fluid R/E",
+    "code": "PERF",
+    "category": "fluids",
+    "section_raw": "Body Fluids",
+    "price_paise": 230000,
+    "is_profile": false
+  },
+  {
+    "sno": 329,
+    "name": "Phosphorous",
+    "code": "PHOS",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 105000,
+    "is_profile": false
+  },
+  {
+    "sno": 330,
+    "name": "Stool for pH",
+    "code": "PHS",
+    "category": "stool examination",
+    "section_raw": "Stool Examination",
+    "price_paise": 65000,
+    "is_profile": false
+  },
+  {
+    "sno": 331,
+    "name": "PIVKA II",
+    "code": "PIVKA",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 310000,
+    "is_profile": false
+  },
+  {
+    "sno": 332,
+    "name": "Pleural Fluid Routine Exam.",
+    "code": "PLF",
+    "category": "fluids",
+    "section_raw": "Body Fluids",
+    "price_paise": 260000,
+    "is_profile": false
+  },
+  {
+    "sno": 333,
+    "name": "Pleural Fluid C/S",
+    "code": "PLFC",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 300000,
+    "is_profile": false
+  },
+  {
+    "sno": 334,
+    "name": "Platelets Count",
+    "code": "PLT",
+    "category": "clotting",
+    "section_raw": "Clotting",
+    "price_paise": 75000,
+    "is_profile": false
+  },
+  {
+    "sno": 335,
+    "name": "Potassium",
+    "code": "POT",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 105000,
+    "is_profile": false
+  },
+  {
+    "sno": 336,
+    "name": "Pregnancy Test",
+    "code": "PRC.",
+    "category": "urine",
+    "section_raw": "Urine Examination",
+    "price_paise": 100000,
+    "is_profile": false
+  },
+  {
+    "sno": 337,
+    "name": "Protein C",
+    "code": "PROC",
+    "category": "clotting",
+    "section_raw": "Clotting",
+    "price_paise": 675000,
+    "is_profile": false
+  },
+  {
+    "sno": 338,
+    "name": "Progesterone",
+    "code": "PROG",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 260000,
+    "is_profile": false
+  },
+  {
+    "sno": 339,
+    "name": "Prolactin",
+    "code": "PROL",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 290000,
+    "is_profile": false
+  },
+  {
+    "sno": 340,
+    "name": "Protein S",
+    "code": "PROS",
+    "category": "elisa",
+    "section_raw": "Manual Elisa",
+    "price_paise": 675000,
+    "is_profile": false
+  },
+  {
+    "sno": 341,
+    "name": "PSA Total",
+    "code": "PSA",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 345000,
+    "is_profile": false
+  },
+  {
+    "sno": 342,
+    "name": "Prothrombin lime (PT/INR)",
+    "code": "PT",
+    "category": "clotting",
+    "section_raw": "Clotting",
+    "price_paise": 125000,
+    "is_profile": false
+  },
+  {
+    "sno": 343,
+    "name": "PT/APTT/INR",
+    "code": null,
+    "category": "clotting",
+    "section_raw": "Clotting",
+    "price_paise": 200000,
+    "is_profile": false
+  },
+  {
+    "sno": 344,
+    "name": "Intact Parathyroid Hormone",
+    "code": "PIN",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 355000,
+    "is_profile": false
+  },
+  {
+    "sno": 345,
+    "name": "H. Pylori Antibodies (ICT)",
+    "code": "PYL",
+    "category": "serology",
+    "section_raw": "Serology",
+    "price_paise": 160000,
+    "is_profile": false
+  },
+  {
+    "sno": 346,
+    "name": "Rheumatoid Factor (Quantitative)",
+    "code": "RAF",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 135000,
+    "is_profile": false
+  },
+  {
+    "sno": 347,
+    "name": "Red Blood Cell",
+    "code": "RBC",
+    "category": "hematology",
+    "section_raw": "Hematology",
+    "price_paise": 75000,
+    "is_profile": false
+  },
+  {
+    "sno": 348,
+    "name": "RBC Folate",
+    "code": "RCF",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 340000,
+    "is_profile": false
+  },
+  {
+    "sno": 349,
+    "name": "Plasma Renin",
+    "code": "Renin",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 675000,
+    "is_profile": false
+  },
+  {
+    "sno": 350,
+    "name": "Reticulocytes Count",
+    "code": "RETIC",
+    "category": "hematology",
+    "section_raw": "Hematology",
+    "price_paise": 90000,
+    "is_profile": false
+  },
+  {
+    "sno": 352,
+    "name": "Rh Antibody",
+    "code": "Rh",
+    "category": "clotting",
+    "section_raw": "Clotting",
+    "price_paise": 135000,
+    "is_profile": false
+  },
+  {
+    "sno": 353,
+    "name": "Stool for Reducing Substance",
+    "code": "RS",
+    "category": "stool examination",
+    "section_raw": "Stool Examination",
+    "price_paise": 70000,
+    "is_profile": false
+  },
+  {
+    "sno": 354,
+    "name": "Rubella IgG (Antibody)",
+    "code": "RUBG",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 250000,
+    "is_profile": false
+  },
+  {
+    "sno": 355,
+    "name": "Rubella IgM (Antibody)",
+    "code": "RUBM",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 250000,
+    "is_profile": false
+  },
+  {
+    "sno": 356,
+    "name": "Serum Ascites Albumin Gradient",
+    "code": "SAAG",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 155000,
+    "is_profile": false
+  },
+  {
+    "sno": 357,
+    "name": "Sputum for AFB Stain",
+    "code": "SAFB",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 100000,
+    "is_profile": false
+  },
+  {
+    "sno": 358,
+    "name": "Urine for Schistosomiasis",
+    "code": "SO-IU",
+    "category": "urine",
+    "section_raw": "Urine Examination",
+    "price_paise": 80000,
+    "is_profile": false
+  },
+  {
+    "sno": 359,
+    "name": "Sputum for Culture",
+    "code": "SCS",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 300000,
+    "is_profile": false
+  },
+  {
+    "sno": 360,
+    "name": "Semen Analysis",
+    "code": null,
+    "category": null,
+    "section_raw": null,
+    "price_paise": 335000,
+    "is_profile": false
+  },
+  {
+    "sno": 361,
+    "name": "Semen for Culture",
+    "code": "SEMC",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 300000,
+    "is_profile": false
+  },
+  {
+    "sno": 362,
+    "name": "- Sputum for Gram Stain",
+    "code": "SEG",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 95000,
+    "is_profile": false
+  },
+  {
+    "sno": 363,
+    "name": "Sex Hormone Binding Glubulin",
+    "code": "SHBG",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 290000,
+    "is_profile": false
+  },
+  {
+    "sno": 364,
+    "name": ".Hemosiderin",
+    "code": "SHEM",
+    "category": "hematology",
+    "section_raw": "Hematology",
+    "price_paise": 135000,
+    "is_profile": false
+  },
+  {
+    "sno": 365,
+    "name": "Synovial Fluid for RE",
+    "code": "SNF",
+    "category": "fluids",
+    "section_raw": "Body Fluids",
+    "price_paise": 230000,
+    "is_profile": false
+  },
+  {
+    "sno": 366,
+    "name": "Synovial Fluid for Culture:",
+    "code": "SNFC",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 300000,
+    "is_profile": false
+  },
+  {
+    "sno": 367,
+    "name": "Stool for Culture",
+    "code": "SIC",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 300000,
+    "is_profile": false
+  },
+  {
+    "sno": 368,
+    "name": "Renal Stone Analysis",
+    "code": "STONE-R",
+    "category": "elisa",
+    "section_raw": "Manual Elisa",
+    "price_paise": 520000,
+    "is_profile": false
+  },
+  {
+    "sno": 369,
+    "name": "Syphilis TP",
+    "code": "STP",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 235000,
+    "is_profile": false
+  },
+  {
+    "sno": 370,
+    "name": "Stool RE",
+    "code": "STR",
+    "category": "stool examination",
+    "section_raw": "Stool Examination",
+    "price_paise": 80000,
+    "is_profile": false
+  },
+  {
+    "sno": 371,
+    "name": "Swab for Culture",
+    "code": "SWABC",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 300000,
+    "is_profile": false
+  },
+  {
+    "sno": 372,
+    "name": "13 Total",
+    "code": "T3",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 200000,
+    "is_profile": false
+  },
+  {
+    "sno": 373,
+    "name": "T4 Total",
+    "code": "T4",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 210000,
+    "is_profile": false
+  },
+  {
+    "sno": 375,
+    "name": ", Tacrolimus",
+    "code": null,
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 860000,
+    "is_profile": false
+  },
+  {
+    "sno": 376,
+    "name": "Serum Total Bilirubin",
+    "code": "TB",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 80000,
+    "is_profile": false
+  },
+  {
+    "sno": 377,
+    "name": "TB by ELISA (IgM + lgG) ,",
+    "code": "TBE",
+    "category": "elisa",
+    "section_raw": "Manual Elisa",
+    "price_paise": 300000,
+    "is_profile": false
+  },
+  {
+    "sno": 378,
+    "name": "Quantiferon TB Gold (IGRA)",
+    "code": "TBG",
+    "category": "elisa",
+    "section_raw": "Manual Elisa",
+    "price_paise": 1120000,
+    "is_profile": false
+  },
+  {
+    "sno": 379,
+    "name": "Tricycic Antidepressants",
+    "code": "TCA1",
+    "category": "drugs",
+    "section_raw": "Drugs",
+    "price_paise": 260000,
+    "is_profile": false
+  },
+  {
+    "sno": 380,
+    "name": "Chlamydia/Gonorrohea (Urine)",
+    "code": "TCG",
+    "category": "pcr",
+    "section_raw": "PCR",
+    "price_paise": 1300000,
+    "is_profile": false
+  },
+  {
+    "sno": 381,
+    "name": "Tissue for Culture",
+    "code": "TCS",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 300000,
+    "is_profile": false
+  },
+  {
+    "sno": 382,
+    "name": "Testosterone",
+    "code": "TESTO",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 260000,
+    "is_profile": false
+  },
+  {
+    "sno": 384,
+    "name": "Thyroid Profile (T3,T4,TSH)",
+    "code": "TFTD",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 380000,
+    "is_profile": true
+  },
+  {
+    "sno": 386,
+    "name": "Thyroglobulin Level",
+    "code": "TGL",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 300000,
+    "is_profile": false
+  },
+  {
+    "sno": 387,
+    "name": "Throat Swab for Culture",
+    "code": "THCS",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 300000,
+    "is_profile": false
+  },
+  {
+    "sno": 388,
+    "name": "Troponin I",
+    "code": "TI",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 285000,
+    "is_profile": false
+  },
+  {
+    "sno": 390,
+    "name": "Tip for C/S",
+    "code": "TIPCS",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 300000,
+    "is_profile": false
+  },
+  {
+    "sno": 391,
+    "name": "TORCH Profile",
+    "code": "TORCHP",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 935000,
+    "is_profile": true
+  },
+  {
+    "sno": 392,
+    "name": "TORCH Screening",
+    "code": "TORCH5",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 935000,
+    "is_profile": false
+  },
+  {
+    "sno": 393,
+    "name": "Toxoplasma IgG (Antibody)",
+    "code": "TOXOG",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 240000,
+    "is_profile": false
+  },
+  {
+    "sno": 394,
+    "name": "Toxoplasma IgM (Antibody)",
+    "code": "TOXOM",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 240000,
+    "is_profile": false
+  },
+  {
+    "sno": 395,
+    "name": "Total Protein",
+    "code": "TP",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 95000,
+    "is_profile": false
+  },
+  {
+    "sno": 396,
+    "name": "TPHA",
+    "code": "TPH",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 310000,
+    "is_profile": false
+  },
+  {
+    "sno": 397,
+    "name": "Troponin T",
+    "code": "TropT",
+    "category": "screening",
+    "section_raw": "Screening",
+    "price_paise": 280000,
+    "is_profile": false
+  },
+  {
+    "sno": 398,
+    "name": "Transferrin Saturation TS",
+    "code": null,
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 240000,
+    "is_profile": false
+  },
+  {
+    "sno": 399,
+    "name": "Thyroid Stimulating Hormone (TSH) TSH",
+    "code": null,
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 200000,
+    "is_profile": false
+  },
+  {
+    "sno": 400,
+    "name": "TSH Receptor Ab/ Thyroid stimulating Abs TSHR",
+    "code": null,
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 440000,
+    "is_profile": false
+  },
+  {
+    "sno": 401,
+    "name": "T. Spot TB (16FtA) TST8",
+    "code": null,
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 1250000,
+    "is_profile": false
+  },
+  {
+    "sno": 402,
+    "name": "Thrombin Time IT",
+    "code": null,
+    "category": "clotting",
+    "section_raw": "Clotting",
+    "price_paise": 135000,
+    "is_profile": false
+  },
+  {
+    "sno": 403,
+    "name": "T-Transglutaminase IgA",
+    "code": "TTA",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 290000,
+    "is_profile": false
+  },
+  {
+    "sno": 404,
+    "name": "T-Transglutaminase IgG",
+    "code": "TTG",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 290000,
+    "is_profile": false
+  },
+  {
+    "sno": 405,
+    "name": "Typhidot test",
+    "code": "TYP",
+    "category": "serology",
+    "section_raw": "Serology",
+    "price_paise": 175000,
+    "is_profile": false
+  },
+  {
+    "sno": 407,
+    "name": "Microalbum:Creatinine Ratio (Urine)",
+    "code": "UACR",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 200000,
+    "is_profile": false
+  },
+  {
+    "sno": 408,
+    "name": "Urine for AFB",
+    "code": "UAFI3",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 95000,
+    "is_profile": false
+  },
+  {
+    "sno": 409,
+    "name": "Urine Amylase (Spot)",
+    "code": "UAMY",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 155000,
+    "is_profile": false
+  },
+  {
+    "sno": 410,
+    "name": "Anion Gap (Urine)",
+    "code": "UANION",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 220000,
+    "is_profile": false
+  },
+  {
+    "sno": 411,
+    "name": "Urea Breath Test",
+    "code": "UBT",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 730000,
+    "is_profile": false
+  },
+  {
+    "sno": 412,
+    "name": "Urea - Crea",
+    "code": "UC",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 155000,
+    "is_profile": false
+  },
+  {
+    "sno": 413,
+    "name": "Urine Calcium (Spot)",
+    "code": "UCA",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 115000,
+    "is_profile": false
+  },
+  {
+    "sno": 414,
+    "name": "Urine Calcium/Crea Ratio (Spot)",
+    "code": "UCCR",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 150000,
+    "is_profile": false
+  },
+  {
+    "sno": 415,
+    "name": "Urinary Creatinine (Spot)",
+    "code": "UCR",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 100000,
+    "is_profile": false
+  },
+  {
+    "sno": 416,
+    "name": "Urine Electrolytei(SPot)",
+    "code": "UEL",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 170000,
+    "is_profile": false
+  },
+  {
+    "sno": 417,
+    "name": "Urine Hemoglobin",
+    "code": "UHB",
+    "category": "urine",
+    "section_raw": "Urine Examination",
+    "price_paise": 65000,
+    "is_profile": false
+  },
+  {
+    "sno": 418,
+    "name": "Hemosiderin (Urine)",
+    "code": "UHEM",
+    "category": "hematology",
+    "section_raw": "Hematology",
+    "price_paise": 190000,
+    "is_profile": false
+  },
+  {
+    "sno": 419,
+    "name": "UIBC",
+    "code": "UIBC",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 155000,
+    "is_profile": false
+  },
+  {
+    "sno": 420,
+    "name": "Urine Ketone (Qualitative)",
+    "code": "UKET",
+    "category": "urine",
+    "section_raw": "Urine Examination",
+    "price_paise": 65000,
+    "is_profile": false
+  },
+  {
+    "sno": 421,
+    "name": "Urine Magnesium",
+    "code": "UMG",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 135000,
+    "is_profile": false
+  },
+  {
+    "sno": 422,
+    "name": "Urine Opiates (Morphine)",
+    "code": "UOP",
+    "category": "drugs",
+    "section_raw": "Drugs",
+    "price_paise": 285000,
+    "is_profile": false
+  },
+  {
+    "sno": 423,
+    "name": "Urine Osmolality",
+    "code": "UOS",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 220000,
+    "is_profile": false
+  },
+  {
+    "sno": 424,
+    "name": "Urine Prot/Crea Ratio",
+    "code": "UPCR",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 145000,
+    "is_profile": false
+  },
+  {
+    "sno": 425,
+    "name": "Urine Phosphorus (Spot)",
+    "code": "UPH",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 100000,
+    "is_profile": false
+  },
+  {
+    "sno": 426,
+    "name": "Urine Protein (Spot)",
+    "code": "UPRO",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 105000,
+    "is_profile": false
+  },
+  {
+    "sno": 428,
+    "name": "Urine Routine Examination",
+    "code": "URE",
+    "category": "urine",
+    "section_raw": "Urine Examination",
+    "price_paise": 75000,
+    "is_profile": false
+  },
+  {
+    "sno": 430,
+    "name": "Urine ReducingSubstance",
+    "code": "URS",
+    "category": "urine",
+    "section_raw": "Urine Examination",
+    "price_paise": 65000,
+    "is_profile": false
+  },
+  {
+    "sno": 431,
+    "name": "Urine Sugar",
+    "code": "US",
+    "category": "urine",
+    "section_raw": "Urine Examination",
+    "price_paise": 75000,
+    "is_profile": false
+  },
+  {
+    "sno": 432,
+    "name": "Uretheral Swab for Culture:",
+    "code": "USC",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 300000,
+    "is_profile": false
+  },
+  {
+    "sno": 433,
+    "name": "Specific Gravity",
+    "code": "USG",
+    "category": "urine",
+    "section_raw": "Urine Examination",
+    "price_paise": 65000,
+    "is_profile": false
+  },
+  {
+    "sno": 434,
+    "name": "Urine Uric Acid (Spot)",
+    "code": "UUA",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 100000,
+    "is_profile": false
+  },
+  {
+    "sno": 435,
+    "name": "Urine urate/Crea Ratio (Spot)",
+    "code": "UUCR",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 155000,
+    "is_profile": false
+  },
+  {
+    "sno": 436,
+    "name": "Urine for Urea tSpot)",
+    "code": "UUR",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 100000,
+    "is_profile": false
+  },
+  {
+    "sno": 437,
+    "name": "Valproic Acid (Epillium)",
+    "code": "VAL",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 240000,
+    "is_profile": false
+  },
+  {
+    "sno": 438,
+    "name": "Vancomycm",
+    "code": "VANCO",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 240000,
+    "is_profile": false
+  },
+  {
+    "sno": 439,
+    "name": "Venous Blood Gases (VBGs)",
+    "code": "VBGS",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 210000,
+    "is_profile": false
+  },
+  {
+    "sno": 440,
+    "name": "Syphilis Screening (VDRL)",
+    "code": "VD",
+    "category": "serology",
+    "section_raw": "Serology",
+    "price_paise": 180000,
+    "is_profile": false
+  },
+  {
+    "sno": 441,
+    "name": "Vitamin D (2501-1)",
+    "code": "VITO",
+    "category": "biochemistry",
+    "section_raw": "Special Chemistry",
+    "price_paise": 405000,
+    "is_profile": false
+  },
+  {
+    "sno": 442,
+    "name": "VLDL",
+    "code": "VLDL",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 175000,
+    "is_profile": false
+  },
+  {
+    "sno": 443,
+    "name": "24 Hrs. Urine for VMA",
+    "code": "VMA",
+    "category": "urine",
+    "section_raw": "24 Hours Urine Test",
+    "price_paise": 450000,
+    "is_profile": false
+  },
+  {
+    "sno": 444,
+    "name": "V. Zoster (IgG)",
+    "code": "VZVG",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 550000,
+    "is_profile": false
+  },
+  {
+    "sno": 445,
+    "name": "V. Zoster IgM",
+    "code": "VZVM",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 570000,
+    "is_profile": false
+  },
+  {
+    "sno": 446,
+    "name": "White Blood Cells Count (WBC / TLC)",
+    "code": "WBC",
+    "category": "hematology",
+    "section_raw": "Hematology",
+    "price_paise": 85000,
+    "is_profile": false
+  },
+  {
+    "sno": 447,
+    "name": "Water Culture",
+    "code": "WC",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 415000,
+    "is_profile": false
+  },
+  {
+    "sno": 448,
+    "name": "Water Chemical Analysis",
+    "code": "WCH",
+    "category": "biochemistry",
+    "section_raw": "Chemistry",
+    "price_paise": 400000,
+    "is_profile": false
+  },
+  {
+    "sno": 449,
+    "name": "Wet Smear",
+    "code": "WET",
+    "category": "miscellaneous",
+    "section_raw": "Miscellaneous",
+    "price_paise": 65000,
+    "is_profile": false
+  },
+  {
+    "sno": 450,
+    "name": "Zinc Level",
+    "code": "ZINC",
+    "category": "immunology",
+    "section_raw": "Immunology",
+    "price_paise": 415000,
+    "is_profile": false
+  }
+]

@@ -1,0 +1,144 @@
+[
+  {
+    "sno": 1,
+    "reasons": [
+      "manual_review:page10_header_bled_into_row1 (best-known values: 17-Hydroxy Progestrone | 170HP | Immunology | Rs 5,800)"
+    ]
+  },
+  {
+    "sno": 120,
+    "name": "CMV IgM",
+    "code": "CMVM",
+    "section": "Special Chemistry",
+    "regular_raw": "2,spo",
+    "reasons": [
+      "no_price"
+    ]
+  },
+  {
+    "sno": 155,
+    "reasons": [
+      "manual_review:garbled_merged_name (ii FA nHFA-SO4 Urine for Dismorphic RBCs -- two rows' text merged)"
+    ]
+  },
+  {
+    "sno": 240,
+    "name": "HDL Cholesterol",
+    "code": "HDL",
+    "section": "Chemistry",
+    "reasons": [
+      "duplicate_of_existing_catalog_test_by_name"
+    ]
+  },
+  {
+    "sno": 287,
+    "name": "LDL Cholesterol",
+    "code": "LDL",
+    "section": "Chemistry",
+    "reasons": [
+      "duplicate_of_existing_catalog_test_by_name"
+    ]
+  },
+  {
+    "sno": 289,
+    "name": "LIT (Liver Function Tests)",
+    "code": "LFT",
+    "section": "Chemistry",
+    "reasons": [
+      "collides_with_existing_lab_profile_of_same_code"
+    ]
+  },
+  {
+    "sno": 292,
+    "name": "LH to FSH Ratio",
+    "code": "LHFSH",
+    "section": "Special Chemistry",
+    "regular_raw": "3,",
+    "reasons": [
+      "no_price"
+    ]
+  },
+  {
+    "sno": 304,
+    "name": "Urine MethamPhetamine",
+    "code": "AMPH",
+    "section": "Drugs",
+    "reasons": [
+      "duplicate_code_of_sno_35"
+    ]
+  },
+  {
+    "sno": 351,
+    "name": "RFTs (Renal Function Tests)",
+    "code": "RFT",
+    "section": "Chemistry",
+    "reasons": [
+      "collides_with_existing_lab_profile_of_same_code"
+    ]
+  },
+  {
+    "sno": 374,
+    "name": "Thyroid Antibodies",
+    "code": "TABS",
+    "section": "Special Chemistry",
+    "regular_raw": "s,obo",
+    "reasons": [
+      "no_price"
+    ]
+  },
+  {
+    "sno": 383,
+    "name": "Thyroid Profile (T3,FT4,13H)",
+    "code": "TFT",
+    "section": "Special Chemistry",
+    "reasons": [
+      "collides_with_existing_lab_profile_of_same_code"
+    ]
+  },
+  {
+    "sno": 385,
+    "name": "Triglycerides",
+    "code": "TG",
+    "section": "Chemistry",
+    "reasons": [
+      "duplicate_of_existing_catalog_test_by_name"
+    ]
+  },
+  {
+    "sno": 389,
+    "name": "Iron Studies (Iron & TIBC)",
+    "code": "TIBC",
+    "section": "Chemistry",
+    "reasons": [
+      "reserved_test_fixture_code"
+    ]
+  },
+  {
+    "sno": 406,
+    "name": "Uric Acid",
+    "code": "UA",
+    "section": "Chemistry",
+    "reasons": [
+      "duplicate_of_existing_catalog_test_by_name"
+    ]
+  },
+  {
+    "sno": 427,
+    "name": "Urine for Culture",
+    "code": "URC",
+    "section": "Miscellaneous",
+    "regular_raw": "3,1.50",
+    "reasons": [
+      "no_price"
+    ]
+  },
+  {
+    "sno": 429,
+    "name": "Blood Urea",
+    "code": "UREA",
+    "section": "Chemistry",
+    "reasons": [
+      "duplicate_of_existing_catalog_test_by_name"
+    ]
+  }
+]

@@ -24,6 +24,10 @@ pub struct LabTest {
     pub result_count: i64,
     /// `all`, or `lab_only` for referral tests the lab adds itself.
     pub visibility: String,
+    /// Performed at an external lab (IDC) vs in-house. Independent of
+    /// `visibility`: never hides a test from ordering, just tags who does it.
+    #[serde(default)]
+    pub is_external: bool,
     #[serde(default)]
     pub ranges: Vec<LabReferenceRange>,
 }
@@ -54,6 +58,8 @@ pub struct CreateLabTest {
     #[serde(default = "default_visibility")]
     pub visibility: String,
     #[serde(default)]
+    pub is_external: bool,
+    #[serde(default)]
     pub ranges: Vec<LabReferenceRange>,
 }
 
@@ -77,6 +83,8 @@ pub struct UpdateLabTest {
     #[serde(default)]
     pub visibility: Option<String>,
     #[serde(default)]
+    pub is_external: bool,
+    #[serde(default)]
     pub ranges: Vec<LabReferenceRange>,
     pub active: bool,
 }
@@ -94,6 +102,7 @@ impl Default for CreateLabTest {
             formula: None,
             result_type: default_result_type(),
             visibility: default_visibility(),
+            is_external: false,
             ranges: Vec::new(),
         }
     }
@@ -113,6 +122,7 @@ impl Default for UpdateLabTest {
             formula: c.formula,
             result_type: c.result_type,
             visibility: None,
+            is_external: c.is_external,
             ranges: c.ranges,
             active: true,
         }
@@ -401,7 +411,8 @@ pub struct DeltaFlag {
 #[serde(rename_all = "camelCase")]
 pub struct BulkLabTestUpdate {
     pub test_ids: Vec<i64>,
-    /// `set_price` | `adjust_price` | `set_category` | `deactivate` | `activate`
+    /// `set_price` | `adjust_price` | `set_category` | `deactivate` | `activate` |
+    /// `mark_in_house` | `mark_external`
     pub action: String,
     #[serde(default)]
     pub price_paise: Option<i64>,
