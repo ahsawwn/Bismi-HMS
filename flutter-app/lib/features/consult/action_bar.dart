@@ -12,11 +12,16 @@ class ConsultActionBar extends StatefulWidget {
     super.key,
     required this.onSaveDraft,
     required this.onComplete,
+    this.completeDisabledReason,
   });
 
   final ConsultController consult;
   final VoidCallback onSaveDraft;
   final VoidCallback onComplete;
+
+  /// Set to disable "Complete Consult" with a tooltip (e.g. vitals missing);
+  /// never hidden.
+  final String? completeDisabledReason;
 
   @override
   State<ConsultActionBar> createState() => _ConsultActionBarState();
@@ -82,14 +87,17 @@ class _ConsultActionBarState extends State<ConsultActionBar> {
                   ),
                 ),
                 Expanded(
-                  child: FilledButton(
-                    onPressed: busy
-                        ? null
-                        : () {
-                            HapticFeedback.lightImpact();
-                            widget.onComplete();
-                          },
-                    child: Text(busy ? 'Saving…' : 'Complete Consult'),
+                  child: Tooltip(
+                    message: widget.completeDisabledReason ?? '',
+                    child: FilledButton(
+                      onPressed: busy || widget.completeDisabledReason != null
+                          ? null
+                          : () {
+                              HapticFeedback.lightImpact();
+                              widget.onComplete();
+                            },
+                      child: Text(busy ? 'Saving…' : 'Complete Consult'),
+                    ),
                   ),
                 ),
               ],

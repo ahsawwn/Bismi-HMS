@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../shared/theme/app_theme.dart';
@@ -46,33 +47,39 @@ class _HomeVisitRow extends ConsumerWidget {
     final visitId = visit['visitId'] as int;
     final patient = visit['patientName'] as String? ?? 'Patient';
     final when = visit['scheduledAt'] as String?;
-    return Row(
-      spacing: AppSpace.sm,
-      children: [
-        Icon(Icons.home_outlined, color: scheme.primary),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                started
-                    ? 'Home visit in progress — $patient'
-                    : 'Home visit scheduled${when != null ? ' at $when' : ''} — $patient',
-                style: AppText.rowTitle,
-              ),
-              if (!started)
+    final address = visit['address'] as String?;
+    return InkWell(
+      onTap: () => context.push('/home-visit/$visitId'),
+      child: Row(
+        spacing: AppSpace.sm,
+        children: [
+          Icon(Icons.home_outlined, color: scheme.primary),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Text(
-                  'Starting a home visit will not affect your duty status.',
-                  style: AppText.rowSubtitle.copyWith(color: scheme.onSurfaceVariant),
+                  started
+                      ? 'Home visit in progress — $patient'
+                      : 'Home visit scheduled${when != null ? ' at $when' : ''} — $patient',
+                  style: AppText.rowTitle,
                 ),
-            ],
+                if (address != null)
+                  Text(address, style: AppText.rowSubtitle.copyWith(color: scheme.onSurfaceVariant)),
+                if (!started)
+                  Text(
+                    'Starting a home visit will not affect your duty status.',
+                    style: AppText.rowSubtitle.copyWith(color: scheme.onSurfaceVariant),
+                  ),
+              ],
+            ),
           ),
-        ),
-        FilledButton(
-          onPressed: () => _act(context, ref, visitId, started),
-          child: Text(started ? 'Complete' : 'Start'),
-        ),
-      ],
+          FilledButton(
+            onPressed: () => _act(context, ref, visitId, started),
+            child: Text(started ? 'Complete' : 'Start'),
+          ),
+        ],
+      ),
     );
   }
 

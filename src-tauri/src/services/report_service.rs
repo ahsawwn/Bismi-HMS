@@ -1634,6 +1634,7 @@ mod tests {
                 follow_up_on: None,
                 red_flags: None,
                 complete: true,
+                vitals_waiver_reason: None,
             },
         )
         .expect("consultation");

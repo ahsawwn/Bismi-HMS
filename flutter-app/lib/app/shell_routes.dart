@@ -8,6 +8,7 @@ import '../features/consult/consult_draft.dart';
 import '../features/consult/consult_screen.dart';
 import '../features/lab_catalog/lab_tests_screen.dart';
 import '../features/earnings/earnings_screen.dart';
+import '../features/home_visit/home_visit_screen.dart';
 import '../features/lab/lab_bench_screen.dart';
 import '../features/referrals/referral_tests_screen.dart';
 import '../features/vials/dispatch_screen.dart';
@@ -323,5 +324,11 @@ final List<RouteBase> shellRoutes = [
     path: '/lab/order/:orderId',
     builder: (_, state) =>
         LabOrderScreen(orderId: int.parse(state.pathParameters['orderId']!)),
+  ),
+  // Shared by doctor and nurse (whichever is assigned re-authorizes server-side).
+  GoRoute(
+    path: '/home-visit/:visitId',
+    builder: (_, state) =>
+        HomeVisitScreen(int.parse(state.pathParameters['visitId']!)),
   ),
 ];

@@ -8,21 +8,29 @@ use crate::errors::AppError;
 use crate::models::nursing::VitalsInput;
 use crate::models::opd_vitals::{OpdVitalsQueueRow, VisitVitals};
 
-/// What `record` checks before writing: status, type and business date.
+/// What `record` checks before writing: status, type, business date and
+/// (home visits only) the scheduled date, since a home visit's own business
+/// date is the day it was booked, not the day the nurse actually visits.
 pub struct VisitGate {
     pub status: String,
     pub visit_type: String,
     pub business_date: Option<String>,
+    pub home_visit_scheduled_at: Option<String>,
 }
 
 pub fn visit_gate(connection: &Connection, visit_id: i64) -> Result<Option<VisitGate>, AppError> {
     Ok(connection
         .query_row(
-            "SELECT v.status, COALESCE(v.visit_type, 'opd'), s.business_date \
+            "SELECT v.status, COALESCE(v.visit_type, 'opd'), s.business_date, v.home_visit_scheduled_at \
              FROM visits v LEFT JOIN shifts s ON s.id = v.shift_id WHERE v.id = ?1",
             params![visit_id],
             |row| {
-                Ok(VisitGate { status: row.get(0)?, visit_type: row.get(1)?, business_date: row.get(2)? })
+                Ok(VisitGate {
+                    status: row.get(0)?,
+                    visit_type: row.get(1)?,
+                    business_date: row.get(2)?,
+                    home_visit_scheduled_at: row.get(3)?,
+                })
             },
         )
         .optional()?)

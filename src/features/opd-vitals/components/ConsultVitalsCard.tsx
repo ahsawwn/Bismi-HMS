@@ -1,13 +1,18 @@
+import { useState } from "react";
 import { format } from "date-fns";
-import { Activity, BellRing } from "lucide-react";
+import { Activity, BellRing, Stethoscope } from "lucide-react";
 
 import { useCreateTask } from "@/features/tasks/hooks/useTasks";
 import { emptyTaskForm } from "@/features/tasks/schemas/taskForms";
 import { parseUtc } from "@/features/nursing/schemas/nursingSchema";
+import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
-import { useVisitVitals } from "../hooks/useVisitVitals";
+import { cn } from "@/shared/lib/utils";
+import { useVisitVitals, useVitalsThresholds } from "../hooks/useVisitVitals";
+import { vitalsBadges } from "../lib/vitalsBadges";
 import type { VisitVitals } from "../schemas/opdVitalsSchema";
+import { RecordVitalsDialog } from "./RecordVitalsDialog";
 
 function trim(value: number): string {
   return Number.isInteger(value) ? String(value) : value.toFixed(1);
@@ -38,9 +43,14 @@ export function ConsultVitalsCard({
   tokenLabel?: string | null;
 }) {
   const vitals = useVisitVitals(visitId);
+  const thresholds = useVitalsThresholds();
   const callNurse = useCreateTask();
+  const [recording, setRecording] = useState(false);
   if (vitals.isPending) return <Skeleton className="h-12 w-full" />;
   const latest = vitals.data?.[0];
+  const badges = latest && thresholds.data ? vitalsBadges(latest, thresholds.data) : [];
+  const critical = badges.some((badge) => badge.critical);
+  const abnormal = badges.length > 0;
 
   const sendTask = () =>
     callNurse.mutate({
@@ -53,26 +63,60 @@ export function ConsultVitalsCard({
     });
 
   return (
-    <div className="flex flex-wrap items-start gap-3 rounded-md border p-3 text-sm">
-      <Activity className="mt-0.5 size-4 text-muted-foreground" aria-hidden />
-      <div className="min-w-0 flex-1 space-y-0.5">
-        {latest ? (
-          <>
-            <p className="tabular font-medium">{readings(latest).join(" · ")}</p>
-            <p className="text-xs text-muted-foreground">
-              Recorded by {latest.recordedByName} at {format(parseUtc(latest.recordedAt), "h:mm a")}
-            </p>
-          </>
-        ) : (
-          <p className="text-muted-foreground">
-            {vitals.isError ? vitals.error.message : "No vitals recorded yet — you can call the nurse."}
-          </p>
+    <>
+      <div
+        className={cn(
+          "flex flex-wrap items-start gap-3 rounded-md border p-3 text-sm",
+          critical && "border-red-400 bg-red-50 dark:border-red-900 dark:bg-red-950/30",
+          !critical && abnormal && "border-amber-400 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30",
         )}
+      >
+        <Activity className="mt-0.5 size-4 text-muted-foreground" aria-hidden />
+        <div className="min-w-0 flex-1 space-y-1">
+          {latest ? (
+            <>
+              <p className="tabular font-medium">{readings(latest).join(" · ")}</p>
+              {badges.length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {badges.map((badge) => (
+                    <Badge
+                      key={badge.label}
+                      variant="outline"
+                      className={
+                        badge.critical
+                          ? "border-red-400 text-red-700 dark:border-red-800 dark:text-red-400"
+                          : "border-amber-400 text-amber-700 dark:border-amber-800 dark:text-amber-400"
+                      }
+                    >
+                      {badge.label}
+                    </Badge>
+                  ))}
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground">
+                Recorded by {latest.recordedByName} at {format(parseUtc(latest.recordedAt), "h:mm a")}
+              </p>
+            </>
+          ) : (
+            <p className="text-amber-700 dark:text-amber-400">
+              {vitals.isError
+                ? vitals.error.message
+                : "No vitals recorded for this visit — ask the nurse or record them yourself."}
+            </p>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" size="sm" variant="outline" disabled={callNurse.isPending} onClick={sendTask}>
+            <BellRing aria-hidden />
+            {latest ? "Request vitals" : "Call Nurse for Vitals"}
+          </Button>
+          <Button type="button" size="sm" variant="outline" onClick={() => setRecording(true)}>
+            <Stethoscope aria-hidden />
+            {latest ? "Edit" : "Record vitals"}
+          </Button>
+        </div>
       </div>
-      <Button type="button" size="sm" variant="outline" disabled={callNurse.isPending} onClick={sendTask}>
-        <BellRing aria-hidden />
-        Call Nurse for Vitals
-      </Button>
-    </div>
+      <RecordVitalsDialog visitId={visitId} open={recording} onOpenChange={setRecording} />
+    </>
   );
 }

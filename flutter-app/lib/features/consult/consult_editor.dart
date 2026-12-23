@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../shared/widgets/app_messages.dart';
 import '../auth/auth_controller.dart';
 import '../auth/auth_state.dart';
+import '../opd_vitals/opd_vitals_api.dart';
 import '../queue/queue_api.dart';
 import 'action_bar.dart';
 import 'consult_api.dart';
@@ -93,6 +94,20 @@ class _ConsultEditorState extends ConsumerState<ConsultEditor> {
     context.go('/doctor/queue');
   }
 
+  /// Mirrors the desktop's gate in ConsultationDialog.tsx: an OPD/walk-in-lab
+  /// visit with `vitals.opd_required` on and no recorded vital disables
+  /// Complete (never hidden — Request/Record stay available either way).
+  String? _completeDisabledReason() {
+    final visit = ref.watch(visitProvider(widget.visitId)).value;
+    final visitType = visit?['visitType'] as String? ?? 'opd';
+    if (!const ['opd', 'walkin_lab'].contains(visitType)) return null;
+    final requirement = ref.watch(opdVitalsRequirementProvider).value;
+    if (requirement?['opdRequired'] != true) return null;
+    final vitals = ref.watch(visitVitalsProvider(widget.visitId)).value;
+    if (vitals == null || vitals.isNotEmpty) return null;
+    return 'Record vitals first (or ask the nurse)';
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _consult,
@@ -118,6 +133,7 @@ class _ConsultEditorState extends ConsumerState<ConsultEditor> {
               _consult,
               onSaveDraft: _saveDraft,
               onComplete: _complete,
+              completeDisabledReason: _completeDisabledReason(),
             ),
         ],
       );

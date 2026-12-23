@@ -6,6 +6,7 @@ import { AttendanceQrCard } from "@/features/attendance/components/qr/Attendance
 import { OverrideRequestsCard } from "@/features/attendance/components/qr/OverrideRequestsCard";
 import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { OutstandingPatientsCard } from "@/features/patient-billing/components/OutstandingPatientsCard";
+import { ScheduleHomeVisitDialog } from "@/features/home-visits/components/ScheduleHomeVisitDialog";
 import { CashierCard } from "@/features/shifts/components/CashierCard";
 import { NewVisitDialog } from "@/features/visits/components/NewVisitDialog";
 import { WalkinLabDialog } from "@/features/walkin-lab/components/WalkinLabDialog";
@@ -47,6 +48,7 @@ export default function QueuePage() {
               <MonitorPlay /> Open display window
             </Button>
             <WalkinLabDialog />
+            <ScheduleHomeVisitDialog />
             <NewVisitDialog />
           </div>
         }

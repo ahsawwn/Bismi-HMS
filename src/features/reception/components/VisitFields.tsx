@@ -99,6 +99,10 @@ export function VisitFields({ form }: { form: UseFormReturn<VisitFormValues> }) 
                 hint="The doctor visits the patient at home; the fee counts as home-visit earnings." />
             )}
           />
+          <p className="mt-1 text-xs text-muted-foreground">
+            Scheduling for later, or sending a nurse without this doctor? Use "Schedule home visit" on the
+            Queue page instead — it does not need a doctor on duty right now.
+          </p>
         </div>
       )}
       {takesHomeVisits && homeVisit && (

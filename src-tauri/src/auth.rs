@@ -37,8 +37,15 @@ pub const NURSING_ROLES: [Capability; 1] = [Capability::Nursing];
 pub const NURSING_READ_ROLES: [Capability; 2] = [Capability::Nursing, Capability::ClinicalRead];
 /// Nursing notes are written by the ward nurse or a doctor.
 pub const NURSING_NOTE_ROLES: [Capability; 2] = [Capability::Nursing, Capability::Consult];
+/// Recording OPD vitals: the ward nurse (and admin), union'd with the doctor
+/// so a doctor can record them directly from the consult page. Never remove
+/// Nursing here — nurses must keep recording vitals.
+pub const OPD_VITALS_RECORD_ROLES: [Capability; 2] = [Capability::Nursing, Capability::Consult];
 /// Staff calls: doctors and ward nurses.
 pub const CALL_ROLES: [Capability; 2] = [Capability::Consult, Capability::Nursing];
+/// Working a home visit: whichever of the assigned doctor or nurse actually
+/// went (`nurse_duty_service::require_assigned` decides which, per visit).
+pub const HOME_VISIT_ROLES: [Capability; 2] = [Capability::Nursing, Capability::Consult];
 /// Blood bank page (inventory, requests, transfusions): lab and the desk.
 pub const BLOODBANK_ROLES: [Capability; 2] = [Capability::Lab, Capability::Desk];
 /// A visit's or patient's blood records; nurses are ward-scoped in the service.
@@ -146,7 +153,7 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "add_visit_charge" | "record_payment" | "collect_bulk_payments" | "reverse_payment" | "void_visit_charge"
         | "get_payment_preferences" | "generate_raast_qr" | "create_ward" | "update_ward"
         | "create_bed" | "update_bed" | "admit_patient" | "discharge_patient"
-        | "transfer_patient" | "get_print_preferences"
+        | "transfer_patient" | "get_print_preferences" | "get_home_visit_defaults"
         | "get_admin_today_summary" | "get_appointments_for_date" | "list_pending_iv_recordings"
         | "convert_iv_to_ipd" | "get_iv_slip_data" | "generate_iv_slip_pdf" | "print_iv_slip"
         | "attendance_roster" | "create_shift_close_otp"
@@ -258,12 +265,16 @@ pub fn capabilities_for(command: &str) -> Option<&'static [Capability]> {
         | "get_iv_vitals" => &NURSING_READ_ROLES,
         // Nurse duty pause/resume and home-visit start/complete: the nurse's
         // own screen. Reception's on-duty picker is a desk read.
-        "get_nurse_duty_status" | "set_nurse_duty_status" | "start_home_visit_nurse"
-        | "complete_home_visit_nurse" | "list_my_home_visits" => &NURSING_ROLES,
+        "get_nurse_duty_status" | "set_nurse_duty_status" | "list_my_home_visits" => &NURSING_ROLES,
+        "start_home_visit_nurse" | "complete_home_visit_nurse" | "get_home_visit" => &HOME_VISIT_ROLES,
         "list_on_duty_nurses" => &DESK_ROLES,
-        // OPD vitals: nurses (and admin) record; clinical readers see this visit's.
-        "record_opd_vitals" | "get_today_opd_vitals_queue" => &NURSING_ROLES,
-        "get_visit_vitals" | "list_patient_vitals" | "get_vitals_thresholds" => &NURSING_READ_ROLES,
+        "schedule_home_visit" => &DESK_ROLES,
+        // OPD vitals: nurses (and admin) record, or a doctor records directly;
+        // clinical readers see this visit's and the mandatory-vitals setting.
+        "record_opd_vitals" => &OPD_VITALS_RECORD_ROLES,
+        "get_today_opd_vitals_queue" => &NURSING_ROLES,
+        "get_visit_vitals" | "list_patient_vitals" | "get_vitals_thresholds"
+        | "get_opd_vitals_requirement" => &NURSING_READ_ROLES,
         "add_admission_note" | "add_iv_note" => &NURSING_NOTE_ROLES,
         // Blood bank (compatibility, verification and expiry enforced in bloodbank_service).
         "get_bloodbank_dashboard" | "list_blood_units" | "list_blood_requests"
@@ -463,6 +474,27 @@ mod tests {
         assert_eq!(capabilities_for("call_staff"), Some(&CALL_ROLES[..]));
         assert_eq!(capabilities_for("record_vitals"), Some(&NURSING_ROLES[..]));
         assert_eq!(capabilities_for("list_vitals"), Some(&NURSING_READ_ROLES[..]));
+        // OPD vitals: a union, not a replacement — nurses keep recording
+        // (previously the only allowed role), and a doctor now also can.
+        // Reception must still be refused.
+        assert_eq!(
+            capabilities_for("record_opd_vitals"),
+            Some(&OPD_VITALS_RECORD_ROLES[..])
+        );
+        {
+            let allowed = capabilities_for("record_opd_vitals").expect("mapped");
+            let passes = |profile: RoleProfile| {
+                allowed.iter().any(|capability| Capability::allowed_for(profile, *capability))
+            };
+            assert!(passes(RoleProfile::Nurse), "nurse must keep recording OPD vitals");
+            assert!(passes(RoleProfile::Admin), "admin must keep recording OPD vitals");
+            assert!(passes(RoleProfile::Doctor), "doctor CAN call record_opd_vitals (was refused before this change)");
+            assert!(!passes(RoleProfile::Reception), "reception must still be refused record_opd_vitals");
+        }
+        assert_eq!(
+            capabilities_for("get_opd_vitals_requirement"),
+            Some(&NURSING_READ_ROLES[..])
+        );
         assert_eq!(capabilities_for("add_admission_note"), Some(&NURSING_NOTE_ROLES[..]));
         assert_eq!(capabilities_for("list_notifications"), Some(&ALL_ROLES[..]));
         assert_eq!(capabilities_for("save_roster_entry"), Some(&DESK_ROLES[..]));

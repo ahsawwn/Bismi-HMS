@@ -14,7 +14,7 @@ use rusqlite::Connection;
 
 use crate::db::{self, repositories::nurse_duty_repo};
 use crate::errors::AppError;
-use crate::models::nurse_duty::{NurseDutyStatus, NurseHomeVisit, NurseOption};
+use crate::models::nurse_duty::{HomeVisitDetail, NurseDutyStatus, NurseHomeVisit, NurseOption};
 use crate::models::user::{Role, SessionUser};
 
 const REASON_MAX: usize = 100;
@@ -97,7 +97,10 @@ pub fn list_my_home_visits(db_path: &Path, actor: &SessionUser) -> Result<Vec<Nu
     }
 }
 
-fn require_assigned(connection: &Connection, actor: &SessionUser, visit_id: i64) -> Result<i64, AppError> {
+/// Either the nurse or the doctor assigned to the home visit (or admin) may
+/// start/complete/read it — whichever of the two actually went. A visit with
+/// only a doctor has no nurse to match, and vice versa.
+fn require_assigned(connection: &Connection, actor: &SessionUser, visit_id: i64) -> Result<(), AppError> {
     let row = nurse_duty_repo::home_visit_row(connection, visit_id)?
         .ok_or_else(|| AppError::NotFound(format!("visit {visit_id}")))?;
     if row.visit_type != "home_visit" {
@@ -106,14 +109,20 @@ fn require_assigned(connection: &Connection, actor: &SessionUser, visit_id: i64)
     if row.status == "cancelled" {
         return Err(AppError::Domain { code: "VISIT_CANCELLED", message: "This visit is cancelled".into() });
     }
-    let nurse_staff_id = row.home_visit_nurse_id.ok_or_else(|| AppError::Domain {
-        code: "NO_NURSE_ASSIGNED",
-        message: "No nurse is assigned to this home visit".into(),
-    })?;
-    if actor.role != Role::Admin && actor.staff_id != Some(nurse_staff_id) {
-        return Err(AppError::Domain { code: "FORBIDDEN", message: "You are not the nurse assigned to this visit".into() });
+    if actor.role == Role::Admin {
+        return Ok(());
     }
-    Ok(nurse_staff_id)
+    let is_assigned_nurse =
+        actor.role == Role::Nurse && row.home_visit_nurse_id.is_some() && actor.staff_id == row.home_visit_nurse_id;
+    let is_assigned_doctor =
+        actor.role == Role::Doctor && row.doctor_id.is_some() && actor.doctor_id == row.doctor_id;
+    if !is_assigned_nurse && !is_assigned_doctor {
+        return Err(AppError::Domain {
+            code: "FORBIDDEN",
+            message: "You are not assigned to this home visit".into(),
+        });
+    }
+    Ok(())
 }
 
 /// Starting a home visit never touches `nurse_duty_status`: the stored value
@@ -142,6 +151,14 @@ pub fn complete_home_visit(db_path: &Path, actor: &SessionUser, visit_id: i64) -
     }
     nurse_duty_repo::complete_home_visit(&connection, visit_id)?;
     effective(&connection, actor)
+}
+
+/// The doctor's or nurse's own "Home Visit" screen (tapped from their task).
+pub fn get_home_visit(db_path: &Path, actor: &SessionUser, visit_id: i64) -> Result<HomeVisitDetail, AppError> {
+    let connection = db::open(db_path)?;
+    require_assigned(&connection, actor, visit_id)?;
+    nurse_duty_repo::home_visit_detail(&connection, visit_id)?
+        .ok_or_else(|| AppError::NotFound(format!("visit {visit_id}")))
 }
 
 /// Called from `attendance_service::record_event` for `check_in`/`check_out`
