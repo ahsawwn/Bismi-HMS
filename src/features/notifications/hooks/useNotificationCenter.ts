@@ -51,6 +51,17 @@ export function useMarkNotificationRead() {
   });
 }
 
+/** There is no bulk endpoint: each unread row is marked through the same call as a tap. */
+export function useMarkAllNotificationsRead() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (ids: number[]) => {
+      for (const id of ids) await markRead(id);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: notificationKeys.all }),
+  });
+}
+
 export function useCallTargets(enabled = true) {
   return useQuery({
     queryKey: notificationKeys.callTargets(),

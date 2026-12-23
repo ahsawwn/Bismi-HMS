@@ -44,8 +44,8 @@ const columns: ColumnDef<NightItem>[] = [
   },
   {
     accessorKey: "salePricePaise",
-    header: "Sale price",
-    cell: ({ row }) => <span className="tabular">{formatMoney(row.original.salePricePaise)}</span>,
+    header: () => <div className="text-right">Sale price</div>,
+    cell: ({ row }) => <div className="text-right tabular">{formatMoney(row.original.salePricePaise)}</div>,
   },
   {
     accessorKey: "active",

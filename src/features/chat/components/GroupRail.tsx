@@ -17,17 +17,17 @@ interface GroupRailProps {
 /** Left rail: my groups, newest activity first, with unread badges. */
 export function GroupRail({ groups, loading, selectedId, onSelect, onNewGroup }: GroupRailProps) {
   return (
-    <aside className="flex min-h-0 flex-col border-r">
-      <div className="flex items-center justify-between gap-2 border-b p-3">
-        <h2 className="text-sm font-semibold">Groups</h2>
+    <aside className="flex min-h-0 flex-col md:border-r">
+      <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-3">
+        <h2 className="text-lg font-semibold">Groups</h2>
         <Button size="sm" variant="outline" onClick={onNewGroup}>
           <Plus /> New group
         </Button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-2 pb-2">
         {loading &&
           Array.from({ length: 5 }, (_, index) => (
-            <div key={index} className="space-y-2 border-b p-3">
+            <div key={index} className="space-y-2 p-3">
               <Skeleton className="h-4 w-1/2" />
               <Skeleton className="h-3 w-3/4" />
             </div>
@@ -38,11 +38,11 @@ export function GroupRail({ groups, loading, selectedId, onSelect, onNewGroup }:
             type="button"
             onClick={() => onSelect(group.id)}
             className={cn(
-              "flex w-full items-start gap-3 border-b px-3 py-2.5 text-left transition-colors hover:bg-accent/60",
-              group.id === selectedId && "bg-accent",
+              "flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left transition-colors outline-none hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring",
+              group.id === selectedId && "bg-primary/10 hover:bg-primary/10",
             )}
           >
-            <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
               <Users className="size-4" />
             </span>
             <span className="min-w-0 flex-1">

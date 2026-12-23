@@ -678,7 +678,7 @@ reception inbox "Open for billing" ──▶ /visits/{id}: Collect Payment ─�
 5. Build a `columns.tsx` and a thin wrapper around `<DataTable />`.
 6. On Rust: add a model, repository, service, and command module; register commands in `src-tauri/src/lib.rs`.
 7. Add the command arm in `src-tauri/src/server/dispatch.rs` and its capability group in `src-tauri/src/auth.rs`; unknown commands must not become implicitly open.
-8. Add the route in `src/app/router.tsx`, a sidebar entry in `src/app/layouts/Sidebar.tsx`, and a `rolesForPath` entry if it needs gating.
+8. Add the route in `src/app/router.tsx`, a page in `src/shared/components/shell/appRegistry.ts` (and `src/app/layouts/sidebar-nav.ts` for phones), and a `rolesForPath` entry if it needs gating.
 
 Until a domain is implemented, its page renders the shared `<EmptyState />` with “Coming soon”.
 
@@ -739,7 +739,7 @@ Some phone-only code from the earlier app is still in the Rust and React sources
 
 ### Offline strip
 
-The offline strip (`OfflineBanner`, mounted by the pathless root route `app/AppShell.tsx`, so
+The offline strip (`OfflineBanner`, mounted by the pathless root route `app/RootLayout.tsx`, so
 it covers login too) appears when the last query or mutation failed with `NETWORK_ERROR`
 (global `QueryCache`/`MutationCache` callbacks in `shared/lib/queryClient.ts`), refetches the
 active queries every 10s while shown, and clears on the next successful call. The consult

@@ -88,7 +88,7 @@ export function LabIntakeForm() {
       <form onSubmit={submit} className="space-y-5">
         {sent && (
           <Card className="border-primary/30 bg-primary/5">
-            <CardContent className="flex flex-wrap items-center gap-3 pt-6">
+            <CardContent className="flex flex-wrap items-center gap-3">
               <CircleCheck className="size-5 text-primary" aria-hidden="true" />
               <div className="min-w-0 flex-1">
                 <p className="font-medium">Sent to reception</p>

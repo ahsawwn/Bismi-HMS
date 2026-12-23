@@ -72,7 +72,7 @@ function PatientDetail({ patientId }: { patientId: number }) {
       <PregnancyBanner pregnancies={pregnancies.data ?? []} onOpen={() => setTab("obstetric")} />
       <PatientStats history={history.data} />
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="flex h-auto flex-wrap gap-1">
+        <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="visits">Visits</TabsTrigger>
           {canViewBilling && <TabsTrigger value="billing">Billing</TabsTrigger>}

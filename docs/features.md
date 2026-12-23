@@ -717,7 +717,7 @@ Setup wizard: admin → "Load Bismi defaults" (ticked) → one-time credentials 
 - **Forced change.** `must_change_password` (since 003) → `RequireAuth` sends the SPA to
   `/change-password`, Flutter to its own screen. `change_password` ends every session, so the SPA
   signs straight back in with the new password (`changePasswordAndSignIn`) and lands on the role home.
-  Audited `user.password_change`; passwords take no whitespace. Sidebar key icon opens it any time.
+  Audited `user.password_change`; passwords take no whitespace. The account menu in the top bar opens it any time.
 - UI: `features/setup/` (`BismiDefaultsStep`, `SeedCredentialsScreen` with Copy all / Download TXT /
   Print slips, `SeedStatusCard` in Settings → About), wizard in `features/auth/SetupPage.tsx`.
 
@@ -728,7 +728,7 @@ tauri-plugin-autostart.
 
 - **Code** `src-tauri/src/desktop/` (`tray.rs`, `window.rs`, `prefs.rs`), commands `commands/desktop.rs`
   (device-local IPC like `get_local_ip`, no session check, never over HTTP); SPA `src/features/desktop/`
-  (Settings → General, `DesktopHost` in `AppShell`: tray listener + one-time admin `AutostartPrompt`).
+  (Settings → General, `DesktopHost` in `RootLayout`: tray listener + one-time admin `AutostartPrompt`).
 - **Window starts hidden** (`visible: false`, label `main`); setup shows it unless launched with
   `--minimized`, which only the auto-start entry passes — a first run always shows the window.
 - **Prefs are per PC**, not in the database: `desktop-prefs.json` (store plugin) holds `minimizeToTray`

@@ -4,12 +4,12 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import { Button } from "@/shared/components/ui/button";
-import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { FormMessage } from "@/shared/components/ui/form";
 import { AuthShell } from "./components/AuthShell";
+import { PasswordInput } from "./components/PasswordInput";
 import { useChangePassword, useLogout } from "./hooks/useAuth";
-import { landingPathForRole } from "./lib/roles";
+import { LANDING_PATH } from "./lib/roles";
 import { useAuth } from "./providers/AuthProvider";
 import {
   changePasswordFormSchema,
@@ -37,9 +37,9 @@ export default function ChangePasswordPage() {
         newPassword: values.newPassword,
       },
       {
-        onSuccess: (user) => {
+        onSuccess: () => {
           toast.success("Password updated");
-          navigate(landingPathForRole(user.role), { replace: true });
+          navigate(LANDING_PATH, { replace: true });
         },
         onError: (error) => toast.error(error.message),
       },
@@ -58,14 +58,14 @@ export default function ChangePasswordPage() {
       <form onSubmit={onSubmit} className="space-y-4">
         <div className="space-y-2">
           <Label htmlFor="current-password">Current password</Label>
-          <Input id="current-password" type="password" autoComplete="current-password" autoFocus {...register("currentPassword")} />
+          <PasswordInput id="current-password" autoComplete="current-password" autoFocus {...register("currentPassword")} />
           {formState.errors.currentPassword && (
             <FormMessage>{formState.errors.currentPassword.message}</FormMessage>
           )}
         </div>
         <div className="space-y-2">
           <Label htmlFor="new-password">New password</Label>
-          <Input id="new-password" type="password" autoComplete="new-password" {...register("newPassword")} />
+          <PasswordInput id="new-password" autoComplete="new-password" {...register("newPassword")} />
           <p className="text-xs text-muted-foreground">At least 8 characters, with a letter and a digit, no spaces.</p>
           {formState.errors.newPassword && (
             <FormMessage>{formState.errors.newPassword.message}</FormMessage>
@@ -73,12 +73,12 @@ export default function ChangePasswordPage() {
         </div>
         <div className="space-y-2">
           <Label htmlFor="confirm-password">Confirm new password</Label>
-          <Input id="confirm-password" type="password" autoComplete="new-password" {...register("confirmPassword")} />
+          <PasswordInput id="confirm-password" autoComplete="new-password" {...register("confirmPassword")} />
           {formState.errors.confirmPassword && (
             <FormMessage>{formState.errors.confirmPassword.message}</FormMessage>
           )}
         </div>
-        <Button type="submit" className="w-full" loading={change.isPending}>
+        <Button type="submit" className="h-12 w-full text-base" loading={change.isPending}>
           {change.isPending ? "Saving…" : "Save new password"}
         </Button>
       </form>

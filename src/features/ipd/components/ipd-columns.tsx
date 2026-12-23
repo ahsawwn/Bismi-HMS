@@ -60,10 +60,10 @@ export function bedColumns(
     ...(canViewBilling
       ? [{
           accessorKey: "dailyRatePaise",
-          header: "Daily rate",
+          header: () => <div className="text-right">Daily rate</div>,
           cell: ({ row }) => {
             const rate = row.getValue<number | undefined>("dailyRatePaise");
-            return rate === undefined ? null : <span className="tabular-nums">{formatMoney(rate)}</span>;
+            return rate === undefined ? null : <div className="text-right tabular-nums">{formatMoney(rate)}</div>;
           },
         } satisfies ColumnDef<Bed>]
       : []),
@@ -129,10 +129,10 @@ export function admissionColumns(
     ...(canViewBilling
       ? [{
           accessorKey: "dailyRatePaise",
-          header: "Daily rate",
+          header: () => <div className="text-right">Daily rate</div>,
           cell: ({ row }) => {
             const rate = row.getValue<number | undefined>("dailyRatePaise");
-            return rate === undefined ? null : <span className="tabular-nums">{formatMoney(rate)}</span>;
+            return rate === undefined ? null : <div className="text-right tabular-nums">{formatMoney(rate)}</div>;
           },
         } satisfies ColumnDef<Admission>]
       : []),

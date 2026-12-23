@@ -13,6 +13,7 @@ import {
 } from "@/shared/components/ui/command";
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { cn } from "@/shared/lib/utils";
+import { OPEN_COMMAND_PALETTE } from "../lib/openCommandPalette";
 import { useGlobalSearch } from "../hooks/useGlobalSearch";
 import { RecentPatientsGroup } from "./RecentPatientsGroup";
 import type { SearchKind, SearchResult } from "../schemas/searchSchema";
@@ -25,8 +26,8 @@ const groups: Array<{ kind: SearchKind; heading: string }> = [
   { kind: "pharmacy_item", heading: "Pharmacy" },
 ];
 
-/** `compact` renders an icon-only trigger for the collapsed sidebar. */
-export function CommandPalette({ compact = false }: { compact?: boolean } = {}) {
+/** Top-bar search trigger plus the Ctrl+K dialog. Mounted once, in the shell. */
+export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
@@ -41,8 +42,13 @@ export function CommandPalette({ compact = false }: { compact?: boolean } = {}) 
         setOpen((current) => !current);
       }
     }
+    const onOpen = () => setOpen(true);
     window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener(OPEN_COMMAND_PALETTE, onOpen);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener(OPEN_COMMAND_PALETTE, onOpen);
+    };
   }, []);
 
   const grouped = useMemo(() => {
@@ -75,14 +81,12 @@ export function CommandPalette({ compact = false }: { compact?: boolean } = {}) 
         type="button"
         onClick={() => setOpen(true)}
         aria-label="Search"
-        className={cn(
-          "flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring",
-          compact && "justify-center px-0",
-        )}
+        title="Search (Ctrl+K)"
+        className="flex h-9 items-center gap-2 rounded-full bg-foreground/5 px-3 text-sm text-muted-foreground transition-colors outline-none hover:bg-foreground/10 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Search className="size-4" aria-hidden="true" />
-        {!compact && "Search"}
-        <kbd className={cn("ml-auto rounded border bg-background/50 px-1.5 py-0.5 text-[10px] font-normal", compact && "hidden")}>
+        <span className="hidden xl:inline">Search</span>
+        <kbd className="hidden text-[11px] font-normal xl:inline">
           Ctrl K
         </kbd>
       </button>

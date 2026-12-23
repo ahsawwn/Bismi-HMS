@@ -8,7 +8,7 @@ import { useStaff } from "@/features/staff/hooks/useStaff";
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { Button } from "@/shared/components/ui/button";
-import { Card, CardContent } from "@/shared/components/ui/card";
+import { StatCard } from "@/shared/components/layout/StatCard";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { formatMoney, formatMonth } from "@/shared/lib/utils";
@@ -61,15 +61,15 @@ export function PayrollTable() {
         {canManage && <AddPaymentDialog month={month} />}
       </div>
 
-      <Card>
-        <CardContent className="flex items-center justify-between gap-4 pt-6">
-          <div>
-            <p className="text-sm text-muted-foreground">Paid in {formatMonth(month)}</p>
-            <p className="text-2xl font-semibold tabular-nums">{formatMoney(totalPaise)}</p>
-          </div>
-          <Banknote className="size-8 text-muted-foreground" aria-hidden="true" />
-        </CardContent>
-      </Card>
+      <div className="stat-grid sm:grid-cols-3">
+        <StatCard
+          icon={Banknote}
+          label={`Paid in ${formatMonth(month)}`}
+          value={formatMoney(totalPaise)}
+          hint={`${(payments.data ?? []).length} payments`}
+          loading={payments.isPending}
+        />
+      </div>
 
       {payments.isError ? (
         <EmptyState icon={Banknote} title="Could not load payroll" description={payments.error.message} />

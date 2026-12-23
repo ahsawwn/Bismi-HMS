@@ -20,9 +20,10 @@ interface MessageRowProps {
   onJump: (messageId: number) => void;
 }
 
-/** One message: header on the first of a sender run, quote, body, actions on hover. */
+/** One bubble: own messages right, others left; name + time on the first of a sender run. */
 export function MessageRow({ row, userId, highlighted, onReply, onEdit, onDelete, onJump }: MessageRowProps) {
   const { message, showHeader } = row;
+  const own = message.senderId === userId;
   const deleted = message.deletedAt !== null;
   const copy = () =>
     copyText(message.body).then(
@@ -33,57 +34,67 @@ export function MessageRow({ row, userId, highlighted, onReply, onEdit, onDelete
   return (
     <div
       id={`chat-msg-${message.id}`}
-      className={cn(
-        "group relative rounded-md px-3 transition-colors hover:bg-accent/40",
-        showHeader ? "mt-3 pt-1" : "mt-0.5",
-        highlighted && "bg-primary/10",
-      )}
+      className={cn("group flex flex-col", own ? "items-end" : "items-start", showHeader ? "mt-4" : "mt-1")}
     >
       {showHeader && (
-        <div className="flex items-baseline gap-2">
-          <span className="text-sm font-semibold">{message.senderName}</span>
-          <span className="text-xs text-muted-foreground tabular">{timeLabel(message.createdAt)}</span>
-        </div>
-      )}
-      {message.replyToId !== null && (
-        <button
-          type="button"
-          onClick={() => message.replyToId !== null && onJump(message.replyToId)}
-          className="my-1 block max-w-xl border-l-2 border-primary/60 bg-muted/60 px-2 py-1 text-left text-xs text-muted-foreground hover:bg-muted"
-        >
-          <span className="font-medium text-foreground">{message.replyToSenderName}</span>
-          <span className="line-clamp-2">{message.replyToDeleted ? "Message deleted" : message.replyToBody}</span>
-        </button>
-      )}
-      {deleted ? (
-        <p className="pb-1 text-sm italic text-muted-foreground">Message deleted</p>
-      ) : (
-        <p className="whitespace-pre-wrap break-words pb-1 text-sm">
-          {message.body}
-          {message.editedAt && <span className="ml-1.5 text-xs text-muted-foreground">(edited)</span>}
+        <p className="mb-1 px-3 text-xs text-muted-foreground">
+          {!own && <span className="font-medium text-foreground">{message.senderName} · </span>}
+          <span className="tabular">{timeLabel(message.createdAt)}</span>
         </p>
       )}
-      {!deleted && (
-        <div className="absolute top-0 right-2 opacity-0 transition-opacity group-hover:opacity-100 has-[[data-state=open]]:opacity-100">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button size="icon" variant="outline" className="size-7" aria-label="Message actions">
-                <MoreHorizontal />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => onReply(message)}><CornerUpLeft /> Reply</DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => void copy()}><Copy /> Copy</DropdownMenuItem>
-              {canEdit(message, userId) && (
-                <DropdownMenuItem onSelect={() => onEdit(message)}><Pencil /> Edit</DropdownMenuItem>
+      <div className={cn("flex max-w-[75%] items-center gap-1", own && "flex-row-reverse")}>
+        <div
+          className={cn(
+            "min-w-0 rounded-xl px-3.5 py-2 text-sm transition-shadow",
+            own ? "rounded-br-sm bg-primary text-primary-foreground" : "rounded-bl-sm bg-muted",
+            deleted && "border border-dashed bg-transparent text-muted-foreground italic",
+            highlighted && "ring-2 ring-ring ring-offset-2 ring-offset-card",
+          )}
+        >
+          {message.replyToId !== null && (
+            <button
+              type="button"
+              onClick={() => message.replyToId !== null && onJump(message.replyToId)}
+              className={cn(
+                "mb-1.5 block w-full rounded-md border-l-2 border-current px-2 py-1 text-left text-xs not-italic outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                own && !deleted ? "bg-black/15 hover:bg-black/20" : "bg-background/70 text-foreground hover:bg-background",
               )}
-              {canDelete(message, userId) && (
-                <DropdownMenuItem variant="destructive" onSelect={() => onDelete(message)}><Trash2 /> Delete</DropdownMenuItem>
-              )}
-            </DropdownMenuContent>
-          </DropdownMenu>
+            >
+              <span className="font-semibold">{message.replyToSenderName}</span>
+              <span className="line-clamp-2">{message.replyToDeleted ? "Message deleted" : message.replyToBody}</span>
+            </button>
+          )}
+          {deleted ? (
+            "Message deleted"
+          ) : (
+            <p className="break-words whitespace-pre-wrap">
+              {message.body}
+              {message.editedAt && <span className="ml-1.5 text-xs opacity-80">(edited)</span>}
+            </p>
+          )}
         </div>
-      )}
+        {!deleted && (
+          <div className="opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 has-[[data-state=open]]:opacity-100 pointer-coarse:opacity-100">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="icon" variant="ghost" className="size-8 rounded-full" aria-label="Message actions">
+                  <MoreHorizontal />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => onReply(message)}><CornerUpLeft /> Reply</DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void copy()}><Copy /> Copy</DropdownMenuItem>
+                {canEdit(message, userId) && (
+                  <DropdownMenuItem onSelect={() => onEdit(message)}><Pencil /> Edit</DropdownMenuItem>
+                )}
+                {canDelete(message, userId) && (
+                  <DropdownMenuItem variant="destructive" onSelect={() => onDelete(message)}><Trash2 /> Delete</DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

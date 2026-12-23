@@ -29,7 +29,7 @@ export function PrescriptionsReadySection({ highlightVisitId }: Props) {
   if (rows.length === 0) return null;
   return (
     <section className="flex flex-col gap-3" aria-labelledby="prescriptions-ready-heading">
-      <h2 id="prescriptions-ready-heading" className="text-sm font-semibold">
+      <h2 id="prescriptions-ready-heading" className="text-lg font-semibold">
         Prescriptions ready
       </h2>
       {rows.map((row) => (
@@ -43,7 +43,7 @@ export function PrescriptionsReadySection({ highlightVisitId }: Props) {
 
 function PrescriptionRow({ row, busy, onPrint }: { row: ReadyPrescription; busy: boolean; onPrint: () => void }) {
   return (
-    <Card>
+    <Card className="p-5">
       <CardContent className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-2">

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Megaphone, PhoneCall, Ticket } from "lucide-react";
+import { CheckCircle2, Hourglass, Megaphone, PhoneCall, Stethoscope, Ticket } from "lucide-react";
 import { toast } from "sonner";
 
 import { canAccess, CONSULT_ROLES } from "@/features/auth/lib/roles";
@@ -13,13 +13,13 @@ import { useDoctorHandoffNotifications } from "@/features/notifications/hooks/us
 import { PrescriptionDialog } from "@/features/prescriptions/components/PrescriptionDialog";
 import { useRequestPrint } from "@/features/print-requests/hooks/usePrintRequests";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
+import { StatCard } from "@/shared/components/layout/StatCard";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { Button } from "@/shared/components/ui/button";
-import { Card, CardContent } from "@/shared/components/ui/card";
 import { ApiError } from "@/shared/lib/api";
 import { showForbiddenToast } from "@/shared/lib/forbiddenError";
 import { DoctorQueueCards } from "./components/DoctorQueueCards";
-import { DoctorQueueTable } from "./components/DoctorQueueTable";
+import { QueueBoardSkeleton } from "./components/QueueBoardSkeleton";
 import { QueueFilters } from "./components/QueueFilters";
 import {
   useCallNextToken,
@@ -58,6 +58,8 @@ export default function DoctorQueuePage() {
   const filter = useMemo(() => ({ businessDate, doctorId }), [businessDate, doctorId]);
   const queue = useQueue(filter, doctorId !== null);
   const inConsult = queue.data?.find((token) => token.status === "in_consult") ?? null;
+  const count = (status: VisitToken["status"]) =>
+    queue.data?.filter((token) => token.status === status).length ?? 0;
   const canCallStaff =
     canAccess(user?.role, CONSULT_ROLES) && (user?.permissions.includes("consult") ?? false);
 
@@ -116,7 +118,7 @@ export default function DoctorQueuePage() {
         action={
           <div className="flex items-center gap-2">
             {canCallStaff && (
-              <Button size="sm" variant="outline" className="h-11 sm:h-8 sm:pointer-coarse:h-11" onClick={() => setCallingStaff(true)}>
+              <Button size="sm" variant="outline" className="h-11 sm:h-9 sm:pointer-coarse:h-11" onClick={() => setCallingStaff(true)}>
                 <Megaphone /> Call staff
               </Button>
             )}
@@ -132,84 +134,57 @@ export default function DoctorQueuePage() {
         }
       />
 
-      <Card>
-        <CardContent className="space-y-4 pt-5">
-          <QueueFilters
-            businessDate={businessDate}
-            doctorId={doctorId ?? null}
-            doctors={doctors.data ?? []}
-            onBusinessDateChange={setBusinessDate}
-            onDoctorChange={setDoctorId}
-            doctorLabel={isDoctor ? "Assigned doctor" : "Doctor"}
-            disableDoctor={isDoctor}
-          />
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">{queue.data?.length ?? 0} tokens</p>
-            <div className="flex items-center gap-2">
-              {ownDoctor && (
-                <DoctorDutyToggle doctorId={ownDoctor.id} onDuty={ownDoctor.onDuty} />
-              )}
-              <Button
-                size="sm"
-                className="h-11 sm:hidden"
-                onClick={handleCallNext}
-                disabled={doctorId === null || calling}
-              >
-                <PhoneCall /> {calling ? "Calling…" : "Call next"}
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <QueueFilters
+          businessDate={businessDate}
+          doctorId={doctorId ?? null}
+          doctors={doctors.data ?? []}
+          onBusinessDateChange={setBusinessDate}
+          onDoctorChange={setDoctorId}
+          doctorLabel={isDoctor ? "Assigned doctor" : "Doctor"}
+          disableDoctor={isDoctor}
+        />
+        <div className="flex flex-wrap items-center gap-2">
+          {ownDoctor && <DoctorDutyToggle doctorId={ownDoctor.id} onDuty={ownDoctor.onDuty} />}
+          <Button
+            size="sm"
+            className="h-11 sm:hidden"
+            onClick={handleCallNext}
+            disabled={doctorId === null || calling}
+          >
+            <PhoneCall /> {calling ? "Calling…" : "Call next"}
+          </Button>
+        </div>
+      </div>
 
-      <Card className="overflow-hidden p-0">
-        {doctorId === null ? (
-          <EmptyState
-            icon={Ticket}
-            title="Select a doctor"
-            description="Choose a doctor to view their queue."
-            className="m-5"
-          />
-        ) : queue.isError ? (
-          <EmptyState
-            icon={Ticket}
-            title="Could not load the queue"
-            description={queue.error.message}
-            className="m-5"
-          />
-        ) : queue.isPending ? (
-          <p className="p-6 text-sm text-muted-foreground">Loading queue…</p>
-        ) : (
-          <>
-            <div className="hidden md:block">
-              <DoctorQueueTable
-                tokens={queue.data ?? []}
-                role={user?.role}
-                busyId={busyId}
-                onRecall={handleRecall}
-                onMarkDone={handleMarkDone}
-                onRecordConsultation={setConsulting}
-                onPrescribe={setPrescribing}
-                onRecordIv={setRecordingIv}
-                onSendPrescription={handleSendPrescription}
-              />
-            </div>
-            <div className="md:hidden">
-              <DoctorQueueCards
-                tokens={queue.data ?? []}
-                role={user?.role}
-                busyId={busyId}
-                onRecall={handleRecall}
-                onMarkDone={handleMarkDone}
-                onRecordConsultation={setConsulting}
-                onPrescribe={setPrescribing}
-                onRecordIv={setRecordingIv}
-                onSendPrescription={handleSendPrescription}
-              />
-            </div>
-          </>
-        )}
-      </Card>
+      {doctorId !== null && (
+        <div className="stat-grid sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard icon={Hourglass} label="Waiting" value={count("waiting")} loading={queue.isPending} />
+          <StatCard icon={Stethoscope} label="In consult" value={count("in_consult")} loading={queue.isPending} />
+          <StatCard icon={CheckCircle2} label="Done" value={count("done")} loading={queue.isPending} />
+          <StatCard icon={Ticket} label="All tokens" value={queue.data?.length ?? 0} loading={queue.isPending} />
+        </div>
+      )}
+
+      {doctorId === null ? (
+        <EmptyState icon={Ticket} title="Select a doctor" description="Choose a doctor to view their queue." />
+      ) : queue.isError ? (
+        <EmptyState icon={Ticket} title="Could not load the queue" description={queue.error.message} />
+      ) : queue.isPending ? (
+        <QueueBoardSkeleton className="grid gap-4 md:grid-cols-2 xl:grid-cols-3" />
+      ) : (
+        <DoctorQueueCards
+          tokens={queue.data ?? []}
+          role={user?.role}
+          busyId={busyId}
+          onRecall={handleRecall}
+          onMarkDone={handleMarkDone}
+          onRecordConsultation={setConsulting}
+          onPrescribe={setPrescribing}
+          onRecordIv={setRecordingIv}
+          onSendPrescription={handleSendPrescription}
+        />
+      )}
 
       {consulting && (
         <ConsultationDialog

@@ -23,5 +23,5 @@ interface PageContainerProps {
 
 /** The only place a page's max width is set — never put max-w-* on a page root. */
 export function PageContainer({ max = "wide", className, children }: PageContainerProps) {
-  return <div className={cn("mx-auto w-full space-y-6", WIDTHS[max], className)}>{children}</div>;
+  return <div className={cn("mx-auto w-full space-y-6", WIDTHS[max], className, "short:space-y-4")}>{children}</div>;
 }

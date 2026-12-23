@@ -33,7 +33,7 @@ import {
 } from "@/shared/components/ui/alert-dialog";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/shared/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/shared/components/ui/card";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { ChargesCard } from "./components/ChargesCard";
 import { useDeleteVisit, useSetVisitStatus, useVisit } from "./hooks/useVisits";
@@ -64,7 +64,7 @@ export default function VisitDetailPage() {
     return <p className="text-sm text-destructive">Invalid visit ID.</p>;
   }
   if (visit.isPending || shifts.isPending) {
-    return <div className="space-y-4"><Skeleton className="h-8 w-64" /><Skeleton className="h-48 w-full" /></div>;
+    return <div className="space-y-6"><Skeleton className="h-9 w-40" /><Skeleton className="h-64 w-full rounded-xl" /><Skeleton className="h-64 w-full rounded-xl" /></div>;
   }
   if (visit.isError || !visit.data) {
     return <p className="text-sm text-destructive">{visit.error?.message ?? "Visit not found"}</p>;
@@ -116,7 +116,7 @@ export default function VisitDetailPage() {
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <CardTitle className="text-xl">{detail.patientName}</CardTitle>
+              <h1 className="text-2xl font-semibold tracking-tight md:text-[28px] md:leading-9">{detail.patientName}</h1>
               <p className="text-sm text-muted-foreground">
                 Visit #{detail.id} · {format(new Date(detail.createdAt), "dd MMM yyyy, h:mm a")}
               </p>
@@ -129,14 +129,7 @@ export default function VisitDetailPage() {
             </div>
           </div>
         </CardHeader>
-        <CardContent className="grid gap-4 text-sm sm:grid-cols-2">
-          <Info label="Doctor" value={detail.doctorName ?? "Not assigned"} />
-          <Info label="Phone" value={detail.patientPhone ?? "—"} />
-          <Info label="Age" value={detail.patientAge === null ? "—" : String(detail.patientAge)} />
-          <Info label="Gender" value={detail.patientGender ?? "—"} />
-          {detail.notes && <Info label="Reception notes" value={detail.notes} />}
-        </CardContent>
-        <CardContent className="flex flex-wrap gap-2">
+        <CardContent className="flex flex-wrap items-center gap-2 border-b pb-5">
           {canChangeStatus && !readOnly && detail.status !== "completed" && (
             <Button size="sm" onClick={() => changeStatus("completed")} loading={setStatus.isPending}>
               <Check /> Mark completed
@@ -223,25 +216,32 @@ export default function VisitDetailPage() {
             </AlertDialog>
           )}
         </CardContent>
+        <CardContent className="grid gap-4 text-sm sm:grid-cols-2 xl:grid-cols-4">
+          <Info label="Doctor" value={detail.doctorName ?? "Not assigned"} />
+          <Info label="Phone" value={detail.patientPhone ?? "—"} />
+          <Info label="Age" value={detail.patientAge === null ? "—" : String(detail.patientAge)} />
+          <Info label="Gender" value={detail.patientGender ?? "—"} />
+          {detail.notes && <Info label="Reception notes" value={detail.notes} />}
+        </CardContent>
       </Card>
 
       {canViewBilling && <ChargesCard visit={detail} readOnly={readOnly} />}
 
       <Card>
-        <CardContent className="pt-6">
+        <CardContent>
           <PrescriptionsCard visitId={visitId} readOnly={readOnly} />
         </CardContent>
       </Card>
 
       <Card>
-        <CardContent className="pt-6">
+        <CardContent>
           <LabsCard visitId={visitId} readOnly={readOnly} />
         </CardContent>
       </Card>
 
       {ivCount > 0 && (
         <Card>
-          <CardContent className="pt-6">
+          <CardContent>
             <IvOrdersCard visitId={visitId} canPrint={canPrintReceipt} />
           </CardContent>
         </Card>
@@ -257,9 +257,9 @@ export default function VisitDetailPage() {
 
       {canViewBilling && (
         <Card>
-          <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-6">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-medium">Pharmacy</h3>
+              <h3 className="text-lg font-semibold">Pharmacy</h3>
               <p className="text-xs text-muted-foreground">
                 Dispensing posts a cash income to the open shift.
               </p>

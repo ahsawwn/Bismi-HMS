@@ -1,15 +1,16 @@
 import { useState } from "react";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, HandCoins } from "lucide-react";
 
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import type { FacetedFilterConfig } from "@/shared/components/data-table/DataTableFacetedFilter";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
+import { StatCard } from "@/shared/components/layout/StatCard";
 import { Label } from "@/shared/components/ui/label";
 import { useIncomes } from "../hooks/useIncome";
 import { INCOME_SOURCES } from "../schemas/incomeSchema";
-import { AddIncomeDialog } from "./AddIncomeDialog";
 import { incomeColumns } from "./income-columns";
 import { DatePicker } from "@/shared/components/ui/date-picker";
+import { formatMoney } from "@/shared/lib/utils";
 
 const sourceFilter: FacetedFilterConfig = {
   columnId: "source",
@@ -44,7 +45,15 @@ export function IncomeTable() {
             <DatePicker id="income-to" value={to || null} onChange={(value) => setTo(value ?? "")} clearable className="w-40" />
           </div>
         </div>
-        <AddIncomeDialog />
+      </div>
+      <div className="stat-grid sm:grid-cols-3">
+        <StatCard
+          icon={HandCoins}
+          label={from || to ? "Income in this range" : "All listed income"}
+          value={formatMoney(rows.reduce((total, income) => total + income.amountPaise, 0))}
+          hint={`${rows.length} ${rows.length === 1 ? "entry" : "entries"}`}
+          loading={incomes.isPending}
+        />
       </div>
 
       {incomes.isError ? (

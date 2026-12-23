@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Table } from "@tanstack/react-table";
-import { X } from "lucide-react";
+import { Search, X } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
@@ -30,14 +30,17 @@ export function DataTableToolbar<TData>({
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2 py-2">
-      <Input
-        aria-label="Search table"
-        placeholder={searchPlaceholder}
-        value={(table.getState().globalFilter as string | undefined) ?? ""}
-        onChange={(event) => table.setGlobalFilter(event.target.value)}
-        className="h-8 w-64"
-      />
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="relative w-full sm:w-80">
+        <Search className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Input
+          aria-label="Search table"
+          placeholder={searchPlaceholder}
+          value={(table.getState().globalFilter as string | undefined) ?? ""}
+          onChange={(event) => table.setGlobalFilter(event.target.value)}
+          className="bg-card pl-10"
+        />
+      </div>
       {facetedFilters.map((config) => (
         <DataTableFacetedFilter key={config.columnId} table={table} config={config} />
       ))}

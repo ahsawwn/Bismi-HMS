@@ -32,7 +32,7 @@ export function CatalogToolbar({
   return (
     <div className="space-y-3">
       <Tabs value={category} onValueChange={onCategory}>
-        <TabsList className="h-auto w-full flex-wrap justify-start">
+        <TabsList className="w-full">
           {["All", ...LAB_CATEGORIES].map((name) => (
             <TabsTrigger key={name} value={name} className="flex-none gap-1.5">
               {name}

@@ -44,7 +44,6 @@ export function PatientsTable() {
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end"><AddPatientButton /></div>
       <DataTable
         columns={createPatientColumns(canEdit ? setEditing : null, canViewBilling)}
         data={patients.data ?? []}

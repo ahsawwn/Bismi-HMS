@@ -4,6 +4,7 @@ import { Droplets, Inbox } from "lucide-react";
 
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { Button } from "@/shared/components/ui/button";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import { Card, CardContent } from "@/shared/components/ui/card";
 import { usePendingIvRecordings } from "../hooks/useIv";
 import type { IvRecording } from "../schemas/ivSchema";
@@ -14,7 +15,7 @@ export function IvPendingPanel({ canManage }: { canManage: boolean }) {
   const [converting, setConverting] = useState<IvRecording | null>(null);
 
   if (!canManage) return null;
-  if (pending.isPending) return <p className="text-sm text-muted-foreground">Loading IV admissions…</p>;
+  if (pending.isPending) return <Skeleton className="h-32 w-full rounded-xl" />;
   if (pending.isError) {
     return <p className="text-sm text-destructive">{pending.error.message}</p>;
   }
@@ -32,7 +33,7 @@ export function IvPendingPanel({ canManage }: { canManage: boolean }) {
     <div className="space-y-3">
       {pending.data?.map((item) => (
         <Card key={item.id}>
-          <CardContent className="flex flex-wrap items-start justify-between gap-3 pt-5">
+          <CardContent className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0 space-y-1">
               <p className="font-medium">{item.patientName}</p>
               <p className="text-sm">

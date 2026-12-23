@@ -1,12 +1,21 @@
 import * as React from "react"
 import { cn } from "@/shared/lib/utils"
 
-function Card({ className, ...props }: React.ComponentProps<"div">) {
+function Card({
+  className,
+  interactive = false,
+  ...props
+}: React.ComponentProps<"div"> & {
+  /** Hover lift + press feedback, for cards that act as a button or link. */
+  interactive?: boolean
+}) {
   return (
     <div
       data-slot="card"
       className={cn(
-        "flex flex-col gap-4 rounded-lg border bg-card p-5 text-card-foreground",
+        "flex flex-col gap-5 rounded-xl border border-border/60 bg-card p-6 text-card-foreground shadow-card",
+        interactive &&
+          "cursor-pointer transition-[box-shadow,transform] duration-150 hover:shadow-md active:scale-[0.99] motion-reduce:transform-none",
         className
       )}
       {...props}
@@ -31,7 +40,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-title"
-      className={cn("leading-none font-semibold", className)}
+      className={cn("text-lg leading-tight font-semibold tracking-tight", className)}
       {...props}
     />
   )
@@ -41,7 +50,7 @@ function CardDescription({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="card-description"
-      className={cn("text-sm text-muted-foreground", className)}
+      className={cn("text-[13px] text-muted-foreground", className)}
       {...props}
     />
   )

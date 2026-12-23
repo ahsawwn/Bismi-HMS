@@ -39,7 +39,7 @@ export function SettingsRail() {
   return (
     <nav
       aria-label="Settings sections"
-      className="sidebar-scroll sticky top-6 hidden self-start max-h-[calc(100dvh-3rem)] w-64 shrink-0 overflow-y-auto pb-6 md:block"
+      className="sidebar-scroll sticky top-6 hidden self-start max-h-[calc(100dvh-13.75rem)] short:max-h-[calc(100dvh-10rem)] w-64 shrink-0 overflow-y-auto pb-6 md:block"
     >
       {SETTINGS_GROUPS.map((group, index) => (
         <div key={group}>
@@ -79,7 +79,7 @@ export function SettingsPills() {
     <nav
       ref={ref}
       aria-label="Settings sections"
-      className="sticky top-14 z-20 -mx-4 overflow-x-auto border-b bg-background/95 px-4 py-2 backdrop-blur md:hidden"
+      className="sticky top-14 z-20 -mx-4 overflow-x-auto border-b bg-background px-4 py-2 md:hidden"
     >
       <div className="flex w-max gap-1.5">
         {SETTINGS_TABS.map((tab) => (

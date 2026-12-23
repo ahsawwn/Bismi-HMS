@@ -24,7 +24,7 @@ export function RosterGrid({
   onEdit: (cell: RosterCell) => void;
 }) {
   return (
-    <div className="overflow-x-auto rounded-md border">
+    <div className="overflow-x-auto rounded-xl border bg-card shadow-card">
       <Table className="min-w-[56rem] table-fixed">
         <TableHeader>
           <TableRow>

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { AttendanceQrCard } from "@/features/attendance/components/qr/AttendanceQrCard";
 import { OverrideRequestsCard } from "@/features/attendance/components/qr/OverrideRequestsCard";
 import { useAuth } from "@/features/auth/providers/AuthProvider";
+import { HomeSummary } from "@/features/home/components/HomeSummary";
 import { OutstandingPatientsCard } from "@/features/patient-billing/components/OutstandingPatientsCard";
 import { ScheduleHomeVisitDialog } from "@/features/home-visits/components/ScheduleHomeVisitDialog";
 import { CashierCard } from "@/features/shifts/components/CashierCard";
@@ -13,9 +14,9 @@ import { WalkinLabDialog } from "@/features/walkin-lab/components/WalkinLabDialo
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { Button } from "@/shared/components/ui/button";
-import { Card, CardContent } from "@/shared/components/ui/card";
 import { CancelTokenDialog } from "./components/CancelTokenDialog";
 import { QueueBoard } from "./components/QueueBoard";
+import { QueueBoardSkeleton } from "./components/QueueBoardSkeleton";
 import { QueueFilters } from "./components/QueueFilters";
 import { openQueueDisplayWindow } from "./lib/openQueueDisplay";
 import { useQueueActions } from "./hooks/useQueueActions";
@@ -54,51 +55,49 @@ export default function QueuePage() {
         }
       />
 
-      <CashierCard />
-      {user?.role === "admin" && <OverrideRequestsCard />}
-      <OutstandingPatientsCard businessDate={businessDate} />
-      <AttendanceQrCard />
+      {user && <HomeSummary user={user} />}
 
-      <Card>
-        <CardContent className="space-y-4 pt-5">
-          <QueueFilters
-            businessDate={businessDate}
-            doctorId={null}
-            doctors={[]}
-            onBusinessDateChange={setBusinessDate}
-            onDoctorChange={() => undefined}
-            hideDoctor
-          />
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
-            <span>Updates every 5 seconds</span>
-            <Button variant="link" size="xs" asChild>
-              <Link to="/queue-display" target="_blank" rel="noopener noreferrer">
-                Open public display
-              </Link>
-            </Button>
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <section aria-label="Token board" className="space-y-4">
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+            <QueueFilters
+              businessDate={businessDate}
+              doctorId={null}
+              doctors={[]}
+              onBusinessDateChange={setBusinessDate}
+              onDoctorChange={() => undefined}
+              hideDoctor
+            />
+            <p className="flex flex-wrap items-center gap-x-3 text-xs text-muted-foreground">
+              <span>Updates every 5 seconds · right-click a token for actions</span>
+              <Button variant="link" size="xs" className="px-0" asChild>
+                <Link to="/queue-display" target="_blank" rel="noopener noreferrer">
+                  Open public display
+                </Link>
+              </Button>
+            </p>
           </div>
-        </CardContent>
-      </Card>
+          {groups.isError ? (
+            <EmptyState icon={Ticket} title="Could not load the queue" description={groups.error.message} />
+          ) : groups.isPending ? (
+            <QueueBoardSkeleton className="grid gap-4 lg:grid-cols-2" />
+          ) : (
+            <QueueBoard
+              groups={groups.data ?? []}
+              role={user?.role}
+              busyId={actions.busyId}
+              onAction={actions.run}
+            />
+          )}
+        </section>
 
-      <Card className="overflow-hidden p-0">
-        {groups.isError ? (
-          <EmptyState
-            icon={Ticket}
-            title="Could not load the queue"
-            description={groups.error.message}
-            className="m-5"
-          />
-        ) : groups.isPending ? (
-          <p className="p-6 text-sm text-muted-foreground">Loading queue…</p>
-        ) : (
-          <QueueBoard
-            groups={groups.data ?? []}
-            role={user?.role}
-            busyId={actions.busyId}
-            onAction={actions.run}
-          />
-        )}
-      </Card>
+        <aside className="space-y-4">
+          <CashierCard />
+          {user?.role === "admin" && <OverrideRequestsCard />}
+          <OutstandingPatientsCard businessDate={businessDate} />
+          <AttendanceQrCard />
+        </aside>
+      </div>
 
       <CancelTokenDialog
         token={actions.cancelling}

@@ -21,23 +21,23 @@ export const dailyRecordColumns: ColumnDef<DailyRecord>[] = [
   },
   {
     accessorKey: "openingBalancePaise",
-    header: "Opening",
-    cell: ({ row }) => <span className="tabular-nums">{formatMoney(row.getValue("openingBalancePaise"))}</span>,
+    header: () => <div className="text-right">Opening</div>,
+    cell: ({ row }) => <div className="text-right tabular-nums">{formatMoney(row.getValue("openingBalancePaise"))}</div>,
   },
   {
     accessorKey: "totalIncomePaise",
-    header: "Income",
-    cell: ({ row }) => <span className="tabular-nums">{formatMoney(row.getValue("totalIncomePaise"))}</span>,
+    header: () => <div className="text-right">Income</div>,
+    cell: ({ row }) => <div className="text-right tabular-nums">{formatMoney(row.getValue("totalIncomePaise"))}</div>,
   },
   {
     accessorKey: "totalExpensePaise",
-    header: "Expenses",
-    cell: ({ row }) => <span className="tabular-nums">{formatMoney(row.getValue("totalExpensePaise"))}</span>,
+    header: () => <div className="text-right">Expenses</div>,
+    cell: ({ row }) => <div className="text-right tabular-nums">{formatMoney(row.getValue("totalExpensePaise"))}</div>,
   },
   {
     accessorKey: "totalPayrollPaise",
-    header: "Payroll",
-    cell: ({ row }) => <span className="tabular-nums">{formatMoney(row.getValue("totalPayrollPaise"))}</span>,
+    header: () => <div className="text-right">Payroll</div>,
+    cell: ({ row }) => <div className="text-right tabular-nums">{formatMoney(row.getValue("totalPayrollPaise"))}</div>,
   },
   {
     accessorKey: "closingBalancePaise",

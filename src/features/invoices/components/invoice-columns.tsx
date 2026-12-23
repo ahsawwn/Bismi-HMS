@@ -50,9 +50,9 @@ export function invoiceColumns(onOpen: (invoice: Invoice) => void): ColumnDef<In
     },
     {
       accessorKey: "totalPaise",
-      header: "Total",
+      header: () => <div className="text-right">Total</div>,
       cell: ({ row }) => (
-        <span className="font-medium tabular-nums">{formatMoney(row.getValue<number>("totalPaise"))}</span>
+        <div className="text-right font-medium tabular-nums">{formatMoney(row.getValue<number>("totalPaise"))}</div>
       ),
     },
     {

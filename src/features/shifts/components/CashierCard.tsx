@@ -11,7 +11,7 @@ export function CashierCard() {
   const cashier = useCashierShift();
 
   return (
-    <div className="flex items-center gap-2 rounded-lg border bg-card px-4 py-2.5 text-sm">
+    <div className="flex items-center gap-2 rounded-xl border border-border/60 bg-card p-5 text-sm shadow-card">
       <Wallet className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
       {cashier.isPending ? (
         <Skeleton className="h-4 w-56" />

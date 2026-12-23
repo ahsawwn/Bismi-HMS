@@ -34,7 +34,7 @@ export function LabOrderCard({ order }: { order: LabOrder }) {
   }
 
   return (
-    <div className="space-y-3 rounded-md border p-3">
+    <div className="space-y-3 rounded-xl border p-4">
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant={order.status === "completed" ? "default" : "outline"}>
           {order.status.replace("_", " ")}

@@ -6,6 +6,7 @@ import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { PageContainer } from "@/shared/components/layout/PageContainer";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
 import { Button } from "@/shared/components/ui/button";
+import { CriticalStockPanel } from "./components/CriticalStockPanel";
 import { RestockDialog } from "./components/RestockDialog";
 import { TrolleyActivityFeed } from "./components/TrolleyActivityFeed";
 import { TrolleyBatchesSheet } from "./components/TrolleyBatchesSheet";
@@ -44,8 +45,10 @@ export default function TrolleyPage() {
       <PageHeader
         title="Emergency trolley"
         description="Crash-cart stock by batch. Restock from the main pharmacy; use the earliest expiry first."
+        action={<Button size="sm" onClick={() => setCreating(true)}><Plus /> Add item</Button>}
       />
       <TrolleyStatCards status={status.data} />
+      <CriticalStockPanel items={items.data ?? []} onRestock={setRestocking} />
       {!items.isPending && items.data?.length === 0 ? (
         <EmptyState
           icon={Siren}
@@ -55,9 +58,6 @@ export default function TrolleyPage() {
         />
       ) : (
         <>
-          <div className="flex justify-end">
-            <Button size="sm" onClick={() => setCreating(true)}><Plus /> Add item</Button>
-          </div>
           <DataTable
             columns={columns}
             data={items.data ?? []}

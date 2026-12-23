@@ -13,12 +13,10 @@ import { ShiftRecoveryScreen } from "@/features/shifts/components/recovery/Shift
 import { useCurrentShift } from "@/features/shifts/hooks/useShifts";
 import { UpdateBanner } from "@/features/updates/components/UpdateBanner";
 import { RouteSkeleton } from "@/shared/components/layout/RouteSkeleton";
+import { AppShell } from "@/shared/components/shell/AppShell";
 import { Button } from "@/shared/components/ui/button";
-import { cn } from "@/shared/lib/utils";
-import { BottomNav, hasBottomNav } from "./BottomNav";
-import { MobileHeader } from "./MobileHeader";
-import { Sidebar } from "./Sidebar";
 
+/** Shift gate first; the shell (and every page, /home included) renders only past it. */
 export function MainLayout() {
   const shift = useCurrentShift();
   const { user } = useAuth();
@@ -70,36 +68,22 @@ export function MainLayout() {
     );
   }
 
+  if (!user) return null;
+
   return (
-    <div className="flex h-dvh overflow-hidden bg-background text-foreground">
-      <div className="hidden md:flex">
-        <Sidebar />
-      </div>
-      <main
-        className={cn(
-          "sidebar-scroll flex-1 overflow-y-auto",
-          hasBottomNav(user?.role) && "pb-[calc(3.5rem+env(safe-area-inset-bottom))] md:pb-0",
-        )}
-      >
-        <MobileHeader />
-        <div className="p-4 md:p-6 2xl:p-8">
-          <UpdateBanner />
-          {shift.data ? (
-            <>
-              {shift.data.own && shift.data.status === "paused" && (
-                <PausedShiftBanner shift={shift.data} />
-              )}
-              <ShiftBar shift={shift.data} />
-            </>
-          ) : (
-            <AdminNoShiftBanner />
-          )}
-          <Suspense fallback={<RouteSkeleton />}>
-            <Outlet />
-          </Suspense>
-        </div>
-      </main>
-      <BottomNav />
-    </div>
+    <AppShell user={user}>
+      <UpdateBanner />
+      {shift.data ? (
+        <>
+          {shift.data.own && shift.data.status === "paused" && <PausedShiftBanner shift={shift.data} />}
+          <ShiftBar shift={shift.data} />
+        </>
+      ) : (
+        <AdminNoShiftBanner />
+      )}
+      <Suspense fallback={<RouteSkeleton />}>
+        <Outlet />
+      </Suspense>
+    </AppShell>
   );
 }

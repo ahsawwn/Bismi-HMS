@@ -41,8 +41,8 @@ export default function PrintApprovalsPage() {
       />
       {pending.isPending ? (
         <div className="flex flex-col gap-3">
-          <Skeleton className="h-16" />
-          <Skeleton className="h-16" />
+          <Skeleton className="h-20 rounded-xl" />
+          <Skeleton className="h-20 rounded-xl" />
         </div>
       ) : pending.isError ? (
         <p className="text-sm text-destructive">Could not load requests: {pending.error.message}</p>
@@ -51,8 +51,11 @@ export default function PrintApprovalsPage() {
       ) : (
         <div className="flex flex-col gap-3">
           {pending.data.map((request) => (
-            <Card key={request.id}>
+            <Card key={request.id} className="p-5">
               <CardContent className="flex flex-wrap items-center gap-3">
+                <span className="flex size-10 items-center justify-center rounded-md bg-primary/10 text-primary">
+                  <Printer className="size-5" aria-hidden="true" />
+                </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{request.patientName}</p>
                   <p className="text-xs text-muted-foreground">
@@ -63,7 +66,7 @@ export default function PrintApprovalsPage() {
                 <Button size="sm" disabled={approve.isPending} onClick={() => approve.mutate(request.id)}>
                   <Check /> Approve
                 </Button>
-                <Button size="sm" variant="outline" onClick={() => setRejecting(request)}>
+                <Button size="sm" variant="outline" className="text-destructive hover:text-destructive" onClick={() => setRejecting(request)}>
                   <X /> Reject
                 </Button>
               </CardContent>

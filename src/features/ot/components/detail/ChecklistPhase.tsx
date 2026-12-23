@@ -34,7 +34,7 @@ export function ChecklistPhase({ surgeryId, phase, checklist, editable, canOverr
   const allTicked = items.every(ticked);
 
   return (
-    <div className="space-y-2 rounded-md border p-3">
+    <div className="space-y-3 rounded-lg border p-4">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-medium">{PHASE_TITLE[phase]}</p>
         {completedAt && <CheckCircle2 className="size-4 text-primary" aria-label="Completed" />}

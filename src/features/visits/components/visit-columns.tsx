@@ -20,8 +20,8 @@ const billingColumns: ColumnDef<Visit>[] = [
   },
   {
     accessorKey: "totalPaise",
-    header: "Total",
-    cell: ({ row }) => <span className="font-medium tabular-nums">{formatMoney(row.getValue<number | undefined>("totalPaise") ?? 0)}</span>,
+    header: () => <div className="text-right">Total</div>,
+    cell: ({ row }) => <div className="text-right font-medium tabular-nums">{formatMoney(row.getValue<number | undefined>("totalPaise") ?? 0)}</div>,
   },
 ];
 

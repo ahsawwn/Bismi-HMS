@@ -20,12 +20,11 @@ export function QueueBoard({ groups, role, busyId, onAction }: QueueBoardProps) 
         icon={Ticket}
         title="Queue is clear"
         description="Register a patient or change the business date to see another queue."
-        className="m-5"
       />
     );
   }
   return (
-    <div className="grid items-start gap-4 p-4 lg:grid-cols-2 xl:grid-cols-3">
+    <div className="grid items-start gap-4 lg:grid-cols-2 min-[120rem]:grid-cols-3">
       {groups.map((group) => (
         <QueueGroupCard
           key={group.doctorId}

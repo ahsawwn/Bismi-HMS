@@ -62,7 +62,7 @@ export function OtRoomsTab() {
   const rooms = useOtRooms(true);
   return (
     <Card>
-      <CardContent className="space-y-4 pt-6">
+      <CardContent className="space-y-4">
         {rooms.isPending && <Skeleton className="h-24" />}
         {rooms.data?.length === 0 && <EmptyState icon={DoorOpen} title="No OT rooms" description="Add OT-1, Minor OT and so on below." />}
         {rooms.data?.map((room) => <RoomRow key={`${room.id}-${room.active}`} room={room} />)}

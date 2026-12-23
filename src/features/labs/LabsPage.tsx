@@ -13,7 +13,7 @@ export default function LabsPage() {
         title="Lab queue"
         description="Orders and results. Test catalog and profiles have their own pages."
       />
-      <LabsSummaryCards orders={orders.data ?? []} />
+      <LabsSummaryCards orders={orders.data ?? []} loading={orders.isPending} />
       <LabOrdersPanel orders={orders} />
     </PageContainer>
   );

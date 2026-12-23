@@ -19,7 +19,7 @@ export function TokenSuccess({ result, printing, onPrint, onNext, onClose }: Tok
         <CheckCircle2 className="mx-auto size-12 text-emerald-600" aria-hidden="true" />
         <div className="space-y-1">
           <p className="text-sm font-medium text-muted-foreground">Token issued</p>
-          <p className="text-5xl font-bold tracking-tight tabular">{result.token.tokenLabel}</p>
+          <p className="text-5xl font-semibold tracking-tight tabular">{result.token.tokenLabel}</p>
         </div>
         <div className="rounded-lg border bg-muted/40 p-4 text-left text-sm">
           <p className="font-medium">{result.visit.patientName}</p>

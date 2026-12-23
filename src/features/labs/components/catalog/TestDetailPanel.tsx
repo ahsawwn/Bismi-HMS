@@ -80,7 +80,7 @@ export function TestDetailPanel({
           )}
         </div>
       </CardHeader>
-      <CardContent className="py-4">
+      <CardContent>
         <Tabs key={test.id} defaultValue="basic">
           <TabsList>
             <TabsTrigger value="basic">Basic</TabsTrigger>

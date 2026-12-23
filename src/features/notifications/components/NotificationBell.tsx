@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Bell, BellOff } from "lucide-react";
+import { Bell, BellOff, CheckCheck } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -16,6 +16,7 @@ import {
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { cn } from "@/shared/lib/utils";
 import {
+  useMarkAllNotificationsRead,
   useMarkNotificationRead,
   useNotifications,
   useUnreadCount,
@@ -34,7 +35,9 @@ export function NotificationBell({ className }: { className?: string }) {
   const unread = useUnreadCount();
   const list = useNotifications(open);
   const markRead = useMarkNotificationRead();
+  const markAll = useMarkAllNotificationsRead();
   const count = unread.data ?? 0;
+  const unreadIds = (list.data ?? []).filter((row) => row.readAt === null).map((row) => row.id);
 
   const rows = useMemo(() => {
     const all = list.data ?? [];
@@ -71,12 +74,23 @@ export function NotificationBell({ className }: { className?: string }) {
         )}
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="right" className="gap-0 p-0">
+        <SheetContent side="right" className="w-96 gap-0 p-0">
           <SheetHeader className="border-b">
             <SheetTitle>Notifications</SheetTitle>
             <SheetDescription>
               {count > 0 ? `${count} unread` : "You're all caught up"}
             </SheetDescription>
+            {unreadIds.length > 0 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="-ml-3 w-fit text-primary"
+                loading={markAll.isPending}
+                onClick={() => markAll.mutate(unreadIds, { onError: (error) => toast.error(error.message) })}
+              >
+                <CheckCheck /> Mark all as read
+              </Button>
+            )}
           </SheetHeader>
           <div className="sidebar-scroll flex-1 space-y-1 overflow-y-auto p-2">
             {list.isPending ? (

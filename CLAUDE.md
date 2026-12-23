@@ -71,7 +71,9 @@ React SPA ──apiCall()──┬─ Tauri IPC  → commands/*.rs ─┐
 
 Canonical roles: `src-tauri/src/auth.rs`. Frontend mirror (route gating only): `src/features/auth/lib/roles.ts`.
 
-| Role | Sees / can do | Lands on |
+On desktop every role lands on `/home`; the table lists each role's main page and phone landing.
+
+| Role | Sees / can do | Main page |
 | --- | --- | --- |
 | admin | Everything: settings, users, audit, backup, shift oversight, all deletions/corrections; browses without a shift. Phone: read-only | `/` · phone `/admin/today` |
 | reception | Front desk (queue, visits, patients), open/close shift, attendance QR station, lab ordering, IPD admit, trolley, finance reads. No deletes. Phone: lookup, register patients, create visits | `/queue` · phone `/reception/today` |
@@ -92,7 +94,7 @@ also need a permission on top (`auth/permissions.rs`). Full per-command table: `
 
 ```
 src/
-  app/                 App, providers, router, layouts (MainLayout = shift gate, Sidebar)
+  app/                 App, providers, router, layouts (MainLayout = shift gate)
   features/<domain>/   components/ hooks/ api/ schemas/ (+ lib/ where needed)
   shared/
     components/ui/     shadcn primitives + money-input, patient-picker, status-badge
@@ -137,7 +139,11 @@ docs/pitfalls.md       full pitfall list (this file has only the top 20)
 | Auth guard (backend) | `src-tauri/src/auth.rs` → `require_any`, `require_authenticated` |
 | Auth guard (frontend) | `src/features/auth/components/RequireAuth.tsx`, `RoleGate.tsx` |
 | Route → roles | `src/features/auth/lib/roles.ts` → `rolesForPath` |
-| Sidebar groups | `src/app/layouts/sidebar-nav.ts` |
+| App registry (home grid, dock, tabs, page pills) | `src/shared/components/shell/appRegistry.ts` |
+| Phone navigation groups | `src/app/layouts/sidebar-nav.ts` |
+| Home screen | `src/features/home/` |
+| Hospital name in the app chrome, live clock | `src/shared/lib/brand.ts`, `src/shared/components/layout/LiveClock.tsx` |
+| Headline figure card | `src/shared/components/layout/StatCard.tsx` |
 | Shift gate, paused banner | `src/app/layouts/MainLayout.tsx`, `features/shifts/components/PausedShiftBanner.tsx` |
 | Shift open/pause/resume/close/gate | `src-tauri/src/services/shift_service.rs` + `shift_service/` |
 | Shift state predicate, recovery | `services/shift_service/recovery.rs`, `recover.rs`; UI `features/shifts/components/recovery/` |
@@ -187,7 +193,7 @@ docs/pitfalls.md       full pitfall list (this file has only the top 20)
 
 1. **Never leak money to doctor/lab DTOs or screens.** Services must redact billing fields for these roles.
 2. **Floats for money.** Always `paiseFromRupees` → `Math.round`; never store rupees.
-3. **Adding a route without gating it.** Needs `rolesForPath`, a `sidebar-nav.ts` entry, and a `require_any` in the service.
+3. **Adding a route without gating it.** Needs `rolesForPath`, an `appRegistry.ts` page (plus `sidebar-nav.ts` for phones), and a `require_any` in the service.
 4. **Logic in a handler.** Axum handlers / Tauri commands only parse → call service → map result.
 5. **Skipping Zod** on an `apiCall` response schema.
 6. **Issuing invoice numbers early.** Assigned once, at visit completion, never on draft.
@@ -220,34 +226,26 @@ docs/pitfalls.md       full pitfall list (this file has only the top 20)
 - **Forms:** react-hook-form + zodResolver; label above field, `gap-1.5`, error `text-sm text-destructive mt-1.5`.
 - **UI:** shadcn primitives from `shared/components/ui`; `PageContainer`/`PageHeader`/`EmptyState`/`DataTable`/`Skeleton`.
 - **Styling:** Tailwind v4 tokens, no hard-coded colours, CSS-only motion.
+- **Shell:** The app uses an iPad-inspired shell: TopBar with tabs + Dock + Home screen. App registry at `src/shared/components/shell/appRegistry.ts` — add new apps there.
+- **Tokens:** Design tokens in `src/styles/globals.css` — radius 20 for cards, 14 for inputs, 10 for buttons. Glass effects use the `.glass` class (top bar and dock only).
+- **Animation:** No new packages for animation — CSS transitions only.
 - **Commits:** conventional (`feat(scope):`, `fix(scope):`, `refactor(scope):`, `chore:`), one per milestone, on a feature branch.
 
 ## Session handoff
 
-Last completed: **Settings → Printing rebuild — Windows printer list/status/test print +
-document routing + loud failure on a missing printer** (2026-12-23), migration 075:
-- `list_printers` enumerates Windows' own printers (`Get-Printer | ConvertTo-Json`; `lpstat -p` on
-  non-Windows dev machines) with live status (Ready/Offline/Paused/Error/Unknown), a `Refresh list`
-  and `Test print` per printer, and `open_windows_printer_settings` (`ms-settings:printers`) for
-  the "Add printer in Windows…" button — all admin-only, desktop-IPC-only (no HTTP arm).
-- Two named printers now exist: `print.thermal_printer_name` (unchanged) and new
-  `print.desk_printer_name`; `pdf_spool::spool_to` can target a named printer (temporarily made
-  the Windows default for the print verb, then restored) where it used to always use whatever
-  Windows' current default was.
-- `print.routing` (new JSON setting) maps every real document kind → `thermal | desk | none`; every
-  physical print path calls `printer_service::check_before_print` first and refuses loudly with
-  `PRINT_DISABLED` / `PRINT_NOT_CONFIGURED` / `PRINT_PRINTER_NOT_FOUND` (pitfall #57) instead of
-  silently dropping the job or guessing a printer.
-- The Printing settings page gained three sections (Thermal/A4 pickers + a routing table with a
-  red-if-missing footer summary); the old free-text printer-name input is gone (`ThermalReceiptSettings.tsx`).
-See `docs/features.md` "Printer setup + document routing (migration 075)". Before that: Urine C/E
-completion + cross-match donor screening + faster lab test/profile creation (migrations 073/074,
-`docs/features.md`), CBC/LFT/RFT/Lipid completion + manual override + bulk profile editing
-(migration 072, `docs/features.md`), the in-app updater (`docs/releasing.md`), and the IDC lab
-catalogue import (`docs/pitfalls.md` #55). Full detail: `docs/session-log.md`.
+Last completed: **UI overhaul — iPad-inspired shell, design tokens, page restyle** (2026-12-24),
+reviewed by the user, merged to `master` and released as v0.4.0. All phases
+(tokens, shell, base components, pages D1–D5) are done; UI only, no Rust, schema or API changes.
+- Desktop now opens on `/home` (app grid + summary); the sidebar is replaced by TopBar + Dock.
+- Lab queue, pharmacy items and IPD beds are card boards instead of tables (search + filter, no
+  column sort). Reports open their form in a dialog from a card grid.
+- Small screens: use the `short:` variant (Chromebooks) and `stat-grid` (StatCard rows); sign-in is `AuthShell`.
+- "Mark all as read" loops the existing per-notification call; there is no bulk endpoint.
+See `docs/session-log.md`. Before that: Windows printer setup + document routing (migration 075),
+urine C/E + donor screening (073/074), lab profile completion (072) — all in `docs/features.md`.
 
-Next: nothing specific queued. Check `docs/session-log.md` before starting new work in case a
-later session added to it without updating this summary.
+Next: update the reception PC to v0.4.0 after closing time, then check a real Chromebook, a real
+phone and real printing.
 
 ## Detailed docs
 

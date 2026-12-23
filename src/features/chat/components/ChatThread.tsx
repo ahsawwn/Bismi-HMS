@@ -1,10 +1,11 @@
-import { MessagesSquare, Users } from "lucide-react";
+import { ChevronLeft, MessagesSquare, Users } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { useAuth } from "@/features/auth/providers/AuthProvider";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { Button } from "@/shared/components/ui/button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
+import { cn } from "@/shared/lib/utils";
 import { useChatThread, useDeleteMessage, useEditMessage, useMarkRead, useSendMessage } from "../hooks/useChat";
 import { useThreadScroll } from "../hooks/useThreadScroll";
 import { threadRows } from "../lib/chatTime";
@@ -14,7 +15,12 @@ import { DeleteMessageDialog } from "./DeleteMessageDialog";
 import { MessageRow } from "./MessageRow";
 
 /** Right panel: header, the thread (older pages load on scroll up), composer. */
-export function ChatThread({ group, onViewMembers }: { group: ChatGroup; onViewMembers: () => void }) {
+export function ChatThread({ group, onViewMembers, onBack }: {
+  group: ChatGroup;
+  onViewMembers: () => void;
+  /** Phones only: return to the group list. */
+  onBack?: () => void;
+}) {
   const { user } = useAuth();
   const thread = useChatThread(group.id);
   const send = useSendMessage();
@@ -64,19 +70,26 @@ export function ChatThread({ group, onViewMembers }: { group: ChatGroup; onViewM
   return (
     <section className="flex min-h-0 min-w-0 flex-col">
       <header className="flex items-center justify-between gap-3 border-b px-4 py-3">
-        <div className="min-w-0">
-          <h2 className="truncate font-semibold">{group.name}</h2>
+        {onBack && (
+          <Button size="icon" variant="ghost" aria-label="Back to groups" onClick={onBack} className="-ml-2">
+            <ChevronLeft />
+          </Button>
+        )}
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-lg leading-tight font-semibold">{group.name}</h2>
           <p className="text-xs text-muted-foreground">{group.memberCount} members</p>
         </div>
         <Button size="sm" variant="outline" onClick={onViewMembers}>
           <Users /> View members
         </Button>
       </header>
-      <div ref={scroll.ref} onScroll={scroll.onScroll} className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+      <div ref={scroll.ref} onScroll={scroll.onScroll} className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
         {thread.isFetchingNextPage && <p className="py-2 text-center text-xs text-muted-foreground">Loading older messages…</p>}
         {thread.isPending && (
           <div className="space-y-4 p-3">
-            {Array.from({ length: 4 }, (_, index) => <Skeleton key={index} className="h-10 w-2/3" />)}
+            {Array.from({ length: 4 }, (_, index) => (
+              <Skeleton key={index} className={cn("h-10 w-1/2 rounded-xl", index % 2 === 1 && "ml-auto")} />
+            ))}
           </div>
         )}
         {thread.isSuccess && messages.length === 0 && (
@@ -85,11 +98,7 @@ export function ChatThread({ group, onViewMembers }: { group: ChatGroup; onViewM
         {rows.map((row) => (
           <div key={row.message.id}>
             {row.day && (
-              <div className="my-4 flex items-center gap-3 text-xs text-muted-foreground">
-                <span className="h-px flex-1 bg-border" />
-                {row.day}
-                <span className="h-px flex-1 bg-border" />
-              </div>
+              <p className="my-4 text-center text-xs font-medium text-muted-foreground">{row.day}</p>
             )}
             <MessageRow
               row={row}

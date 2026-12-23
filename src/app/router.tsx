@@ -1,15 +1,15 @@
 import { Suspense, type ReactNode } from "react";
 import { Navigate, createBrowserRouter } from "react-router-dom";
 
-import { AppShell } from "./AppShell";
-
 import { RequireAuth } from "@/features/auth/components/RequireAuth";
 import { RoleGate } from "@/features/auth/components/RoleGate";
 import { RouteSkeleton } from "@/shared/components/layout/RouteSkeleton";
 import { lazyWithRetry } from "./lazyWithRetry";
 import { MainLayout } from "./layouts/MainLayout";
 import RouteError from "./RouteError";
+import { RootLayout } from "./RootLayout";
 
+const HomePage = lazyWithRetry(() => import("@/features/home/HomePage"));
 const ConnectPage = lazyWithRetry(() => import("@/features/connect/ConnectPage"));
 const AttendancePage = lazyWithRetry(() => import("@/features/attendance/AttendancePage"));
 const AttendanceQrPage = lazyWithRetry(() => import("@/features/attendance/AttendanceQrPage"));
@@ -72,7 +72,7 @@ const withSuspense = (element: ReactNode) => (
 
 export const router = createBrowserRouter([
   {
-    element: <AppShell />,
+    element: <RootLayout />,
     errorElement: <RouteError />,
     children: [
       {
@@ -105,15 +105,16 @@ export const router = createBrowserRouter([
             path: "/attendance-qr",
             element: <RoleGate>{withSuspense(<AttendanceQrPage />)}</RoleGate>,
           },
+          // Outside the role gate: "/" is a clinical path, but every role lands on /home.
+          { path: "/", element: <Navigate to="/home" replace /> },
           {
-            path: "/",
             element: (
               <RoleGate>
                 <MainLayout />
               </RoleGate>
             ),
             children: [
-              { index: true, element: <VisitsPage /> },
+              { path: "home", element: <HomePage /> },
               { path: "patients", element: <PatientsPage /> },
               { path: "patients/:id/:tab?", element: <PatientDetailPage /> },
               { path: "labs", element: <LabsPage /> },

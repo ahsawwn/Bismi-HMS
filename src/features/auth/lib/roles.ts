@@ -138,27 +138,12 @@ export function canUserAccess(user: SessionUser | null | undefined, pathname: st
   return capability === undefined || (user?.permissions.includes(capability) ?? false);
 }
 
-/** The page a role should see first after signing in. */
-export function landingPathForRole(role: Role | undefined): string {
-  switch (role) {
-    case "doctor":
-      return "/doctor/queue";
-    case "lab":
-      return "/labs";
-    case "pharmacy":
-      return "/pharmacy";
-    case "accountant":
-      return "/dashboard";
-    case "reception":
-      return "/queue";
-    default:
-      return "/";
-  }
-}
+/** Every role lands on the home screen, which shows only its own apps. */
+export const LANDING_PATH = "/home";
 
 /** Keep a requested destination only when the role is allowed to open it. */
 export function safeDestination(role: Role | undefined, requested?: string): string {
-  const fallback = landingPathForRole(role);
+  const fallback = LANDING_PATH;
   if (!requested || requested.startsWith("/login") || requested.startsWith("/setup")) {
     return fallback;
   }

@@ -4,6 +4,39 @@ History of what each session did and handed off. Last 5 sessions kept here; see 
 anything older. The current "last completed / next" summary lives at the bottom of `CLAUDE.md`
 — keep that in sync with the newest entry here.
 
+## Session: Small screens, sign-in screen, Home clock (2026-12-24, branch `feat/ipad-ui`)
+
+- UI only again: no Rust, API or permission changes, no new packages.
+- **`short:` variant** (`globals.css`): at least 48rem wide and at most 50rem tall, i.e. Chromebooks and
+  the default app window. The top bar, pills, dock, shift bar, headers, cards and dialogs tighten there.
+  Home lays its apps out in two rows. Chat, the settings rail and the template editor size themselves with
+  `calc(100dvh - …)`: change those if the chrome heights change.
+- **`stat-grid` utility** for StatCard rows: two per line on phones.
+- **Tab lists scroll sideways** instead of wrapping (wrapped rows used to overlap the content).
+- **Chat on phones** shows the group list or one conversation. `useIsPhone` keeps the thread unmounted
+  behind the list, because an open thread marks itself read.
+- **Phone header**: duty button moved to the shift bar and theme switch to the menu, so the full name fits.
+- **Sign-in** (`AuthShell`, `BrandArt`, `PasswordInput`), shared with setup, change password and connect.
+  `--brand` is only for that panel. `LiveClock` is used there and on Home; the name is in `shared/lib/brand.ts`.
+- Checked in headless Chrome at 1366×657, 1536×730, 1024×740 and 390×844 on a throwaway database.
+
+## Session: UI overhaul — iPad-inspired shell, tokens, page restyle (2026-12-24, branch `feat/ipad-ui`)
+
+- UI only: no Rust, schema, API or permission changes, no new packages. Not merged to `master`.
+- **Shell** (`src/shared/components/shell/`): `appRegistry.ts` groups every page into apps; TopBar
+  shows open apps as tabs (saved per user), page pills sit under it, Dock at the bottom. `/` and
+  login go to `/home` for every role on desktop; Ctrl+B also goes home. Phones keep the old
+  bottom nav and `sidebar-nav.ts`. The desktop `Sidebar` components were removed.
+- **Tokens** in `globals.css`: radii 6/10/14/20/24, `shadow-card`, `glass`, `field-surface` (white
+  field on the page, tinted inside a card or dialog), own CSS keyframes.
+- **Shared pieces**: `StatCard` replaces the separate stat tiles that features had.
+- **Tables turned into cards**: doctor queue, lab queue (`LabQueueBoard`), pharmacy items
+  (`PharmacyItemGrid`), beds (`BedGrid`). Settings tabs still use the table columns, so
+  `pharmacyItemColumns` and `bedColumns` stay.
+- **Blood stock tile colour follows red-cell stock**, so plasma never hides a red-cell shortage.
+- **Mark all as read** calls the existing single-notification command once per row.
+- Verified in headless Chrome on a throwaway database; the Tauri window and real printers were not.
+
 ## Session: Settings → Printing rebuild — Windows printer list/status + document routing + loud failure (2026-12-23)
 
 - **Step 1 diagnosis found the task's assumed settings keys didn't exist**: there was no

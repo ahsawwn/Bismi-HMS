@@ -87,7 +87,7 @@ export function DataTable<TData, TValue>({
         searchPlaceholder={searchPlaceholder}
         action={csv && <DataTableCsvButton table={table} csv={csv} />}
       />
-      <div className="overflow-hidden rounded-lg border bg-card">
+      <div className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-card">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (

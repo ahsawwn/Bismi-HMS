@@ -31,7 +31,7 @@ export function PrintInboxRow({
   const billed = billingHandoff || request.kind === "invoice" || request.kind === "packet";
 
   return (
-    <Card>
+    <Card className="p-5">
       <CardContent className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-baseline gap-x-2">

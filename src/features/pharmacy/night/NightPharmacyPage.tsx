@@ -29,9 +29,12 @@ export default function NightPharmacyPage() {
         title="Night pharmacy"
         description="23:00–08:00 stock moved from the main pharmacy each night and returned each morning, by batch."
         action={
-          <Button asChild variant="outline" size="sm">
-            <Link to="/pharmacy/night/cycles"><History /> Cycle history</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link to="/pharmacy/night/cycles"><History /> Cycle history</Link>
+            </Button>
+            {cycleOpen && items.length > 0 && <Button size="sm" onClick={() => setDispensing(null)}>Dispense</Button>}
+          </div>
         }
       />
       <CycleStatusCard />
@@ -49,9 +52,6 @@ export default function NightPharmacyPage() {
         />
       ) : (
         <>
-          <div className="flex justify-end">
-            <Button size="sm" onClick={() => setDispensing(null)}>Dispense</Button>
-          </div>
           <DataTable
             columns={columns}
             data={items}

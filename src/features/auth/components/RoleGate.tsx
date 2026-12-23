@@ -3,7 +3,7 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { ShieldX } from "lucide-react";
 
 import { Button } from "@/shared/components/ui/button";
-import { canUserAccess, landingPathForRole, roleLabel } from "../lib/roles";
+import { canUserAccess, LANDING_PATH, roleLabel } from "../lib/roles";
 import { useAuth } from "../providers/AuthProvider";
 
 interface RoleGateProps {
@@ -21,8 +21,6 @@ export function RoleGate({ children, path }: RoleGateProps) {
   if (!user) return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   if (canUserAccess(user, requested)) return <>{children}</>;
 
-  const workspace = landingPathForRole(user.role);
-
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
       <div className="rounded-full bg-destructive/10 p-4 text-destructive">
@@ -35,7 +33,7 @@ export function RoleGate({ children, path }: RoleGateProps) {
           an administrator if you need access.
         </p>
       </div>
-      <Button onClick={() => navigate(workspace, { replace: true })}>Go to my workspace</Button>
+      <Button onClick={() => navigate(LANDING_PATH, { replace: true })}>Go to my workspace</Button>
     </div>
   );
 }

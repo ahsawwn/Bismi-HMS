@@ -30,7 +30,7 @@ export function EmptyState({
         className,
       )}
     >
-      <div className="flex size-16 items-center justify-center rounded-2xl bg-muted/70 text-muted-foreground ring-8 ring-muted/25">
+      <div className="flex size-16 items-center justify-center rounded-full bg-muted text-muted-foreground">
         <Icon className="size-7" aria-hidden="true" />
       </div>
       <div className="max-w-md space-y-1">

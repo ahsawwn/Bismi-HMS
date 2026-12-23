@@ -28,7 +28,7 @@ export function OverviewTab({
   const outstanding = history.outstanding ?? [];
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <Section title="Recent visits" empty="No visits yet." onAll={() => onOpenTab("visits")}>
         {history.visits.slice(0, RECENT).map((visit) => (
           <Link key={visit.id} to={`/visits/${visit.id}`} className="block rounded-md border p-3 hover:bg-accent">

@@ -12,7 +12,7 @@ doesn't mention, it's still in force; CLAUDE.md just didn't have room for all of
 2. **Floats for money.** `Number(rupees)` must go through `paiseFromRupees` → `Math.round`.
    Never store rupees.
 3. **Adding a route without gating it.** Every new path needs a `rolesForPath` entry, a
-   `sidebar-nav.ts` item with the matching roles, and a `require_any` check in the service.
+   `appRegistry.ts` page (plus a `sidebar-nav.ts` item for phones) with the matching roles, and a `require_any` check in the service.
 4. **Logic in a handler.** If an Axum handler or Tauri command does more than parse
    args → call service → map result, move the logic into the service.
 5. **Skipping Zod.** Every `apiCall` passes a response schema. `z.infer` types only.

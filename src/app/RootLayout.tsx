@@ -9,7 +9,7 @@ import { OfflineBanner } from "@/features/connect/components/OfflineBanner";
  * The offline flag itself comes from the global query/mutation caches in
  * `shared/lib/queryClient.ts` (provided by `app/providers.tsx`).
  */
-export function AppShell() {
+export function RootLayout() {
   return (
     <>
       <OfflineBanner />

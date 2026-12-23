@@ -1,5 +1,6 @@
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
+import { AddPatientButton } from "./components/AddPatientButton";
 import { PatientsTable } from "./components/PatientsTable";
 import { PageContainer } from "@/shared/components/layout/PageContainer";
 
@@ -14,6 +15,7 @@ export default function PatientsPage() {
             ? "Patient registry with visit history, prescriptions, labs and invoices."
             : "Patient registry with visit history, prescriptions and labs."
         }
+        action={<AddPatientButton />}
       />
       <PatientsTable />
     </PageContainer>

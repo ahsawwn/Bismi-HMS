@@ -56,7 +56,7 @@ export interface NavGroup {
 }
 
 /**
- * Single source for the sidebar, mobile sheet and bottom bar. Group roles decide
+ * Phone navigation: the menu sheet and bottom bar (desktop uses shell/appRegistry.ts). Group roles decide
  * which sections a role sees; `rolesForPath` still gates every real route, so
  * nothing here can widen access.
  */
@@ -98,7 +98,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     roles: ["admin", "reception", "doctor"],
     items: [
       {
-        to: "/",
+        to: "/visits",
         label: "Visits",
         shortLabel: "Visits",
         icon: ClipboardList,

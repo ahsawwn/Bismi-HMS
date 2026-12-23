@@ -24,7 +24,7 @@ function Lane({
 }) {
   return (
     <div className="space-y-2">
-      <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</p>
+      <p className="text-[13px] font-medium text-muted-foreground">{title}</p>
       {children ?? <p className="text-xs text-muted-foreground">{empty}</p>}
     </div>
   );
@@ -34,8 +34,8 @@ export function QueueGroupCard({ group, role, busyId, onAction }: QueueGroupCard
   const total = group.waiting.length + Number(group.inConsult !== null) + group.skipped.length;
   return (
     <Card>
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-baseline justify-between gap-2 text-base">
+      <CardHeader>
+        <CardTitle className="flex items-baseline justify-between gap-2">
           <span>{group.doctorName}</span>
           <span className="text-xs font-normal text-muted-foreground tabular-nums">
             {total} active
@@ -87,7 +87,7 @@ export function QueueGroupCard({ group, role, busyId, onAction }: QueueGroupCard
         )}
         {group.recentlyDone.length > 0 && (
           <div className="border-t pt-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            <p className="text-[13px] font-medium text-muted-foreground">
               Recently done
             </p>
             <p className="mt-1 text-sm text-muted-foreground tabular-nums">

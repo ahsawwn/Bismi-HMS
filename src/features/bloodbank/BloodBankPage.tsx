@@ -27,7 +27,7 @@ export default function BloodBankPage() {
       />
       <BloodDisabledNotice />
       <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="flex h-auto flex-wrap gap-1">
+        <TabsList>
           <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
           <TabsTrigger value="requests">Requests</TabsTrigger>
           <TabsTrigger value="inventory">Inventory</TabsTrigger>

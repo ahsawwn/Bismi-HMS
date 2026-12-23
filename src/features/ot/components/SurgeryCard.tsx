@@ -19,11 +19,11 @@ export function SurgeryCard({ surgery }: { surgery: Surgery }) {
   const checklistReady = !required || (surgery.signinDone && surgery.timeoutDone);
 
   return (
-    <div className="space-y-2 rounded-md border p-3">
+    <div className="space-y-3 rounded-lg border p-4">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="tabular text-sm text-muted-foreground">{timeRange(surgery)}</p>
-          <Link to={`/ot/surgery/${surgery.id}`} className="font-medium hover:underline">
+          <Link to={`/ot/surgery/${surgery.id}`} className="text-base font-semibold hover:underline">
             {surgery.patientName}{surgery.tokenLabel && <span className="text-muted-foreground"> · {surgery.tokenLabel}</span>}
           </Link>
           <p className="text-sm">{surgery.procedureName}</p>
