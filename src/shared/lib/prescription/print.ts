@@ -1,7 +1,7 @@
 import type { Template } from "@pdfme/common";
 
 import { getPrescriptionPrintData } from "@/features/prescriptions/api/prescriptionPrintApi";
-import { getPdfEngine, getPdfTemplate } from "@/features/settings/api/pdfTemplateApi";
+import { getActiveTemplate, getPdfEngine } from "@/features/settings/api/pdfTemplateApi";
 import { generatePdfBytes } from "../pdf";
 import { isPrescriptionTemplate } from "../pdfPrepare";
 
@@ -9,7 +9,7 @@ const KIND = "prescription_a4";
 
 /** Draws a visit's newest prescription with the template saved in Settings → Templates. */
 export async function printPrescriptionPdf(visitId: number): Promise<Uint8Array> {
-  const [saved, data] = await Promise.all([getPdfTemplate(KIND), getPrescriptionPrintData(visitId)]);
+  const [saved, data] = await Promise.all([getActiveTemplate(KIND), getPrescriptionPrintData(visitId)]);
   const template = JSON.parse(saved.templateJson) as Template;
   // An older saved template would print its own sample patient instead of this one.
   if (!isPrescriptionTemplate(template)) {

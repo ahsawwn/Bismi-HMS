@@ -39,12 +39,15 @@ use crate::errors::AppError;
 // 062_doctor_duty_log.sql (off_duty_reason/off_duty_since on doctors +
 // duty_status_log) runs as version 66, and 063_nurse_duty.sql
 // (users.nurse_duty_status + nurse_duty_log, separate from the doctor
-// table above) runs as version 67.
+// table above) runs as version 67, and 068_opd_vitals_required.sql (adds
+// vitals.opd_required, Settings → Doctors → "OPD vitals") runs as version 68,
+// and 069_pdf_template_studio.sql runs as version 73 (rebuilds pdf_templates:
+// drops the column UNIQUE on kind, adds is_active + a partial unique index).
 // The duplicate 005 label is intentional
 // and documented here. Versions 17 and 18 rebuild parent tables, so the runner
 // briefly sets foreign_keys=OFF outside its transaction and verifies the schema
 // afterwards.
-const MIGRATIONS: [&str; 72] = [
+const MIGRATIONS: [&str; 73] = [
     include_str!("migrations/001_init.sql"),
     include_str!("migrations/002_visits_shifts.sql"),
     include_str!("migrations/003_users.sql"),
@@ -117,6 +120,7 @@ const MIGRATIONS: [&str; 72] = [
     include_str!("migrations/066_premium_documents.sql"),
     include_str!("migrations/067_prescription_drug_purpose_gate.sql"),
     include_str!("migrations/068_opd_vitals_required.sql"),
+    include_str!("migrations/069_pdf_template_studio.sql"),
 ];
 const CURRENT_VERSION: u32 = MIGRATIONS.len() as u32;
 
@@ -545,6 +549,43 @@ mod tests {
         assert_eq!(connection.last_insert_rowid(), 10);
         drop(connection);
         std::fs::remove_file(path).ok();
+    }
+
+    #[test]
+    fn pdf_templates_has_is_active_and_partial_unique_index() {
+        let path = test_db_path();
+        db::run_migrations(&path).expect("migrations to run");
+        let connection = Connection::open(&path).expect("open");
+        let has_column: i64 = connection
+            .query_row(
+                "SELECT COUNT(*) FROM pragma_table_info('pdf_templates') WHERE name = 'is_active'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("column lookup");
+        assert_eq!(has_column, 1);
+        let index_sql: String = connection
+            .query_row(
+                "SELECT sql FROM sqlite_master WHERE type = 'index' AND name = 'idx_pdf_templates_active_kind'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("partial unique index exists");
+        assert!(index_sql.contains("UNIQUE"));
+        assert!(index_sql.contains("WHERE is_active = 1"));
+        // The column-level UNIQUE on kind is gone: two inactive rows of one kind are allowed.
+        connection
+            .execute_batch(
+                "INSERT INTO pdf_templates (kind, name, paper_width_mm, paper_height_mm, template_json, is_active) \
+                   VALUES ('zz_test', 'a', 210, 297, '{}', 0), ('zz_test', 'b', 210, 297, '{}', 0);",
+            )
+            .expect("two inactive rows of one kind");
+        // ...but only one active row per kind.
+        connection
+            .execute("UPDATE pdf_templates SET is_active = 1 WHERE name = 'a'", [])
+            .expect("first active");
+        let dup = connection.execute("UPDATE pdf_templates SET is_active = 1 WHERE name = 'b'", []);
+        assert!(dup.is_err(), "second active row for one kind must be refused");
     }
 
     #[test]

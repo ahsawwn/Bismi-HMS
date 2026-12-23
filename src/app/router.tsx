@@ -54,6 +54,9 @@ const PrintInboxPage = lazyWithRetry(() => import("@/features/print-requests/Pri
 const PdfTemplateEditorPage = lazyWithRetry(
   () => import("@/features/settings/PdfTemplateEditorPage"),
 );
+const TemplateStudioListPage = lazyWithRetry(
+  () => import("@/features/settings/TemplateStudioListPage"),
+);
 const QueueDisplayPage = lazyWithRetry(() => import("@/features/queue/QueueDisplayPage"));
 const QueuePage = lazyWithRetry(() => import("@/features/queue/QueuePage"));
 const ReportsPage = lazyWithRetry(() => import("@/features/reports/ReportsPage"));
@@ -153,10 +156,8 @@ export const router = createBrowserRouter([
               { path: "settings/:tab", element: <SettingsPage /> },
               { path: "queue", element: <QueuePage /> },
               { path: "doctor/queue", element: <DoctorQueuePage /> },
-              {
-                path: "settings/templates/:kind/edit",
-                element: withSuspense(<PdfTemplateEditorPage />),
-              },
+              { path: "settings/templates", element: withSuspense(<TemplateStudioListPage />) },
+              { path: "settings/templates/:id", element: withSuspense(<PdfTemplateEditorPage />) },
             ],
           },
         ],

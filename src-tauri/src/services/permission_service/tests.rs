@@ -32,11 +32,13 @@ fn code(error: AppError) -> &'static str {
 }
 
 /// Every command with a permission, as the dispatcher sees it.
-const WIRED: [&str; 31] = [
+const WIRED: [&str; 37] = [
     "record_payment", "collect_bulk_payments", "void_visit_charge", "reverse_payment",
     "finalize_daily_record", "reopen_daily_record", "match_blood_units", "verify_crossmatch",
     "create_user", "update_user", "deactivate_user", "reset_user_password", "set_setting",
-    "set_pdf_engine", "save_pdf_template", "reset_pdf_template", "grant_permission",
+    "set_pdf_engine", "create_template", "update_template", "duplicate_template",
+    "delete_template", "set_active_template", "reset_template_to_builtin",
+    "import_template_json", "reload_builtin_templates", "grant_permission",
     "revoke_user_grant", "revoke_role_default", "restore_role_default", "backup_database",
     "restore_database", "generate_shift_report", "generate_daily_report", "generate_monthly_report",
     "generate_doctor_performance_report", "generate_expense_report", "generate_day_book_report",

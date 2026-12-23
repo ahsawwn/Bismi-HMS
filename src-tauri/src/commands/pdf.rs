@@ -3,38 +3,112 @@ use tauri::{AppHandle, State};
 use crate::auth;
 use crate::db::AppState;
 use crate::errors::AppError;
-use crate::models::pdf_template::{PdfTemplate, SavePdfTemplate};
+use crate::models::pdf_template::{
+    CreatePdfTemplate, DuplicatePdfTemplate, PdfTemplate, SavePdfTemplate,
+};
 use crate::services::{pdf_open_service, pdf_save_service, pdf_template_service};
 
 #[tauri::command]
-pub fn list_pdf_templates(state: State<'_, AppState>) -> Result<Vec<PdfTemplate>, AppError> {
-    auth::require_any(&state, &auth::ADMIN_ONLY)?;
+pub fn list_templates(state: State<'_, AppState>) -> Result<Vec<PdfTemplate>, AppError> {
+    auth::require_any(&state, &auth::ALL_ROLES)?;
     pdf_template_service::list(&state.db_path)
 }
 
 #[tauri::command]
-pub fn get_pdf_template(kind: String, state: State<'_, AppState>) -> Result<PdfTemplate, AppError> {
+pub fn get_template(id: i64, state: State<'_, AppState>) -> Result<PdfTemplate, AppError> {
     auth::require_any(&state, &auth::ALL_ROLES)?;
-    pdf_template_service::get(&state.db_path, &kind)
+    pdf_template_service::get_template(&state.db_path, id)
 }
 
 #[tauri::command]
-pub fn save_pdf_template(
+pub fn get_active_template(
     kind: String,
+    state: State<'_, AppState>,
+) -> Result<PdfTemplate, AppError> {
+    auth::require_any(&state, &auth::ALL_ROLES)?;
+    pdf_template_service::get_active_template(&state.db_path, &kind)
+}
+
+#[tauri::command]
+pub fn create_template(
+    input: CreatePdfTemplate,
+    state: State<'_, AppState>,
+) -> Result<PdfTemplate, AppError> {
+    let actor = auth::require_with(&state, &auth::ADMIN_ONLY, "manage_settings")?;
+    pdf_template_service::create_template(&state.db_path, input, &actor.username)
+}
+
+#[tauri::command]
+pub fn update_template(
+    id: i64,
     input: SavePdfTemplate,
     state: State<'_, AppState>,
 ) -> Result<PdfTemplate, AppError> {
     let actor = auth::require_with(&state, &auth::ADMIN_ONLY, "manage_settings")?;
-    pdf_template_service::save(&state.db_path, &kind, input, &actor.username)
+    pdf_template_service::update_template(&state.db_path, id, input, &actor.username)
 }
 
 #[tauri::command]
-pub fn reset_pdf_template(
-    kind: String,
+pub fn duplicate_template(
+    id: i64,
+    input: DuplicatePdfTemplate,
     state: State<'_, AppState>,
 ) -> Result<PdfTemplate, AppError> {
     let actor = auth::require_with(&state, &auth::ADMIN_ONLY, "manage_settings")?;
-    pdf_template_service::reset_to_builtin(&state.db_path, &kind, &actor.username)
+    pdf_template_service::duplicate_template(&state.db_path, id, input, &actor.username)
+}
+
+#[tauri::command]
+pub fn delete_template(id: i64, state: State<'_, AppState>) -> Result<(), AppError> {
+    let actor = auth::require_with(&state, &auth::ADMIN_ONLY, "manage_settings")?;
+    pdf_template_service::delete_template(&state.db_path, id, &actor.username)
+}
+
+#[tauri::command]
+pub fn set_active_template(
+    id: i64,
+    state: State<'_, AppState>,
+) -> Result<PdfTemplate, AppError> {
+    let actor = auth::require_with(&state, &auth::ADMIN_ONLY, "manage_settings")?;
+    pdf_template_service::set_active_template(&state.db_path, id, &actor.username)
+}
+
+#[tauri::command]
+pub fn reset_template_to_builtin(
+    id: i64,
+    state: State<'_, AppState>,
+) -> Result<PdfTemplate, AppError> {
+    let actor = auth::require_with(&state, &auth::ADMIN_ONLY, "manage_settings")?;
+    pdf_template_service::reset_template_to_builtin(&state.db_path, id, &actor.username)
+}
+
+#[tauri::command]
+pub fn import_template_json(
+    input: CreatePdfTemplate,
+    state: State<'_, AppState>,
+) -> Result<PdfTemplate, AppError> {
+    let actor = auth::require_with(&state, &auth::ADMIN_ONLY, "manage_settings")?;
+    pdf_template_service::import_template_json(
+        &state.db_path,
+        &input.kind,
+        &input.name,
+        input.paper_width_mm,
+        input.paper_height_mm,
+        &input.template_json,
+        &actor.username,
+    )
+}
+
+#[tauri::command]
+pub fn export_template_json(id: i64, state: State<'_, AppState>) -> Result<String, AppError> {
+    auth::require_any(&state, &auth::ADMIN_ONLY)?;
+    pdf_template_service::export_template_json(&state.db_path, id)
+}
+
+#[tauri::command]
+pub fn reload_builtin_templates(state: State<'_, AppState>) -> Result<usize, AppError> {
+    let actor = auth::require_with(&state, &auth::ADMIN_ONLY, "manage_settings")?;
+    pdf_template_service::reload_builtin_templates(&state.db_path, &actor.username)
 }
 
 /// Writes already-rendered bytes; no PDF generation happens in Rust.

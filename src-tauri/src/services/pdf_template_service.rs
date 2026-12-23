@@ -1,10 +1,14 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use rusqlite::Connection;
+
 use crate::db;
 use crate::db::repositories::{pdf_template_repo, settings_repo, user_repo};
 use crate::errors::AppError;
-use crate::models::pdf_template::{PdfTemplate, SavePdfTemplate};
+use crate::models::pdf_template::{
+    CreatePdfTemplate, DuplicatePdfTemplate, PdfTemplate, SavePdfTemplate,
+};
 use crate::services::audit_service;
 
 #[cfg(test)]
@@ -134,89 +138,149 @@ fn metadata(kind: &str) -> Result<(&'static str, f64, f64), AppError> {
         .ok_or_else(|| AppError::NotFound(format!("pdf template {kind}")))
 }
 
-fn builtin(kind: &str) -> Result<PdfTemplate, AppError> {
-    let (name, width, height) = metadata(kind)?;
-    Ok(PdfTemplate {
-        id: 0,
-        kind: kind.to_owned(),
-        name: name.to_owned(),
-        paper_width_mm: width,
-        paper_height_mm: height,
-        template_json: builtin_json(kind)
-            .ok_or_else(|| AppError::NotFound(format!("pdf template {kind}")))?
-            .to_owned(),
-        is_builtin: true,
-        version: 1,
-        updated_at: String::new(),
-        updated_by: None,
-        credit: None,
-    })
+fn builtin_json_for(kind: &str) -> Result<&'static str, AppError> {
+    builtin_json(kind).ok_or_else(|| AppError::NotFound(format!("pdf template {kind}")))
 }
 
-fn merged(saved: Option<PdfTemplate>, kind: &str) -> Result<PdfTemplate, AppError> {
-    match saved {
-        Some(template) => Ok(template),
-        None => builtin(kind),
+/// Seeds one built-in row per `KINDS` entry the first time it is touched.
+/// Idempotent: a kind that already has any row (built-in or not) is skipped.
+fn ensure_builtin_rows(connection: &Connection) -> Result<(), AppError> {
+    for (kind, name, width, height) in KINDS {
+        if !pdf_template_repo::any_for_kind(connection, kind)? {
+            pdf_template_repo::insert(
+                connection,
+                kind,
+                name,
+                width,
+                height,
+                builtin_json_for(kind)?,
+                true,
+                true,
+                1,
+                None,
+            )?;
+        }
     }
+    Ok(())
 }
 
-pub fn list(db_path: &Path) -> Result<Vec<PdfTemplate>, AppError> {
-    let connection = db::open(db_path)?;
-    let saved = pdf_template_repo::all(&connection)?;
-    KINDS
-        .iter()
-        .map(|(kind, _, _, _)| merged(saved.iter().find(|item| item.kind == *kind).cloned(), kind))
-        .collect()
-}
-
-pub fn get(db_path: &Path, kind: &str) -> Result<PdfTemplate, AppError> {
-    metadata(kind)?;
-    let connection = db::open(db_path)?;
-    let mut template = merged(pdf_template_repo::find(&connection, kind)?, kind)?;
-    template.credit = crate::services::branding_service::credit_for_kind(db_path, kind)?;
-    Ok(template)
-}
-
-fn validate(input: &SavePdfTemplate) -> Result<(), AppError> {
-    if input.name.trim().is_empty() {
+fn validate_fields(
+    name: &str,
+    paper_width_mm: f64,
+    paper_height_mm: f64,
+    template_json: &str,
+) -> Result<(), AppError> {
+    if name.trim().is_empty() {
         return Err(AppError::Validation("name is required".into()));
     }
-    if !input.paper_width_mm.is_finite() || input.paper_width_mm <= 0.0 {
+    if !paper_width_mm.is_finite() || paper_width_mm <= 0.0 {
         return Err(AppError::Validation("paper width must be positive".into()));
     }
-    if !input.paper_height_mm.is_finite() || input.paper_height_mm <= 0.0 {
+    if !paper_height_mm.is_finite() || paper_height_mm <= 0.0 {
         return Err(AppError::Validation("paper height must be positive".into()));
     }
-    let value: serde_json::Value = serde_json::from_str(&input.template_json)
+    let value: serde_json::Value = serde_json::from_str(template_json)
         .map_err(|error| AppError::Validation(format!("invalid template JSON: {error}")))?;
-    if !value.is_object() || value.get("schemas").is_none() {
+    if !value.is_object() || value.get("schemas").is_none() || value.get("basePdf").is_none() {
         return Err(AppError::Validation(
-            "template JSON must contain schemas".into(),
+            "template JSON must contain basePdf and schemas".into(),
         ));
     }
     Ok(())
 }
 
-pub fn save(
+fn validate(input: &SavePdfTemplate) -> Result<(), AppError> {
+    validate_fields(
+        &input.name,
+        input.paper_width_mm,
+        input.paper_height_mm,
+        &input.template_json,
+    )
+}
+
+pub fn list(db_path: &Path) -> Result<Vec<PdfTemplate>, AppError> {
+    let connection = db::open(db_path)?;
+    ensure_builtin_rows(&connection)?;
+    pdf_template_repo::all(&connection)
+}
+
+pub fn get_template(db_path: &Path, id: i64) -> Result<PdfTemplate, AppError> {
+    let connection = db::open(db_path)?;
+    ensure_builtin_rows(&connection)?;
+    pdf_template_repo::find_by_id(&connection, id)?
+        .ok_or_else(|| AppError::NotFound(format!("pdf template {id}")))
+}
+
+pub fn get_active_template(db_path: &Path, kind: &str) -> Result<PdfTemplate, AppError> {
+    metadata(kind)?;
+    let connection = db::open(db_path)?;
+    ensure_builtin_rows(&connection)?;
+    let mut template = pdf_template_repo::find_active(&connection, kind)?
+        .ok_or_else(|| AppError::NotFound(format!("pdf template {kind}")))?;
+    template.credit = crate::services::branding_service::credit_for_kind(db_path, kind)?;
+    Ok(template)
+}
+
+pub fn create_template(
     db_path: &Path,
-    kind: &str,
-    input: SavePdfTemplate,
+    input: CreatePdfTemplate,
     actor: &str,
 ) -> Result<PdfTemplate, AppError> {
-    metadata(kind)?;
-    validate(&input)?;
+    metadata(&input.kind)?;
+    validate_fields(
+        &input.name,
+        input.paper_width_mm,
+        input.paper_height_mm,
+        &input.template_json,
+    )?;
     let mut connection = db::open(db_path)?;
     let actor_id = user_repo::find_by_username(&connection, actor)?.map(|user| user.id);
     let transaction = connection.transaction()?;
-    let current = merged(pdf_template_repo::find(&transaction, kind)?, kind)?;
-    let version = if current.is_builtin {
-        1
-    } else {
-        current.version + 1
-    };
-    pdf_template_repo::save(
+    let id = pdf_template_repo::insert(
         &transaction,
-        kind,
+        &input.kind,
+        input.name.trim(),
+        input.paper_width_mm,
+        input.paper_height_mm,
+        &input.template_json,
+        false,
+        false,
+        1,
+        actor_id,
+    )?;
+    audit_service::record_in(
+        &transaction,
+        "pdf_template.created",
+        "pdf_template",
+        Some(&id.to_string()),
+        &format!(
+            "Created '{}' template for {}",
+            input.name.trim(),
+            input.kind
+        ),
+        Some(actor),
+    )?;
+    transaction.commit()?;
+    get_template(db_path, id)
+}
+
+pub fn update_template(
+    db_path: &Path,
+    id: i64,
+    input: SavePdfTemplate,
+    actor: &str,
+) -> Result<PdfTemplate, AppError> {
+    validate(&input)?;
+    let mut connection = db::open(db_path)?;
+    ensure_builtin_rows(&connection)?;
+    let current = pdf_template_repo::find_by_id(&connection, id)?
+        .ok_or_else(|| AppError::NotFound(format!("pdf template {id}")))?;
+    let actor_id = user_repo::find_by_username(&connection, actor)?.map(|user| user.id);
+    let version = current.version + 1;
+    let transaction = connection.transaction()?;
+    pdf_template_repo::update_content(
+        &transaction,
+        id,
         input.name.trim(),
         input.paper_width_mm,
         input.paper_height_mm,
@@ -228,27 +292,216 @@ pub fn save(
         &transaction,
         "pdf_template.saved",
         "pdf_template",
-        Some(kind),
+        Some(&id.to_string()),
         &format!("Saved '{}' template (v{version})", input.name.trim()),
         Some(actor),
     )?;
     transaction.commit()?;
-    get(db_path, kind)
+    get_template(db_path, id)
 }
 
-pub fn reset_to_builtin(db_path: &Path, kind: &str, actor: &str) -> Result<PdfTemplate, AppError> {
-    metadata(kind)?;
+pub fn duplicate_template(
+    db_path: &Path,
+    id: i64,
+    input: DuplicatePdfTemplate,
+    actor: &str,
+) -> Result<PdfTemplate, AppError> {
+    let new_name = input.new_name.trim();
+    if new_name.is_empty() {
+        return Err(AppError::Validation("name is required".into()));
+    }
+    let mut connection = db::open(db_path)?;
+    ensure_builtin_rows(&connection)?;
+    let source = pdf_template_repo::find_by_id(&connection, id)?
+        .ok_or_else(|| AppError::NotFound(format!("pdf template {id}")))?;
+    let actor_id = user_repo::find_by_username(&connection, actor)?.map(|user| user.id);
+    let transaction = connection.transaction()?;
+    let new_id = pdf_template_repo::insert(
+        &transaction,
+        &source.kind,
+        new_name,
+        source.paper_width_mm,
+        source.paper_height_mm,
+        &source.template_json,
+        false,
+        false,
+        1,
+        actor_id,
+    )?;
+    audit_service::record_in(
+        &transaction,
+        "pdf_template.duplicated",
+        "pdf_template",
+        Some(&new_id.to_string()),
+        &format!("Duplicated template #{id} as '{new_name}'"),
+        Some(actor),
+    )?;
+    transaction.commit()?;
+    get_template(db_path, new_id)
+}
+
+pub fn delete_template(db_path: &Path, id: i64, actor: &str) -> Result<(), AppError> {
+    let mut connection = db::open(db_path)?;
+    let row = pdf_template_repo::find_by_id(&connection, id)?
+        .ok_or_else(|| AppError::NotFound(format!("pdf template {id}")))?;
+    if row.is_builtin {
+        return Err(AppError::Domain {
+            code: "TEMPLATE_IS_BUILTIN",
+            message: "Built-in templates cannot be deleted".into(),
+        });
+    }
+    if row.is_active {
+        return Err(AppError::Domain {
+            code: "CANNOT_DELETE_ACTIVE",
+            message: "Activate another template for this kind before deleting this one".into(),
+        });
+    }
+    let transaction = connection.transaction()?;
+    pdf_template_repo::delete(&transaction, id)?;
+    audit_service::record_in(
+        &transaction,
+        "pdf_template.deleted",
+        "pdf_template",
+        Some(&id.to_string()),
+        &format!("Deleted '{}' template", row.name),
+        Some(actor),
+    )?;
+    transaction.commit()?;
+    Ok(())
+}
+
+pub fn set_active_template(db_path: &Path, id: i64, actor: &str) -> Result<PdfTemplate, AppError> {
     let mut connection = db::open(db_path)?;
     let transaction = connection.transaction()?;
-    pdf_template_repo::delete(&transaction, kind)?;
+    // The existence check runs inside the same transaction as the clear+set
+    // below, so there is no window for a concurrent delete between the check
+    // and the write (see `pdf_template_repo::set_active`'s own affected-row
+    // guard for the matching race after this point).
+    let row = pdf_template_repo::find_by_id(&transaction, id)?
+        .ok_or_else(|| AppError::NotFound(format!("pdf template {id}")))?;
+    pdf_template_repo::set_active(&transaction, id, &row.kind)?;
+    audit_service::record_in(
+        &transaction,
+        "pdf_template.activated",
+        "pdf_template",
+        Some(&id.to_string()),
+        &format!("Activated '{}' for {}", row.name, row.kind),
+        Some(actor),
+    )?;
+    transaction.commit()?;
+    get_template(db_path, id)
+}
+
+pub fn reset_template_to_builtin(
+    db_path: &Path,
+    id: i64,
+    actor: &str,
+) -> Result<PdfTemplate, AppError> {
+    let mut connection = db::open(db_path)?;
+    let row = pdf_template_repo::find_by_id(&connection, id)?
+        .ok_or_else(|| AppError::NotFound(format!("pdf template {id}")))?;
+    if !row.is_builtin {
+        return Err(AppError::Domain {
+            code: "TEMPLATE_NOT_BUILTIN",
+            message: "Only built-in templates can be reset".into(),
+        });
+    }
+    let (name, width, height) = metadata(&row.kind)?;
+    let json = builtin_json_for(&row.kind)?;
+    let actor_id = user_repo::find_by_username(&connection, actor)?.map(|user| user.id);
+    let version = row.version + 1;
+    let transaction = connection.transaction()?;
+    pdf_template_repo::update_content(&transaction, id, name, width, height, json, version, actor_id)?;
     audit_service::record_in(
         &transaction,
         "pdf_template.reset",
         "pdf_template",
-        Some(kind),
-        &format!("Reset '{kind}' to its built-in template"),
+        Some(&id.to_string()),
+        &format!("Reset '{}' to its built-in template", row.kind),
         Some(actor),
     )?;
     transaction.commit()?;
-    get(db_path, kind)
+    get_template(db_path, id)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn import_template_json(
+    db_path: &Path,
+    kind: &str,
+    name: &str,
+    paper_width_mm: f64,
+    paper_height_mm: f64,
+    template_json: &str,
+    actor: &str,
+) -> Result<PdfTemplate, AppError> {
+    metadata(kind)?;
+    validate_fields(name, paper_width_mm, paper_height_mm, template_json)?;
+    let mut connection = db::open(db_path)?;
+    let actor_id = user_repo::find_by_username(&connection, actor)?.map(|user| user.id);
+    let transaction = connection.transaction()?;
+    let id = pdf_template_repo::insert(
+        &transaction,
+        kind,
+        name.trim(),
+        paper_width_mm,
+        paper_height_mm,
+        template_json,
+        false,
+        false,
+        1,
+        actor_id,
+    )?;
+    audit_service::record_in(
+        &transaction,
+        "pdf_template.imported",
+        "pdf_template",
+        Some(&id.to_string()),
+        &format!("Imported '{}' template for {kind}", name.trim()),
+        Some(actor),
+    )?;
+    transaction.commit()?;
+    get_template(db_path, id)
+}
+
+pub fn export_template_json(db_path: &Path, id: i64) -> Result<String, AppError> {
+    Ok(get_template(db_path, id)?.template_json)
+}
+
+/// Re-reads source JSON into every built-in row (never a custom one). Returns
+/// the count reset.
+pub fn reload_builtin_templates(db_path: &Path, actor: &str) -> Result<usize, AppError> {
+    let mut connection = db::open(db_path)?;
+    ensure_builtin_rows(&connection)?;
+    let actor_id = user_repo::find_by_username(&connection, actor)?.map(|user| user.id);
+    let builtins: Vec<PdfTemplate> = pdf_template_repo::all(&connection)?
+        .into_iter()
+        .filter(|row| row.is_builtin)
+        .collect();
+    let transaction = connection.transaction()?;
+    let mut count = 0usize;
+    for row in &builtins {
+        let (name, width, height) = metadata(&row.kind)?;
+        let json = builtin_json_for(&row.kind)?;
+        pdf_template_repo::update_content(
+            &transaction,
+            row.id,
+            name,
+            width,
+            height,
+            json,
+            row.version + 1,
+            actor_id,
+        )?;
+        count += 1;
+    }
+    audit_service::record_in(
+        &transaction,
+        "pdf_template.builtins_reloaded",
+        "pdf_template",
+        None,
+        &format!("Reloaded {count} built-in template(s) from source"),
+        Some(actor),
+    )?;
+    transaction.commit()?;
+    Ok(count)
 }
