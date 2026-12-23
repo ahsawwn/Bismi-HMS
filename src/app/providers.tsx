@@ -6,7 +6,7 @@ import { AuthProvider } from "@/features/auth/providers/AuthProvider";
 import { ServerGate } from "@/features/connect/components/ServerGate";
 import { Toaster } from "@/shared/components/ui/sonner";
 // queryClient carries the global onError/onSuccess that drive the offline
-// strip (rendered by app/AppShell.tsx inside the router).
+// strip (rendered by app/RootLayout.tsx inside the router).
 import { queryClient } from "@/shared/lib/queryClient";
 import { NotificationStream } from "./NotificationStream";
 

@@ -728,7 +728,7 @@ tauri-plugin-autostart.
 
 - **Code** `src-tauri/src/desktop/` (`tray.rs`, `window.rs`, `prefs.rs`), commands `commands/desktop.rs`
   (device-local IPC like `get_local_ip`, no session check, never over HTTP); SPA `src/features/desktop/`
-  (Settings → General, `DesktopHost` in `AppShell`: tray listener + one-time admin `AutostartPrompt`).
+  (Settings → General, `DesktopHost` in `RootLayout`: tray listener + one-time admin `AutostartPrompt`).
 - **Window starts hidden** (`visible: false`, label `main`); setup shows it unless launched with
   `--minimized`, which only the auto-start entry passes — a first run always shows the window.
 - **Prefs are per PC**, not in the database: `desktop-prefs.json` (store plugin) holds `minimizeToTray`

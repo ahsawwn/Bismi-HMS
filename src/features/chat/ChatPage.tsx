@@ -22,7 +22,7 @@ export default function ChatPage() {
 
   return (
     <PageContainer max="full">
-      <div className="grid h-[calc(100dvh-7.5rem)] min-h-[420px] grid-cols-[minmax(240px,320px)_1fr] overflow-hidden rounded-lg border bg-card">
+      <div className="grid h-[calc(100dvh-7.5rem)] md:h-[calc(100dvh-15.5rem)] min-h-[420px] grid-cols-[minmax(240px,320px)_1fr] overflow-hidden rounded-lg border bg-card">
         <GroupRail
           groups={groups.data}
           loading={groups.isPending}

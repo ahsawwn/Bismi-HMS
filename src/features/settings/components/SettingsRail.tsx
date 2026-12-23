@@ -39,7 +39,7 @@ export function SettingsRail() {
   return (
     <nav
       aria-label="Settings sections"
-      className="sidebar-scroll sticky top-6 hidden self-start max-h-[calc(100dvh-3rem)] w-64 shrink-0 overflow-y-auto pb-6 md:block"
+      className="sidebar-scroll sticky top-6 hidden self-start max-h-[calc(100dvh-13.75rem)] w-64 shrink-0 overflow-y-auto pb-6 md:block"
     >
       {SETTINGS_GROUPS.map((group, index) => (
         <div key={group}>

@@ -11,7 +11,7 @@ import { NavItemRow, isPathActive } from "./sidebar-nav-row";
 import { useNavBadges } from "./useNavBadges";
 import { persistExpanded, readExpanded } from "./sidebar-nav-storage";
 
-/** Role-filtered, searchable navigation shared by the desktop sidebar and mobile sheet. */
+/** Role-filtered, searchable navigation for the phone menu sheet. */
 export function SidebarNav({ onNavigate, className }: { onNavigate?: () => void; className?: string }) {
   const { user } = useAuth();
   const location = useLocation();

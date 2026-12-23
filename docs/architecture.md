@@ -739,7 +739,7 @@ Some phone-only code from the earlier app is still in the Rust and React sources
 
 ### Offline strip
 
-The offline strip (`OfflineBanner`, mounted by the pathless root route `app/AppShell.tsx`, so
+The offline strip (`OfflineBanner`, mounted by the pathless root route `app/RootLayout.tsx`, so
 it covers login too) appears when the last query or mutation failed with `NETWORK_ERROR`
 (global `QueryCache`/`MutationCache` callbacks in `shared/lib/queryClient.ts`), refetches the
 active queries every 10s while shown, and clears on the next successful call. The consult

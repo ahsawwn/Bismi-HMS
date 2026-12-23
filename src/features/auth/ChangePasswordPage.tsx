@@ -9,7 +9,7 @@ import { Label } from "@/shared/components/ui/label";
 import { FormMessage } from "@/shared/components/ui/form";
 import { AuthShell } from "./components/AuthShell";
 import { useChangePassword, useLogout } from "./hooks/useAuth";
-import { landingPathForRole } from "./lib/roles";
+import { LANDING_PATH } from "./lib/roles";
 import { useAuth } from "./providers/AuthProvider";
 import {
   changePasswordFormSchema,
@@ -37,9 +37,9 @@ export default function ChangePasswordPage() {
         newPassword: values.newPassword,
       },
       {
-        onSuccess: (user) => {
+        onSuccess: () => {
           toast.success("Password updated");
-          navigate(landingPathForRole(user.role), { replace: true });
+          navigate(LANDING_PATH, { replace: true });
         },
         onError: (error) => toast.error(error.message),
       },
