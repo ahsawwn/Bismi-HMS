@@ -99,14 +99,17 @@ impl ThermalDoc {
         self
     }
 
+    /// Centred text, wrapped onto more centred lines when it is too wide.
     pub fn draw_centered(&mut self, text: &str, font_size: f32, bold: bool) {
-        self.push_text(text, font_size, bold, None);
+        for line in wrapped_lines(text, font_size, bold, THERMAL_CONTENT_WIDTH_MM) {
+            self.push_text(&line, font_size, bold, None);
+        }
     }
 
     /// The hospital name, 8 pt gray, centred: thermal slips are not on letterhead.
     pub fn draw_hospital_name(&mut self, name: &str) {
         self.gray_next = true;
-        self.push_text(name, FONT_HOSPITAL, false, None);
+        self.draw_centered(name, FONT_HOSPITAL, false);
         self.gray_next = false;
     }
 
@@ -159,33 +162,46 @@ impl ThermalDoc {
             false,
             Some(THERMAL_MARGIN_MM),
         );
-        self.push_text(value, font_size, true, Some(THERMAL_MARGIN_MM + 2.0));
+        self.wrap(value, font_size, true, 2.0);
     }
 
-    /// Label at the left margin, value right-aligned inside the safe area.
-    /// Both halves share one baseline; the cursor advances exactly once.
+    /// Label at the left margin, value right-aligned inside the safe area, on
+    /// one baseline when both fit. A long label wraps and keeps the value on
+    /// its last line; a long value wraps right-aligned. Nothing is cut.
     pub fn draw_row(&mut self, left: &str, right: &str, font_size: f32, bold: bool) {
-        let y_mm = self.current_y_mm;
-        let column = THERMAL_CONTENT_WIDTH_MM / 2.0;
-        self.push_text_at(
-            &truncate_to_width(&display(left), font_size, bold, column),
-            font_size,
-            bold,
-            THERMAL_MARGIN_MM,
-            y_mm,
-        );
-        let right_text = truncate_to_width(&display(right), font_size, bold, column);
-        let x = (THERMAL_WIDTH_MM - THERMAL_MARGIN_MM - measured_width_mm(&right_text, font_size, bold))
-            .max(THERMAL_MARGIN_MM + column);
-        self.push_text_at(&right_text, font_size, bold, x, y_mm);
-        self.advance(font_size);
+        let half = THERMAL_CONTENT_WIDTH_MM / 2.0;
+        let width = |text: &str| measured_width_mm(text, font_size, bold);
+        let label_width = width(&display(left));
+        let value_width = width(&display(right));
+        let room = THERMAL_CONTENT_WIDTH_MM - COLUMN_GAP_MM;
+        let (labels, values) = if label_width + value_width <= room {
+            (vec![display(left)], vec![display(right)])
+        } else {
+            let label_room = room - value_width.min(half);
+            let labels = wrapped_lines(left, font_size, bold, label_room);
+            let widest = labels.iter().map(|line| width(line)).fold(0.0, f32::max);
+            (labels, wrapped_lines(right, font_size, bold, room - widest))
+        };
+        // Short label, long value: start together. Long label: end together.
+        let offset = labels.len().saturating_sub(values.len());
+        for index in 0..labels.len().max(offset + values.len()) {
+            let y_mm = self.current_y_mm;
+            if let Some(label) = labels.get(index) {
+                self.push_text_at(label, font_size, bold, THERMAL_MARGIN_MM, y_mm);
+            }
+            if let Some(value) = index.checked_sub(offset).and_then(|at| values.get(at)) {
+                let x = THERMAL_WIDTH_MM - THERMAL_MARGIN_MM - width(value);
+                self.push_text_at(value, font_size, bold, x, y_mm);
+            }
+            self.advance(font_size);
+        }
     }
 
     /// Item name on its own line, then quantity and amount together on a
     /// second line. Both lines start well inside the printable area, so the
     /// amount survives printers that clip the right edge.
     pub fn draw_item_row(&mut self, name: &str, qty: &str, amount: &str) {
-        self.push_text(name, FONT_BODY, false, Some(THERMAL_MARGIN_MM));
+        self.wrap(name, FONT_BODY, false, 0.0);
         let y_mm = self.current_y_mm;
         self.push_text_at(
             &format!("Qty {qty}"),
@@ -215,22 +231,7 @@ impl ThermalDoc {
 
     fn wrap(&mut self, text: &str, font_size: f32, bold: bool, indent_mm: f32) {
         let available = THERMAL_CONTENT_WIDTH_MM - indent_mm;
-        let text = display(text);
-        let mut line = String::new();
-        for word in text.split_whitespace() {
-            let candidate = if line.is_empty() {
-                word.to_owned()
-            } else {
-                format!("{line} {word}")
-            };
-            if !line.is_empty() && measured_width_mm(&candidate, font_size, bold) > available {
-                self.push_text(&line, font_size, bold, Some(THERMAL_MARGIN_MM + indent_mm));
-                line = word.to_owned();
-            } else {
-                line = candidate;
-            }
-        }
-        if !line.is_empty() {
+        for line in wrapped_lines(text, font_size, bold, available) {
             self.push_text(&line, font_size, bold, Some(THERMAL_MARGIN_MM + indent_mm));
         }
     }
@@ -387,6 +388,39 @@ fn measured_width_mm(text: &str, size: f32, bold: bool) -> f32 {
 /// `edge - x`, which float rounding can make a hair smaller than `width`.
 /// Without this slack the last character of a CNIC or phone became ".".
 const FIT_TOLERANCE_MM: f32 = 0.05;
+
+/// Clear space between a row's label and its value.
+const COLUMN_GAP_MM: f32 = 2.0;
+
+/// Greedy word wrap by measured width; a word wider than the line is split.
+fn wrapped_lines(text: &str, size: f32, bold: bool, max_width_mm: f32) -> Vec<String> {
+    let fits = |value: &str| measured_width_mm(value, size, bold) <= max_width_mm;
+    let text: String = display(text).chars().map(|c| if c.is_whitespace() { ' ' } else { c }).collect();
+    if fits(&text) && !text.trim().is_empty() {
+        return vec![text];
+    }
+    let mut lines = Vec::new();
+    let mut line = String::new();
+    for word in text.split_whitespace() {
+        if !line.is_empty() {
+            if fits(&format!("{line} {word}")) {
+                line = format!("{line} {word}");
+                continue;
+            }
+            lines.push(std::mem::take(&mut line));
+        }
+        for character in word.chars() {
+            if !line.is_empty() && !fits(&format!("{line}{character}")) {
+                lines.push(std::mem::take(&mut line));
+            }
+            line.push(character);
+        }
+    }
+    if !line.is_empty() {
+        lines.push(line);
+    }
+    lines
+}
 
 fn truncate_to_width(text: &str, size: f32, bold: bool, max_width_mm: f32) -> String {
     if measured_width_mm(text, size, bold) <= max_width_mm + FIT_TOLERANCE_MM {

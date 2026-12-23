@@ -16,6 +16,12 @@ pub fn print_to(bytes: &[u8], printer: Option<&str>) -> Result<(), AppError> {
     }
 }
 
+/// Name of the Windows default printer, if there is one.
+#[cfg(target_os = "windows")]
+pub fn default_printer() -> Option<String> {
+    platform::default_printer().ok()
+}
+
 fn raw_error(message: impl Into<String>) -> AppError {
     AppError::Domain {
         code: "PRINT_RAW_FAILED",
@@ -75,7 +81,7 @@ mod platform {
         value.encode_utf16().chain(Some(0)).collect()
     }
 
-    fn default_printer() -> Result<String, AppError> {
+    pub(super) fn default_printer() -> Result<String, AppError> {
         let mut length = 0u32;
         let result = unsafe { GetDefaultPrinterW(ptr::null_mut(), &mut length) };
         if result == 0 && unsafe { GetLastError() } != 122 {

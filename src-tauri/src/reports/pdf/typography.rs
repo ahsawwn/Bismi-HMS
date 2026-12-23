@@ -107,7 +107,8 @@ fn date_at(chars: &[char], i: usize) -> Option<(String, usize)> {
     Some((out, end - i))
 }
 
-fn dates(text: &str) -> String {
+/// ISO dates in a text as `24-Dec-2026`; also used by the raw ESC/POS slips.
+pub(crate) fn dates(text: &str) -> String {
     let chars: Vec<char> = text.chars().collect();
     let mut out = String::with_capacity(text.len());
     let mut i = 0;

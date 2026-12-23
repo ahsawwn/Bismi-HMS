@@ -17,47 +17,54 @@ use crate::services::{pdf_spool, raw_print, report_service, settings_service};
 struct RawPrinter {
     #[serde(rename = "Name")]
     name: Option<String>,
-    #[serde(rename = "Default")]
-    default: Option<bool>,
     #[serde(rename = "PrinterStatus")]
-    printer_status: Option<serde_json::Value>,
+    printer_status: Option<String>,
     #[serde(rename = "DriverName")]
     driver_name: Option<String>,
     #[serde(rename = "PortName")]
     port_name: Option<String>,
 }
 
-fn status_from_json(value: Option<&serde_json::Value>) -> PrinterStatus {
-    match value {
-        Some(serde_json::Value::String(text)) => status_from_text(text),
-        Some(serde_json::Value::Number(number)) => status_from_code(number.as_i64().unwrap_or(-1)),
-        _ => PrinterStatus::Unknown,
-    }
-}
-
+/// `Get-Printer` status names. It is a flag set, so several can be joined with
+/// commas ("Offline, PaperOut"); the most serious one decides.
 fn status_from_text(text: &str) -> PrinterStatus {
-    match text.to_lowercase().as_str() {
-        "normal" | "idle" | "ready" | "printing" => PrinterStatus::Ready,
-        "offline" => PrinterStatus::Offline,
-        "paused" => PrinterStatus::Paused,
-        "" => PrinterStatus::Unknown,
-        _ => PrinterStatus::Error,
+    let mut result = PrinterStatus::Unknown;
+    for flag in text.split(',').map(|flag| flag.trim().to_lowercase()) {
+        let status = match flag.as_str() {
+            "" | "serverunknown" => continue,
+            "normal" | "idle" | "ready" | "printing" | "busy" | "processing" | "ioactive" | "waiting"
+            | "initializing" | "warmingup" | "powersave" | "tonerlow" | "manualfeed" => PrinterStatus::Ready,
+            "offline" | "serveroffline" | "notavailable" => PrinterStatus::Offline,
+            "paused" => PrinterStatus::Paused,
+            _ => PrinterStatus::Error,
+        };
+        let rank = |status: PrinterStatus| match status {
+            PrinterStatus::Unknown => 0,
+            PrinterStatus::Ready => 1,
+            PrinterStatus::Paused => 2,
+            PrinterStatus::Error => 3,
+            PrinterStatus::Offline => 4,
+        };
+        if rank(status) > rank(result) {
+            result = status;
+        }
     }
+    result
 }
 
-/// Legacy `Win32_Printer.PrinterStatus` is numeric on some Windows builds.
-fn status_from_code(code: i64) -> PrinterStatus {
-    match code {
-        3 => PrinterStatus::Ready,
-        4 => PrinterStatus::Paused,
-        7 => PrinterStatus::Offline,
-        1 | 2 => PrinterStatus::Unknown,
-        _ => PrinterStatus::Error,
-    }
-}
+/// Asked for by name: as a number, Windows' status codes are easy to misread.
+#[cfg(target_os = "windows")]
+const LIST_SCRIPT: &str = "[Console]::OutputEncoding = [Text.Encoding]::UTF8; \
+    Get-Printer | Select-Object Name,DriverName,PortName,@{n='PrinterStatus';e={\"$($_.PrinterStatus)\"}} | \
+    ConvertTo-Json -Compress";
+
+/// Keeps PowerShell from flashing a console window over the app on each print.
+#[cfg(target_os = "windows")]
+pub(crate) const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 #[cfg(target_os = "windows")]
 fn list_from_os() -> Result<Vec<PrinterInfo>, String> {
+    use std::os::windows::process::CommandExt;
     let output = Command::new("powershell.exe")
         .args([
             "-NoProfile",
@@ -65,8 +72,9 @@ fn list_from_os() -> Result<Vec<PrinterInfo>, String> {
             "-WindowStyle",
             "Hidden",
             "-Command",
-            "Get-Printer | Select-Object Name,Default,PrinterStatus,DriverName,PortName | ConvertTo-Json -Compress",
+            LIST_SCRIPT,
         ])
+        .creation_flags(CREATE_NO_WINDOW)
         .output()
         .map_err(|error| error.to_string())?;
     if !output.status.success() {
@@ -78,7 +86,7 @@ fn list_from_os() -> Result<Vec<PrinterInfo>, String> {
         });
     }
     let stdout = String::from_utf8_lossy(&output.stdout);
-    let trimmed = stdout.trim();
+    let trimmed = stdout.trim_start_matches('\u{feff}').trim();
     if trimmed.is_empty() {
         return Ok(Vec::new());
     }
@@ -89,14 +97,15 @@ fn list_from_os() -> Result<Vec<PrinterInfo>, String> {
     } else {
         vec![serde_json::from_str(trimmed).map_err(|error| error.to_string())?]
     };
+    let default = raw_print::default_printer();
     Ok(raw
         .into_iter()
         .filter_map(|printer| {
             let name = printer.name?;
             Some(PrinterInfo {
+                is_default: default.as_deref() == Some(name.as_str()),
                 name,
-                is_default: printer.default.unwrap_or(false),
-                status: status_from_json(printer.printer_status.as_ref()),
+                status: status_from_text(&printer.printer_status.unwrap_or_default()),
                 driver_name: printer.driver_name.unwrap_or_default(),
                 port_name: printer.port_name.unwrap_or_default(),
             })
@@ -244,10 +253,12 @@ pub fn test_print(db_path: &Path, target: &str) -> Result<TestPrintResult, AppEr
 
     match target {
         PrinterTarget::Thermal => {
-            let mut receipt = crate::services::reports::escpos_writer::EscPos::styled(Default::default());
+            let mut receipt = crate::services::reports::escpos_writer::EscPos::styled(
+                crate::services::reports::thermal_style::ThermalStyle::from_connection(&crate::db::open(db_path)?)?,
+            );
             receipt.align(1);
             receipt.bold(true);
-            receipt.fitted_line("TEST PRINT");
+            receipt.line("TEST PRINT");
             receipt.bold(false);
             receipt.align(0);
             receipt.rule('-');
@@ -293,7 +304,20 @@ mod tests {
         assert_eq!(status_from_text("Offline"), PrinterStatus::Offline);
         assert_eq!(status_from_text("Paused"), PrinterStatus::Paused);
         assert_eq!(status_from_text("Error"), PrinterStatus::Error);
-        assert_eq!(status_from_text("Door Open"), PrinterStatus::Error);
+        assert_eq!(status_from_text("DoorOpen"), PrinterStatus::Error);
+        assert_eq!(status_from_text("Printing, TonerLow"), PrinterStatus::Ready);
+        assert_eq!(status_from_text("PaperOut, Offline"), PrinterStatus::Offline);
+        assert_eq!(status_from_text(""), PrinterStatus::Unknown);
+    }
+
+    /// Reads this computer's printers and prints nothing on them:
+    /// `cargo test --lib this_computers_printers -- --ignored --nocapture`
+    #[test]
+    #[ignore = "depends on the printers installed here"]
+    fn shows_this_computers_printers() {
+        for printer in list_from_os().expect("printers") {
+            println!("{printer:?}");
+        }
     }
 
     #[test]

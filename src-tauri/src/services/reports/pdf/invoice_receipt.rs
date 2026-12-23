@@ -3,7 +3,6 @@
 
 use std::path::{Path, PathBuf};
 
-use chrono::NaiveDateTime;
 use rusqlite::Connection;
 
 use crate::db::{
@@ -21,6 +20,7 @@ use crate::services::reports::html_receipt::{self, InvoiceItem, InvoiceReceipt};
 use crate::services::reports::pdf::pdf_thermal::{
     receipt_path, ThermalDoc, FONT_BODY, FONT_SMALL, THERMAL_WIDTH_MM,
 };
+use crate::services::reports::pdf::token_slip::display_day;
 use crate::services::reports::thermal_style::ThermalStyle;
 
 pub fn generate(db_path: &Path, visit_id: i64) -> Result<PathBuf, AppError> {
@@ -125,7 +125,7 @@ fn model(connection: &Connection, visit_id: i64) -> Result<InvoiceReceipt, AppEr
         phone: setting("hospital.phone", "")?,
         registration,
         invoice_number,
-        date: display_invoice_date(
+        date: display_day(
             detail
                 .visit
                 .invoice_generated_at
@@ -196,9 +196,6 @@ fn build(connection: &Connection, visit_id: i64) -> Result<ThermalDoc, AppError>
     if let Some(cashier) = r.cashier.as_deref() {
         doc.draw_row("Cashier", cashier, FONT_SMALL, false);
     }
-    if let Some(shift) = r.shift.as_deref() {
-        doc.draw_row("Shift", shift, FONT_SMALL, false);
-    }
     doc.draw_double_divider();
     doc.blank(0.5);
     for line in r.footer.lines() {
@@ -246,13 +243,6 @@ fn profile_lines(
         }
     }
     Ok(lines)
-}
-
-/// Keep the date short enough for the right column of a compact 80mm row.
-fn display_invoice_date(value: &str) -> String {
-    NaiveDateTime::parse_from_str(value, "%Y-%m-%d %H:%M:%S")
-        .map(|date| date.format("%d-%b-%Y").to_string())
-        .unwrap_or_else(|_| value.to_owned())
 }
 
 #[cfg(test)]

@@ -17,7 +17,7 @@ use crate::models::user::SessionUser;
 
 pub mod compat;
 mod crossmatch;
-mod print;
+pub(crate) mod print;
 mod requests;
 mod screening;
 mod scope;
