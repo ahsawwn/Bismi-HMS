@@ -4,6 +4,38 @@ History of what each session did and handed off. Last 5 sessions kept here; see 
 anything older. The current "last completed / next" summary lives at the bottom of `CLAUDE.md`
 — keep that in sync with the newest entry here.
 
+## Session: two production bug fixes — mark-done token close + doctor fee billing (2026-12-23)
+
+- **Bug A ("Mark done" / "patient still waiting for doctor").** Diagnosed from source, not a
+  live build (none running in this environment): the doctor's "Mark done" button exists on both
+  desktop (`DoctorQueueCards.tsx`, `QueueTokenMenu.tsx`) and Flutter (`token_card.dart`'s
+  `_DoneButton`), but only renders/enables while `token.status == "in_consult"`. Reception itself
+  never gets a Mark-done affordance at all — `mark_done` is gated to `CONSULT_PROFILES =
+  [Admin, Doctor]` server-side and `CONSULT_ROLES` client-side — so "reception clicks Mark done"
+  in the field almost certainly means an admin account working the desk. The real root cause
+  (doctor completes a consult opened directly from `waiting`, pre-`4a26de5` code only closed
+  tokens from `in_consult`, leaving them stuck at `waiting` with no error text matching "still
+  waiting for doctor" literally, but `INVALID_TOKEN_TRANSITION: "Cannot move a token from
+  waiting to done"` being a very plausible retelling of it) was **already fixed by `4a26de5`**,
+  which — per this session's own earlier git-consolidation work — was sitting unpushed on
+  `feat/mobile-polish` until this session pushed it for the first time. Any already-built/
+  installed production binary cannot contain that fix. Ran the existing regression test for real
+  proof it's fixed in source (`completing_a_still_waiting_token_must_still_close_it` — passes).
+  **No new code written for Bug A** — it needs a rebuild + redistribute, not a fix on top of a fix.
+- **Bug B (doctor fee never added to the bill).** Confirmed from source and from the full git
+  history of `reception_service.rs` that `create_reception_visit` → `reception_service::create`
+  never booked a `doctor_fee` visit charge — not a regression, never implemented. The only
+  production code that books one is `home_visit_service::schedule` (a different, newer command).
+  Fixed by fetching the doctor unconditionally (was previously fetched only inside
+  `if input.home_visit`) and booking `doctor.default_fee_paise` as a `doctor_fee` charge in the
+  same transaction, only when `> 0` (no hardcoded fallback for an unconfigured fee). Added 3
+  tests (fee booked, zero fee skipped with no crash, fee shows in the visit total);
+  `cargo test --lib` went from 500 to 503 passed, 0 failed. `pnpm tsc --noEmit` and
+  `flutter analyze` both clean (no frontend/Flutter files touched). Documented as pitfall #54.
+  Flagged a side effect worth checking in production: `earnings_service`'s doctor-fee accrual
+  was reading zero rows for every ordinary walk-in consultation until this fix, since there was
+  never a `doctor_fee` charge to sum — worth a quick look at doctor earnings once deployed.
+
 ## Session: git consolidation + CLAUDE.md compression (2026-12-23)
 
 - Audited all local/remote branches: `feat/mobile-polish` (5 ahead of master, unpushed),

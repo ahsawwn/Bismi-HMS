@@ -202,6 +202,7 @@ docs/pitfalls.md       full pitfall list (this file has only the top 20)
 49. **Critical capabilities (`consult`, `queue`, `prescriber`, `duty`) need typed "REMOVE" confirmation to remove from a role.**
 50. **`vitals.opd_required` must seed `false`, never `true`** — don't gate day-1 doctors on untrained workflows.
 53. **`save_consultation(complete: true)` must close the token from `waiting` or `in_consult`, not only `in_consult`.**
+54. **`reception_service::create` must book the `doctor_fee` visit charge itself** (`doctor.default_fee_paise`, only when `> 0`, same transaction) — it never did; see `docs/pitfalls.md` #54.
 
 ## Code conventions
 
@@ -216,12 +217,13 @@ docs/pitfalls.md       full pitfall list (this file has only the top 20)
 
 ## Session handoff
 
-Last completed: **git consolidation + CLAUDE.md compression** (2026-12-23) — merged
-`feat/mobile-polish`, `feat/pdf-template-studio` and `docs/manuals` into `master` (one migration
-version conflict resolved: PDF Template Studio renumbered 068→069), pushed, deleted merged
-branches locally and on origin, switched the repo's default branch to `master`, and compressed
-this file from ~1762 to ~230 lines (full content preserved in `docs/pitfalls.md`,
-`docs/features.md`, `docs/session-log.md`). Full detail: `docs/session-log.md`.
+Last completed: **two production bug fixes** (2026-12-23) — Bug A (doctor's "Mark done" /
+reception "still waiting" token-close issue) was already fixed by commit `4a26de5`, which had
+never been pushed until this session's git consolidation; no new code needed, just a rebuild.
+Bug B (doctor's fee never added to the bill) was a real, never-implemented gap in
+`reception_service::create` — fixed by booking a `doctor_fee` charge there, modeled on
+`home_visit_service.rs`'s existing pattern. 3 new tests added; 503 passed (was 500). Full
+detail: `docs/session-log.md`.
 
 Next: nothing specific queued. Check `docs/session-log.md` before starting new work in case a
 later session added to it without updating this summary.
