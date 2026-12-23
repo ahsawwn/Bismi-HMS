@@ -4,6 +4,53 @@ History of what each session did and handed off. Last 5 sessions kept here; see 
 anything older. The current "last completed / next" summary lives at the bottom of `CLAUDE.md`
 — keep that in sync with the newest entry here.
 
+## Session: Settings → Printing rebuild — Windows printer list/status + document routing + loud failure (2026-12-23)
+
+- **Step 1 diagnosis found the task's assumed settings keys didn't exist**: there was no
+  `printers.routing`/`printers.desk.name`, no `list_printers` command, and Settings → Printing was
+  a single free-text `print.thermal_printer_name` input with no desk/A4 printer concept at all — A4
+  documents (prescription, lab report, packet, half-A4 invoice) always printed to whatever
+  Windows' own default printer happened to be, via `pdf_spool::spool` and
+  `Start-Process -Verb Print`. Live `Get-Printer` evidence on the dev PC showed exactly the user's
+  suspected problem: two 80mm printers installed, one in "Error" status, neither set default.
+- Added migration 075 (`print.desk_printer_name`, `print.routing` as a JSON object), a new
+  `models::printer` module (`PrinterInfo`/`PrinterStatus`/`PrinterTarget`/`ROUTING_KINDS` — 9
+  document kinds, each listing only the targets it can sensibly reach: ESC/POS-only slips never
+  offer "desk"), and `services::printer_service` (`list_printers`, `open_windows_printer_settings`,
+  `test_print`, `check_before_print`/`check_target`).
+- Rewired every physical print path (`print_delivery.rs`'s 6 functions, plus
+  `bloodbank_service::print::print_issue_slip` and `ot_service::print::print_booking_slip`) through
+  `check_before_print`, replacing the old "fall back to the OS default printer silently" behaviour
+  with three stable, actionable error codes.
+- `pdf_spool::spool_to` can now aim at a named printer: there's no way to point
+  `Start-Process -Verb Print` at a non-default printer directly, so the PowerShell script
+  temporarily makes the target the Windows default, prints, then restores whatever was default
+  before — even on failure (`finally`).
+- Widened `print_delivery::require_clinical_pdf` to admit `"packet"` alongside
+  `"prescription"`/`"lab_report"`: the print-request inbox's "Print packet" button created
+  `packet`-kind requests that `report_service::print_request_bytes` already knew how to render, but
+  `print_clinical_pdf` refused every one of them before this — a pre-existing gap, fixed in passing
+  since it's squarely this task's domain and the new routing table's `packet` row would otherwise
+  be unreachable dead UI.
+- Frontend: `PrintingSettings.tsx` gained three sections — two `PrinterPickerSection`s (thermal/A4:
+  dropdown from the live Windows list, a coloured status dot, Refresh/Test-print buttons, an empty
+  state with "Open Windows Printer Settings" when nothing's installed) and a
+  `DocumentRoutingTable` (a dropdown per document kind, a red-if-missing footer summary with a
+  `[Fix]` jump link). The routing table's `invoice` row is now the single source of truth for the
+  legacy `print.invoice_format` default — the form derives it automatically on save, so
+  `InvoiceDialog`'s per-invoice override still starts from the right paper size. The old free-text
+  printer-name `Input` in `ThermalReceiptSettings.tsx` is gone.
+- `shared/lib/printError.ts` adds an "Open Settings" toast action for the three new error codes,
+  wired into the token (`NewVisitDialog`), invoice (`VisitDetailPage`), IV slip and walk-in-receipt
+  print call sites; every other print call site already shows the same actionable `error.message`
+  via the pre-existing `toast.error(error.message)` convention, satisfying "fail loudly" there too.
+- Verification: `cargo test --lib` 511 passed/0 failed/1 ignored (3 new `printer_service` tests, 1
+  new `pdf_spool` test for the named-printer script); `pnpm tsc --noEmit` clean; a throwaway
+  evidence test (reverted) confirmed migration 075 seeds `print.routing` with the expected 9-kind
+  JSON and `print.desk_printer_name = ""`. No browser/computer-use tool was available this session,
+  so the picker/status/empty-state/routing-table UI was verified by code review and `pnpm tsc`
+  only, not a live screenshot — flagged explicitly rather than claimed as tested.
+
 ## Session: Urine C/E completion, cross-match donor screening, faster lab test/profile creation (2026-12-23)
 
 - **Step 0 diagnosis found the task's own assumptions about scope wrong twice**: the Urine C/E

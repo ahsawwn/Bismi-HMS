@@ -106,7 +106,7 @@ export const SETTINGS_TABS: SettingsTab[] = [
   tab("finance", "Operations", "Finance", HandCoins, "Finance",
     "Raast QR, wallet numbers and payment rules.", <FinanceSettingsTab />),
   tab("printing", "Operations", "Printing", Printer, "Printing & display",
-    "80mm receipt layout with live preview, paper formats and waiting-screen text.",
+    "Pick real Windows printers with live status, test print, and route every document kind.",
     <PrintingSettings />),
   tab("templates", "Operations", "Print Templates", LayoutTemplate, "Print templates",
     "Design A4 and A5 PDFs with pdfme, then verify before switching the engine.",

@@ -23,6 +23,7 @@ import {
   type InvoiceFormat,
 } from "@/features/reception/api/thermalApi";
 import { PrintPacketButton } from "@/features/reports/components/PrintPacketButton";
+import { printErrorToast } from "@/shared/lib/printError";
 import { usePrintPreferences } from "@/features/settings/hooks/useSettings";
 import { useShifts } from "@/features/shifts/hooks/useShifts";
 import {
@@ -78,7 +79,7 @@ export default function VisitDetailPage() {
       await action();
       toast.success(`${label} sent to the printer`);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : `Could not print ${label.toLowerCase()}`);
+      printErrorToast(error, navigate);
     }
   }
 

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
+import { useNavigate } from "react-router-dom";
 
 import { PatientEntryForm } from "@/features/reception/components/PatientEntryForm";
 import { TokenSuccess } from "@/features/reception/components/TokenSuccess";
@@ -11,6 +12,7 @@ import { usePrintPreferences } from "@/features/settings/hooks/useSettings";
 import { useActiveShift } from "@/features/shifts/hooks/useShifts";
 import { Button } from "@/shared/components/ui/button";
 import { useGuardedClose } from "@/shared/hooks/useGuardedClose";
+import { printErrorToast } from "@/shared/lib/printError";
 import {
   Dialog,
   DialogContent,
@@ -29,6 +31,7 @@ export function NewVisitDialog({ patient }: { patient?: Patient }) {
   const guard = useGuardedClose(dirty && !result, () => handleOpenChange(false));
   const activeShift = useActiveShift();
   const preferences = usePrintPreferences();
+  const navigate = useNavigate();
 
   function handleOpenChange(next: boolean) {
     setOpen(next);
@@ -47,7 +50,7 @@ export function NewVisitDialog({ patient }: { patient?: Patient }) {
       await printThermalDocument(visitId, "token");
       toast.success("Token slip sent to the printer");
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not open the token slip");
+      printErrorToast(error, navigate);
     } finally {
       setPrinting(false);
     }

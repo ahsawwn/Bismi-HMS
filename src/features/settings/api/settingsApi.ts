@@ -7,15 +7,19 @@ import {
   auditFilterSchema,
   auditLogSchema,
   lanInfoSchema,
+  printerListResultSchema,
+  testPrintResultSchema,
   type LanInfo,
   printPreferencesSchema,
   restoreResultSchema,
   settingsMapSchema,
   type AuditFilter,
   type AuditLog,
+  type PrinterListResult,
   type PrintPreferences,
   type RestoreResult,
   type SettingsMap,
+  type TestPrintResult,
 } from "../schemas/settingsSchema";
 
 const voidSchema = z.unknown().transform((): void => undefined);
@@ -51,6 +55,21 @@ export function restoreDatabase(source: string): Promise<RestoreResult> {
 
 export function getLanInfo(): Promise<LanInfo> {
   return apiCall("GET", "/get_lan_info", undefined, lanInfoSchema);
+}
+
+/** Windows' (or CUPS') own printer list, live status, and whether the saved
+ * thermal/desk names are among them. Desktop-host only, like every other
+ * physical print command. */
+export function listPrinters(): Promise<PrinterListResult> {
+  return apiCall("GET", "/list_printers", undefined, printerListResultSchema);
+}
+
+export function openWindowsPrinterSettings(): Promise<void> {
+  return apiCall("POST", "/open_windows_printer_settings", undefined, voidSchema);
+}
+
+export function testPrint(target: "thermal" | "desk"): Promise<TestPrintResult> {
+  return apiCall("POST", "/test_print", { target }, testPrintResultSchema);
 }
 
 export interface LanProbeResult {

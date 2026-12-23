@@ -1108,6 +1108,48 @@ and HGB to the Cross-Match Report; the lab test/profile editors gained several l
   two-tab layout, so there was nothing to reorder for "Profiles as the default tab" — verified,
   not applicable.
 
+## Printer setup + document routing (migration 075)
+
+Settings → Printing (`PrintingSettings.tsx`) no longer takes a typed printer name. It lists
+Windows' own printers (`list_printers` → PowerShell `Get-Printer | ConvertTo-Json`, or `lpstat -p`
+on non-Windows dev machines) with live status — **Ready / Offline / Paused / Error / Not found in
+Windows** — a **Refresh list** button, a **Test print** button per printer (sends a real job
+through the same delivery path a document would use), and an **Open Windows Printer Settings**
+button (`ms-settings:printers`) for when the driver simply isn't installed. Two sections (Thermal
+80mm / A4) each save one name (`print.thermal_printer_name`, new `print.desk_printer_name`), with
+a "Currently set to" line so a changed-but-unsaved picker is never mistaken for the saved value.
+
+A third section, **"Which document goes to which printer"**, is a routing table over
+`print.routing` — a JSON object of document kind → `thermal | desk | none`
+(`models::printer::ROUTING_KINDS` on the backend, mirrored in
+`schemas/settingsSchema.ts::ROUTING_KINDS` on the frontend) covering every real print path:
+`token_80mm`, `iv_slip`, `walkin_lab_receipt`, `blood_issue_slip`, `ot_booking_slip` (ESC/POS-only,
+so their dropdown offers only Thermal/Don't-print), `invoice` (Thermal/A4/Don't-print — this row is
+now the single source of truth for the legacy `print.invoice_format` default, which the form
+derives automatically on save so per-invoice overrides in `InvoiceDialog` still start from the
+right paper size), and `prescription` / `lab_report` / `packet` (A4/Don't-print). A footer summary
+line counts documents per target and turns red with a "[Fix]" jump link if a document routes
+somewhere unconfigured.
+
+`services::printer_service::check_before_print(db_path, kind)` is the gate every physical print
+path (`print_delivery.rs`, `bloodbank_service::print::print_issue_slip`,
+`ot_service::print::print_booking_slip`) calls before sending anything: it resolves the kind
+through `print.routing`, then refuses with a stable code — `PRINT_DISABLED` (routed to "none"),
+`PRINT_NOT_CONFIGURED` (no name saved), or `PRINT_PRINTER_NOT_FOUND` (the saved name isn't among
+Windows' current printers) — each message already says what to do ("Go to Settings → Printing").
+The existence check is best-effort: if PowerShell can't be asked right now, printing proceeds and
+the OS-level attempt surfaces its own error instead of a false block. `pdf_spool::spool_to` can now
+target a *named* printer (not just whatever Windows' own default happens to be) by temporarily
+setting it as the Windows default for the print verb, then restoring the previous default even on
+failure — this is what makes a real "A4 printer" setting possible at all, since
+`Start-Process -Verb Print` has no way to pick a non-default printer directly. The frontend's
+`printErrorToast` helper (`shared/lib/printError.ts`) adds an "Open Settings" action button to
+these three error codes at the main print call sites (new visit/token, invoice, IV slip, walk-in
+lab receipt); every other print call site already shows the same actionable `error.message` via
+the existing `toast.error(error.message)` convention. See pitfall list for the one caveat
+(`require_clinical_pdf` was widened to admit `"packet"`, since the print-request inbox's packet
+button had no way to ever reach a physical printer before this).
+
 ## Emergency trolley
 
 Emergency trolley is a third inventory stream with strict batch/expiry tracking. All restocks require

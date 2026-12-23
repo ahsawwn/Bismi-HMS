@@ -180,6 +180,7 @@ docs/pitfalls.md       full pitfall list (this file has only the top 20)
 | Lab ordering grouped list | `src/features/labs/OrderLabTestsPage.tsx`; Flutter `features/lab_catalog/` |
 | CBC/LFT/RFT/Lipid completion, manual override, profile picker/duplicate | migration `072_lab_profile_completion.sql`; `lab_service.rs::record_result`/`clear_result_override`; `features/labs/components/result-entry/`; `features/labs/components/profile-editor/`; `docs/features.md` |
 | Urine C/E completion, donor screening, faster test/profile creation | migrations `073_urine_ce_remaining_tests.sql`/`074_donor_screening.sql`; `services/bloodbank_service/{crossmatch,print,screening}.rs`; `db/repositories/donor_screening_repo.rs`; `lib/lab-test-form.ts`, `lib/lab-profile-form.ts`; `docs/features.md` |
+| Printer setup + document routing (Windows printer list/status/test print, `print.routing`) | migration `075_printer_routing.sql`; `services/printer_service.rs`, `services/print_delivery.rs`, `services/pdf_spool.rs::spool_to`; `models/printer.rs`; UI `src/features/settings/components/printer/`, `PrintingSettings.tsx`; `shared/lib/printError.ts`; `docs/features.md` |
 | Theme tokens / utilities | `src/styles/globals.css` |
 
 ## Common pitfalls (top 20 — full list in `docs/pitfalls.md`)
@@ -208,6 +209,7 @@ docs/pitfalls.md       full pitfall list (this file has only the top 20)
 54. **`reception_service::create` must book the `doctor_fee` visit charge itself** (`doctor.default_fee_paise`, only when `> 0`, same transaction) — it never did; see `docs/pitfalls.md` #54.
 55. **`lab_tests.is_external` is not `visibility`.** `is_external` is a badge/filter only, never hides a test from ordering; `visibility='lab_only'` hides it entirely (referral-only). Don't conflate them — see `docs/pitfalls.md` #55.
 56. **A blood unit with no `donor_screenings` row, or any reactive marker, must never be issued.** `bloodbank_service::issue_units` checks this before every other rule (`SAMPLE_NOT_SCREENED`/`BLOOD_UNIT_REACTIVE`) — don't add an issue path that skips it.
+57. **Every physical print path must call `printer_service::check_before_print` (or `check_target` for an explicit per-call override) before sending anything.** It is the only place that knows whether a document kind is disabled, unconfigured, or points at a printer Windows no longer has — skipping it silently drops jobs or prints to whatever Windows' current default happens to be.
 
 ## Code conventions
 
@@ -222,23 +224,25 @@ docs/pitfalls.md       full pitfall list (this file has only the top 20)
 
 ## Session handoff
 
-Last completed: **Urine C/E completion + cross-match donor screening + faster lab test/profile
-creation** (2026-12-23) — five parts:
-- Migration 073 adds the two Urine C/E parameters migration 072 had missed (`URINE_ODOR`,
-  `URINE_YEAST`), bringing the seeded `URINE-CE` profile to 20 members, still billed as one bundle
-  line (`visit_charges`), regression-tested directly.
-- Migration 074 adds `donor_screenings` (HBsAg/Anti-HCV/HIV/Typhidot/VDRL/MP + donor HB, one row
-  per blood unit) and `cross_matches.patient_hb`/`donor_hb`/`patient_hb_source`/
-  `patient_hb_source_ref`. `bloodbank_service::issue_units` now refuses `SAMPLE_NOT_SCREENED` or
-  `BLOOD_UNIT_REACTIVE` before any other issue rule (pitfall #56). The Cross-Match Report
-  (Rust/`printpdf`, per `blood_request_id`) gained Patient/Donor HGB and a donor-screening table,
-  with a red "REACTIVE" banner or green "SCREENING CLEAR" footer.
-- New-test flow: code/category/result-type/reference-range auto-suggestion (never overriding a
-  manual edit), a "Duplicate" button, and a post-save "add to profile" prompt.
-- New-profile flow: an 80%-of-sum bundle-price suggestion and a "Start from template" dropdown
-  (CBC/LFT/RFT/Lipid/TFT/Urine C/E/Diabetes — all already-seeded profiles).
-See `docs/features.md` "Urine C/E completion, cross-match donor screening, faster test/profile
-creation". Before that: CBC/LFT/RFT/Lipid completion + manual override + bulk profile editing
+Last completed: **Settings → Printing rebuild — Windows printer list/status/test print +
+document routing + loud failure on a missing printer** (2026-12-23), migration 075:
+- `list_printers` enumerates Windows' own printers (`Get-Printer | ConvertTo-Json`; `lpstat -p` on
+  non-Windows dev machines) with live status (Ready/Offline/Paused/Error/Unknown), a `Refresh list`
+  and `Test print` per printer, and `open_windows_printer_settings` (`ms-settings:printers`) for
+  the "Add printer in Windows…" button — all admin-only, desktop-IPC-only (no HTTP arm).
+- Two named printers now exist: `print.thermal_printer_name` (unchanged) and new
+  `print.desk_printer_name`; `pdf_spool::spool_to` can target a named printer (temporarily made
+  the Windows default for the print verb, then restored) where it used to always use whatever
+  Windows' current default was.
+- `print.routing` (new JSON setting) maps every real document kind → `thermal | desk | none`; every
+  physical print path calls `printer_service::check_before_print` first and refuses loudly with
+  `PRINT_DISABLED` / `PRINT_NOT_CONFIGURED` / `PRINT_PRINTER_NOT_FOUND` (pitfall #57) instead of
+  silently dropping the job or guessing a printer.
+- The Printing settings page gained three sections (Thermal/A4 pickers + a routing table with a
+  red-if-missing footer summary); the old free-text printer-name input is gone (`ThermalReceiptSettings.tsx`).
+See `docs/features.md` "Printer setup + document routing (migration 075)". Before that: Urine C/E
+completion + cross-match donor screening + faster lab test/profile creation (migrations 073/074,
+`docs/features.md`), CBC/LFT/RFT/Lipid completion + manual override + bulk profile editing
 (migration 072, `docs/features.md`), the in-app updater (`docs/releasing.md`), and the IDC lab
 catalogue import (`docs/pitfalls.md` #55). Full detail: `docs/session-log.md`.
 

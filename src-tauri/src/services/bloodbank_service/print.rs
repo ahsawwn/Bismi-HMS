@@ -356,8 +356,8 @@ pub fn transfusion_record_bytes(db_path: &Path, transfusion_id: i64) -> Result<V
 /// Desktop host: ESC/POS straight to the token-slip thermal printer.
 pub fn print_issue_slip(db_path: &Path, request_id: i64, actor: &crate::models::user::SessionUser) -> Result<(), AppError> {
     let bytes = issue_slip_escpos(db_path, request_id)?;
-    let printer = crate::services::settings_service::thermal_printer_name(db_path)?;
-    crate::services::raw_print::print_to(&bytes, printer.as_deref())?;
+    let (_, printer) = crate::services::printer_service::check_before_print(db_path, "blood_issue_slip")?;
+    crate::services::raw_print::print_to(&bytes, Some(&printer))?;
     crate::services::audit_service::record(db_path, "print.blood_issue_slip", "blood_request",
         Some(&request_id.to_string()), &format!("Printed blood issue slip for request {request_id}"), Some(&actor.username))
 }

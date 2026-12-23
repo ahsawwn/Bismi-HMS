@@ -171,6 +171,28 @@ fn validate_procedure_list(value: &str) -> Result<(), AppError> {
 /// `vitals.waiver_roles`: JSON array of role codes allowed to complete an
 /// OPD consult without vitals, with a reason. Admin is implicit elsewhere,
 /// but stays an explicit, editable entry here like every other role code.
+/// `print.routing`: a JSON object of document kind → `"thermal"|"desk"|"none"`.
+/// Unknown kinds or a target a kind doesn't support (an ESC/POS-only slip
+/// sent to "desk") are rejected outright, rather than silently ignored and
+/// surprising someone later.
+fn validate_print_routing(value: &str) -> Result<(), AppError> {
+    use crate::models::printer::routing_kind;
+    let routing: std::collections::HashMap<String, String> = serde_json::from_str(value)
+        .map_err(|_| AppError::Validation("print.routing must be a JSON object".into()))?;
+    for (kind, target) in &routing {
+        let Some(row) = routing_kind(kind) else {
+            return Err(AppError::Validation(format!("print.routing: unknown document kind {kind}")));
+        };
+        if !row.allowed.contains(&target.as_str()) {
+            return Err(AppError::Validation(format!(
+                "print.routing: {kind} can only be {}",
+                row.allowed.join(", ")
+            )));
+        }
+    }
+    Ok(())
+}
+
 fn validate_waiver_roles(value: &str) -> Result<(), AppError> {
     let roles: Vec<String> = serde_json::from_str(value)
         .map_err(|_| AppError::Validation("vitals.waiver_roles must be a JSON array of role codes".into()))?;
@@ -373,13 +395,14 @@ pub fn validate_setting(key: &str, value: &str) -> Result<(), AppError> {
                 )));
             }
         }
-        "print.thermal_printer_name" => {
+        "print.thermal_printer_name" | "print.desk_printer_name" => {
             if trimmed.len() > 200 {
-                return Err(AppError::Validation(
-                    "print.thermal_printer_name must be at most 200 characters".into(),
-                ));
+                return Err(AppError::Validation(format!(
+                    "{key} must be at most 200 characters"
+                )));
             }
         }
+        "print.routing" => validate_print_routing(trimmed)?,
         "print.thermal_footer_message" => {
             if trimmed.is_empty() || trimmed.len() > 100 {
                 return Err(AppError::Validation(

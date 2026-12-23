@@ -314,8 +314,8 @@ fn booking_slip_escpos(db_path: &Path, surgery_id: i64) -> Result<Vec<u8>, AppEr
 /// Desktop host: ESC/POS straight to the token-slip thermal printer.
 pub fn print_booking_slip(db_path: &Path, surgery_id: i64, actor: &SessionUser) -> Result<(), AppError> {
     let bytes = booking_slip_escpos(db_path, surgery_id)?;
-    let printer = crate::services::settings_service::thermal_printer_name(db_path)?;
-    crate::services::raw_print::print_to(&bytes, printer.as_deref())?;
+    let (_, printer) = crate::services::printer_service::check_before_print(db_path, "ot_booking_slip")?;
+    crate::services::raw_print::print_to(&bytes, Some(&printer))?;
     crate::services::audit_service::record(db_path, "print.ot_booking_slip", "surgery", Some(&surgery_id.to_string()),
         &format!("Printed OT booking slip for surgery {surgery_id}"), Some(&actor.username))
 }

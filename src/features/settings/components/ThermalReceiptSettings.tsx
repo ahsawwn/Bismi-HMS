@@ -2,13 +2,13 @@ import { Controller, useWatch, type UseFormReturn } from "react-hook-form";
 
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+import { FormMessage } from "@/shared/components/ui/form";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/shared/components/ui/select";
 import type { PrintingFormValues, SettingsMap } from "../schemas/settingsSchema";
 import { SettingToggle } from "./SettingToggle";
 import { ThermalReceiptPreview } from "./ThermalReceiptPreview";
-import { FormMessage } from "@/shared/components/ui/form";
 
 interface Props {
   form: UseFormReturn<PrintingFormValues>;
@@ -28,13 +28,6 @@ export function ThermalReceiptSettings({ form, settings }: Props) {
         </p>
       </div>
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="space-y-1.5">
-          <Label htmlFor="thermal-printer">Thermal printer name</Label>
-          <Input id="thermal-printer" {...form.register("thermalPrinterName")} />
-          <p className="text-xs text-muted-foreground">
-            Exact Windows/CUPS name. Leave blank to use the default printer.
-          </p>
-        </div>
         <SettingToggle
           control={form.control}
           name="thermalLogoEnabled"

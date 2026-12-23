@@ -5,10 +5,13 @@ import {
   getLanInfo,
   getPrintPreferences,
   listAuditLog,
+  listPrinters,
+  openWindowsPrinterSettings,
   probeLanServer,
   listSettings,
   restoreDatabase,
   searchAuditLog,
+  testPrint,
   updateSetting,
 } from "../api/settingsApi";
 import type { AuditFilter } from "../schemas/settingsSchema";
@@ -28,6 +31,23 @@ export function useSettings() {
 
 export function useLanInfo() {
   return useQuery({ queryKey: settingsKeys.lanInfo(), queryFn: getLanInfo });
+}
+
+/** Re-scans Windows' printer list; used on mount and by "Refresh list". */
+export function usePrinters() {
+  return useQuery({
+    queryKey: ["printers"],
+    queryFn: listPrinters,
+    staleTime: 0,
+  });
+}
+
+export function useOpenWindowsPrinterSettings() {
+  return useMutation({ mutationFn: openWindowsPrinterSettings });
+}
+
+export function useTestPrint() {
+  return useMutation({ mutationFn: testPrint });
 }
 
 /** One-off reachability test of the address phones use; nothing is cached. */

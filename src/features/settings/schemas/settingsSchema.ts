@@ -53,10 +53,67 @@ export const printPreferencesSchema = z.object({
 });
 export type PrintPreferences = z.infer<typeof printPreferencesSchema>;
 
+/// A document kind can only be sent to the targets it actually supports:
+/// an ESC/POS-only 80mm slip can never go to an arbitrary A4 printer.
+export const printerTargetSchema = z.enum(["thermal", "desk", "none"]);
+export type PrinterTarget = z.infer<typeof printerTargetSchema>;
+
+export interface RoutingKind {
+  kind: string;
+  label: string;
+  allowed: PrinterTarget[];
+}
+
+/** Mirrors `models::printer::ROUTING_KINDS` in the Rust backend exactly. */
+export const ROUTING_KINDS: readonly RoutingKind[] = [
+  { kind: "token_80mm", label: "Token slip (80mm)", allowed: ["thermal", "none"] },
+  { kind: "iv_slip", label: "IV slip (80mm)", allowed: ["thermal", "none"] },
+  { kind: "walkin_lab_receipt", label: "Walk-in lab receipt (80mm)", allowed: ["thermal", "none"] },
+  { kind: "blood_issue_slip", label: "Blood issue slip (80mm)", allowed: ["thermal", "none"] },
+  { kind: "ot_booking_slip", label: "OT booking slip (80mm)", allowed: ["thermal", "none"] },
+  { kind: "invoice", label: "Invoice receipt", allowed: ["thermal", "desk", "none"] },
+  { kind: "prescription", label: "Prescription (A4)", allowed: ["desk", "none"] },
+  { kind: "lab_report", label: "Lab report (A4)", allowed: ["desk", "none"] },
+  { kind: "packet", label: "Report packet (A4)", allowed: ["desk", "none"] },
+];
+
+export const printerStatusSchema = z.enum(["ready", "offline", "paused", "error", "unknown"]);
+export type PrinterStatus = z.infer<typeof printerStatusSchema>;
+
+export const printerInfoSchema = z.object({
+  name: z.string(),
+  isDefault: z.boolean(),
+  status: printerStatusSchema,
+  driverName: z.string(),
+  portName: z.string(),
+});
+export type PrinterInfo = z.infer<typeof printerInfoSchema>;
+
+export const printerListResultSchema = z.object({
+  printers: z.array(printerInfoSchema),
+  error: z.string().nullable(),
+  configuredThermal: z.string().nullable(),
+  configuredDesk: z.string().nullable(),
+  thermalFound: z.boolean(),
+  deskFound: z.boolean(),
+});
+export type PrinterListResult = z.infer<typeof printerListResultSchema>;
+
+export const testPrintResultSchema = z.object({
+  printerName: z.string(),
+  message: z.string(),
+});
+export type TestPrintResult = z.infer<typeof testPrintResultSchema>;
+
+export const printRoutingSchema = z.record(z.string(), printerTargetSchema);
+export type PrintRouting = z.infer<typeof printRoutingSchema>;
+
 export const printingFormSchema = z.object({
   autoTokenSlip: z.boolean(),
   autoInvoiceReceipt: z.boolean(),
   thermalPrinterName: z.string().trim().max(200),
+  deskPrinterName: z.string().trim().max(200),
+  routing: printRoutingSchema,
   thermalLogoEnabled: z.boolean(),
   thermalHospitalFont: thermalHospitalFontSchema,
   thermalPaperWidth: thermalPaperWidthSchema,

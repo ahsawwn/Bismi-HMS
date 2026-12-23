@@ -158,7 +158,8 @@ use crate::commands::print_requests::{
     reject_print_request, request_print, save_print_request_pdf,
 };
 use crate::commands::printing::{
-    generate_invoice_document, print_invoice_document, print_invoice_receipt, print_iv_slip, print_token_slip,
+    generate_invoice_document, list_printers, open_windows_printer_settings, print_invoice_document,
+    print_invoice_receipt, print_iv_slip, print_token_slip, test_print,
 };
 use crate::commands::queue::{
     call_next_token, get_queue_display, issue_token, list_queue, set_token_status,
@@ -441,6 +442,9 @@ pub fn run() {
             print_token_slip,
             print_iv_slip,
             print_packet,
+            list_printers,
+            open_windows_printer_settings,
+            test_print,
             list_pharmacy_items,
             pharmacy_low_stock_count,
             create_pharmacy_item,

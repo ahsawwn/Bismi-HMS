@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::path::Path;
 
 use rusqlite::Connection;
@@ -6,6 +7,7 @@ use crate::db::{self, repositories::settings_repo};
 use crate::errors::AppError;
 use crate::models::home_visit::HomeVisitDefaults;
 use crate::models::opd_vitals::OpdVitalsRequirement;
+use crate::models::printer::ROUTING_KINDS;
 use crate::models::settings::{normalize_invoice_format, PrintPreferences, VitalsThresholds};
 
 pub fn all(db_path: &Path) -> Result<Vec<(String, String)>, AppError> {
@@ -20,6 +22,52 @@ pub fn thermal_printer_name(db_path: &Path) -> Result<Option<String>, AppError> 
             .map(|value| value.trim().to_owned())
             .filter(|value| !value.is_empty()),
     )
+}
+
+/// Exact Windows/CUPS A4 printer name selected in Settings. Blank means "use
+/// whatever Windows' own default printer currently is" (the legacy behaviour).
+pub fn desk_printer_name(db_path: &Path) -> Result<Option<String>, AppError> {
+    let connection = db::open(db_path)?;
+    Ok(
+        settings_repo::get(&connection, "print.desk_printer_name")?
+            .map(|value| value.trim().to_owned())
+            .filter(|value| !value.is_empty()),
+    )
+}
+
+/// `print.routing`: a JSON object mapping a document kind (see
+/// `models::printer::ROUTING_KINDS`) to `"thermal" | "desk" | "none"`.
+/// Missing/unparsable keys fall back to each kind's own default so a
+/// half-configured install still prints exactly as it did before this
+/// setting existed.
+pub fn print_routing(db_path: &Path) -> Result<HashMap<String, String>, AppError> {
+    let connection = db::open(db_path)?;
+    let stored: HashMap<String, String> = settings_repo::get(&connection, "print.routing")?
+        .and_then(|value| serde_json::from_str(&value).ok())
+        .unwrap_or_default();
+    let mut routing = HashMap::new();
+    for row in ROUTING_KINDS {
+        let value = stored
+            .get(row.kind)
+            .filter(|value| row.allowed.contains(&value.as_str()))
+            .cloned()
+            .unwrap_or_else(|| row.default.to_owned());
+        routing.insert(row.kind.to_owned(), value);
+    }
+    Ok(routing)
+}
+
+/// The resolved target for one document kind, defaulting when unset/invalid.
+pub fn routing_for(db_path: &Path, kind: &str) -> Result<String, AppError> {
+    let routing = print_routing(db_path)?;
+    Ok(routing
+        .get(kind)
+        .cloned()
+        .unwrap_or_else(|| {
+            crate::models::printer::routing_kind(kind)
+                .map(|row| row.default.to_owned())
+                .unwrap_or_else(|| "none".to_owned())
+        }))
 }
 
 /// Safe subset of settings needed by the front desk; no paths, ports or money.

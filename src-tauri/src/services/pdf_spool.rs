@@ -37,31 +37,52 @@ fn clean_detail(output: &std::process::Output) -> String {
     detail
 }
 
+/// `printer` is optional: when set, it is made the Windows default for the
+/// duration of the print verb (there is no way to target `Start-Process
+/// -Verb Print` at a non-default printer directly), then the previous
+/// default is restored even if printing fails.
 #[cfg(target_os = "windows")]
-fn powershell_print_script(path: &Path) -> String {
+fn powershell_print_script(path: &Path, printer: Option<&str>) -> String {
     let escaped = path.to_string_lossy().replace('\'', "''");
+    let target = printer.map(|name| name.replace('\'', "''")).unwrap_or_default();
     format!(
         "$ErrorActionPreference='Stop'\n\
          $pdf = '{escaped}'\n\
-         if (-not @(Get-CimInstance Win32_Printer | Where-Object {{ $_.Default }}).Count) {{\n\
-         \x20 'NO_DEFAULT_PRINTER'\n\
-         \x20 exit 3\n\
-         }}\n\
+         $target = '{target}'\n\
+         $network = New-Object -ComObject WScript.Network\n\
+         $prior = (Get-CimInstance Win32_Printer | Where-Object {{ $_.Default }}).Name\n\
          try {{\n\
-         \x20 Start-Process -LiteralPath $pdf -Verb Print -ErrorAction Stop | Out-Null\n\
-         \x20 exit 0\n\
-         }} catch {{\n\
-         \x20 $shell = New-Object -ComObject Shell.Application\n\
-         \x20 $folder = $shell.Namespace([System.IO.Path]::GetDirectoryName($pdf))\n\
-         \x20 $item = $folder.ParseName([System.IO.Path]::GetFileName($pdf))\n\
-         \x20 $verb = @($item.Verbs() | Where-Object {{ ($_.Name -replace '&', '') -eq 'Print' }})[0]\n\
-         \x20 if (-not $verb) {{ 'NO_PDF_READER'; exit 4 }}\n\
+         \x20 if ($target -ne '') {{\n\
+         \x20 \x20 if (-not (Get-Printer -Name $target -ErrorAction SilentlyContinue)) {{\n\
+         \x20 \x20 \x20 'PRINTER_NOT_FOUND'\n\
+         \x20 \x20 \x20 exit 6\n\
+         \x20 \x20 }}\n\
+         \x20 \x20 $network.SetDefaultPrinter($target)\n\
+         \x20 }}\n\
+         \x20 if (-not @(Get-CimInstance Win32_Printer | Where-Object {{ $_.Default }}).Count) {{\n\
+         \x20 \x20 'NO_DEFAULT_PRINTER'\n\
+         \x20 \x20 exit 3\n\
+         \x20 }}\n\
          \x20 try {{\n\
-         \x20 \x20 $verb.DoIt()\n\
+         \x20 \x20 Start-Process -LiteralPath $pdf -Verb Print -ErrorAction Stop | Out-Null\n\
          \x20 \x20 exit 0\n\
          \x20 }} catch {{\n\
-         \x20 \x20 'PRINT_FAILED: ' + $_.Exception.Message\n\
-         \x20 \x20 exit 5\n\
+         \x20 \x20 $shell = New-Object -ComObject Shell.Application\n\
+         \x20 \x20 $folder = $shell.Namespace([System.IO.Path]::GetDirectoryName($pdf))\n\
+         \x20 \x20 $item = $folder.ParseName([System.IO.Path]::GetFileName($pdf))\n\
+         \x20 \x20 $verb = @($item.Verbs() | Where-Object {{ ($_.Name -replace '&', '') -eq 'Print' }})[0]\n\
+         \x20 \x20 if (-not $verb) {{ 'NO_PDF_READER'; exit 4 }}\n\
+         \x20 \x20 try {{\n\
+         \x20 \x20 \x20 $verb.DoIt()\n\
+         \x20 \x20 \x20 exit 0\n\
+         \x20 \x20 }} catch {{\n\
+         \x20 \x20 \x20 'PRINT_FAILED: ' + $_.Exception.Message\n\
+         \x20 \x20 \x20 exit 5\n\
+         \x20 \x20 }}\n\
+         \x20 }}\n\
+         }} finally {{\n\
+         \x20 if ($target -ne '' -and $prior -and $prior -ne $target) {{\n\
+         \x20 \x20 $network.SetDefaultPrinter($prior)\n\
          \x20 }}\n\
          }}\n"
     )
@@ -77,7 +98,11 @@ fn command_detail(output: &std::process::Output) -> String {
         .join(" ")
 }
 
-pub fn spool(path: &Path) -> Result<(), AppError> {
+/// Spools to a named printer (made the Windows default only for the
+/// duration of the print verb), or to the current default when `printer`
+/// is `None`/empty.
+pub fn spool_to(path: &Path, printer: Option<&str>) -> Result<(), AppError> {
+    let printer = printer.map(str::trim).filter(|name| !name.is_empty());
     #[cfg(target_os = "windows")]
     let output = Command::new("powershell.exe")
         .args([
@@ -87,18 +112,30 @@ pub fn spool(path: &Path) -> Result<(), AppError> {
             "Hidden",
             "-Command",
         ])
-        .arg(powershell_print_script(path))
+        .arg(powershell_print_script(path, printer))
         .output()
         .map_err(|error| spool_error(error.to_string()))?;
     #[cfg(not(target_os = "windows"))]
-    let output = Command::new("lp")
-        .arg(path)
-        .output()
-        .map_err(|error| spool_error(error.to_string()))?;
+    let output = {
+        let mut command = Command::new("lp");
+        if let Some(name) = printer {
+            command.args(["-d", name]);
+        }
+        command
+            .arg(path)
+            .output()
+            .map_err(|error| spool_error(error.to_string()))?
+    };
 
     #[cfg(target_os = "windows")]
     {
         let stdout = String::from_utf8_lossy(&output.stdout);
+        if stdout.contains("PRINTER_NOT_FOUND") {
+            return Err(AppError::Domain {
+                code: "PRINT_PRINTER_NOT_FOUND",
+                message: "That printer is not available in Windows. Check the printer or pick another in Settings → Printing.".into(),
+            });
+        }
         if stdout.contains("NO_DEFAULT_PRINTER") {
             return Err(AppError::Domain {
                 code: "PRINT_NO_PRINTER",
@@ -154,12 +191,22 @@ mod tests {
     #[cfg(target_os = "windows")]
     #[test]
     fn powershell_print_script_uses_actionable_sentinels() {
-        let script = powershell_print_script(Path::new(r"C:\Hospital's reports\rx.pdf"));
+        let script = powershell_print_script(Path::new(r"C:\Hospital's reports\rx.pdf"), None);
         assert!(script.contains("'C:\\Hospital''s reports\\rx.pdf'"));
         assert!(script.contains("-Verb Print"));
         assert!(script.contains("NO_DEFAULT_PRINTER"));
         assert!(script.contains("NO_PDF_READER"));
         assert!(script.contains("$verb.DoIt()"));
         assert!(!script.contains("throw 'No PDF print verb"));
+    }
+
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn powershell_print_script_targets_a_named_printer_and_restores_the_prior_default() {
+        let script = powershell_print_script(Path::new(r"C:\rx.pdf"), Some("POS-80"));
+        assert!(script.contains("$target = 'POS-80'"));
+        assert!(script.contains("$network.SetDefaultPrinter($target)"));
+        assert!(script.contains("PRINTER_NOT_FOUND"));
+        assert!(script.contains("$network.SetDefaultPrinter($prior)"));
     }
 }

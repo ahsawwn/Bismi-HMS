@@ -54,6 +54,7 @@ pub mod prescription_print;
 pub mod prescription_service;
 pub mod print_delivery;
 pub mod print_request_service;
+pub mod printer_service;
 pub mod push_service;
 pub mod queue_service;
 pub mod qr_attendance_service;

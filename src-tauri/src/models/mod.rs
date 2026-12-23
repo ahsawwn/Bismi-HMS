@@ -29,6 +29,7 @@ pub mod permission;
 pub mod pharmacy;
 pub mod prescription;
 pub mod print_request;
+pub mod printer;
 pub mod queue;
 pub mod reception;
 pub mod record;
