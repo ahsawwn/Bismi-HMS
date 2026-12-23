@@ -2,6 +2,8 @@
 
 Lightweight hospital app for daily income, expenses, patient visits, lab work, pharmacy, and IPD. Built with Tauri v2, React 18, TypeScript, Tailwind CSS v4, shadcn/ui, TanStack Query/Table, Zod, and SQLite. It runs as a desktop app or as one shared LAN server for desktops and phone browsers; there is no cloud sync.
 
+Source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE) — free to use, study, modify, and share for any noncommercial purpose. Commercial use requires separate permission from the copyright holder.
+
 ## Prerequisites
 
 - Node.js 20.19+ and pnpm 10+
@@ -70,3 +72,7 @@ See `docs/architecture.md` before adding a feature.
 ## Git conventions
 
 Commits use Conventional Commits scoped by layer or feature, for example `feat(db): add expense repository` or `feat(expenses): wire tanstack query hook`. Never commit `*.db`, build output, or `src-tauri/target/`.
+
+## License
+
+[PolyForm Noncommercial License 1.0.0](LICENSE). You may use, study, modify, and share this software for any noncommercial purpose at no cost. Commercial use (selling it, running it as a paid service, deploying it inside a for-profit business's operations, etc.) is not permitted under this license — contact the copyright holder for a commercial license.

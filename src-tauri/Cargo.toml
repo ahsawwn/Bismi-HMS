@@ -4,6 +4,7 @@ version = "0.1.1"
 description = "Bismi Complex Hospital desktop app"
 authors = ["Bismi Complex Hospital"]
 edition = "2021"
+license = "PolyForm-Noncommercial-1.0.0"
 
 [lib]
 name = "bismi_complex_hospital_lib"
