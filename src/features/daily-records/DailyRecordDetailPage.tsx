@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { format, parseISO } from "date-fns";
-import { AlertTriangle, ArrowLeft, LockKeyhole, RotateCcw } from "lucide-react";
+import {
+  AlertTriangle, ArrowLeft, DoorOpen, HandCoins, Landmark, LockKeyhole, Receipt, RotateCcw, Stethoscope, UsersRound,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { useAuthStatus } from "@/features/auth/hooks/useAuth";
@@ -27,23 +29,10 @@ import { formatMoney } from "@/shared/lib/utils";
 import {
   useDailyRecord, useFinalizeDailyRecord, useReopenDailyRecord, useUpdateDailyRecordNotes,
 } from "./hooks/useDailyRecords";
+import { StatCard } from "@/shared/components/layout/StatCard";
 import { PageContainer } from "@/shared/components/layout/PageContainer";
 import { RequirePermission } from "@/features/permissions/components/RequirePermission";
 import { DayEarningsStrip } from "@/features/earnings/components/DayEarningsStrip";
-
-function TotalCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">{label}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <p className="text-xl font-semibold tabular-nums">{value}</p>
-        {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
-      </CardContent>
-    </Card>
-  );
-}
 
 export default function DailyRecordDetailPage() {
   const { date = "" } = useParams();
@@ -109,10 +98,10 @@ export default function DailyRecordDetailPage() {
         <ArrowLeft /> Back to daily records
       </Button>
 
-      <header className="flex flex-wrap items-start justify-between gap-4 border-b pb-5">
+      <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-semibold tracking-tight">{dateLabel}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight md:text-[28px] md:leading-9">{dateLabel}</h1>
             <StatusBadge status={record.status} />
           </div>
           <p className="text-sm text-muted-foreground">
@@ -152,12 +141,12 @@ export default function DailyRecordDetailPage() {
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <TotalCard label="Opening balance" value={formatMoney(record.openingBalancePaise)} />
-        <TotalCard label="Patient payments" value={formatMoney(detail.chargeIncomePaise)} hint="Received by this day's shifts, less reversals" />
-        <TotalCard label="Other income" value={formatMoney(detail.miscIncomePaise)} hint="Donations, canteen and similar receipts" />
-        <TotalCard label="Expenses" value={formatMoney(record.totalExpensePaise)} />
-        <TotalCard label="Payroll" value={formatMoney(record.totalPayrollPaise)} />
-        <TotalCard label="Closing balance" value={formatMoney(record.closingBalancePaise)} />
+        <StatCard icon={DoorOpen} label="Opening balance" value={formatMoney(record.openingBalancePaise)} />
+        <StatCard icon={Stethoscope} label="Patient payments" value={formatMoney(detail.chargeIncomePaise)} hint="Received by this day's shifts, less reversals" />
+        <StatCard icon={HandCoins} label="Other income" value={formatMoney(detail.miscIncomePaise)} hint="Donations, canteen and similar receipts" />
+        <StatCard icon={Receipt} label="Expenses" value={formatMoney(record.totalExpensePaise)} />
+        <StatCard icon={UsersRound} label="Payroll" value={formatMoney(record.totalPayrollPaise)} />
+        <StatCard icon={Landmark} label="Closing balance" value={formatMoney(record.closingBalancePaise)} />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -168,7 +157,7 @@ export default function DailyRecordDetailPage() {
 
         <Card>
           <CardHeader><CardTitle>Shifts</CardTitle></CardHeader>
-          <CardContent className="p-0">
+          <CardContent className="-mx-3">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -196,7 +185,7 @@ export default function DailyRecordDetailPage() {
 
         <Card>
           <CardHeader><CardTitle>Other income</CardTitle></CardHeader>
-          <CardContent className="p-0">
+          <CardContent className="-mx-3">
             <Table>
               <TableHeader>
                 <TableRow><TableHead>Source</TableHead><TableHead>Description</TableHead><TableHead className="text-right">Amount</TableHead></TableRow>
@@ -218,7 +207,7 @@ export default function DailyRecordDetailPage() {
 
         <Card>
           <CardHeader><CardTitle>Expenses</CardTitle></CardHeader>
-          <CardContent className="p-0">
+          <CardContent className="-mx-3">
             <Table>
               <TableHeader>
                 <TableRow><TableHead>Category</TableHead><TableHead>Description</TableHead><TableHead className="text-right">Amount</TableHead></TableRow>
@@ -240,7 +229,7 @@ export default function DailyRecordDetailPage() {
 
         <Card>
           <CardHeader><CardTitle>Payroll</CardTitle></CardHeader>
-          <CardContent className="p-0">
+          <CardContent className="-mx-3">
             <Table>
               <TableHeader>
                 <TableRow><TableHead>Staff</TableHead><TableHead>Method</TableHead><TableHead className="text-right">Amount</TableHead></TableRow>
@@ -300,7 +289,7 @@ export default function DailyRecordDetailPage() {
       {canFinalize && <DayEarningsStrip date={record.businessDate} />}
 
       {canFinalize && (
-        <div className="flex flex-wrap items-end gap-4 rounded-md border p-4">
+        <div className="flex flex-wrap items-end gap-4 rounded-xl border border-border/60 bg-card p-6 shadow-card">
           {!finalized && (
             <>
               <div className="min-w-56 flex-1 space-y-1">

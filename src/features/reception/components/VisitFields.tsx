@@ -3,23 +3,17 @@ import { Controller, type UseFormReturn } from "react-hook-form";
 import { useAvailableDoctors } from "@/features/doctors/hooks/useDoctors";
 import type { AvailableDoctor } from "@/features/doctors/schemas/doctorSchema";
 import { useOnDutyNurses } from "@/features/nursing/hooks/useNursing";
-import { Badge } from "@/shared/components/ui/badge";
 import { Field } from "@/features/patients/components/registration/Field";
 import { ToggleRow } from "@/features/earnings/components/CompensationSection";
 import { Input } from "@/shared/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/shared/components/ui/select";
 import type { VisitFormValues } from "../schemas/receptionSchema";
+import { DoctorPicker } from "./DoctorPicker";
 
 const emptyToNull = {
   setValueAs: (value: unknown) =>
     value === "" || value === null || value === undefined ? null : String(value),
 };
-
-function statusBadge(doctor: AvailableDoctor) {
-  const note = doctor.statusNote ?? (doctor.onDuty ? "On duty" : "Off duty");
-  const variant = doctor.availableNow ? "secondary" : doctor.statusNote === "Not checked in" ? "outline" : "destructive";
-  return <Badge variant={variant} className="ml-2 font-normal">{note}</Badge>;
-}
 
 /** On duty first, then checked in but off duty, then never checked in today. */
 function rank(doctor: AvailableDoctor): number {
@@ -44,32 +38,24 @@ export function VisitFields({ form }: { form: UseFormReturn<VisitFormValues> }) 
         label="Doctor"
         htmlFor="reception-doctor"
         required
+        className="sm:col-span-2"
         error={form.formState.errors.doctorId && "Choose a doctor"}
       >
         <Controller
           control={form.control}
           name="doctorId"
           render={({ field }) => (
-            <Select
-              value={field.value ? String(field.value) : ""}
-              onValueChange={(value) => {
-                field.onChange(Number(value));
+            <DoctorPicker
+              id="reception-doctor"
+              doctors={everyone}
+              value={field.value}
+              loading={doctors.isPending}
+              invalid={Boolean(form.formState.errors.doctorId)}
+              onChange={(doctorId) => {
+                field.onChange(doctorId);
                 form.setValue("homeVisit", false);
               }}
-            >
-              <SelectTrigger id="reception-doctor" className="w-full">
-                <SelectValue placeholder="Select an on-duty doctor" />
-              </SelectTrigger>
-              <SelectContent>
-                {everyone.map((doctor) => (
-                  <SelectItem key={doctor.id} value={String(doctor.id)} disabled={!doctor.onDuty}>
-                    {doctor.name}
-                    {doctor.specialty ? ` · ${doctor.specialty}` : ""}
-                    {statusBadge(doctor)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            />
           )}
         />
         {!doctors.isPending && available.length === 0 && (
@@ -78,7 +64,7 @@ export function VisitFields({ form }: { form: UseFormReturn<VisitFormValues> }) 
           </p>
         )}
       </Field>
-      <Field label="Reception notes (optional)" htmlFor="reception-notes">
+      <Field label="Reception notes (optional)" htmlFor="reception-notes" className="sm:col-span-2">
         <Input
           id="reception-notes"
           maxLength={500}

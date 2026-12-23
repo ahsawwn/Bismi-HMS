@@ -15,10 +15,14 @@ interface StatCardProps {
   valueClassName?: string;
   /** Makes the whole card a link. */
   to?: string;
+  /** Makes the whole card a button. */
+  onClick?: () => void;
+  /** A control under the figure; not for clickable cards. */
+  action?: ReactNode;
 }
 
 /** One headline figure: tinted icon, label, value, hint. */
-export function StatCard({ icon: Icon, label, value, hint, loading, valueClassName, to }: StatCardProps) {
+export function StatCard({ icon: Icon, label, value, hint, loading, valueClassName, to, onClick, action }: StatCardProps) {
   const className = "flex min-w-0 items-start gap-3 rounded-xl border bg-card p-5 text-left shadow-card";
   const body = (
     <>
@@ -34,20 +38,16 @@ export function StatCard({ icon: Icon, label, value, hint, loading, valueClassNa
             {value}
           </span>
         )}
-        {hint && <span className="block truncate text-xs text-muted-foreground">{hint}</span>}
+        {hint && !loading && <span className="block text-xs text-muted-foreground">{hint}</span>}
+        {action && !loading && <span className="block pt-2">{action}</span>}
       </span>
     </>
   );
-  if (!to) return <div className={className}>{body}</div>;
-  return (
-    <Link
-      to={to}
-      className={cn(
-        className,
-        "transition-[box-shadow,transform] outline-none hover:shadow-elevated active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transform-none",
-      )}
-    >
-      {body}
-    </Link>
+  const pressable = cn(
+    className,
+    "transition-[box-shadow,transform] outline-none hover:shadow-elevated active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transform-none",
   );
+  if (to) return <Link to={to} className={pressable}>{body}</Link>;
+  if (onClick) return <button type="button" onClick={onClick} className={pressable}>{body}</button>;
+  return <div className={className}>{body}</div>;
 }

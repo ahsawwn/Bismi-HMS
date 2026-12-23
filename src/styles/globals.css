@@ -291,6 +291,14 @@
   }
 }
 
+/* Form fields: white on the page background, softly tinted inside a white surface. */
+@utility field-surface {
+  background-color: var(--card);
+  :where([data-slot="card"], [data-slot="dialog-content"], [data-slot="sheet-content"], [data-slot="popover-content"]) & {
+    background-color: color-mix(in oklab, var(--muted) 40%, transparent);
+  }
+}
+
 @utility tabular {
   font-variant-numeric: tabular-nums;
 }

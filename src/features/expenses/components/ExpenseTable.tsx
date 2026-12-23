@@ -1,11 +1,13 @@
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, CalendarDays, ListChecks, Receipt } from "lucide-react";
 
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import type { FacetedFilterConfig } from "@/shared/components/data-table/DataTableFacetedFilter";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
-import { EXPENSE_CATEGORIES, EXPENSE_KINDS, expenseKindLabel } from "../schemas/expenseSchema";
+import { StatCard } from "@/shared/components/layout/StatCard";
+import { toIsoDate } from "@/shared/components/ui/date-picker";
+import { formatMoney } from "@/shared/lib/utils";
+import { EXPENSE_CATEGORIES, EXPENSE_KINDS, expenseKindLabel, type Expense } from "../schemas/expenseSchema";
 import { useExpenses } from "../hooks/useExpenses";
-import { AddExpenseDialog } from "./AddExpenseDialog";
 import { expenseColumns } from "./expense-columns";
 
 const categoryFilter: FacetedFilterConfig = {
@@ -23,13 +25,22 @@ const kindFilter: FacetedFilterConfig = {
   options: EXPENSE_KINDS.map((kind) => ({ label: expenseKindLabel(kind), value: kind })),
 };
 
+const sum = (rows: Expense[]) => rows.reduce((total, expense) => total + expense.amountPaise, 0);
+const entries = (count: number) => `${count} ${count === 1 ? "entry" : "entries"}`;
+
 export function ExpenseTable() {
   const expenses = useExpenses();
+  const rows = expenses.data ?? [];
+  const today = toIsoDate(new Date());
+  const todays = rows.filter((expense) => expense.spentOn === today);
+  const months = rows.filter((expense) => expense.spentOn.startsWith(today.slice(0, 7)));
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
-        <AddExpenseDialog />
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatCard icon={Receipt} label="Spent today" value={formatMoney(sum(todays))} hint={entries(todays.length)} loading={expenses.isPending} />
+        <StatCard icon={CalendarDays} label="Spent this month" value={formatMoney(sum(months))} hint={entries(months.length)} loading={expenses.isPending} />
+        <StatCard icon={ListChecks} label="All listed expenses" value={formatMoney(sum(rows))} hint={entries(rows.length)} loading={expenses.isPending} />
       </div>
 
       {expenses.isError ? (
@@ -41,7 +52,7 @@ export function ExpenseTable() {
       ) : (
         <DataTable
           columns={expenseColumns}
-          data={expenses.data ?? []}
+          data={rows}
           isLoading={expenses.isPending}
           searchKey="description"
           searchPlaceholder="Search descriptions…"

@@ -70,7 +70,7 @@ export function DatePicker({
           disabled={disabled}
           aria-invalid={ariaInvalid}
           className={cn(
-            "flex h-11 w-full items-center gap-2 rounded-lg border border-input bg-muted/40 px-3.5 text-left text-sm outline-none transition-[color,box-shadow] dark:bg-input/30",
+            "flex h-11 w-full items-center gap-2 rounded-lg border border-input field-surface px-3.5 text-left text-sm outline-none transition-[color,box-shadow] dark:bg-input/30",
             "focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-ring",
             "disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive",
             !selected && "text-muted-foreground",

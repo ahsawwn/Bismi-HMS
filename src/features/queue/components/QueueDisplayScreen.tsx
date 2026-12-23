@@ -34,7 +34,7 @@ export function QueueDisplayScreen({
           <p className="text-sm font-semibold tracking-[0.2em] text-emerald-400 uppercase">
             Bismi Complex Hospital
           </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-5xl">Patient queue</h1>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-5xl">Patient queue</h1>
           {data && (
             <p className="mt-2 text-base text-slate-400 sm:text-xl">
               {format(parseISO(data.businessDate), "EEEE, d MMMM yyyy")}
@@ -83,7 +83,7 @@ export function QueueDisplayScreen({
                       key={`${item.tokenLabel}-${item.patientName}`}
                       className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-6"
                     >
-                      <p className="text-5xl font-bold tracking-tight text-emerald-300 sm:text-7xl">
+                      <p className="text-5xl font-semibold tracking-tight text-emerald-300 sm:text-7xl">
                         {item.tokenLabel}
                       </p>
                       <p className="mt-4 text-2xl font-medium sm:text-3xl">
@@ -112,7 +112,7 @@ export function QueueDisplayScreen({
                       key={`${item.tokenLabel}-${item.patientName}`}
                       className="rounded-lg border border-slate-800 bg-slate-900/60 p-4"
                     >
-                      <p className="text-3xl font-bold text-slate-100 sm:text-4xl">{item.tokenLabel}</p>
+                      <p className="text-3xl font-semibold text-slate-100 sm:text-4xl">{item.tokenLabel}</p>
                       <p className="mt-2 truncate text-lg text-slate-300">
                         {displayName(item.patientName, data?.showFullName ?? false)}
                       </p>

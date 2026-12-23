@@ -26,9 +26,9 @@ export function OutstandingPatientsCard({ businessDate }: { businessDate?: strin
   const total = rows.reduce((sum, row) => sum + row.outstandingPaise, 0);
 
   return (
-    <Card className="gap-3 py-4">
-      <CardHeader className="px-4">
-        <CardTitle className="flex items-center gap-2 text-sm font-medium">
+    <Card className="gap-3 p-5">
+      <CardHeader>
+        <CardTitle className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-medium">
           <Wallet className="size-4 text-muted-foreground" aria-hidden="true" />
           {everyone ? "All outstanding" : "Outstanding today"}
           {patients.isPending ? <Skeleton className="h-4 w-24" /> : (
@@ -47,13 +47,13 @@ export function OutstandingPatientsCard({ businessDate }: { businessDate?: strin
         </CardAction>
       </CardHeader>
       {open && (
-        <CardContent className="px-4">
+        <CardContent>
           {patients.isError ? (
             <p className="text-sm text-destructive">{patients.error.message}</p>
           ) : rows.length === 0 ? (
             <p className="text-sm text-muted-foreground">Nobody owes money.</p>
           ) : (
-            <ul className="divide-y rounded-md border">
+            <ul className="divide-y rounded-lg border">
               {rows.map((row) => (
                 <li key={row.patientId}>
                   <Link
