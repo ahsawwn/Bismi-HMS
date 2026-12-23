@@ -50,7 +50,7 @@ export function PrescriptionItemsFields({ form, visitId }: { form: UseFormReturn
       {fields.map((field, index) => {
         const n = index + 1;
         return (
-          <div key={field.id} className="space-y-2 rounded-md border p-3">
+          <div key={field.id} className="space-y-3 rounded-xl border p-4">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-muted-foreground">Medicine {n}</span>
               <Button
@@ -68,7 +68,6 @@ export function PrescriptionItemsFields({ form, visitId }: { form: UseFormReturn
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="relative">
                 <Input
-                  className="h-11 sm:h-9 sm:pointer-coarse:h-11"
                   placeholder="Medicine name"
                   aria-label={`Medicine ${n} name`}
                   {...form.register(`items.${index}.medicineName`, {
@@ -88,19 +87,16 @@ export function PrescriptionItemsFields({ form, visitId }: { form: UseFormReturn
                 )}
               </div>
               <Input
-                className="h-11 sm:h-9 sm:pointer-coarse:h-11"
                 placeholder="Dosage (e.g. 1-0-1)"
                 aria-label={`Medicine ${n} dosage`}
                 {...form.register(`items.${index}.dosage`, { setValueAs: emptyToNull })}
               />
               <Input
-                className="h-11 sm:h-9 sm:pointer-coarse:h-11"
                 placeholder="Frequency"
                 aria-label={`Medicine ${n} frequency`}
                 {...form.register(`items.${index}.frequency`, { setValueAs: emptyToNull })}
               />
               <Input
-                className="h-11 sm:h-9 sm:pointer-coarse:h-11"
                 type="number"
                 min={0}
                 placeholder="Duration (days)"
@@ -109,7 +105,6 @@ export function PrescriptionItemsFields({ form, visitId }: { form: UseFormReturn
               />
             </div>
             <Input
-              className="h-11 sm:h-9 sm:pointer-coarse:h-11"
               placeholder="Instructions"
               aria-label={`Medicine ${n} instructions`}
               {...form.register(`items.${index}.instructions`, { setValueAs: emptyToNull })}

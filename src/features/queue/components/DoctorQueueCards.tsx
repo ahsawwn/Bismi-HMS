@@ -1,9 +1,12 @@
 import { format } from "date-fns";
-import { Check, ClipboardPlus, Droplets, PhoneCall, Pill, Printer } from "lucide-react";
+import { Check, ClipboardPlus, Droplets, PhoneCall, Pill, Printer, Ticket } from "lucide-react";
+import { Link } from "react-router-dom";
 
 import type { Role } from "@/features/auth/schemas/authSchema";
 import { Button } from "@/shared/components/ui/button";
 import { Card, CardContent } from "@/shared/components/ui/card";
+import { EmptyState } from "@/shared/components/layout/EmptyState";
+import { cn } from "@/shared/lib/utils";
 import type { VisitToken } from "../schemas/queueSchema";
 import { QueueStatusBadge } from "./QueueStatusBadge";
 import { QueueTokenMenu } from "./QueueTokenMenu";
@@ -20,7 +23,7 @@ interface DoctorQueueCardsProps {
   onSendPrescription: (token: VisitToken) => void;
 }
 
-/** Thumb-first queue for a doctor with the patient standing in front of them. */
+/** One card per token, with every action on the card. */
 export function DoctorQueueCards({
   tokens,
   role,
@@ -35,12 +38,16 @@ export function DoctorQueueCards({
   const menuRole = role === "admin" ? "doctor" : role;
   if (tokens.length === 0) {
     return (
-      <p className="p-6 text-center text-sm text-muted-foreground">No tokens for this date.</p>
+      <EmptyState
+        icon={Ticket}
+        title="No tokens for this date"
+        description="Patients appear here as soon as reception issues a token."
+      />
     );
   }
 
   return (
-    <div className="space-y-3 p-3">
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       {tokens.map((token) => {
         const actionable = token.status === "in_consult" || token.status === "done";
         return (
@@ -55,17 +62,22 @@ export function DoctorQueueCards({
             }}
           >
             <Card
-              className={token.status === "in_consult" ? "border-primary/40 bg-primary/5" : undefined}
+              className={cn("p-5", token.status === "in_consult" && "border-primary/50 ring-2 ring-primary/15")}
             >
-              <CardContent className="space-y-3 p-4">
+              <CardContent className="space-y-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-primary text-base font-semibold text-primary-foreground tabular-nums">
+                    <div className="flex h-12 min-w-14 shrink-0 items-center justify-center rounded-lg bg-primary/10 px-2 text-base font-semibold text-primary tabular">
                       {token.tokenLabel}
                     </div>
                     <div className="min-w-0">
-                      <p className="truncate font-semibold">{token.patientName}</p>
-                      <p className="text-xs text-muted-foreground">Visit #{token.visitId}</p>
+                      <p className="truncate text-base font-semibold">{token.patientName}</p>
+                      <Link
+                        to={`/visits/${token.visitId}`}
+                        className="text-xs text-muted-foreground hover:text-primary hover:underline"
+                      >
+                        Open visit #{token.visitId}
+                      </Link>
                     </div>
                   </div>
                   <QueueStatusBadge status={token.status} />
@@ -79,7 +91,7 @@ export function DoctorQueueCards({
                   <Button
                     size="sm"
                     variant="outline"
-                    className="h-11"
+                    className="h-11 sm:h-10 sm:pointer-coarse:h-11"
                     disabled={token.status !== "in_consult"}
                     onClick={() => onRecall(token)}
                   >
@@ -88,7 +100,7 @@ export function DoctorQueueCards({
                   <Button
                     size="sm"
                     variant="outline"
-                    className="h-11"
+                    className="h-11 sm:h-10 sm:pointer-coarse:h-11"
                     disabled={!actionable}
                     onClick={() => onRecordConsultation(token)}
                   >
@@ -97,7 +109,7 @@ export function DoctorQueueCards({
                   <Button
                     size="sm"
                     variant="outline"
-                    className="h-11"
+                    className="h-11 sm:h-10 sm:pointer-coarse:h-11"
                     disabled={!actionable}
                     onClick={() => onPrescribe(token)}
                   >
@@ -106,7 +118,7 @@ export function DoctorQueueCards({
                   <Button
                     size="sm"
                     variant="outline"
-                    className="h-11"
+                    className="h-11 sm:h-10 sm:pointer-coarse:h-11"
                     disabled={!actionable}
                     onClick={() => onRecordIv(token)}
                   >
@@ -115,7 +127,7 @@ export function DoctorQueueCards({
                   <Button
                     size="sm"
                     variant="outline"
-                    className="h-11"
+                    className="h-11 sm:h-10 sm:pointer-coarse:h-11"
                     disabled={!actionable}
                     onClick={() => onSendPrescription(token)}
                   >
@@ -123,7 +135,7 @@ export function DoctorQueueCards({
                   </Button>
                   <Button
                     size="sm"
-                    className="col-span-2 h-11"
+                    className="h-11 sm:h-10 sm:pointer-coarse:h-11"
                     disabled={busyId === token.id || token.status !== "in_consult"}
                     onClick={() => onMarkDone(token)}
                   >

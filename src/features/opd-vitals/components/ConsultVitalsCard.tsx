@@ -66,7 +66,7 @@ export function ConsultVitalsCard({
     <>
       <div
         className={cn(
-          "flex flex-wrap items-start gap-3 rounded-md border p-3 text-sm",
+          "flex flex-wrap items-start gap-3 rounded-xl border p-4 text-sm",
           critical && "border-red-400 bg-red-50 dark:border-red-900 dark:bg-red-950/30",
           !critical && abnormal && "border-amber-400 bg-amber-50 dark:border-amber-900 dark:bg-amber-950/30",
         )}
@@ -75,7 +75,11 @@ export function ConsultVitalsCard({
         <div className="min-w-0 flex-1 space-y-1">
           {latest ? (
             <>
-              <p className="tabular font-medium">{readings(latest).join(" · ")}</p>
+              <ul className="flex flex-wrap gap-2">
+                {readings(latest).map((reading) => (
+                  <li key={reading} className="tabular rounded-md border bg-card px-2.5 py-1 font-medium">{reading}</li>
+                ))}
+              </ul>
               {badges.length > 0 && (
                 <div className="flex flex-wrap gap-1">
                   {badges.map((badge) => (

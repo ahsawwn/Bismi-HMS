@@ -19,11 +19,11 @@ export function ConsultPatientBlock({ visitId }: { visitId: number }) {
   ].filter(Boolean);
 
   return (
-    <div className="space-y-1 rounded-md border bg-muted/40 p-3 text-sm">
-      <p className="font-medium">
+    <div className="space-y-1 rounded-xl bg-muted/50 p-4 text-sm">
+      <p className="text-base font-semibold">
         {v.patientName}
         {facts.length > 0 && (
-          <span className="font-normal text-muted-foreground"> · {facts.join(" · ")}</span>
+          <span className="text-sm font-normal text-muted-foreground"> · {facts.join(" · ")}</span>
         )}
       </p>
       {v.notes && (

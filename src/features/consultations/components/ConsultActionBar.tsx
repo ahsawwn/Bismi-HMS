@@ -100,7 +100,7 @@ export function ConsultActionBar({
                 )}
               </>
             ) : (
-              <Button type="button" className="order-first col-span-2 sm:order-none pointer-coarse:h-11" loading={saving} onClick={onComplete}>
+              <Button type="button" className="order-first col-span-2 sm:order-none sm:px-6 pointer-coarse:h-11" loading={saving} onClick={onComplete}>
                 Complete consult
               </Button>
             )}

@@ -1,19 +1,19 @@
 import type { ColumnDef } from "@tanstack/react-table";
 
 import { Badge } from "@/shared/components/ui/badge";
-import { formatMoney } from "@/shared/lib/utils";
+import { cn, formatMoney } from "@/shared/lib/utils";
 import type { EarningsRow } from "../schemas/earningsSchema";
 
 function money(value: number, muted = false) {
-  return <span className={muted && value === 0 ? "tabular text-muted-foreground" : "tabular"}>{formatMoney(value)}</span>;
+  return <div className={cn("text-right tabular", muted && value === 0 && "text-muted-foreground")}>{formatMoney(value)}</div>;
 }
 
 function share(value: number, percent: number) {
-  if (percent <= 0) return <span className="text-muted-foreground">—</span>;
+  if (percent <= 0) return <div className="text-right text-muted-foreground">—</div>;
   return (
-    <span className="tabular">
+    <div className="text-right tabular">
       {formatMoney(value)} <span className="text-xs text-muted-foreground">({percent}%)</span>
-    </span>
+    </div>
   );
 }
 
@@ -21,6 +21,8 @@ export function roleLabel(row: EarningsRow): string {
   if (row.subjectType === "doctor") return "Doctor";
   return row.role === "technician" ? "Lab tech" : row.role.charAt(0).toUpperCase() + row.role.slice(1);
 }
+
+const rightHeader = (label: string) => () => <div className="text-right">{label}</div>;
 
 export const earningsColumns: ColumnDef<EarningsRow>[] = [
   {
@@ -36,30 +38,30 @@ export const earningsColumns: ColumnDef<EarningsRow>[] = [
   { id: "role", header: "Role", accessorFn: roleLabel },
   {
     id: "consultBilled",
-    header: "Consult billed",
-    cell: ({ row }) => (row.original.subjectType === "doctor" ? money(row.original.consultationBilledPaise, true) : "—"),
+    header: rightHeader("Consult billed"),
+    cell: ({ row }) => (row.original.subjectType === "doctor" ? money(row.original.consultationBilledPaise, true) : <div className="text-right">—</div>),
   },
   {
     id: "consultShare",
-    header: "Consult share",
+    header: rightHeader("Consult share"),
     cell: ({ row }) => share(row.original.consultationSharePaise, row.original.consultationPercent),
   },
-  { id: "labBilled", header: "Lab billed", cell: ({ row }) => money(row.original.labBilledPaise, true) },
-  { id: "labShare", header: "Lab share", cell: ({ row }) => share(row.original.labSharePaise, row.original.labPercent) },
+  { id: "labBilled", header: rightHeader("Lab billed"), cell: ({ row }) => money(row.original.labBilledPaise, true) },
+  { id: "labShare", header: rightHeader("Lab share"), cell: ({ row }) => share(row.original.labSharePaise, row.original.labPercent) },
   {
     id: "homeShare",
-    header: "Home visit share",
+    header: rightHeader("Home visit share"),
     cell: ({ row }) => share(row.original.homeVisitSharePaise, row.original.homeVisitPercent),
   },
   {
     id: "base",
-    header: "Base (monthly)",
+    header: rightHeader("Base (monthly)"),
     cell: ({ row }) => money(row.original.baseSalaryMonthlyPaise, true),
   },
   {
     accessorKey: "totalSharePaise",
-    header: "Total today",
-    cell: ({ row }) => <span className="font-semibold tabular">{formatMoney(row.original.totalSharePaise)}</span>,
+    header: rightHeader("Total today"),
+    cell: ({ row }) => <div className="text-right font-semibold tabular">{formatMoney(row.original.totalSharePaise)}</div>,
   },
 ];
 

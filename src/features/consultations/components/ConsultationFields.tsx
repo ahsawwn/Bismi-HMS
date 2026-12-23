@@ -33,8 +33,8 @@ export function ConsultationFields({
       {TEXT_FIELDS.map((field) => (
         <Fragment key={field.name}>
         {field.name === "diagnosis" && beforeDiagnosis}
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`consultation-${field.name}`}>{field.label}</Label>
+        <div className="flex flex-col gap-1.5 rounded-xl border p-4">
+          <Label htmlFor={`consultation-${field.name}`} className="text-[15px] font-semibold">{field.label}</Label>
           {"hint" in field && <p className="text-xs text-muted-foreground">{field.hint}</p>}
           <Textarea
             id={`consultation-${field.name}`}
@@ -59,13 +59,15 @@ export function ConsultationFields({
         control={form.control}
         name="followUpOn"
         render={({ field, fieldState }) => (
-          <FollowUpField
-            id="consultation-follow-up"
-            value={field.value}
-            onChange={(value) => field.onChange(value)}
-            disabled={disabled}
-            error={fieldState.error?.message}
-          />
+          <div className="rounded-xl border p-4">
+            <FollowUpField
+              id="consultation-follow-up"
+              value={field.value}
+              onChange={(value) => field.onChange(value)}
+              disabled={disabled}
+              error={fieldState.error?.message}
+            />
+          </div>
         )}
       />
     </fieldset>
