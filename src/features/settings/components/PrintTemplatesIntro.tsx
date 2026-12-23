@@ -23,7 +23,7 @@ export function PrintTemplatesIntro({ total, customised, onPdfme }: Props) {
   const navigate = useNavigate();
 
   return (
-    <Card className="relative overflow-hidden border-primary/20 bg-gradient-to-br from-primary/10 via-card to-card p-5">
+    <Card className="p-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl space-y-2">
           <div className="flex items-center gap-2">
@@ -44,7 +44,7 @@ export function PrintTemplatesIntro({ total, customised, onPdfme }: Props) {
             <Stat label="On pdfme" value={onPdfme} />
           </div>
         </div>
-        <div className="max-w-xs space-y-3 rounded-xl border bg-card/90 p-4 shadow-sm">
+        <div className="max-w-xs space-y-3 rounded-xl border bg-muted/40 p-4">
           <div className="flex items-center gap-2 text-sm font-medium">
             <Sparkles className="size-4 text-primary" />
             Thermal receipts

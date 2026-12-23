@@ -51,8 +51,8 @@ export function pharmacyItemColumns(
     },
     {
       accessorKey: "salePricePaise",
-      header: "Sale price",
-      cell: ({ row }) => <span className="tabular-nums">{formatMoney(row.getValue<number>("salePricePaise"))}</span>,
+      header: () => <div className="text-right">Sale price</div>,
+      cell: ({ row }) => <div className="text-right tabular-nums">{formatMoney(row.getValue<number>("salePricePaise"))}</div>,
     },
     {
       accessorKey: "active",
@@ -118,8 +118,8 @@ export const pharmacyMovementColumns: ColumnDef<PharmacyMovement>[] = [
   },
   {
     accessorKey: "totalPaise",
-    header: "Amount",
-    cell: ({ row }) => <span className="tabular-nums">{formatMoney(row.getValue<number>("totalPaise"))}</span>,
+    header: () => <div className="text-right">Amount</div>,
+    cell: ({ row }) => <div className="text-right tabular-nums">{formatMoney(row.getValue<number>("totalPaise"))}</div>,
   },
   {
     accessorKey: "reason",

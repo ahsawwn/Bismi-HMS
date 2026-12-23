@@ -18,7 +18,12 @@ function byRoom(surgeries: Surgery[]) {
 /** Today's theatre board, grouped by OT room, with the alerts that need action. */
 export function OtDashboardTab() {
   const dashboard = useOtDashboard();
-  if (dashboard.isPending) return <Skeleton className="h-64 w-full" />;
+  if (dashboard.isPending) return (
+    <div className="grid gap-4 lg:grid-cols-2">
+      <Skeleton className="h-64 rounded-xl" />
+      <Skeleton className="h-64 rounded-xl" />
+    </div>
+  );
   if (dashboard.isError) return <p className="text-sm text-destructive">{dashboard.error.message}</p>;
   const { surgeries, alerts } = dashboard.data;
 
@@ -45,7 +50,7 @@ export function OtDashboardTab() {
         <div className="grid gap-4 lg:grid-cols-2 2xl:grid-cols-3">
           {byRoom(surgeries).map(([room, list]) => (
             <Card key={room}>
-              <CardHeader><CardTitle className="text-base">{room}</CardTitle></CardHeader>
+              <CardHeader><CardTitle>{room}</CardTitle></CardHeader>
               <CardContent className="space-y-3">
                 {list.map((surgery) => <SurgeryCard key={surgery.id} surgery={surgery} />)}
               </CardContent>

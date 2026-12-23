@@ -112,7 +112,7 @@ export function PdfTemplateEditorHeader({
   isActive, isBuiltin, downloading, saving, savingAs, activating, resetting, dirty, canEdit, accent,
 }: PdfTemplateEditorHeaderProps) {
   return (
-    <header className="sticky top-0 z-20 border-b bg-card/95 backdrop-blur">
+    <header className="sticky top-0 z-20 border-b bg-card">
       {accent && <div className="h-0.5 w-full" style={{ backgroundColor: accent }} />}
       <div className="flex flex-wrap items-end gap-3 px-4 py-3">
         <Button variant="ghost" size="sm" onClick={onClose}>

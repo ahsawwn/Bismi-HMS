@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { FileText } from "lucide-react";
+import { FileText, Receipt } from "lucide-react";
 
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
+import { StatCard } from "@/shared/components/layout/StatCard";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
-import { Card, CardContent } from "@/shared/components/ui/card";
 import { InvoiceDialog } from "./components/InvoiceDialog";
 import { invoiceColumns } from "./components/invoice-columns";
 import { useInvoices } from "./hooks/useInvoices";
@@ -24,12 +24,10 @@ export default function InvoicesPage() {
         title="Invoices"
         description="Numbers are assigned once when a visit is completed. Open an invoice to print its PDF."
       />
-      <Card>
-        <CardContent className="pt-6">
-          <p className="text-sm text-muted-foreground">Total billed</p>
-          <p className="text-2xl font-semibold tabular-nums">{formatMoney(total)}</p>
-        </CardContent>
-      </Card>
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatCard icon={Receipt} label="Total billed" value={formatMoney(total)} loading={invoices.isPending} />
+        <StatCard icon={FileText} label="Invoices" value={invoices.data?.length ?? 0} loading={invoices.isPending} />
+      </div>
       {!invoices.isPending && invoices.data?.length === 0 ? (
         <EmptyState
           icon={FileText}

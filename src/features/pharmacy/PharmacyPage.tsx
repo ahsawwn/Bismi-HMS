@@ -1,24 +1,22 @@
 import { useState } from "react";
-import { Pill } from "lucide-react";
+import { AlertTriangle, ArrowLeftRight, Pill } from "lucide-react";
 
 import { useAuthStatus } from "@/features/auth/hooks/useAuth";
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { NightScheduleBanner } from "@/features/pharmacy/night/components/NightScheduleBanner";
+import { StatCard } from "@/shared/components/layout/StatCard";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
-import { Card, CardContent } from "@/shared/components/ui/card";
 import {
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
 } from "@/shared/components/ui/tabs";
+import { PharmacyItemGrid } from "./components/PharmacyItemGrid";
 import { PharmacyItemDialog } from "./components/PharmacyItemDialog";
 import { StockMovementDialog } from "./components/StockMovementDialog";
-import {
-  pharmacyItemColumns,
-  pharmacyMovementColumns,
-} from "./components/pharmacy-columns";
+import { pharmacyMovementColumns } from "./components/pharmacy-columns";
 import {
   usePharmacyItems,
   usePharmacyLowStock,
@@ -41,29 +39,24 @@ export default function PharmacyPage() {
       <PageHeader
         title="Pharmacy"
         description="Stock, purchases and sales. Purchases post expenses and sales post income."
+        action={
+          <div className="flex flex-wrap gap-2">
+            <StockMovementDialog items={items.data ?? []} />
+            {canManage && <PharmacyItemDialog />}
+          </div>
+        }
       />
       <NightScheduleBanner />
       <div className="grid gap-4 sm:grid-cols-3">
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Items</p>
-            <p className="text-2xl font-semibold tabular-nums">{items.data?.length ?? 0}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Low stock</p>
-            <p className="text-2xl font-semibold tabular-nums text-destructive">
-              {lowStock.data ?? 0}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Recent movements</p>
-            <p className="text-2xl font-semibold tabular-nums">{movements.data?.length ?? 0}</p>
-          </CardContent>
-        </Card>
+        <StatCard icon={Pill} label="Items" value={items.data?.length ?? 0} loading={items.isPending} />
+        <StatCard
+          icon={AlertTriangle}
+          label="Low stock"
+          value={lowStock.data ?? 0}
+          valueClassName={lowStock.data ? "text-destructive" : undefined}
+          loading={lowStock.isPending}
+        />
+        <StatCard icon={ArrowLeftRight} label="Recent movements" value={movements.data?.length ?? 0} loading={movements.isPending} />
       </div>
 
       <Tabs defaultValue="items">
@@ -80,19 +73,11 @@ export default function PharmacyPage() {
               action={canManage ? <PharmacyItemDialog /> : undefined}
             />
           ) : (
-            <>
-              <div className="flex justify-end gap-2">
-                <StockMovementDialog items={items.data ?? []} />
-                {canManage && <PharmacyItemDialog />}
-              </div>
-              <DataTable
-                columns={pharmacyItemColumns(canManage, setEditingItem)}
-                data={items.data ?? []}
-                isLoading={items.isPending}
-                searchKey="name"
-                searchPlaceholder="Search items…"
-              />
-            </>
+            <PharmacyItemGrid
+              items={items.data ?? []}
+              isLoading={items.isPending}
+              onEdit={canManage ? setEditingItem : undefined}
+            />
           )}
         </TabsContent>
         <TabsContent value="movements" className="space-y-4">

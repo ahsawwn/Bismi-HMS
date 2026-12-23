@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { format } from "date-fns";
-import { BedDouble, Building2, ClipboardList, UsersRound } from "lucide-react";
+import { BedDouble, BedSingle, Building2, ClipboardList, UsersRound, Wrench } from "lucide-react";
 
 import { usePermissions } from "@/features/auth/hooks/usePermissions";
 import { IvPendingPanel } from "@/features/iv/components/IvPendingPanel";
 import { DataTable } from "@/shared/components/data-table/DataTable";
 import { EmptyState } from "@/shared/components/layout/EmptyState";
 import { PageHeader } from "@/shared/components/layout/PageHeader";
-import { Card, CardContent } from "@/shared/components/ui/card";
+import { StatCard } from "@/shared/components/layout/StatCard";
 import {
   Tabs,
   TabsContent,
@@ -19,11 +19,11 @@ import {
   type AdmissionAction,
 } from "./components/AdmissionActionDialog";
 import { AdmitDialog } from "./components/AdmitDialog";
+import { BedGrid } from "./components/BedGrid";
 import { BedDialog } from "./components/BedDialog";
 import { WardDialog } from "./components/WardDialog";
 import {
   admissionColumns,
-  bedColumns,
   wardColumns,
 } from "./components/ipd-columns";
 import {
@@ -58,30 +58,10 @@ export default function IpdPage() {
       />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Active admissions</p>
-            <p className="text-2xl font-semibold tabular-nums">{summary.data?.activeAdmissions ?? 0}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Available beds</p>
-            <p className="text-2xl font-semibold tabular-nums">{summary.data?.availableBeds ?? 0}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Occupied beds</p>
-            <p className="text-2xl font-semibold tabular-nums">{summary.data?.occupiedBeds ?? 0}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Maintenance</p>
-            <p className="text-2xl font-semibold tabular-nums">{summary.data?.maintenanceBeds ?? 0}</p>
-          </CardContent>
-        </Card>
+        <StatCard icon={UsersRound} label="Active admissions" value={summary.data?.activeAdmissions ?? 0} loading={summary.isPending} />
+        <StatCard icon={BedDouble} label="Available beds" value={summary.data?.availableBeds ?? 0} loading={summary.isPending} />
+        <StatCard icon={BedSingle} label="Occupied beds" value={summary.data?.occupiedBeds ?? 0} loading={summary.isPending} />
+        <StatCard icon={Wrench} label="Maintenance" value={summary.data?.maintenanceBeds ?? 0} loading={summary.isPending} />
       </div>
 
       <Tabs defaultValue="admissions">
@@ -136,20 +116,11 @@ export default function IpdPage() {
               description={canManageIpd ? "Add a ward, then add beds to it." : "Ask the front desk to add beds."}
             />
           ) : (
-            <DataTable
-              columns={bedColumns(setEditingBed, canManageIpd, canViewBilling)}
-              data={beds.data ?? []}
+            <BedGrid
+              beds={beds.data ?? []}
+              admissions={admissions.data ?? []}
               isLoading={beds.isPending}
-              searchKey="bedNumber"
-              searchPlaceholder="Search beds…"
-              facetedFilters={[{
-                columnId: "status",
-                title: "Status",
-                options: ["available", "occupied", "maintenance"].map((status) => ({
-                  label: status,
-                  value: status,
-                })),
-              }]}
+              onEdit={canManageIpd ? setEditingBed : undefined}
             />
           )}
         </TabsContent>

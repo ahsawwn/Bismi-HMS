@@ -1,8 +1,6 @@
 import { Clock4, Scale, Timer, Users } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 
-import { Card, CardContent } from "@/shared/components/ui/card";
-import { Skeleton } from "@/shared/components/ui/skeleton";
+import { StatCard } from "@/shared/components/layout/StatCard";
 import { formatMoney } from "@/shared/lib/utils";
 import type { ActiveShiftRow, ShiftHistoryRow } from "../../schemas/oversightSchema";
 
@@ -22,50 +20,23 @@ export function ShiftSummaryCards({
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      <Stat icon={Clock4} label="Shifts open now" value={String(active.length)} isLoading={isLoading} />
-      <Stat icon={Users} label="Staff on duty" value={String(onDuty)} note="With a running session" isLoading={isLoading} />
-      <Stat
+      <StatCard icon={Clock4} label="Shifts open now" value={String(active.length)} loading={isLoading} />
+      <StatCard icon={Users} label="Staff on duty" value={String(onDuty)} hint="With a running session" loading={isLoading} />
+      <StatCard
         icon={Timer}
         label="Late openings today"
         value={String(late.length)}
-        note={late.length > 0 ? `${lateMinutes} min late in total` : "Nobody opened late"}
-        isLoading={isLoading}
+        hint={late.length > 0 ? `${lateMinutes} min late in total` : "Nobody opened late"}
+        loading={isLoading}
       />
-      <Stat
+      <StatCard
         icon={Scale}
         label="Cashier variance today"
         value={variances.length > 0 ? formatMoney(variance) : "None"}
-        note={variances.length > 0 ? `${variances.length} ${variances.length === 1 ? "shift" : "shifts"} off at close` : "Every close balanced"}
-        isLoading={isLoading}
-        alert={variances.length > 0}
+        hint={variances.length > 0 ? `${variances.length} ${variances.length === 1 ? "shift" : "shifts"} off at close` : "Every close balanced"}
+        loading={isLoading}
+        valueClassName={variances.length > 0 ? "text-destructive" : undefined}
       />
     </div>
-  );
-}
-
-function Stat({
-  icon: Icon, label, value, note, isLoading, alert = false,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: string;
-  note?: string;
-  isLoading: boolean;
-  alert?: boolean;
-}) {
-  return (
-    <Card className="py-4">
-      <CardContent className="space-y-1 px-4">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Icon className="size-4" aria-hidden="true" /> {label}
-        </div>
-        {isLoading ? (
-          <Skeleton className="h-7 w-20" />
-        ) : (
-          <p className={alert ? "text-2xl font-semibold tabular text-destructive" : "text-2xl font-semibold tabular"}>{value}</p>
-        )}
-        {note && !isLoading && <p className="text-xs text-muted-foreground">{note}</p>}
-      </CardContent>
-    </Card>
   );
 }
